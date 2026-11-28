@@ -9,23 +9,24 @@ import { site } from './site'
  */
 export const legal = {
   /** Data wejścia w życie bieżącej wersji dokumentów (YYYY-MM-DD). */
-  effectiveDate: '2026-11-06',
+  effectiveDate: '2026-11-28',
   version: '1.1',
   operator: {
-    name: '[Imię i nazwisko albo nazwa firmy]',
+    name: 'Flamerse Adam Cygan',
     address: '[ulica i numer, kod pocztowy, miasto, Polska]',
     /** NIP, REGON i rejestr: wpis w CEIDG albo KRS z numerem. */
-    ids: '[NIP: …, REGON: …, wpis do CEIDG / KRS nr …]',
+    ids: 'NIP: 6423260792, wpis do CEIDG',
   },
   email: {
     support: site.supportEmail,
-    privacy: 'privacy@example.com',
+    // Jedna skrzynka na wsparcie i sprawy danych osobowych.
+    privacy: site.supportEmail,
   },
   /** Podmioty przetwarzające dane (dostosuj do faktycznie używanych usług). */
   processors: {
     /** Region usługi sprawdzisz w Railway: Service → Settings → Regions. */
     hosting:
-      'Railway Corporation (USA), serwery w regionie [region z Railway, np. EU West – Amsterdam]',
+      'Railway Corporation (USA), serwery w regionie EU West (Amsterdam, Holandia)',
     database:
       'Railway Corporation (PostgreSQL w tym samym regionie co aplikacja)',
     email: 'Resend (USA)',

@@ -13,7 +13,7 @@ export const site = {
   ogImage: '/og.png',
   ogImagePl: '/og-pl.png',
   themeColor: '#14162b',
-  supportEmail: 'support@example.com',
+  supportEmail: 'support@timeblame.com',
 } as const
 
 export const absoluteUrl = (path: string) =>
