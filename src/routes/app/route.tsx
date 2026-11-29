@@ -55,7 +55,7 @@ import { WorkspaceSwitcher } from '#/features/workspaces/views/workspace-switche
 
 /**
  * Panel aplikacji (/app/*). Renderowany tylko w przeglądarce (ssr: false):
- * sesja żyje w pamięci przeglądarki i ciasteczku httpOnly, a panel nie potrzebuje SEO.
+ * sesja żyje w ciasteczkach httpOnly, a panel nie potrzebuje SEO.
  */
 export const Route = createFileRoute('/app')({
   ssr: false,

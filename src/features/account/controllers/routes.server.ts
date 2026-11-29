@@ -17,8 +17,6 @@ import {
   currentUser,
 } from '../data/repository.server'
 import { Hono } from 'hono'
-import { getCookie } from 'hono/cookie'
-import { REFRESH_COOKIE } from '#/features/auth/data/tokens.server'
 import { newRecoveryCodes } from '#/features/auth/data/totp.server'
 import type { AppEnv } from '#/server/http/context'
 import { body } from '#/server/http/inputs'
@@ -31,7 +29,7 @@ import {
   totpEnableInput,
 } from '../data/inputs.server'
 import { rateLimit } from '#/server/http/rate-limit'
-import { clearRefreshCookie } from '#/features/auth/controllers/http.server'
+import { clearSessionCookies } from '#/features/auth/controllers/http.server'
 import { toUser } from '#/features/auth/data/mappers.server'
 import { securityStatus } from '../data/notifications.server'
 
@@ -104,10 +102,14 @@ export const accountRoutes = new Hono<AppEnv>()
     const userId = context.get('userId')
     rateLimit(`2fa:${userId}`, 10, 15 * 60_000)
     const input = await body(context, totpEnableInput)
-    const currentToken = getCookie(context, REFRESH_COOKIE)
     const codes = newRecoveryCodes()
     return context.json(
-      await enableTwoFactorRequest(userId, input, currentToken, codes),
+      await enableTwoFactorRequest(
+        userId,
+        input,
+        context.get('sessionId'),
+        codes,
+      ),
     )
   })
 
@@ -131,8 +133,9 @@ export const accountRoutes = new Hono<AppEnv>()
 
   /** Urządzenia z aktywną sesją (rodziny refresh tokenów), bieżące oznaczone. */
   .get('/sessions', async (context) => {
-    const current = getCookie(context, REFRESH_COOKIE)
-    return context.json(await listSessions(context.get('userId'), current))
+    return context.json(
+      await listSessions(context.get('userId'), context.get('sessionId')),
+    )
   })
 
   /** Wylogowanie jednego urządzenia. */
@@ -144,8 +147,7 @@ export const accountRoutes = new Hono<AppEnv>()
   /** Wylogowanie wszystkich urządzeń poza tym. */
   .post('/sessions/revoke-others', async (context) => {
     const userId = context.get('userId')
-    const currentToken = getCookie(context, REFRESH_COOKIE)
-    await revokeOtherSessionsRequest(userId, currentToken)
+    await revokeOtherSessionsRequest(userId, context.get('sessionId'))
     return context.body(null, 204)
   })
 
@@ -153,8 +155,7 @@ export const accountRoutes = new Hono<AppEnv>()
     const userId = context.get('userId')
     rateLimit(`password:${userId}`, 10, 15 * 60_000)
     const input = await body(context, passwordChangeInput)
-    const currentToken = getCookie(context, REFRESH_COOKIE)
-    await changePasswordRequest(userId, input, currentToken)
+    await changePasswordRequest(userId, input, context.get('sessionId'))
     return context.body(null, 204)
   })
 
@@ -171,6 +172,6 @@ export const accountRoutes = new Hono<AppEnv>()
     rateLimit(`delete:${userId}`, 10, 15 * 60_000)
     const input = await body(context, deleteAccountInput)
     await deleteAccountRequest(userId, input)
-    clearRefreshCookie(context)
+    clearSessionCookies(context)
     return context.body(null, 204)
   })

@@ -40,6 +40,12 @@ const polish: LegalDoc = {
                 '12 miesięcy',
               ],
               [
+                'access_token',
+                'Niezbędne, cookie HttpOnly',
+                'Potwierdza zalogowanie przy każdym żądaniu (bez dostępu z JavaScript)',
+                '15 minut',
+              ],
+              [
                 'refresh_token',
                 'Niezbędne, cookie HttpOnly',
                 'Utrzymuje zalogowanie (bez dostępu z JavaScript)',
@@ -135,6 +141,12 @@ const english: LegalDoc = {
                 'Necessary, cookie',
                 'Remembers your cookie choice',
                 '12 months',
+              ],
+              [
+                'access_token',
+                'Necessary, HttpOnly cookie',
+                'Proves you are signed in on each request (not readable by JavaScript)',
+                '15 minutes',
               ],
               [
                 'refresh_token',

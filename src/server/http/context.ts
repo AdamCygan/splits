@@ -6,6 +6,8 @@ export interface AppEnv {
   Variables: {
     locale: Locale
     userId: string
+    /** Bieżąca sesja (rodzina refresh tokenów) z access tokenu; null dla starszych tokenów. */
+    sessionId: string | null
     /** Bieżąca przestrzeń konta (ciasteczko app_ws, sprawdzone w middleware). */
     workspaceId: string
     traceId: string

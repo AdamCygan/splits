@@ -6,7 +6,6 @@ import { serverEnv } from '#/server/env'
 import { client, inSequence, numbered, registered } from './helpers'
 
 interface Session {
-  accessToken: string
   user: { id: string; role: string }
 }
 interface Me {

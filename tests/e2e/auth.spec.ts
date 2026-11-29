@@ -124,4 +124,68 @@ test.describe('session expiry', () => {
     await expect(page.getByText(/Your session expired/)).toBeVisible()
     await expectNoA11yViolations(page)
   })
+
+  test('Should renew the session before it expires, without failed requests', async ({
+    page,
+  }) => {
+    await page.clock.install()
+    await signInWithSamples(page)
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Today' }),
+    ).toBeVisible()
+    const rejected: Array<string> = []
+    page.on('response', (response) => {
+      const isRejected = response.status() === 401
+      if (isRejected) rejected.push(response.url())
+    })
+
+    // Kwadrans przerwy: access token wygasł, przeglądarka już usunęła jego ciasteczko.
+    await page.clock.fastForward('16:00')
+    await page.context().clearCookies({ name: 'access_token' })
+    const renewal = page.waitForResponse('**/api/v1/auth/refresh')
+    await page.getByRole('link', { name: 'Tasks' }).click()
+
+    expect((await renewal).status()).toBe(200)
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Tasks' }),
+    ).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    expect(rejected).toEqual([])
+    await expect(page).toHaveURL(/\/app\/tasks/)
+  })
+
+  test('Should never expose session tokens to the page', async ({ page }) => {
+    const bodies: Array<string> = []
+    page.on('response', async (response) => {
+      const isAuth = response.url().includes('/api/v1/auth/')
+      if (isAuth) bodies.push(await response.text().catch(() => ''))
+    })
+    await signInWithSamples(page)
+    await page.reload()
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Today' }),
+    ).toBeVisible()
+    const cookies = await page.context().cookies()
+    const sessionCookies = cookies
+      .filter((cookie) => /^(access|refresh)_token$/.test(cookie.name))
+      .sort((left, right) => left.name.localeCompare(right.name))
+    expect(
+      sessionCookies.map(({ name, httpOnly, sameSite }) => ({
+        name,
+        httpOnly,
+        sameSite,
+      })),
+    ).toEqual(
+      ['access_token', 'refresh_token'].map((name) => ({
+        name,
+        httpOnly: true,
+        sameSite: 'Strict',
+      })),
+    )
+    expect(await page.evaluate(() => document.cookie)).not.toMatch(/token/)
+    const leaks = sessionCookies.filter((cookie) =>
+      bodies.some((body) => body.includes(cookie.value)),
+    )
+    expect(leaks).toEqual([])
+  })
 })

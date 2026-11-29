@@ -19,7 +19,6 @@ interface Security {
   hasPassword: boolean
 }
 interface Session {
-  accessToken: string
   user: { email: string; role: string }
 }
 const PASSWORD = 'correct horse 42'

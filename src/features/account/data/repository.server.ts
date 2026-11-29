@@ -7,7 +7,7 @@ import {
   verifyPassword,
 } from '#/features/auth/data/passwords.server'
 
-import { revokeOtherSessions, sha256 } from '#/features/auth/data/tokens.server'
+import { revokeOtherSessions } from '#/features/auth/data/tokens.server'
 
 import {
   encryptSecret,
@@ -112,11 +112,8 @@ export function setupTwoFactor(user: Awaited<ReturnType<typeof currentUser>>) {
 }
 
 /** Urządzenia z aktywną sesją (rodziny refresh tokenów), bieżące oznaczone. */
-export async function listSessions(
-  userId: string,
-  current: string | undefined,
-) {
-  return await sessionsOf(userId, current ? sha256(current) : null)
+export async function listSessions(userId: string, sessionId: string | null) {
+  return await sessionsOf(userId, sessionId)
 }
 
 /** Wylogowanie jednego urządzenia. */
@@ -338,7 +335,7 @@ export async function newRecoveryCodesRequest(
 export async function enableTwoFactorRequest(
   userId: string,
   input: z.infer<typeof totpEnableInput>,
-  currentToken: string | undefined,
+  currentSession: string | null,
   codes: string[],
 ) {
   const user = await database.transaction(async (transaction) => {
@@ -362,7 +359,7 @@ export async function enableTwoFactorRequest(
       })
       .where(eq(users.id, userId))
     // Pozostałe urządzenia logują się od nowa, już z drugim krokiem.
-    await revokeOtherSessions(transaction, userId, currentToken)
+    await revokeOtherSessions(transaction, userId, currentSession)
     return account
   })
   await notify(user, 'twoFactorOn')
@@ -372,10 +369,10 @@ export async function enableTwoFactorRequest(
 /** Wylogowanie wszystkich urządzeń poza tym. */
 export async function revokeOtherSessionsRequest(
   userId: string,
-  currentToken: string | undefined,
+  currentSession: string | null,
 ) {
   await database.transaction((transaction) =>
-    revokeOtherSessions(transaction, userId, currentToken),
+    revokeOtherSessions(transaction, userId, currentSession),
   )
   return
 }
@@ -383,7 +380,7 @@ export async function revokeOtherSessionsRequest(
 export async function changePasswordRequest(
   userId: string,
   input: z.infer<typeof passwordChangeInput>,
-  currentToken: string | undefined,
+  currentSession: string | null,
 ) {
   const user = await currentUser(userId)
   assertNotDemo(user)
@@ -399,7 +396,7 @@ export async function changePasswordRequest(
       .update(users)
       .set({ passwordHash, passwordChangedAt: new Date() })
       .where(eq(users.id, userId))
-    await revokeOtherSessions(transaction, userId, currentToken)
+    await revokeOtherSessions(transaction, userId, currentSession)
   })
   await notify(user, 'passwordChanged')
   return

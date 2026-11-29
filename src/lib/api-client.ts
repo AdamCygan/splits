@@ -1,6 +1,5 @@
 import { z } from '#/lib/zod'
 import { environment } from './env'
-import { getAccessToken } from './auth-token'
 import { failure, success } from './result'
 import type { Result } from './result'
 
@@ -37,14 +36,24 @@ interface RequestOptions<T> {
   /** Schemat odpowiedzi — dane z API są walidowane, a nie "rzutowane na ślepo". */
   schema: z.ZodType<T>
   signal?: AbortSignal
-  /** false = nie próbuj odświeżać sesji po 401 (np. same endpointy /auth). */
+  /** false = nie pilnuj sesji przed żądaniem ani po 401 (np. same endpointy /auth). */
   retryOnUnauthorized?: boolean
 }
 
-/** Rejestrowane przez moduł auth: odświeża sesję, zwraca true gdy się udało. */
-let unauthorizedHandler: (() => Promise<boolean>) | null = null
-export function setUnauthorizedHandler(handler: () => Promise<boolean>) {
-  unauthorizedHandler = handler
+/**
+ * Pilnowanie sesji, rejestrowane przez moduł auth. Tokeny są w ciasteczkach httpOnly,
+ * więc klient nie dokleja żadnego nagłówka: dba tylko o to, żeby ciasteczko było świeże.
+ */
+export interface SessionGuard {
+  /** Przed żądaniem: odnawia sesję, gdy access token zaraz wygaśnie (bez serii 401). */
+  beforeRequest: () => Promise<void>
+  /** Po 401: odnawia sesję; true = można powtórzyć żądanie. */
+  onUnauthorized: () => Promise<boolean>
+}
+
+let sessionGuard: SessionGuard | null = null
+export function setSessionGuard(guard: SessionGuard) {
+  sessionGuard = guard
 }
 
 export const emptyResponse = z.undefined()
@@ -63,15 +72,15 @@ export async function apiRequest<T>(
   const headers: Record<string, string> = {}
   const hasBody = body !== undefined
   if (hasBody) headers['Content-Type'] = 'application/json'
-  const token = getAccessToken()
-  if (token) headers.Authorization = `Bearer ${token}`
+  const guard = retryOnUnauthorized ? sessionGuard : null
+  if (guard) await guard.beforeRequest()
 
   let response: Response
   try {
     response = await fetch(`${environment.VITE_API_URL}${path}`, {
       method,
       signal,
-      credentials: 'include', // refresh token w ciasteczku httpOnly
+      credentials: 'include', // sesja w ciasteczkach httpOnly
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     })
@@ -90,10 +99,9 @@ export async function apiRequest<T>(
       ? undefined
       : await response.json().catch(() => undefined)
 
-  const refresh = retryOnUnauthorized ? unauthorizedHandler : null
-  const shouldRefresh = response.status === 401 && refresh
+  const shouldRefresh = response.status === 401 && guard
   if (shouldRefresh) {
-    const isRefreshed = await refresh()
+    const isRefreshed = await guard.onUnauthorized()
     if (isRefreshed) {
       return apiRequest(path, { ...options, retryOnUnauthorized: false })
     }

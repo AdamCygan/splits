@@ -26,7 +26,7 @@ import {
 import { REFRESH_COOKIE, randomToken } from '../data/tokens.server'
 import {
   GOOGLE_COOKIE_PATH,
-  clearRefreshCookie,
+  clearSessionCookies,
   googleCallback,
   googleJwks,
   requestMeta,
@@ -117,7 +117,7 @@ export const authRoutes = new Hono<AppEnv>()
     if (!token) throw new ApiError('auth.no_session', 401)
     const opened = await refreshSession(token, requestMeta(context))
     if (!opened) {
-      clearRefreshCookie(context)
+      clearSessionCookies(context)
       throw new ApiError('auth.no_session', 401)
     }
     return context.json(respondWithSession(context, opened))
@@ -126,7 +126,7 @@ export const authRoutes = new Hono<AppEnv>()
   .post('/logout', async (context) => {
     const token = getCookie(context, REFRESH_COOKIE)
     if (token) await endSession(token)
-    clearRefreshCookie(context)
+    clearSessionCookies(context)
     return context.body(null, 204)
   })
 

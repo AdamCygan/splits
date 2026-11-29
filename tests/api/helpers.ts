@@ -10,10 +10,15 @@ export interface ApiResponse<TBody> {
   headers: Headers
 }
 
-/** Klient testowy: woła aplikację Hono bez serwera HTTP i pamięta ciasteczka jak przeglądarka. */
+/**
+ * Klient testowy: woła aplikację Hono bez serwera HTTP i pamięta ciasteczka jak przeglądarka,
+ * łącznie z atrybutem Path (ciasteczko z /api/v1/auth nie idzie do /api/v1/account).
+ * Sesja to wyłącznie ciasteczka: API nie przyjmuje tokenu w nagłówku Authorization (BFF).
+ */
 export function client() {
   const cookies = new Map<string, string>()
-  let token: string | null = null
+  /** Path z Set-Cookie; ciasteczka ustawione ręcznie w teście idą wszędzie. */
+  const cookiePaths = new Map<string, string>()
 
   async function call<T = unknown>(
     method: string,
@@ -24,16 +29,17 @@ export function client() {
     // __raw: ciało wysyłane dosłownie (np. podpisany webhook Stripe).
     const { __raw: raw, ...extra } = headers
     headers = extra
-    const response = await api.request(`http://localhost:3000/api/v1${path}`, {
+    const requestPath = `/api/v1${path}`
+    const sent = [...cookies].filter(([name]) =>
+      requestPath.startsWith(cookiePaths.get(name) ?? '/'),
+    )
+    const response = await api.request(`http://localhost:3000${requestPath}`, {
       method,
       headers: {
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(cookies.size
+        ...(sent.length
           ? {
-              Cookie: [...cookies]
-                .map(([key, value]) => `${key}=${value}`)
-                .join('; '),
+              Cookie: sent.map(([key, value]) => `${key}=${value}`).join('; '),
             }
           : {}),
         Origin: 'http://localhost:3000',
@@ -47,17 +53,20 @@ export function client() {
       const value = rest.join('=')
       const isCleared =
         /Max-Age=0|Expires=Thu, 01 Jan 1970/i.test(line) || value === ''
+      const cookiePath = /;\s*Path=([^;]+)/i.exec(line)?.[1] ?? '/'
       if (isCleared) cookies.delete(name!)
-      else cookies.set(name!, value)
+      else {
+        cookies.set(name!, value)
+        cookiePaths.set(name!, cookiePath)
+      }
     }
     const text = await response.text()
     const parsed = (text ? JSON.parse(text) : undefined) as T
-    const accessToken = readAccessToken(parsed)
-    if (accessToken) token = accessToken
     return { status: response.status, body: parsed, headers: response.headers }
   }
 
   return {
+    call,
     get: <T = unknown>(path: string) => call<T>('GET', path),
     post: <T = unknown>(
       path: string,
@@ -71,9 +80,6 @@ export function client() {
     patch: <T = unknown>(path: string, body?: unknown) =>
       call<T>('PATCH', path, body),
     cookies,
-    setToken: (value: string | null) => {
-      token = value
-    },
   }
 }
 
@@ -159,11 +165,3 @@ export async function sample() {
 
 export { inSequence, numbered } from '../support/sequence'
 
-/** Token z odpowiedzi logowania albo odświeżenia (inne odpowiedzi go nie mają). */
-function readAccessToken(parsed: unknown) {
-  const isObject = typeof parsed === 'object' && parsed !== null
-  if (!isObject) return null
-  const accessToken: unknown = Reflect.get(parsed, 'accessToken')
-  const isToken = typeof accessToken === 'string'
-  return isToken ? accessToken : null
-}

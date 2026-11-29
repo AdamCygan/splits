@@ -12,28 +12,33 @@ import { inSequence, lastDeleteCode, numbered, otherCode } from './helpers'
  * Prawdziwy adapter frontendu (httpSource + api-client + schematy Zod) na prawdziwym API i bazie.
  * fetch przeglądarki zastępujemy wywołaniem aplikacji Hono, z ciasteczkami jak w przeglądarce.
  */
-const jar = new Map<string, string>()
+const jar = new Map<string, { value: string; path: string }>()
 globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(String(input), 'http://localhost:3000')
   const headers = new Headers(init?.headers)
   headers.set('Origin', 'http://localhost:3000')
-  if (jar.size)
+  // Tokeny są tylko w ciasteczkach: frontend nie może dokleić własnego nagłówka z tokenem.
+  expect(headers.has('Authorization')).toBe(false)
+  const sent = [...jar].filter(([, cookie]) =>
+    url.pathname.startsWith(cookie.path),
+  )
+  if (sent.length)
     headers.set(
       'Cookie',
-      [...jar].map(([key, entryValue]) => `${key}=${entryValue}`).join('; '),
+      sent.map(([key, cookie]) => `${key}=${cookie.value}`).join('; '),
     )
   const response = await api.request(url.toString(), { ...init, headers })
   for (const line of response.headers.getSetCookie()) {
     const [name, cookie = ''] = line.split(';')[0]!.split('=')
     const isCleared = /Max-Age=0/i.test(line) || !cookie
+    const path = /;\s*Path=([^;]+)/i.exec(line)?.[1] ?? '/'
     if (isCleared) jar.delete(name!)
-    else jar.set(name!, cookie)
+    else jar.set(name!, { value: cookie, path })
   }
   return response
 }
 
 const { frontendApi: data } = await import('../support/frontend-api')
-const { setAccessToken } = await import('#/lib/auth-token')
 
 async function value<T>(
   promise: Promise<{ ok: true; value: T } | { ok: false; error: unknown }>,
@@ -119,7 +124,8 @@ beforeEach(async () => {
       locale: 'en',
     }),
   )
-  setAccessToken(session.accessToken)
+  // Odpowiedź niesie konto, ale żadnego tokenu (BFF).
+  expect(Object.keys(session).sort()).toEqual(['expiresAt', 'expiresIn', 'user'])
   // Kontrakt sprawdzamy na koncie Pro; limity planu Free mają osobny test.
   await setPlan('pro')
 })
@@ -692,7 +698,7 @@ describe('API contract (frontend adapter against the real server)', () => {
     const mine = (await value(data.taskTypes.list()))[0]!
     // Drugie konto nie widzi ani nie zmienia cudzych danych.
     jar.clear()
-    const other = await value(
+    await value(
       data.auth.register({
         username: `other${stamp}${count}`,
         email: `other${stamp}${count}@example.com`,
@@ -700,7 +706,6 @@ describe('API contract (frontend adapter against the real server)', () => {
         locale: 'pl',
       }),
     )
-    setAccessToken(other.accessToken)
     expect(
       (await value(data.taskTypes.list())).some(
         (taskType) => taskType.id === mine.id,

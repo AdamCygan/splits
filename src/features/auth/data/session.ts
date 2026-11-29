@@ -2,23 +2,29 @@ import { useSyncExternalStore } from 'react'
 import { authApi } from './api'
 import type { AuthSession, User } from '#/features/auth/data/dto'
 import { identify, resetAnalytics } from '#/integrations/posthog/analytics'
-import { setUnauthorizedHandler } from '#/lib/api-client'
-import { onAccessTokenChange, setAccessToken } from '#/lib/auth-token'
+import { setSessionGuard } from '#/lib/api-client'
 
 /**
- * Sesja po stronie przeglądarki:
- *  - access token (15 min) w pamięci, refresh token w ciasteczku httpOnly (tryb api),
- *  - w trybie demo sesja jest w localStorage,
- *  - po 401 api-client raz odświeża sesję i powtarza żądanie.
+ * Sesja po stronie przeglądarki (wzorzec BFF):
+ *  - access token (15 min) i refresh token (30 dni) są tylko w ciasteczkach httpOnly,
+ *    więc ani kod strony, ani zakładka Network ich nie pokazują,
+ *  - tu pamiętamy tylko konto i to, kiedy access token wygaśnie,
+ *  - sesję odnawiamy chwilę przed wygaśnięciem, przy pierwszym żądaniu po przerwie,
+ *    a 401 zostaje tylko jako zapas (np. zegar komputera przestawiony w trakcie).
  */
 let currentUser: User | null = null
+/** Chwila według zegara tej przeglądarki, po której access token już nie działa. */
+let accessExpiresAt = 0
 let refreshing: Promise<boolean> | null = null
 const userListeners = new Set<() => void>()
 const expiredListeners = new Set<() => void>()
 
+/** Zapas przed wygaśnięciem: żądanie wysłane tuż przed końcem nie może dojść już po nim. */
+const REFRESH_MARGIN_MS = 60_000
+
 /**
- * Sesja wygasła w trakcie pracy (odświeżenie po 401 się nie udało, a użytkownik był
- * zalogowany). Panel na to wylogowuje i przekierowuje na logowanie.
+ * Sesja wygasła w trakcie pracy (serwer odrzucił odnowienie, a użytkownik był
+ * zalogowany). Panel na to wraca na logowanie z komunikatem i adresem tej strony.
  */
 export function onSessionExpired(listener: () => void) {
   expiredListeners.add(listener)
@@ -33,7 +39,8 @@ function notify() {
 
 export function startSession(auth: AuthSession) {
   currentUser = auth.user
-  setAccessToken(auth.accessToken)
+  // Liczone od teraz, a nie z expiresAt: zegar komputera może się różnić od serwera.
+  accessExpiresAt = Date.now() + auth.expiresIn * 1000
   identify(auth.user.id, { plan: auth.user.plan })
   notify()
 }
@@ -45,14 +52,14 @@ export function setCurrentUser(user: User) {
 
 export function clearSession() {
   currentUser = null
-  setAccessToken(null)
+  accessExpiresAt = 0
   resetAnalytics()
   notify()
 }
 
 export const getCurrentUser = () => currentUser
 
-/** Jedno odświeżenie naraz, nawet gdy kilka zapytań dostanie 401 równocześnie. */
+/** Jedno odnowienie naraz, nawet gdy kilka zapytań potrzebuje go równocześnie. */
 export function refreshSession(): Promise<boolean> {
   refreshing ??= authApi
     .restore()
@@ -61,6 +68,9 @@ export function refreshSession(): Promise<boolean> {
         startSession(result.value)
         return true
       }
+      // Brak sieci albo awaria serwera to nie koniec sesji: spróbujemy przy następnym żądaniu.
+      const isRejected = result.error.status === 401
+      if (!isRejected) return false
       const wasSignedIn = currentUser !== null
       clearSession()
       if (wasSignedIn) expiredListeners.forEach((listener) => listener())
@@ -70,6 +80,14 @@ export function refreshSession(): Promise<boolean> {
       refreshing = null
     })
   return refreshing
+}
+
+/** Przed żądaniem do API: odnawia sesję, jeśli access token wygasł albo zaraz wygaśnie. */
+async function keepSessionFresh() {
+  const isSignedIn = currentUser !== null
+  const isAboutToExpire = Date.now() > accessExpiresAt - REFRESH_MARGIN_MS
+  const needsRefresh = isSignedIn && isAboutToExpire
+  if (needsRefresh) await refreshSession()
 }
 
 /** Dla beforeLoad chronionych tras: true = użytkownik zalogowany. */
@@ -83,14 +101,15 @@ export async function signOut() {
   clearSession()
 }
 
-setUnauthorizedHandler(refreshSession)
+setSessionGuard({
+  beforeRequest: keepSessionFresh,
+  onUnauthorized: refreshSession,
+})
 
 function subscribe(listener: () => void) {
   userListeners.add(listener)
-  const off = onAccessTokenChange(listener)
   return () => {
     userListeners.delete(listener)
-    off()
   }
 }
 

@@ -289,16 +289,13 @@ export function disableTwoFactor(transaction: Tx, userId: string) {
 }
 
 /** Zalogowane urządzenia konta; `currentHash` = refresh token bieżącego urządzenia. */
-export async function sessionsOf(userId: string, currentHash: string | null) {
+export async function sessionsOf(userId: string, currentFamily: string | null) {
   const rows = await database
     .select()
     .from(refreshTokens)
     .where(eq(refreshTokens.userId, userId))
     .orderBy(asc(refreshTokens.createdAt))
-  const currentFamily = currentHash
-    ? rows.find((row) => row.tokenHash === currentHash)?.familyId
-    : undefined
-  return activeSessions(rows, currentFamily ?? null)
+  return activeSessions(rows, currentFamily)
 }
 
 /** Wylogowuje jedno urządzenie (rodzinę refresh tokenów); true, jeśli było aktywne. */

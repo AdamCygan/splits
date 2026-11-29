@@ -23,9 +23,14 @@ export interface User {
   emailVerified: boolean
 }
 
+/**
+ * Sesja widziana przez przeglądarkę. Tokeny są tylko w ciasteczkach httpOnly (BFF),
+ * więc odpowiedź niesie wyłącznie konto i czas życia access tokenu.
+ */
 export interface AuthSession {
-  accessToken: string
   expiresAt: string
+  /** Sekundy do wygaśnięcia access tokenu: liczone od chwili odpowiedzi, niezależnie od zegara komputera. */
+  expiresIn: number
   user: User
 }
 
@@ -63,14 +68,14 @@ export const userSchema = z.object({
 export const loginResultSchema = z.union([
   z.object({ mfaRequired: z.literal(true), mfaToken: z.string() }),
   z.object({
-    accessToken: z.string(),
     expiresAt: z.string(),
+    expiresIn: z.number(),
     user: userSchema,
   }),
 ])
 
 export const sessionSchema = z.object({
-  accessToken: z.string(),
   expiresAt: z.string(),
+  expiresIn: z.number(),
   user: userSchema,
 })

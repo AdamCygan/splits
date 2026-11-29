@@ -7,7 +7,6 @@ import { client, registered, registeredAdmin as admin, sample } from './helpers'
 import type { ApiClient, ApiResponse } from './helpers'
 
 interface Session {
-  accessToken: string
   user: { id: string; isDemo: boolean; plan: string; role: string }
 }
 interface AdminUser {

@@ -10,6 +10,12 @@ export const REFRESH_TOKEN_DAYS = 30
 export const REFRESH_COOKIE = 'refresh_token'
 export const REFRESH_COOKIE_PATH = '/api/v1/auth'
 /**
+ * Access token żyje tylko w ciasteczku httpOnly (wzorzec BFF): JavaScript strony ani zakładka
+ * Network go nie widzą, a przeglądarka dokleja go sama do żądań pod /api/v1.
+ */
+export const ACCESS_COOKIE = 'access_token'
+export const ACCESS_COOKIE_PATH = '/api/v1'
+/**
  * Okno tolerancji: token wymieniony przed chwilą wciąż działa (dwie karty odświeżające naraz,
  * odpowiedź zgubiona przez przerwane połączenie). Dopiero starszy jest traktowany jak kradzież.
  */
@@ -19,9 +25,13 @@ const secret = new TextEncoder().encode(serverEnv.jwtSecret)
 const ISSUER = 'timeblame'
 const AUDIENCE = 'timeblame-web'
 
-export async function signAccessToken(userId: string) {
+/**
+ * Access token z identyfikatorem sesji (rodziny refresh tokenów) w `sid`: dzięki temu
+ * trasy konta wiedzą, które urządzenie jest bieżące, bez dostępu do refresh tokenu.
+ */
+export async function signAccessToken(userId: string, sessionId: string) {
   const expiresAt = new Date(Date.now() + ACCESS_TOKEN_MINUTES * 60_000)
-  const token = await new SignJWT({})
+  const token = await new SignJWT({ sid: sessionId })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(userId)
     .setIssuer(ISSUER)
@@ -32,15 +42,29 @@ export async function signAccessToken(userId: string) {
   return { token, expiresAt }
 }
 
-/** Zwraca id użytkownika z ważnego access tokenu albo null. */
-export async function verifyAccessToken(token: string): Promise<string | null> {
+export interface AccessClaims {
+  userId: string
+  /** Rodzina refresh tokenów, z której wydano token (bieżące urządzenie). */
+  sessionId: string | null
+}
+
+/** Użytkownik i sesja z ważnego access tokenu albo null. */
+export async function verifyAccessToken(
+  token: string,
+): Promise<AccessClaims | null> {
   try {
     const { payload } = await jwtVerify(token, secret, {
       issuer: ISSUER,
       audience: AUDIENCE,
       algorithms: ['HS256'],
     })
-    return typeof payload.sub === 'string' ? payload.sub : null
+    const { sub: userId, sid: sessionId } = payload
+    const hasUser = typeof userId === 'string'
+    if (!hasUser) return null
+    return {
+      userId,
+      sessionId: typeof sessionId === 'string' ? sessionId : null,
+    }
   } catch {
     return null
   }
@@ -76,7 +100,8 @@ export async function issueRefreshToken(
 }
 
 export type RotateResult =
-  { ok: true; userId: string; token: string } | { ok: false }
+  | { ok: true; userId: string; familyId: string; token: string }
+  | { ok: false }
 
 /**
  * Rotacja: stary token zostaje unieważniony, a w jego miejsce powstaje nowy z tej samej rodziny.
@@ -117,7 +142,12 @@ export async function rotateRefreshToken(
         meta,
         row.familyId,
       )
-      return { ok: true, userId: row.userId, token: next }
+      return {
+        ok: true,
+        userId: row.userId,
+        familyId: row.familyId,
+        token: next,
+      }
     }
     await revokeFamily(transaction, row.familyId)
     return { ok: false }
@@ -134,7 +164,7 @@ export async function rotateRefreshToken(
     meta,
     row.familyId,
   )
-  return { ok: true, userId: row.userId, token: next }
+  return { ok: true, userId: row.userId, familyId: row.familyId, token: next }
 }
 
 export async function revokeFamily(transaction: Tx, familyId: string) {
@@ -161,16 +191,8 @@ export async function revokeToken(transaction: Tx, token: string) {
 export async function revokeOtherSessions(
   transaction: Tx,
   userId: string,
-  currentToken: string | undefined,
+  keepFamily: string | null,
 ) {
-  let keepFamily: string | null = null
-  if (currentToken) {
-    const [row] = await transaction
-      .select({ familyId: refreshTokens.familyId })
-      .from(refreshTokens)
-      .where(eq(refreshTokens.tokenHash, sha256(currentToken)))
-    keepFamily = row?.familyId ?? null
-  }
   await transaction
     .update(refreshTokens)
     .set({ revokedAt: new Date() })

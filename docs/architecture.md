@@ -41,7 +41,7 @@ Mikroserwisy nie mają tu sensu: jeden zespół, jedna baza, mały ruch.
 ## 4. Strony: TanStack Start
 
 - **SSR** dla części publicznej (landing, cennik, dokumenty prawne): SEO i szybki pierwszy ekran.
-- Panel `/app` renderuje się tylko w przeglądarce (`ssr: false`): sesja żyje w pamięci i ciasteczku httpOnly.
+- Panel `/app` renderuje się tylko w przeglądarce (`ssr: false`): sesja żyje w ciasteczkach httpOnly.
 - **TanStack Query** do danych z serwera, **Zod** waliduje formularze i odpowiedzi API.
 
 ### Warstwy funkcji
@@ -101,10 +101,17 @@ Pilnuje ich ESLint (`no-restricted-syntax` i `consistent-type-definitions` w `es
 - Login (username lub e-mail) + hasło; hasła **scrypt** (N=2^15, r=8, p=3 wg OWASP) z wbudowanego `node:crypto`.
 - **Google**: OAuth 2.0 z kodem autoryzacyjnym i PKCE, weryfikacja `id_token` kluczami Google (JWKS);
   konto z tym samym zweryfikowanym e-mailem dostaje powiązanie zamiast duplikatu.
-- Access token (JWT HS256, 15 min) w pamięci przeglądarki + refresh token (30 dni) w ciasteczku
-  httpOnly `SameSite=Lax` ograniczonym do `/api/v1/auth`. Refresh tokeny są rotowane, w bazie leży tylko
-  ich SHA-256, a ponowne użycie starego tokenu unieważnia całą rodzinę sesji.
-- Endpointy z ciasteczkiem przyjmują żądania tylko z naszej strony (`Origin` i `Sec-Fetch-Site`).
+- Sesja w modelu BFF: oba tokeny są wyłącznie w ciasteczkach httpOnly `SameSite=Strict`, więc kod strony
+  i zakładka Network ich nie widzą, a odpowiedzi logowania niosą tylko konto i `expiresIn`.
+  Access token (JWT HS256, 15 min, `sid` = rodzina sesji) ma `Path=/api/v1`, refresh token (30 dni)
+  `Path=/api/v1/auth`. API nie przyjmuje nagłówka `Authorization`.
+- Przeglądarka odnawia sesję minutę przed wygaśnięciem access tokenu, przy pierwszym żądaniu po przerwie,
+  więc po powrocie do karty nie ma serii 401. 401 zostaje jako zapas; odrzucone odnowienie kończy sesję
+  komunikatem na stronie logowania i powrotem na tę samą stronę po zalogowaniu.
+- Refresh tokeny są rotowane, w bazie leży tylko ich SHA-256, a ponowne użycie starego tokenu unieważnia
+  całą rodzinę sesji. Bieżące urządzenie (lista sesji, „wyloguj inne”) wynika z `sid` w access tokenie.
+- Każdy zapis do API (poza podpisanym webhookiem Stripe) przyjmujemy tylko z naszej strony
+  (`Origin` i `Sec-Fetch-Site`), obok `SameSite=Strict`.
 - Blokada konta na 15 min po 10 błędnych hasłach, limity prób w pamięci procesu (przy kilku maszynach: Redis).
   Adres IP do limitów pochodzi tylko z nagłówka ustawianego przez proxy hostingu (`CLIENT_IP_HEADER`,
   domyślnie `X-Real-IP` na Railway); innych nagłówków klient może użyć do podszycia się pod inny adres.

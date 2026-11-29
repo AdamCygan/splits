@@ -17,6 +17,7 @@ import {
 } from './passwords.server'
 
 import {
+  ACCESS_TOKEN_MINUTES,
   issueRefreshToken,
   randomToken,
   revokeAllSessions,
@@ -114,9 +115,28 @@ export async function promoteOwner(
 }
 
 export interface OpenedSession {
+  /** Odpowiedź dla przeglądarki: bez tokenów, tylko konto i czas życia sesji. */
   session: AuthSession
-  /** Refresh token do ciasteczka httpOnly (ustawia go trasa). */
+  /** Oba tokeny idą wyłącznie do ciasteczek httpOnly (ustawia je trasa). */
+  accessToken: string
   refreshToken: string
+}
+
+async function sessionFor(
+  user: typeof users.$inferSelect,
+  familyId: string,
+  refreshToken: string,
+): Promise<OpenedSession> {
+  const access = await signAccessToken(user.id, familyId)
+  return {
+    session: {
+      expiresAt: access.expiresAt.toISOString(),
+      expiresIn: ACCESS_TOKEN_MINUTES * 60,
+      user: toUser(user),
+    },
+    accessToken: access.token,
+    refreshToken,
+  }
 }
 
 /** Nowa sesja: refresh token w bazie i krótki access token (konto właściciela dostaje rolę admina). */
@@ -126,16 +146,14 @@ export async function openSession(
   meta: ClientMeta,
 ): Promise<OpenedSession> {
   const user = await promoteOwner(transaction, account)
-  const refreshToken = await issueRefreshToken(transaction, user.id, meta)
-  const access = await signAccessToken(user.id)
-  return {
-    session: {
-      accessToken: access.token,
-      expiresAt: access.expiresAt.toISOString(),
-      user: toUser(user),
-    },
-    refreshToken,
-  }
+  const familyId = randomUUID()
+  const refreshToken = await issueRefreshToken(
+    transaction,
+    user.id,
+    meta,
+    familyId,
+  )
+  return sessionFor(user, familyId, refreshToken)
 }
 
 export async function findUserByLogin(transaction: Tx, login: string) {
@@ -354,15 +372,7 @@ export async function refreshSession(
     const isMissingOrDisabled = !found || found.disabledAt
     if (isMissingOrDisabled) return null
     const user = await promoteOwner(transaction, found)
-    const access = await signAccessToken(user.id)
-    return {
-      session: {
-        accessToken: access.token,
-        expiresAt: access.expiresAt.toISOString(),
-        user: toUser(user),
-      },
-      refreshToken: rotated.token,
-    }
+    return sessionFor(user, rotated.familyId, rotated.token)
   })
 }
 

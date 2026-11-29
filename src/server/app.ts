@@ -8,7 +8,10 @@ import { LOCALE_COOKIE, isLocale } from '#/i18n/config'
 import type { Locale } from '#/i18n/config'
 import { site } from '#/config/site'
 import { isCutOff } from '#/features/auth/data/access.server'
-import { verifyAccessToken } from '#/features/auth/data/tokens.server'
+import {
+  ACCESS_COOKIE,
+  verifyAccessToken,
+} from '#/features/auth/data/tokens.server'
 import { database, ensureMigrated } from './db/client'
 import { serverEnv } from './env'
 import { accountRoutes } from '#/features/account/controllers/routes.server'
@@ -106,27 +109,34 @@ api.use('*', async (context, next) => {
 })
 api.use('*', limitBody)
 
-api.use('/auth/*', async (context, next) => {
+/**
+ * Sesja jedzie w ciasteczkach, więc każdy zapis musi przyjść z naszej strony (ochrona przed CSRF,
+ * obok SameSite=Strict). Wyjątek: webhook Stripe, uwierzytelniony podpisem, a nie ciasteczkiem.
+ */
+const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+api.use('*', async (context, next) => {
+  const isRead = READ_METHODS.has(context.req.method)
+  const isStripeWebhook = context.req.path.startsWith('/api/v1/stripe/')
   const allowed = sameOrigin({
     origin: context.req.header('origin'),
     fetchSite: context.req.header('sec-fetch-site'),
     requestUrl: context.req.url,
     appUrl: serverEnv.appUrl,
   })
-  const isBlockedWrite = context.req.method !== 'GET' && !allowed
+  const isBlockedWrite = !isRead && !isStripeWebhook && !allowed
   if (isBlockedWrite) throw new HTTPException(403)
   await next()
 })
 
-/** Wymaga ważnego access tokenu (nagłówek Authorization: Bearer). */
+/** Wymaga ważnego access tokenu z ciasteczka httpOnly (BFF: strona nigdy nie widzi tokenu). */
 const requireAuth: MiddlewareHandler<AppEnv> = async (context, next) => {
-  const header = context.req.header('authorization')
-  const token = header?.startsWith('Bearer ') ? header.slice(7) : null
-  const userId = token ? await verifyAccessToken(token) : null
+  const token = getCookie(context, ACCESS_COOKIE)
+  const claims = token ? await verifyAccessToken(token) : null
   // Konto zablokowane albo usunięte przed chwilą: token jeszcze ważny, ale dostęp już odcięty.
-  const isAnonymousOrCutOff = !userId || isCutOff(userId)
+  const isAnonymousOrCutOff = !claims || isCutOff(claims.userId)
   if (isAnonymousOrCutOff) throw new ApiError('auth.no_session', 401)
-  context.set('userId', userId)
+  context.set('userId', claims.userId)
+  context.set('sessionId', claims.sessionId)
   await next()
 }
 

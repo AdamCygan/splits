@@ -6,7 +6,6 @@ import { refreshTokens } from '#/server/db/schema'
 import { client, inSequence, numbered, registered, sample } from './helpers'
 
 interface Session {
-  accessToken: string
   user: { id: string }
 }
 
@@ -38,18 +37,101 @@ describe('auth', () => {
     expect((await tab.post('/auth/refresh')).status).toBe(401)
   })
 
-  it('Should set the refresh cookie as HttpOnly and scoped to the auth API', async () => {
+  it('Should keep both tokens in HttpOnly cookies and out of the response body', async () => {
     const apiClient = client()
-    const response = await apiClient.post('/auth/register', {
-      username: `cookie${Date.now().toString(36)}`,
-      email: `cookie${Date.now().toString(36)}@example.com`,
-      password: 'correct horse 42',
-      locale: 'en',
+    const response = await apiClient.post<Record<string, unknown>>(
+      '/auth/register',
+      {
+        username: `cookie${Date.now().toString(36)}`,
+        email: `cookie${Date.now().toString(36)}@example.com`,
+        password: 'correct horse 42',
+        locale: 'en',
+      },
+    )
+    const [access, refresh] = ['access_token', 'refresh_token'].map((name) =>
+      response.headers
+        .getSetCookie()
+        .find((line) => line.startsWith(`${name}=`)),
+    )
+    expect(access).toMatch(/HttpOnly/)
+    expect(access).toMatch(/Path=\/api\/v1;/)
+    expect(access).toMatch(/SameSite=Strict/)
+    expect(access).toMatch(/Max-Age=900/)
+    expect(refresh).toMatch(/HttpOnly/)
+    expect(refresh).toMatch(/Path=\/api\/v1\/auth/)
+    expect(refresh).toMatch(/SameSite=Strict/)
+    expect(Object.keys(response.body).sort()).toEqual([
+      'expiresAt',
+      'expiresIn',
+      'user',
+    ])
+    expect(response.body.expiresIn).toBe(900)
+    expect(JSON.stringify(response.body)).not.toContain(
+      apiClient.cookies.get('access_token'),
+    )
+  })
+
+  it('Should ignore a token sent in the Authorization header', async () => {
+    const { apiClient } = await registered()
+    const token = apiClient.cookies.get('access_token')!
+    const stranger = client()
+    const response = await stranger.call('GET', '/task-types', undefined, {
+      Authorization: `Bearer ${token}`,
     })
-    const header = response.headers.getSetCookie().join('\n')
-    expect(header).toMatch(/refresh_token=.*HttpOnly/)
-    expect(header).toMatch(/Path=\/api\/v1\/auth/)
-    expect(header).toMatch(/SameSite=Lax/)
+    expect(response.status).toBe(401)
+  })
+
+  it('Should keep you signed in with a fresh access cookie after a refresh', async () => {
+    const { apiClient } = await registered()
+    // Access token wygasł (przeglądarka usuwa ciasteczko po Max-Age).
+    apiClient.cookies.delete('access_token')
+    expect((await apiClient.get('/task-types')).status).toBe(401)
+    expect((await apiClient.post('/auth/refresh')).status).toBe(200)
+    expect((await apiClient.get('/task-types')).status).toBe(200)
+  })
+
+  it('Should reject writes to app data from other sites (CSRF)', async () => {
+    const { apiClient } = await registered()
+    const response = await apiClient.call(
+      'POST',
+      '/feedback',
+      { message: 'hello' },
+      { Origin: 'https://evil.example' },
+    )
+    expect(response.status).toBe(403)
+    const crossSite = await apiClient.call(
+      'DELETE',
+      '/account/sessions/x',
+      undefined,
+      { 'Sec-Fetch-Site': 'cross-site' },
+    )
+    expect(crossSite.status).toBe(403)
+  })
+
+  it('Should know the current device without the refresh cookie', async () => {
+    const { apiClient, email } = await registered()
+    const laptop = client()
+    expect(
+      (
+        await laptop.post('/auth/login', {
+          login: email,
+          password: 'correct horse 42',
+        })
+      ).status,
+    ).toBe(200)
+    // Refresh token ma Path=/api/v1/auth, więc trasy konta go nie dostają; bieżącą sesję zna access token.
+    const sessions = await apiClient.get<Array<{ current: boolean }>>(
+      '/account/sessions',
+    )
+    expect(sessions.body.map((session) => session.current)).toEqual([
+      true,
+      false,
+    ])
+    expect(
+      (await apiClient.post('/account/sessions/revoke-others')).status,
+    ).toBe(204)
+    expect((await apiClient.post('/auth/refresh')).status).toBe(200)
+    expect((await laptop.post('/auth/refresh')).status).toBe(401)
   })
 
   it('Should log out and block the old session', async () => {
@@ -72,7 +154,7 @@ describe('auth', () => {
   it('Should require a valid access token for app data', async () => {
     const apiClient = client()
     expect((await apiClient.get('/task-types')).status).toBe(401)
-    apiClient.setToken('not-a-jwt')
+    apiClient.cookies.set('access_token', 'not-a-jwt')
     const response = await apiClient.get<{ code: string }>('/task-types')
     expect(response.status).toBe(401)
     expect(response.body.code).toBe('auth.no_session')

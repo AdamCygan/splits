@@ -1,4 +1,7 @@
 import {
+  ACCESS_COOKIE,
+  ACCESS_COOKIE_PATH,
+  ACCESS_TOKEN_MINUTES,
   REFRESH_COOKIE,
   REFRESH_COOKIE_PATH,
   REFRESH_TOKEN_DAYS,
@@ -19,23 +22,28 @@ export function requestMeta(context: Context) {
   }
 }
 
-/** Ustawia ciasteczko z refresh tokenem i zwraca sesję do odpowiedzi. */
+/**
+ * Ustawia oba ciasteczka sesji i zwraca odpowiedź bez tokenów (BFF).
+ * SameSite=Strict: ciasteczka nie idą z żadnym żądaniem zaczętym na obcej stronie.
+ */
 export function respondWithSession(context: Context, opened: OpenedSession) {
-  setRefreshCookie(context, opened.refreshToken)
-  return opened.session
-}
-
-function setRefreshCookie(context: Context, token: string) {
-  setCookie(context, REFRESH_COOKIE, token, {
-    httpOnly: true,
-    secure,
-    sameSite: 'Lax',
+  const cookie = { httpOnly: true, secure, sameSite: 'Strict' } as const
+  setCookie(context, ACCESS_COOKIE, opened.accessToken, {
+    ...cookie,
+    path: ACCESS_COOKIE_PATH,
+    maxAge: ACCESS_TOKEN_MINUTES * 60,
+  })
+  setCookie(context, REFRESH_COOKIE, opened.refreshToken, {
+    ...cookie,
     path: REFRESH_COOKIE_PATH,
     maxAge: REFRESH_TOKEN_DAYS * 86_400,
   })
+  return opened.session
 }
 
-export function clearRefreshCookie(context: Context) {
+/** Wylogowanie w tej przeglądarce: znikają oba ciasteczka sesji. */
+export function clearSessionCookies(context: Context) {
+  deleteCookie(context, ACCESS_COOKIE, { path: ACCESS_COOKIE_PATH, secure })
   deleteCookie(context, REFRESH_COOKIE, { path: REFRESH_COOKIE_PATH, secure })
 }
 
