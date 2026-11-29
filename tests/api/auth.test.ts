@@ -120,9 +120,8 @@ describe('auth', () => {
       ).status,
     ).toBe(200)
     // Refresh token ma Path=/api/v1/auth, więc trasy konta go nie dostają; bieżącą sesję zna access token.
-    const sessions = await apiClient.get<Array<{ current: boolean }>>(
-      '/account/sessions',
-    )
+    const sessions =
+      await apiClient.get<Array<{ current: boolean }>>('/account/sessions')
     expect(sessions.body.map((session) => session.current)).toEqual([
       true,
       false,

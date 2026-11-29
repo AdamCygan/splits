@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { Hono } from 'hono'
-import type { MiddlewareHandler } from 'hono'
+import type { Context, MiddlewareHandler } from 'hono'
 import { getCookie } from 'hono/cookie'
 import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
@@ -36,6 +36,11 @@ import { dayOffRoutes } from '#/features/days-off/controllers/routes.server'
 import { sprintRoutes } from '#/features/sprints/controllers/routes.server'
 import type { AppEnv } from './http/context'
 import { ApiError, fromDatabaseError, problem } from './http/errors'
+import {
+  ErrorCode,
+  errorCodeOf,
+  isServerSide,
+} from '#/shared/domain/error-code'
 import { sameOrigin } from './http/origin'
 import { limitBody } from './http/body-limit'
 import { startMaintenance } from './maintenance'
@@ -124,7 +129,7 @@ api.use('*', async (context, next) => {
     appUrl: serverEnv.appUrl,
   })
   const isBlockedWrite = !isRead && !isStripeWebhook && !allowed
-  if (isBlockedWrite) throw new HTTPException(403)
+  if (isBlockedWrite) throw new ApiError('auth.forbidden', ErrorCode.Forbidden)
   await next()
 })
 
@@ -134,7 +139,8 @@ const requireAuth: MiddlewareHandler<AppEnv> = async (context, next) => {
   const claims = token ? await verifyAccessToken(token) : null
   // Konto zablokowane albo usunięte przed chwilą: token jeszcze ważny, ale dostęp już odcięty.
   const isAnonymousOrCutOff = !claims || isCutOff(claims.userId)
-  if (isAnonymousOrCutOff) throw new ApiError('auth.no_session', 401)
+  if (isAnonymousOrCutOff)
+    throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
   context.set('userId', claims.userId)
   context.set('sessionId', claims.sessionId)
   await next()
@@ -213,12 +219,20 @@ const localeOf = (localeContext: LocaleContext) =>
  * prawdziwych endpointów od zmyślonych. Zalogowany dostaje zwykłe 404 (tak samo jak
  * zwykły użytkownik pod /admin, patrz requireAdmin).
  */
+/** Jedyne miejsce, gdzie odpowiedź z błędem dostaje status HTTP (z Problem Details). */
+const respond = (context: Context<AppEnv>, body: ReturnType<typeof problem>) =>
+  context.json(body, body.status)
+
 api.notFound(async (context) => {
   const token = getCookie(context, ACCESS_COOKIE)
   const claims = token ? await verifyAccessToken(token) : null
   const locale = localeOf(context)
-  if (claims) return context.json(problem(locale, 'not_found', 404), 404)
-  return context.json(problem(locale, 'auth.no_session', 401), 401)
+  if (claims)
+    return respond(context, problem(locale, 'not_found', ErrorCode.NotFound))
+  return respond(
+    context,
+    problem(locale, 'auth.no_session', ErrorCode.Unauthorized),
+  )
 })
 
 api.onError(async (error, context) => {
@@ -235,30 +249,36 @@ api.onError(async (error, context) => {
       : {}) as Record<string, string>,
   }
   if (known) {
-    // Znane błędy 5xx (np. Stripe niedostępny) też chcemy widzieć, jako ostrzeżenia.
-    const isServerError = known.status >= 500
+    // Znane błędy po stronie serwera (np. Stripe niedostępny) też chcemy widzieć, jako ostrzeżenia.
+    const isServerError = isServerSide(known.code)
     if (isServerError)
       await reportError(error, {
         ...where,
         level: 'warning',
-        tags: { ...where.tags, code: known.code },
+        tags: { ...where.tags, code: known.reason },
       })
-    return context.json(
+    return respond(
+      context,
       problem(
         locale,
+        known.reason,
         known.code,
-        known.status,
         known.field ? [known.field] : [],
         traceId,
       ),
-      known.status,
     )
   }
   const isHttpException = error instanceof HTTPException
   if (isHttpException) {
-    return context.json(
-      problem(locale, 'validation.invalid', error.status, [], traceId),
-      error.status,
+    return respond(
+      context,
+      problem(
+        locale,
+        'validation.invalid',
+        errorCodeOf(error.status),
+        [],
+        traceId,
+      ),
     )
   }
   console.error(
@@ -269,8 +289,8 @@ api.onError(async (error, context) => {
     error,
   )
   await reportError(error, where)
-  return context.json(
-    problem(locale, 'server.unexpected', 500, [], traceId),
-    500,
+  return respond(
+    context,
+    problem(locale, 'server.unexpected', ErrorCode.Server, [], traceId),
   )
 })

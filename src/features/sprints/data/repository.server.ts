@@ -14,6 +14,7 @@ import { ApiError, conflict, notFound } from '#/server/http/errors'
 import type { z } from 'zod'
 import type { cadenceInput, sprintInput } from './inputs.server'
 import { toCadence, toSprint } from './mappers.server'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 async function userToday(transaction: Tx, scope: Scope) {
   const [userSetting] = await transaction
@@ -76,7 +77,8 @@ async function assertOwnTypes(
     .where(inScope(schema.taskTypes, scope))
   const ids = new Set(own.map((ownedSprint) => ownedSprint.id))
   const hasForeignType = goals.some((goal) => !ids.has(goal.taskTypeId))
-  if (hasForeignType) throw new ApiError('validation.invalid', 400, 'timeGoals')
+  if (hasForeignType)
+    throw new ApiError('validation.invalid', ErrorCode.Validation, 'timeGoals')
 }
 
 async function assertNoOverlap(
@@ -86,7 +88,8 @@ async function assertNoOverlap(
   exceptId?: string,
 ) {
   const isReversedRange = range.endsOn < range.startsOn
-  if (isReversedRange) throw new ApiError('sprint.dates', 400, 'endsOn')
+  if (isReversedRange)
+    throw new ApiError('sprint.dates', ErrorCode.Validation, 'endsOn')
   const others = await transaction
     .select()
     .from(schema.sprints)

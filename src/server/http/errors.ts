@@ -1,43 +1,49 @@
-import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import type { Locale } from '#/i18n/config'
 import { errorMessages } from '#/i18n/messages/errors'
-import type { ErrorCode } from '#/i18n/messages/errors'
+import type { ErrorReason } from '#/i18n/messages/errors'
+import { ErrorCode, httpStatusOf } from '#/shared/domain/error-code'
+import type { ErrorStatus, ServerErrorCode } from '#/shared/domain/error-code'
 
 /**
- * Błąd domenowy: stabilny kod (taki sam jak w słowniku errors.ts), status HTTP i opcjonalne pole formularza.
- * Handler zamienia go na Problem Details (RFC 9457), które rozumie api-client po stronie przeglądarki.
+ * Błąd domenowy: szczegółowy powód (taki sam jak w słowniku errors.ts), rodzaj błędu
+ * (ErrorCode, z którego wynika status HTTP) i opcjonalne pole formularza. Jeden handler
+ * (api.onError) zamienia go na Problem Details (RFC 9457), które rozumie api-client.
  */
 export class ApiError extends Error {
+  readonly status: ErrorStatus
+
   constructor(
-    readonly code: ErrorCode,
-    readonly status: ContentfulStatusCode = 400,
+    readonly reason: ErrorReason,
+    readonly code: ServerErrorCode = ErrorCode.Validation,
     readonly field?: string,
   ) {
-    super(code)
+    super(reason)
     this.name = 'ApiError'
+    this.status = httpStatusOf(code)
   }
 }
 
-export const notFound = () => new ApiError('not_found', 404)
+export const notFound = () => new ApiError('not_found', ErrorCode.NotFound)
 export const invalid = (field?: string) =>
-  new ApiError('validation.invalid', 400, field)
-export const conflict = (code: ErrorCode, field?: string) =>
-  new ApiError(code, 409, field)
+  new ApiError('validation.invalid', ErrorCode.Validation, field)
+export const conflict = (reason: ErrorReason, field?: string) =>
+  new ApiError(reason, ErrorCode.Conflict, field)
 
+/** Problem Details: `code` na łączu to szczegółowy powód, a rodzaj błędu wynika ze statusu. */
 export function problem(
   locale: Locale,
-  code: ErrorCode,
-  status: number,
+  reason: ErrorReason,
+  code: ServerErrorCode,
   fields: Array<string> = [],
   traceId?: string,
 ) {
-  const message = errorMessages[locale][code]
+  const message = errorMessages[locale][reason]
   return {
     type: 'about:blank',
     title: message,
-    status,
+    status: httpStatusOf(code),
     detail: message,
-    code,
+    code: reason,
     errors: Object.fromEntries(fields.map((field) => [field, [message]])),
     traceId,
   }
@@ -69,6 +75,6 @@ export function fromDatabaseError(error: unknown): ApiError | null {
     postgres.code === '22007'
   if (isInvalidValue) return invalid()
   const isMissingReference = postgres.code === '23503'
-  if (isMissingReference) return new ApiError('validation.invalid', 400)
+  if (isMissingReference) return invalid()
   return null
 }

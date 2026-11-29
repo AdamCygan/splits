@@ -5,7 +5,7 @@ import { adminMessages } from '#/i18n/messages/admin'
 import { feedbackMessages } from '#/i18n/messages/feedback'
 import { fmt } from '#/i18n/format'
 import { adminFeedbackOpenQuery } from '#/features/feedback/data/queries'
-import { ApiError } from '#/lib/api-client'
+import { failureOf } from '#/lib/api-client'
 import { TwoFactorRequired } from './two-factor-required'
 import { adminStatsQuery } from '../data/queries'
 
@@ -23,8 +23,7 @@ export function AdminLayout() {
     select: (location) => location.pathname.startsWith('/app/admin/log'),
   })
   const blocked =
-    access.error instanceof ApiError &&
-    access.error.details.code === 'admin.two_factor_required'
+    failureOf(access.error)?.reason === 'admin.two_factor_required'
   if (blocked) return <TwoFactorRequired />
   const tab =
     'rounded-lg px-3 py-2 text-sm font-medium text-ink-soft hover:bg-muted hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:text-surface'

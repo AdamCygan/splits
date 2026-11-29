@@ -45,6 +45,7 @@ import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { jwtVerify } from 'jose'
 import { createHash } from 'node:crypto'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 export const authRoutes = new Hono<AppEnv>()
   .get('/providers', (context) =>
@@ -114,11 +115,11 @@ export const authRoutes = new Hono<AppEnv>()
 
   .post('/refresh', async (context) => {
     const token = getCookie(context, REFRESH_COOKIE)
-    if (!token) throw new ApiError('auth.no_session', 401)
+    if (!token) throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
     const opened = await refreshSession(token, requestMeta(context))
     if (!opened) {
       clearSessionCookies(context)
-      throw new ApiError('auth.no_session', 401)
+      throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
     }
     return context.json(respondWithSession(context, opened))
   })

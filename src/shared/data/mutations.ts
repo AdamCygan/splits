@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { QueryKey } from '@tanstack/react-query'
-import { ApiError, unwrap } from '#/lib/api-client'
-import { useErrorText } from '#/lib/use-error-text'
+import { failureOf, unwrap } from '#/lib/api-client'
 import type { R } from '#/shared/data/http'
 import { toast } from 'sonner'
+import { useFailureHandler } from './failures'
 
 interface MutationOptions<TVars, TData> {
   /** Które dane odświeżyć po sukcesie. */
@@ -22,7 +22,7 @@ export function useDataMutation<TVars, TData>(
   options: MutationOptions<TVars, TData>,
 ) {
   const queryClient = useQueryClient()
-  const errorText = useErrorText()
+  const handleFailure = useFailureHandler()
   return useMutation({
     mutationFn: (variables: TVars) => unwrap(callback(variables)),
     onSuccess: async (result, variables) => {
@@ -38,15 +38,7 @@ export function useDataMutation<TVars, TData>(
       if (message) toast.success(message)
       options.onSuccess?.(result, variables)
     },
-    onError: (error) => {
-      const hasFieldErrors =
-        error instanceof ApiError &&
-        Object.keys(error.details.fieldErrors).length > 0
-      if (hasFieldErrors) return
-      toast.error(
-        error instanceof ApiError ? errorText(error.details) : String(error),
-      )
-    },
+    onError: handleFailure,
   })
 }
 
@@ -55,9 +47,9 @@ export function mutationFieldError(
   error: unknown,
   field: string,
 ): string | null {
-  const isUnexpected = !(error instanceof ApiError)
-  if (isUnexpected) return null
-  const entry = Object.entries(error.details.fieldErrors).find(
+  const failure = failureOf(error)
+  if (!failure) return null
+  const entry = Object.entries(failure.fieldErrors).find(
     ([key]) => key.toLowerCase() === field.toLowerCase(),
   )
   return entry?.[1][0] ?? null

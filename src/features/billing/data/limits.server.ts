@@ -1,6 +1,7 @@
 import { hasProAccess } from '#/features/billing/domain/plans'
 import { currentUser } from '#/features/account/data/repository.server'
 import { ApiError } from '#/server/http/errors'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 type FreeLimitCode =
   'plan.limit_projects' | 'plan.limit_templates' | 'plan.limit_statuses'
@@ -17,5 +18,5 @@ export async function assertFreeSlot(
 ) {
   const user = await currentUser(userId)
   const isOverFreeLimit = !hasProAccess(user) && (await count()) >= limit
-  if (isOverFreeLimit) throw new ApiError(code, 403)
+  if (isOverFreeLimit) throw new ApiError(code, ErrorCode.Forbidden)
 }

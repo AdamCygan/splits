@@ -11,6 +11,7 @@ import type { AppEnv } from '#/server/http/context'
 import { ApiError, invalid, notFound } from '#/server/http/errors'
 import { body } from '#/server/http/inputs'
 import { findUser } from '../data/shared.server'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 /**
  * Obsługa klienta: link potwierdzający, oczekująca zmiana e-maila, pojedyncze urządzenia,
@@ -21,7 +22,8 @@ export const supportRoutes = new Hono<AppEnv>()
     const admin = context.get('admin')!
     const user = await findUser(context.req.param('id'))
     if (user.isDemo) throw invalid()
-    if (user.emailVerifiedAt) throw new ApiError('auth.already_verified', 409)
+    if (user.emailVerifiedAt)
+      throw new ApiError('auth.already_verified', ErrorCode.Conflict)
     await resendUserVerification(admin, user)
     return context.body(null, 204)
   })
@@ -51,7 +53,7 @@ export const supportRoutes = new Hono<AppEnv>()
     const user = await findUser(context.req.param('id'))
     const input = await body(context, twoFactorInput)
     const isSelf = user.id === admin.id
-    if (isSelf) throw new ApiError('admin.self', 400)
+    if (isSelf) throw new ApiError('admin.self', ErrorCode.Validation)
     if (!user.totpEnabledAt) throw notFound()
     await disableUserTwoFactor(admin, user, input)
     return context.body(null, 204)

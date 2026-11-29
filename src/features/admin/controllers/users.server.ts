@@ -16,6 +16,7 @@ import { body, parse } from '#/server/http/inputs'
 import { isOwner } from '#/features/auth/data/repository.server'
 import { findUser } from '../data/shared.server'
 import { userFilterInput } from '../data/users-query.server'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 export const userRoutes = new Hono<AppEnv>()
   .get('/users', async (context) => {
@@ -45,14 +46,14 @@ export const userRoutes = new Hono<AppEnv>()
     const self = user.id === admin.id
     const changesOwnAccess =
       self && (input.role !== undefined || input.disabled !== undefined)
-    if (changesOwnAccess) throw new ApiError('admin.self', 400)
+    if (changesOwnAccess) throw new ApiError('admin.self', ErrorCode.Validation)
     const changesDemoAccount =
       user.isDemo && (input.plan !== undefined || input.role !== undefined)
     if (changesDemoAccount) throw invalid()
     // Właściciela (ADMIN_EMAILS) nie da się zdegradować ani zablokować z panelu.
     const demotesOwner =
       isOwner(user) && (input.role === 'client' || input.disabled === true)
-    if (demotesOwner) throw new ApiError('admin.owner', 400)
+    if (demotesOwner) throw new ApiError('admin.owner', ErrorCode.Validation)
     return context.json(await changeUser(admin, user, input))
   })
 
@@ -72,14 +73,18 @@ export const userRoutes = new Hono<AppEnv>()
     const admin = context.get('admin')!
     const user = await findUser(context.req.param('id'))
     const isSelf = user.id === admin.id
-    if (isSelf) throw new ApiError('admin.self', 400)
+    if (isSelf) throw new ApiError('admin.self', ErrorCode.Validation)
     const isOwnerAccount = isOwner(user)
-    if (isOwnerAccount) throw new ApiError('admin.owner', 400)
+    if (isOwnerAccount) throw new ApiError('admin.owner', ErrorCode.Validation)
     const input = await body(context, deleteInput)
     const isEmailMismatch =
       input.confirmEmail.toLowerCase() !== user.email.toLowerCase()
     if (isEmailMismatch)
-      throw new ApiError('admin.confirm_email', 400, 'confirmEmail')
+      throw new ApiError(
+        'admin.confirm_email',
+        ErrorCode.Validation,
+        'confirmEmail',
+      )
     await deleteUser(admin, user)
     return context.body(null, 204)
   })

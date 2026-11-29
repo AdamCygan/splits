@@ -49,12 +49,13 @@ async function value<T>(
   return result.value
 }
 
+/** Szczegółowy powód błędu (ApiFailure.reason), np. 'auth.username_taken'. */
 async function errorCode(
-  promise: Promise<{ ok: boolean; error?: { code: string } }>,
+  promise: Promise<{ ok: boolean; error?: { reason: string | null } }>,
 ) {
   const result = await promise
   expect(result.ok).toBe(false)
-  return result.error?.code
+  return result.error?.reason
 }
 
 /** Sprint z celami czasu (daty daleko w przyszłości, żeby nie wejść na kadencję). */
@@ -125,7 +126,11 @@ beforeEach(async () => {
     }),
   )
   // Odpowiedź niesie konto, ale żadnego tokenu (BFF).
-  expect(Object.keys(session).sort()).toEqual(['expiresAt', 'expiresIn', 'user'])
+  expect(Object.keys(session).sort()).toEqual([
+    'expiresAt',
+    'expiresIn',
+    'user',
+  ])
   // Kontrakt sprawdzamy na koncie Pro; limity planu Free mają osobny test.
   await setPlan('pro')
 })

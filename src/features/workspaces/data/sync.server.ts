@@ -9,6 +9,8 @@ import * as schema from '#/server/db/schema'
 import { inScope, owner } from '#/server/db/scope'
 import type { Scope } from '#/server/db/scope'
 import type { AppEnv } from '#/server/http/context'
+import { ApiError } from '#/server/http/errors'
+import { isServerSide } from '#/shared/domain/error-code'
 import { taskTypeMap } from './copy.server'
 import { applyTargets } from './repository.server'
 
@@ -50,13 +52,9 @@ async function bestEffort(operation: () => Promise<unknown>) {
 }
 
 const isRuleError = (error: unknown) => {
-  const status = (error as { status?: number }).status
-  const code = (error as { code?: string }).code
-  return (
-    (status !== undefined && status < 500) ||
-    code === '23505' ||
-    code === '23514'
-  )
+  const isBrokenRule = error instanceof ApiError && !isServerSide(error.code)
+  const postgresCode = (error as { code?: string }).code
+  return isBrokenRule || postgresCode === '23505' || postgresCode === '23514'
 }
 
 export type MirrorKind = 'workTypes' | 'statuses' | 'tags' | 'sprints'

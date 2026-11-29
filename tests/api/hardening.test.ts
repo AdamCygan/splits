@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { todayIn } from '../../src/shared/domain/dates'
 import { MAX_BODY_BYTES, readBody } from '#/server/http/body-limit'
 import { client, registered } from './helpers'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 interface Problem {
   code: string
@@ -69,7 +70,8 @@ describe('API hardening', () => {
       duplex: 'half',
     } as RequestInit)
     await expect(readBody(request)).rejects.toMatchObject({
-      code: 'validation.too_large',
+      reason: 'validation.too_large',
+      code: ErrorCode.PayloadTooLarge,
       status: 413,
     })
     expect(sent).toBeLessThan(MAX_BODY_BYTES * 2)

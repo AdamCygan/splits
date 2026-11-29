@@ -3,6 +3,7 @@ import { serverEnv } from '#/server/env'
 import { ApiError } from '#/server/http/errors'
 import { isBillingInterval } from '#/features/billing/domain/plans'
 import type { BillingInterval } from '#/features/billing/domain/plans'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 /**
  * Klient Stripe tworzony leniwie (bez klucza aplikacja działa, tylko bez płatności).
@@ -12,7 +13,8 @@ let client: Stripe | null = null
 
 export function stripe(): Stripe {
   if (client) return client
-  if (!serverEnv.stripe) throw new ApiError('billing.unavailable', 503)
+  if (!serverEnv.stripe)
+    throw new ApiError('billing.unavailable', ErrorCode.Unavailable)
   client = new Stripe(serverEnv.stripe.secretKey, {
     maxNetworkRetries: 2,
     timeout: 20_000,
@@ -57,10 +59,10 @@ export async function priceFor(interval: BillingInterval): Promise<string> {
       limit: 1,
     })
     .catch(() => {
-      throw new ApiError('billing.failed', 502)
+      throw new ApiError('billing.failed', ErrorCode.UpstreamFailed)
     })
   const price = prices.data[0]
-  if (!price) throw new ApiError('billing.unavailable', 503)
+  if (!price) throw new ApiError('billing.unavailable', ErrorCode.Unavailable)
   priceCache.set(interval, { id: price.id, at: Date.now() })
   return price.id
 }

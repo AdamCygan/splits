@@ -22,6 +22,7 @@ import type {
   WorkspaceState,
 } from './dto'
 import type { prefsInput } from './inputs.server'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 const toWorkspace = (
   row: typeof schema.workspaces.$inferSelect,
@@ -61,7 +62,7 @@ export async function resolveWorkspace(
     .select({ id: schema.users.id })
     .from(schema.users)
     .where(eq(schema.users.id, userId))
-  if (!user) throw new ApiError('auth.no_session', 401)
+  if (!user) throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
   return database.transaction(async (transaction) => {
     const { locale, timezone } = await accountLocale(transaction, userId)
     const [row] = await transaction
@@ -154,7 +155,8 @@ export async function createWorkspace(
     const existing = await workspacesOf(transaction, userId)
     const isOverFreeLimit =
       !hasProAccess(user) && existing.length >= FREE_LIMITS.workspaces
-    if (isOverFreeLimit) throw new ApiError('plan.limit_workspaces', 403)
+    if (isOverFreeLimit)
+      throw new ApiError('plan.limit_workspaces', ErrorCode.Forbidden)
     await assertNameFree(transaction, userId, input.name)
     const source = input.copyFrom
       ? await ownWorkspace(transaction, userId, input.copyFrom)
@@ -231,7 +233,8 @@ export async function deleteWorkspace(userId: string, id: string) {
     await ownWorkspace(transaction, userId, id)
     const all = await workspacesOf(transaction, userId)
     const isLastWorkspace = all.length <= 1
-    if (isLastWorkspace) throw new ApiError('workspace.last', 409)
+    if (isLastWorkspace)
+      throw new ApiError('workspace.last', ErrorCode.Conflict)
     await transaction
       .delete(schema.workspaces)
       .where(eq(schema.workspaces.id, id))
@@ -246,7 +249,8 @@ export async function copyToWorkspace(
   kinds: ReadonlyArray<CopyKind>,
 ) {
   const isMovedWorkspace = id === from
-  if (isMovedWorkspace) throw new ApiError('validation.invalid', 400, 'from')
+  if (isMovedWorkspace)
+    throw new ApiError('validation.invalid', ErrorCode.Validation, 'from')
   await database.transaction(async (transaction) => {
     await ownWorkspace(transaction, userId, id)
     await ownWorkspace(transaction, userId, from)

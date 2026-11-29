@@ -3,6 +3,7 @@ import { authApi } from './api'
 import type { AuthSession, User } from '#/features/auth/data/dto'
 import { identify, resetAnalytics } from '#/integrations/posthog/analytics'
 import { setSessionGuard } from '#/lib/api-client'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 /**
  * Sesja po stronie przeglądarki (wzorzec BFF):
@@ -69,7 +70,7 @@ export function refreshSession(): Promise<boolean> {
         return true
       }
       // Brak sieci albo awaria serwera to nie koniec sesji: spróbujemy przy następnym żądaniu.
-      const isRejected = result.error.status === 401
+      const isRejected = result.error.code === ErrorCode.Unauthorized
       if (!isRejected) return false
       const wasSignedIn = currentUser !== null
       clearSession()

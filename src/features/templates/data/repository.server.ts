@@ -13,6 +13,7 @@ import { and, asc, eq, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { templateInput } from './inputs.server'
 import { toTemplate } from './mappers.server'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 export const templateCount = (transaction: Tx, scope: Scope) =>
   countRows(
@@ -46,7 +47,8 @@ export async function checkTemplate(
     scope,
     input.taskTypeId,
   ))
-  if (isForeignType) throw new ApiError('type.unknown', 400, 'taskTypeId')
+  if (isForeignType)
+    throw new ApiError('type.unknown', ErrorCode.Validation, 'taskTypeId')
   const isForeignProject =
     input.projectId && !(await ownProject(transaction, scope, input.projectId))
   if (isForeignProject) throw invalid('projectId')

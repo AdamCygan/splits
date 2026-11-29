@@ -110,6 +110,11 @@ Pilnuje ich ESLint (`no-restricted-syntax` i `consistent-type-definitions` w `es
   komunikatem na stronie logowania i powrotem na tę samą stronę po zalogowaniu.
 - Refresh tokeny są rotowane, w bazie leży tylko ich SHA-256, a ponowne użycie starego tokenu unieważnia
   całą rodzinę sesji. Bieżące urządzenie (lista sesji, „wyloguj inne”) wynika z `sid` w access tokenie.
+- Błędy: jeden słownik rodzajów `ErrorCode` (`src/shared/domain/error-code.ts`) dla serwera i przeglądarki.
+  Serwer rzuca `new ApiError(reason, ErrorCode.Conflict)` i tylko ten moduł zamienia rodzaj na status HTTP;
+  api-client odtwarza `ErrorCode` ze statusu w jednym miejscu i zwraca typowany `Result<ApiFailure, T>`
+  (`code` = rodzaj, `reason` = szczegółowy powód ze słownika komunikatów). Co widzi użytkownik, decyduje
+  `useFailureHandler` (`src/shared/data/failures.ts`). Reguła ESLint zabrania porównań statusów typu `=== 401`.
 - API nie zdradza skanerom, które adresy istnieją: bez sesji każdy nieznany adres odpowiada tym samym
   401 co chroniony endpoint, a API admina dla każdego poza aktywnym adminem odpowiada zwykłym 404.
 - Każdy zapis do API (poza podpisanym webhookiem Stripe) przyjmujemy tylko z naszej strony

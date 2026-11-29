@@ -10,6 +10,7 @@ import { ApiError, notFound } from '#/server/http/errors'
 import type { settingsInput } from './inputs.server'
 import { toSettings } from './mappers.server'
 import type { z } from 'zod'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 export type SettingsInput = z.infer<typeof settingsInput>
 
@@ -58,7 +59,11 @@ export async function updateSettings(
         current?.at !== input.dailyReminderAt &&
         !hasProAccess(await currentUser(scope.userId))
       if (needsProForReminder)
-        throw new ApiError('plan.pro_feature', 403, 'dailyReminderAt')
+        throw new ApiError(
+          'plan.pro_feature',
+          ErrorCode.Forbidden,
+          'dailyReminderAt',
+        )
     }
     await transaction
       .update(schema.userSettings)

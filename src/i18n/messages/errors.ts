@@ -1,6 +1,6 @@
 import type { Dictionary } from '../context'
 
-/** Komunikaty dla stabilnych kodów błędów z API (ApiFailure.code). */
+/** Komunikaty dla szczegółowych kodów błędów (ErrorReason, ApiFailure.reason). */
 const english = {
   'network.unreachable':
     'Can’t reach the server. Check your connection and try again.',
@@ -80,6 +80,8 @@ const english = {
   'validation.too_large': 'This is too much data to send at once.',
   not_found: 'This item no longer exists. Refresh the page.',
   'server.unexpected': 'Something went wrong on our side. Try again.',
+  'response.invalid':
+    'The server sent an unexpected response. Refresh the page and try again.',
 }
 
 export type ErrorMessages = Record<keyof typeof english, string>
@@ -167,6 +169,8 @@ const polish: ErrorMessages = {
   not_found: 'Ten element już nie istnieje. Odśwież stronę.',
   'server.unexpected':
     'Coś poszło nie tak po naszej stronie. Spróbuj ponownie.',
+  'response.invalid':
+    'Serwer zwrócił nieoczekiwaną odpowiedź. Odśwież stronę i spróbuj ponownie.',
 }
 
 export const errorMessages: Dictionary<ErrorMessages> = {
@@ -174,6 +178,8 @@ export const errorMessages: Dictionary<ErrorMessages> = {
   pl: polish,
 }
 
-export type ErrorCode = keyof ErrorMessages
+/** Szczegółowy kod błędu, np. 'auth.username_taken' (rodzaj błędu to osobny ErrorCode). */
+export type ErrorReason = keyof ErrorMessages
 
-export const isKnownError = (code: string): code is ErrorCode => code in english
+export const isKnownReason = (reason: string): reason is ErrorReason =>
+  reason in english

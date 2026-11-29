@@ -10,6 +10,7 @@ import { currentUser } from '#/features/account/data/repository.server'
 import { ApiError, conflict, invalid, notFound } from '#/server/http/errors'
 import { toTaskType } from './mappers.server'
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 /** Rekord należy do użytkownika? (id spoza konta traktujemy jak nieistniejące). */
 export async function ownTaskType(transaction: Tx, scope: Scope, id: string) {
@@ -39,7 +40,8 @@ export async function assertTypeSlot(transaction: Tx, scope: Scope) {
   const isOverFreeLimit =
     !hasProAccess(user) &&
     (await activeCustomTypes(transaction, scope)) >= FREE_LIMITS.customWorkTypes
-  if (isOverFreeLimit) throw new ApiError('plan.limit_custom_types', 403)
+  if (isOverFreeLimit)
+    throw new ApiError('plan.limit_custom_types', ErrorCode.Forbidden)
 }
 
 /** Typ bez SP nie ma wartości domyślnej, a typ z wymaganymi SP musi ją mieć. */

@@ -1,10 +1,12 @@
 import type { MiddlewareHandler } from 'hono'
 import { ApiError } from './errors'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 /** Największe ciało żądania: notatka ma do 40 tys. znaków, więc 1 MB to duży zapas. */
 export const MAX_BODY_BYTES = 1024 * 1024
 
-const tooLarge = () => new ApiError('validation.too_large', 413)
+const tooLarge = () =>
+  new ApiError('validation.too_large', ErrorCode.PayloadTooLarge)
 
 /**
  * Szybka odmowa po nagłówku Content-Length, zanim serwer zacznie czytać ciało.

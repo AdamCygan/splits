@@ -1,11 +1,10 @@
 import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { toast } from 'sonner'
 import { useCurrentUser } from '#/features/auth/data/session'
 import { track } from '#/integrations/posthog/analytics'
-import { ApiError, unwrap } from '#/lib/api-client'
-import { useErrorText } from '#/lib/use-error-text'
+import { unwrap } from '#/lib/api-client'
+import { useFailureHandler } from '#/shared/data/failures'
 import type { R } from '#/shared/data/http'
 import { keys } from '#/shared/data/query-keys'
 import { billingApi } from '../data/api'
@@ -18,7 +17,7 @@ import type { BillingInterval } from '../domain/plans'
  * więc przycisk zostaje zablokowany aż do opuszczenia strony.
  */
 function useStripeRedirect<T>(open: (argument: T) => R<{ url: string }>) {
-  const errorText = useErrorText()
+  const handleFailure = useFailureHandler()
   return useMutation({
     mutationFn: async (argument: T) => {
       const { url } = await unwrap(open(argument))
@@ -26,10 +25,7 @@ function useStripeRedirect<T>(open: (argument: T) => R<{ url: string }>) {
       // Czekamy na nawigację, żeby przycisk nie odblokował się tuż przed przejściem.
       await new Promise(() => undefined)
     },
-    onError: (error) =>
-      toast.error(
-        error instanceof ApiError ? errorText(error.details) : String(error),
-      ),
+    onError: handleFailure,
   })
 }
 

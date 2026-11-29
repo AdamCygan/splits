@@ -64,6 +64,7 @@ import { ownTaskType } from '#/features/task-types/data/repository.server'
 import { toEntry } from './mappers.server'
 
 import type { z } from 'zod'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 export type Row = typeof schema.timeEntries.$inferSelect
 
@@ -111,7 +112,8 @@ export async function check(
   timezone: string,
 ) {
   const type = await ownTaskType(transaction, scope, input.taskTypeId)
-  if (!type) throw new ApiError('type.unknown', 400, 'taskTypeId')
+  if (!type)
+    throw new ApiError('type.unknown', ErrorCode.Validation, 'taskTypeId')
   const isForeignProject =
     input.projectId && !(await ownProject(transaction, scope, input.projectId))
   if (isForeignProject) throw invalid('projectId')
@@ -150,7 +152,8 @@ export async function checkNewEntryDate(
     .from(schema.users)
     .where(eq(schema.users.id, scope.userId))
   const isFreePlan = !hasProAccess(user)
-  if (isFreePlan) throw new ApiError('plan.limit_history', 403, 'workDate')
+  if (isFreePlan)
+    throw new ApiError('plan.limit_history', ErrorCode.Forbidden, 'workDate')
 }
 
 /** Wpisy tego samego zadania — to samo co sameTask(): ten sam link, a bez linku typ i tytuł. */

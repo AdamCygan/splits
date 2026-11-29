@@ -100,8 +100,7 @@ export async function issueRefreshToken(
 }
 
 export type RotateResult =
-  | { ok: true; userId: string; familyId: string; token: string }
-  | { ok: false }
+  { ok: true; userId: string; familyId: string; token: string } | { ok: false }
 
 /**
  * Rotacja: stary token zostaje unieważniony, a w jego miejsce powstaje nowy z tej samej rodziny.

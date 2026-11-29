@@ -16,6 +16,7 @@ import type { AppEnv } from '#/server/http/context'
 import { ApiError } from '#/server/http/errors'
 import { body } from '#/server/http/inputs'
 import { currentUser } from '#/features/account/data/repository.server'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 export const billingRoutes = new Hono<AppEnv>()
   /** Stan planu i subskrypcji do strony „Plan” i koszyka. */
@@ -35,7 +36,8 @@ export const billingRoutes = new Hono<AppEnv>()
     const user = await currentUser(context.get('userId'))
     // Płatność tylko z potwierdzonym adresem: na niego idą faktury i e-maile o odnowieniu.
     const needsVerifiedEmail = !user.emailVerifiedAt && !user.isDemo
-    if (needsVerifiedEmail) throw new ApiError('auth.email_unverified', 403)
+    if (needsVerifiedEmail)
+      throw new ApiError('auth.email_unverified', ErrorCode.Forbidden)
     const { plan, interval } = await body(context, checkoutInput)
     return context.json(await openCheckout(user, plan, interval))
   })
@@ -66,7 +68,8 @@ export const stripeWebhookRoutes = new Hono<AppEnv>().post(
     const secret = serverEnv.stripe?.webhookSecret
     const signature = context.req.header('stripe-signature')
     const isUnsigned = !secret || !signature
-    if (isUnsigned) throw new ApiError('validation.invalid', 400)
+    if (isUnsigned)
+      throw new ApiError('validation.invalid', ErrorCode.Validation)
     const payload = await context.req.text()
     let event: Stripe.Event
     try {
@@ -76,7 +79,7 @@ export const stripeWebhookRoutes = new Hono<AppEnv>().post(
         secret,
       )
     } catch {
-      throw new ApiError('validation.invalid', 400)
+      throw new ApiError('validation.invalid', ErrorCode.Validation)
     }
 
     const handled = await handleStripeEvent(event)

@@ -22,6 +22,7 @@ import {
 import { accountEmail, sendEmail } from '#/server/email'
 import { serverEnv } from '#/server/env'
 import { ApiError } from '#/server/http/errors'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 type UserRow = typeof users.$inferSelect
 
@@ -151,11 +152,12 @@ export async function confirmIdentity(
     user.passwordHash &&
     !(await verifyPassword(input.password ?? '', user.passwordHash))
   if (isWrongPassword)
-    throw new ApiError('auth.wrong_password', 400, 'password')
+    throw new ApiError('auth.wrong_password', ErrorCode.Validation, 'password')
   const isWrongSecondFactor =
     user.totpEnabledAt &&
     !(await useSecondFactor(transaction, user, input.code ?? ''))
-  if (isWrongSecondFactor) throw new ApiError('auth.invalid_code', 400, 'code')
+  if (isWrongSecondFactor)
+    throw new ApiError('auth.invalid_code', ErrorCode.Validation, 'code')
 }
 
 export const DELETE_CODE_MINUTES = 15
@@ -214,7 +216,8 @@ export async function consumeDeletionCode(
       ),
     )
     .returning({ id: authTokens.id })
-  if (!row) throw new ApiError('auth.invalid_delete_code', 400, 'code')
+  if (!row)
+    throw new ApiError('auth.invalid_delete_code', ErrorCode.Validation, 'code')
 }
 
 /** Adres czekający na potwierdzenie (zmiana e-maila), jeśli link jeszcze działa. */

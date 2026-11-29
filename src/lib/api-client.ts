@@ -1,18 +1,22 @@
 import { z } from '#/lib/zod'
+import { isKnownReason } from '#/i18n/messages/errors'
+import type { ErrorReason } from '#/i18n/messages/errors'
+import { ErrorCode, errorCodeOf } from '#/shared/domain/error-code'
 import { environment } from './env'
 import { failure, success } from './result'
 import type { Result } from './result'
 
 /**
- * Ujednolicony błąd z API. Backend zawsze zwraca Problem Details (RFC 9457)
- * z polem "code"; błędy sieci i nieoczekiwane odpowiedzi mapujemy na ten sam kształt.
+ * Ujednolicony błąd z API. Backend zawsze zwraca Problem Details (RFC 9457);
+ * błędy sieci i nieoczekiwane odpowiedzi mapujemy na ten sam kształt. Status HTTP
+ * zamieniamy na ErrorCode tylko tutaj, więc nigdzie dalej nie porównujemy liczb.
  */
 export interface ApiFailure {
-  /** Kod HTTP; 0 = brak połączenia z serwerem. */
-  status: number
-  /** Stabilny kod błędu z backendu, np. "task.not_found", "http.404". */
-  code: string
-  /** Komunikat do pokazania użytkownikowi. */
+  /** Rodzaj błędu, np. ErrorCode.Unauthorized, ErrorCode.Network. */
+  code: ErrorCode
+  /** Szczegółowy, znany kod z serwera (np. 'auth.username_taken'); null, gdy nieznany. */
+  reason: ErrorReason | null
+  /** Tekst z serwera: zapas, gdy powód jest nieznany tej wersji aplikacji. */
   message: string
   /** Błędy pól formularza (tylko przy walidacji). */
   fieldErrors: Record<string, Array<string>>
@@ -86,20 +90,17 @@ export async function apiRequest<T>(
     })
   } catch {
     return failure({
-      status: 0,
-      code: 'network.unreachable',
-      message:
-        'Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.',
+      code: ErrorCode.Network,
+      reason: 'network.unreachable',
+      message: '',
       fieldErrors: {},
     })
   }
 
-  const payload: unknown =
-    response.status === 204
-      ? undefined
-      : await response.json().catch(() => undefined)
+  const payload: unknown = await response.json().catch(() => undefined)
 
-  const shouldRefresh = response.status === 401 && guard
+  const errorCode = response.ok ? null : errorCodeOf(response.status)
+  const shouldRefresh = errorCode === ErrorCode.Unauthorized && guard
   if (shouldRefresh) {
     const isRefreshed = await guard.onUnauthorized()
     if (isRefreshed) {
@@ -107,13 +108,14 @@ export async function apiRequest<T>(
     }
   }
 
-  if (!response.ok) {
+  if (errorCode) {
     const problem = problemDetailsSchema.safeParse(payload)
     const data = problem.success ? problem.data : {}
+    const reason = data.code ?? ''
     return failure({
-      status: response.status,
-      code: data.code ?? `http.${response.status}`,
-      message: data.detail ?? data.title ?? 'Coś poszło nie tak.',
+      code: errorCode,
+      reason: isKnownReason(reason) ? reason : null,
+      message: data.detail ?? data.title ?? '',
       fieldErrors: data.errors ?? {},
       traceId: data.traceId,
     })
@@ -122,9 +124,9 @@ export async function apiRequest<T>(
   const parsed = schema.safeParse(payload)
   if (!parsed.success) {
     return failure({
-      status: response.status,
-      code: 'response.invalid',
-      message: 'Serwer zwrócił nieoczekiwaną odpowiedź.',
+      code: ErrorCode.InvalidResponse,
+      reason: 'response.invalid',
+      message: '',
       fieldErrors: {},
     })
   }
@@ -139,6 +141,15 @@ export class ApiError extends Error {
     this.name = 'ApiError'
   }
 }
+
+/** Opis błędu API z dowolnego wyjątku (TanStack Query podaje `unknown`); null dla innych błędów. */
+export function failureOf(error: unknown): ApiFailure | null {
+  return error instanceof ApiError ? error.details : null
+}
+
+/** Czy wyjątek to błąd API danego rodzaju, np. `hasErrorCode(error, ErrorCode.NotFound)`. */
+export const hasErrorCode = (error: unknown, code: ErrorCode) =>
+  failureOf(error)?.code === code
 
 /** Zamienia Result na wartość albo wyjątek — do użycia w queryFn. */
 export async function unwrap<T>(

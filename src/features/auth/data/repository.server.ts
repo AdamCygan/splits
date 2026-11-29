@@ -75,6 +75,7 @@ import { and, eq, gt, inArray, isNull, ne, or, sql } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 
 import type { z } from 'zod'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 export const MAX_FAILED_LOGINS = 10
 
@@ -413,7 +414,8 @@ export async function createDemoAccount(
   if (isDemoFull) {
     await runMaintenance()
     const isStillFull = !(await hasFreeSlot())
-    if (isStillFull) throw new ApiError('demo.unavailable', 503)
+    if (isStillFull)
+      throw new ApiError('demo.unavailable', ErrorCode.Unavailable)
   }
   const id = randomUUID().replace(/-/g, '').slice(0, 10)
   const session = await database.transaction(async (transaction) => {
@@ -439,11 +441,12 @@ export async function loginWithPassword(
   const user = await findUserByLogin(database, input.login)
   if (!user?.passwordHash) {
     await burnPasswordCheck(input.password)
-    throw new ApiError('auth.invalid_credentials', 401)
+    throw new ApiError('auth.invalid_credentials', ErrorCode.Unauthorized)
   }
   const isLockedOut =
     user.lockoutUntil && user.lockoutUntil.getTime() > Date.now()
-  if (isLockedOut) throw new ApiError('auth.too_many_attempts', 429)
+  if (isLockedOut)
+    throw new ApiError('auth.too_many_attempts', ErrorCode.RateLimited)
   const isWrongPassword = !(await verifyPassword(
     input.password,
     user.passwordHash,
@@ -461,11 +464,12 @@ export async function loginWithPassword(
           : { failedLoginCount: failed },
       )
       .where(eq(users.id, user.id))
-    throw new ApiError('auth.invalid_credentials', 401)
+    throw new ApiError('auth.invalid_credentials', ErrorCode.Unauthorized)
   }
   resetRateLimit(`login:${lower(input.login)}`)
   // Dopiero po poprawnym haśle: odpowiedź nie zdradza obcym, że konto istnieje i jest zablokowane.
-  if (user.disabledAt) throw new ApiError('auth.account_disabled', 403)
+  if (user.disabledAt)
+    throw new ApiError('auth.account_disabled', ErrorCode.Forbidden)
   // 2FA: hasło się zgadza, ale sesja dopiero po kodzie z aplikacji (bilet ważny 5 min).
   if (user.totpEnabledAt) {
     await database
@@ -498,22 +502,24 @@ export async function loginWithSecondFactor(
   input: z.infer<typeof mfaLoginInput>,
 ) {
   const userId = await verifyMfaToken(input.mfaToken)
-  if (!userId) throw new ApiError('auth.mfa_expired', 401)
+  if (!userId) throw new ApiError('auth.mfa_expired', ErrorCode.Unauthorized)
   rateLimit(`mfa:${userId}`, 8, 15 * 60_000)
   const session = await database.transaction(async (transaction) => {
     const [user] = await transaction
       .select()
       .from(users)
       .where(eq(users.id, userId))
-    if (!user?.totpEnabledAt) throw new ApiError('auth.mfa_expired', 401)
-    if (user.disabledAt) throw new ApiError('auth.account_disabled', 403)
+    if (!user?.totpEnabledAt)
+      throw new ApiError('auth.mfa_expired', ErrorCode.Unauthorized)
+    if (user.disabledAt)
+      throw new ApiError('auth.account_disabled', ErrorCode.Forbidden)
     const isWrongSecondFactor = !(await useSecondFactor(
       transaction,
       user,
       input.code,
     ))
     if (isWrongSecondFactor)
-      throw new ApiError('auth.invalid_code', 400, 'code')
+      throw new ApiError('auth.invalid_code', ErrorCode.Validation, 'code')
     const [fresh] = await transaction
       .update(users)
       .set({ lastLoginAt: new Date() })
@@ -572,7 +578,8 @@ export async function confirmEmail(token: z.infer<typeof tokenInput>['token']) {
       .where(eq(users.id, user.id))
     return { kind: 'changed' as const, user, oldEmail: user.email }
   })
-  if (!result) throw new ApiError('auth.email_link_invalid', 400, 'token')
+  if (!result)
+    throw new ApiError('auth.email_link_invalid', ErrorCode.Validation, 'token')
   if (result.oldEmail) {
     const email = (
       await database.select().from(users).where(eq(users.id, result.user.id))
@@ -649,7 +656,8 @@ export async function resetPassword(input: z.infer<typeof resetInput>) {
       )
     return owner ?? true
   })
-  if (!done) throw new ApiError('auth.reset_invalid', 400, 'token')
+  if (!done)
+    throw new ApiError('auth.reset_invalid', ErrorCode.Validation, 'token')
   const hasUserToNotify = typeof done === 'object'
   if (hasUserToNotify) await notify(done, 'passwordChanged')
   return

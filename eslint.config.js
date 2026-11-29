@@ -25,8 +25,17 @@ const namingRules = [
 }))
 
 /** Zasady kodu (src i testy): opisowe nazwy, nazwane typy parametrów, bez IIFE. */
+/** Błędy API rozpoznajemy po ErrorCode, a nie po liczbach (patrz src/shared/domain/error-code.ts). */
+const httpStatusComparison = {
+  selector:
+    'BinaryExpression:matches([left.name=/status/i], [left.property.name=/status/i], [right.name=/status/i], [right.property.name=/status/i]) > Literal[value>=400][value<=599]',
+  message:
+    'Do not compare HTTP error statuses: use ErrorCode (e.g. `failure.code === ErrorCode.Unauthorized`).',
+}
+
 const codeRules = [
   ...namingRules,
+  httpStatusComparison,
   {
     selector:
       ':function > :matches(Identifier, ObjectPattern, ArrayPattern).params > TSTypeAnnotation > TSTypeLiteral',
@@ -64,7 +73,8 @@ const loops =
 
 /** Zasady testów: tytuły od „Should”, przypadki przez it.each / testEach, bez pętli z asercjami. */
 const testRules = [
-  ...codeRules,
+  // Testy sprawdzają surowe odpowiedzi HTTP, więc mogą porównywać statusy.
+  ...codeRules.filter((rule) => rule !== httpStatusComparison),
   ...[testCall, testModifierCall, eachCall].flatMap((call) => [
     {
       selector: `${call} > Literal.arguments:first-child${notShould}`,

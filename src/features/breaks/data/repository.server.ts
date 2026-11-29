@@ -29,6 +29,7 @@ import {
 } from '#/features/time-entries/data/repository.server'
 
 import type { z } from 'zod'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 export type Row = typeof schema.breaks.$inferSelect
 
@@ -94,7 +95,7 @@ export async function startBreak(scope: Scope) {
         ),
       )
       .for('update')
-    if (running) throw new ApiError('break.running', 409)
+    if (running) throw new ApiError('break.running', ErrorCode.Conflict)
     const timezone = await userTimezone(transaction, scope)
     const paused = await stopRunning(transaction, scope, timezone)
     const [started] = await transaction

@@ -1,5 +1,6 @@
 import { serverEnv } from '../env'
 import { ApiError } from './errors'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 /**
  * Prosty limit prób w pamięci procesu (jedna maszyna). Chroni logowanie, rejestrację
@@ -14,7 +15,8 @@ export function rateLimit(key: string, max: number, windowMs: number) {
     (timestamp) => now - timestamp < windowMs,
   )
   const isOverLimit = recent.length >= max
-  if (isOverLimit) throw new ApiError('auth.too_many_attempts', 429)
+  if (isOverLimit)
+    throw new ApiError('auth.too_many_attempts', ErrorCode.RateLimited)
   recent.push(now)
   hits.set(key, recent)
   const isStoreFull = hits.size > 10_000

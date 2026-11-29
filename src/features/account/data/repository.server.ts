@@ -55,10 +55,11 @@ import {
 import type { z } from 'zod'
 
 import * as schema from '#/server/db/schema'
+import { ErrorCode } from '#/shared/domain/error-code'
 
 export async function currentUser(userId: string) {
   const [user] = await database.select().from(users).where(eq(users.id, userId))
-  if (!user) throw new ApiError('auth.no_session', 401)
+  if (!user) throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
   return user
 }
 
@@ -68,7 +69,7 @@ export interface DemoFlag {
 
 /** Konto demo jest tylko do oglądania aplikacji: bez zmian danych konta i bez płatności. */
 export function assertNotDemo(user: DemoFlag) {
-  if (user.isDemo) throw new ApiError('demo.restricted', 403)
+  if (user.isDemo) throw new ApiError('demo.restricted', ErrorCode.Forbidden)
 }
 
 export async function updateProfile(
@@ -97,7 +98,8 @@ export async function resendVerification(userId: string) {
   rateLimit(`verify-resend:${userId}`, 3, 60 * 60_000)
   const user = await currentUser(userId)
   assertNotDemo(user)
-  if (user.emailVerifiedAt) throw new ApiError('auth.already_verified', 409)
+  if (user.emailVerifiedAt)
+    throw new ApiError('auth.already_verified', ErrorCode.Conflict)
   await database.transaction((transaction) =>
     sendEmailConfirmation(transaction, user, null),
   )
@@ -280,7 +282,8 @@ export async function requestEmailChange(
     assertNotDemo(user)
     await confirmIdentity(transaction, user, input)
     const isSameEmail = email.toLowerCase() === user.email.toLowerCase()
-    if (isSameEmail) throw new ApiError('auth.email_same', 400, 'email')
+    if (isSameEmail)
+      throw new ApiError('auth.email_same', ErrorCode.Validation, 'email')
     const [taken] = await transaction
       .select({ id: users.id })
       .from(users)
@@ -321,7 +324,7 @@ export async function newRecoveryCodesRequest(
   await database.transaction(async (transaction) => {
     const user = await currentUser(userId)
     if (!user.totpEnabledAt)
-      throw new ApiError('auth.invalid_code', 400, 'code')
+      throw new ApiError('auth.invalid_code', ErrorCode.Validation, 'code')
     await confirmIdentity(transaction, user, input)
     await transaction
       .update(users)
@@ -345,10 +348,15 @@ export async function enableTwoFactorRequest(
       account.passwordHash &&
       !(await verifyPassword(input.password ?? '', account.passwordHash))
     if (isWrongPassword)
-      throw new ApiError('auth.wrong_password', 400, 'password')
+      throw new ApiError(
+        'auth.wrong_password',
+        ErrorCode.Validation,
+        'password',
+      )
     const step = verifyTotp(input.secret, input.code, null)
     const isInvalidCode = step === null
-    if (isInvalidCode) throw new ApiError('auth.invalid_code', 400, 'code')
+    if (isInvalidCode)
+      throw new ApiError('auth.invalid_code', ErrorCode.Validation, 'code')
     await transaction
       .update(users)
       .set({
@@ -389,7 +397,11 @@ export async function changePasswordRequest(
     user.passwordHash &&
     !(await verifyPassword(input.currentPassword, user.passwordHash))
   if (isWrongPassword)
-    throw new ApiError('auth.wrong_password', 400, 'currentPassword')
+    throw new ApiError(
+      'auth.wrong_password',
+      ErrorCode.Validation,
+      'currentPassword',
+    )
   const passwordHash = await hashPassword(input.newPassword)
   await database.transaction(async (transaction) => {
     await transaction
