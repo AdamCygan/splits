@@ -208,9 +208,18 @@ interface LocaleContext {
 const localeOf = (localeContext: LocaleContext) =>
   localeContext.get('locale') ?? 'en'
 
-api.notFound((context) =>
-  context.json(problem(localeOf(context), 'not_found', 404), 404),
-)
+/**
+ * Skaner bez sesji dostaje 401 pod każdym adresem, istniejącym czy nie, więc nie odróżni
+ * prawdziwych endpointów od zmyślonych. Zalogowany dostaje zwykłe 404 (tak samo jak
+ * zwykły użytkownik pod /admin, patrz requireAdmin).
+ */
+api.notFound(async (context) => {
+  const token = getCookie(context, ACCESS_COOKIE)
+  const claims = token ? await verifyAccessToken(token) : null
+  const locale = localeOf(context)
+  if (claims) return context.json(problem(locale, 'not_found', 404), 404)
+  return context.json(problem(locale, 'auth.no_session', 401), 401)
+})
 
 api.onError(async (error, context) => {
   const locale = localeOf(context)

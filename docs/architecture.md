@@ -110,6 +110,8 @@ Pilnuje ich ESLint (`no-restricted-syntax` i `consistent-type-definitions` w `es
   komunikatem na stronie logowania i powrotem na tę samą stronę po zalogowaniu.
 - Refresh tokeny są rotowane, w bazie leży tylko ich SHA-256, a ponowne użycie starego tokenu unieważnia
   całą rodzinę sesji. Bieżące urządzenie (lista sesji, „wyloguj inne”) wynika z `sid` w access tokenie.
+- API nie zdradza skanerom, które adresy istnieją: bez sesji każdy nieznany adres odpowiada tym samym
+  401 co chroniony endpoint, a API admina dla każdego poza aktywnym adminem odpowiada zwykłym 404.
 - Każdy zapis do API (poza podpisanym webhookiem Stripe) przyjmujemy tylko z naszej strony
   (`Origin` i `Sec-Fetch-Site`), obok `SameSite=Strict`.
 - Blokada konta na 15 min po 10 błędnych hasłach, limity prób w pamięci procesu (przy kilku maszynach: Redis).

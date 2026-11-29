@@ -1,12 +1,13 @@
 import type { MiddlewareHandler } from 'hono'
 import { serverEnv } from '#/server/env'
 import type { AppEnv } from '#/server/http/context'
-import { ApiError } from '#/server/http/errors'
+import { ApiError, notFound } from '#/server/http/errors'
 import { findUser } from '../data/shared.server'
 
 /**
  * Dostęp tylko dla roli „admin”, sprawdzanej w bazie przy każdym żądaniu (odebranie roli
  * działa od razu). Przy ADMIN_REQUIRE_2FA=true admin musi mieć logowanie dwuetapowe.
+ * Dla wszystkich innych API admina nie istnieje: dostają to samo 404 co pod zmyślonym adresem.
  */
 export const requireAdmin: MiddlewareHandler<AppEnv> = async (
   context,
@@ -18,7 +19,7 @@ export const requireAdmin: MiddlewareHandler<AppEnv> = async (
     throw error
   })
   const isNotActiveAdmin = !user || user.role !== 'admin' || user.disabledAt
-  if (isNotActiveAdmin) throw new ApiError('auth.forbidden', 403)
+  if (isNotActiveAdmin) throw notFound()
   const isMissingRequiredTwoFactor =
     serverEnv.adminRequire2fa && !user.totpEnabledAt
   if (isMissingRequiredTwoFactor)

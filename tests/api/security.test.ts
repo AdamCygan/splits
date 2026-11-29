@@ -124,7 +124,7 @@ describe('changing the email address', () => {
     const refreshed = await apiClient.post<Session>('/auth/refresh')
     expect(refreshed.body.user.role).toBe('client')
     expect(refreshed.body.user.email).not.toBe(ownerEmail)
-    expect((await apiClient.get('/admin/stats')).status).toBe(403)
+    expect((await apiClient.get('/admin/stats')).status).toBe(404)
   })
 })
 

@@ -255,6 +255,9 @@ describe('auth', () => {
     expect((await apiClient.get<{ name: string }>('/meta')).body.name).toBe(
       'Timeblame',
     )
-    expect((await apiClient.get('/nope')).status).toBe(404)
+    // Gość nie odróżni zmyślonego adresu od prawdziwego endpointu.
+    expect((await apiClient.get('/nope')).status).toBe(401)
+    const { apiClient: signedIn } = await registered()
+    expect((await signedIn.get('/nope')).status).toBe(404)
   })
 })

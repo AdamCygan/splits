@@ -45,7 +45,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
     // Ktoś mógł założyć konto na cudzy adres: bez potwierdzenia nie ma panelu.
     const unverified = await login(account.apiClient, account.username)
     expect(unverified.body.user.role).toBe('client')
-    expect((await account.apiClient.get('/admin/stats')).status).toBe(403)
+    expect((await account.apiClient.get('/admin/stats')).status).toBe(404)
 
     await verify(account.email)
     const verified = await login(account.apiClient, account.username)

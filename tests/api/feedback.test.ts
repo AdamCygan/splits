@@ -135,6 +135,6 @@ describe('feedback inbox (admin)', () => {
 
   it('Should keep the inbox for admins only', async () => {
     const { apiClient } = await registered()
-    expect((await apiClient.get('/admin/feedback')).status).toBe(403)
+    expect((await apiClient.get('/admin/feedback')).status).toBe(404)
   })
 })

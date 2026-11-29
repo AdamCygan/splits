@@ -187,17 +187,39 @@ describe('maintenance', () => {
 
 describe('admin panel API', () => {
   it.each(['/admin/stats', '/admin/users', '/admin/actions'])(
-    'Should forbid %s to regular users',
+    'Should hide %s from regular users behind the same 404 as a made-up path',
     async (path) => {
       const { apiClient } = await registered()
-      const response = await apiClient.get<{ code: string }>(path)
-      expect(response.status).toBe(403)
-      expect(response.body.code).toBe('auth.forbidden')
+      const response = await apiClient.get<{ code: string; title: string }>(
+        path,
+      )
+      const madeUp = await apiClient.get<{ code: string; title: string }>(
+        '/no-such-thing/users',
+      )
+      expect(response.status).toBe(404)
+      expect([response.body.code, response.body.title]).toEqual([
+        madeUp.body.code,
+        madeUp.body.title,
+      ])
     },
   )
 
-  it('Should ask guests to log in', async () => {
-    expect((await client().get('/admin/users')).status).toBe(401)
+  it('Should answer guests the same way for real and made-up paths', async () => {
+    const guest = client()
+    const answers = await Promise.all(
+      [
+        '/admin/users',
+        '/time-entries',
+        '/no-such-thing',
+        '/wp-admin/setup',
+      ].map(async (path) => {
+        const response = await guest.get<{ code: string }>(path)
+        return [response.status, response.body.code]
+      }),
+    )
+    expect(new Set(answers.map((answer) => answer.join()))).toEqual(
+      new Set(['401,auth.no_session']),
+    )
   })
 
   it('Should list and search users with entry counts, hiding demo accounts by default', async () => {
@@ -355,7 +377,7 @@ describe('admin panel API', () => {
     await boss.apiClient.patch(`/admin/users/${id}`, { role: 'admin' })
     expect((await other.apiClient.get('/admin/stats')).status).toBe(200)
     await boss.apiClient.patch(`/admin/users/${id}`, { role: 'client' })
-    expect((await other.apiClient.get('/admin/stats')).status).toBe(403)
+    expect((await other.apiClient.get('/admin/stats')).status).toBe(404)
   })
 
   it('Should log a user out everywhere and delete an account with its data', async () => {
