@@ -47,7 +47,7 @@ const english = {
   },
   video: {
     title: 'See a workday with Timeblame',
-    lead: 'A code review template, the timer, the entry form and the sprint summary in 28 seconds. It works without sound.',
+    lead: 'A code review template, the timer, the entry form and the sprint summary in 28 seconds. Voice-over and captions, so it works without sound too.',
     play: 'Watch the video, 28s',
     playSuffix: ': Timeblame in 28 seconds',
     transcriptToggle: 'What’s in the video',
@@ -335,7 +335,7 @@ const polish: MarketingMessages = {
     title: 'Code review zjadło Ci sprint. Teraz to udowodnisz.',
     lead: 'Timeblame to time tracker zrobiony dla programistów. Timer jednym kliknięciem, wpis z code review prawym przyciskiem, notatka o tym, co naprawdę zrobiłeś, a na koniec sprintu story pointy i godziny dla każdego rodzaju pracy.',
     primaryCta: 'Zacznij za darmo',
-    videoCta: 'Zobacz film, 28 s',
+    videoCta: 'Zobacz film, 30 s',
     note: 'Za darmo na zawsze. Bez karty. Gotowe w minutę.',
     demoHint:
       'To demo działa naprawdę. Zatrzymaj timer albo dodaj wpis z szablonu.',
@@ -376,21 +376,21 @@ const polish: MarketingMessages = {
   },
   video: {
     title: 'Zobacz, jak wygląda dzień z Timeblame',
-    lead: 'Szablon Code Review, timer, formularz i podsumowanie sprintu w 28 sekund. Film działa bez dźwięku.',
-    play: 'Obejrzyj film, 28 s',
-    playSuffix: ': Timeblame w 28 sekund',
+    lead: 'Szablon Code Review, timer, formularz i podsumowanie sprintu w 30 sekund. Z lektorem i napisami, więc działa też bez dźwięku.',
+    play: 'Obejrzyj film, 30 s',
+    playSuffix: ': Timeblame w 30 sekund',
     transcriptToggle: 'Co jest w filmie',
     captionsLabel: 'Polski',
-    name: 'Timeblame w 28 sekund',
+    name: 'Timeblame w 30 sekund',
     description:
       'Krótki film o tym, jak Timeblame notuje czas pracy programisty: szablon Code Review jednym kliknięciem, timer, formularz dopasowany do rodzaju pracy i podsumowanie sprintu ze story pointami i godzinami.',
     transcript: [
-      'Piątek, retro. Ile czasu zjadły Code Review? Nikt nie pamięta.',
+      'Piątkowe retro. Ktoś pyta, ile czasu poszło na Code Review… i cisza.',
       'Timeblame, time tracker dla programistów.',
-      'Wpis w trzy sekundy: klikasz szablon Code Review, 25 minut, i wpis pojawia się na osi dnia. Zatrzymujesz timer i wpis zapisuje się sam.',
-      'Formularz dopasowany do pracy: Code Review to link do merge requesta i czas, pair programming to tytuł i czas.',
-      'Koniec sprintu: 37 story pointów i 70 godzin, z podziałem na zadania, Code Review, pair programming, prace dodatkowe i spotkania.',
-      'Następny sprint zacznij z pełnym obrazem. Załóż darmowe konto, plan Free bez karty.',
+      'Jeden klik w szablon Code Review, 25 minut, i wpis już jest na osi dnia. Wyłączasz timer, a wpis zapisuje się sam.',
+      'Code Review? Link do merge requesta i czas. Pair programming? Tytuł i czas.',
+      'Koniec sprintu i wszystko jasne: 37 story pointów i 70 godzin, z podziałem na zadania, Code Review, pair programming, prace dodatkowe i spotkania.',
+      'Następny sprint planujesz na faktach. Załóż darmowe konto, plan Free bez karty.',
     ],
   },
   form: {

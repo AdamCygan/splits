@@ -1,22 +1,27 @@
-WEBVTT
-
-00:00:00.300 --> 00:00:03.950
+1
+00:00:00,300 --> 00:00:05,190
 Friday retro. How much time did code reviews take?
 
-00:00:03.950 --> 00:00:05.186
+2
+00:00:05,190 --> 00:00:07,415
 Nobody remembers.
 
-00:00:06.600 --> 00:00:08.881
+3
+00:00:07,415 --> 00:00:09,900
 Timeblame. Time tracking for developers.
 
-00:00:08.900 --> 00:00:13.950
+4
+00:00:09,900 --> 00:00:13,950
 Click a template: it's on your day. Stop the timer: it saves itself.
 
-00:00:13.950 --> 00:00:18.050
+5
+00:00:13,950 --> 00:00:17,556
 Code review? Just the MR link and time. Pairing? A title and time.
 
-00:00:18.050 --> 00:00:22.700
+6
+00:00:18,050 --> 00:00:22,315
 Sprint's over: points and hours for every kind of work. Reviews count too.
 
-00:00:22.700 --> 00:00:26.836
+7
+00:00:22,700 --> 00:00:26,465
 Your next sprint, with the full picture. Free, no card.

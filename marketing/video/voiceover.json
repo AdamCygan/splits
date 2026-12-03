@@ -31,18 +31,52 @@
         "start": 22.7,
         "text": "Your next sprint, with the full picture. Free, no card."
       }
-    ]
+    ],
+    "take": {
+      "file": "ElevenLabs 2026-12-03 15:26, Christopher",
+      "speed": 1.0,
+      "cuts": [
+        [
+          0.1,
+          4.66
+        ],
+        [
+          5.22,
+          7.14
+        ],
+        [
+          7.55,
+          9.64
+        ],
+        [
+          10.1,
+          13.68
+        ],
+        [
+          14.17,
+          17.08
+        ],
+        [
+          17.42,
+          20.99
+        ],
+        [
+          21.45,
+          24.52
+        ]
+      ]
+    }
   },
   "pl": {
     "voice": "pNInz6obpgDQGcFmaJgB",
     "segments": [
       {
         "start": 0.3,
-        "text": "Piątkowe retro. Ile czasu zjadło code review?"
+        "text": "Piątkowe retro. Ktoś pyta, ile czasu poszło na code review…"
       },
       {
         "start": 3.95,
-        "text": "Nikt nie pamięta."
+        "text": "I cisza."
       },
       {
         "start": 6.6,
@@ -50,20 +84,55 @@
       },
       {
         "start": 8.9,
-        "text": "Klikasz szablon i wpis jest w Twoim dniu. Stop timera i gotowe."
+        "text": "Jeden klik w szablon i wpis już jest. Wyłączasz timer, a wpis zapisuje się sam."
       },
       {
         "start": 13.95,
-        "text": "Code review? Link do MR i czas. Pairing? Tytuł i czas."
+        "text": "Code review? Link do MR-a i czas. Pairing? Tytuł i czas."
       },
       {
         "start": 18.05,
-        "text": "Koniec sprintu: punkty i godziny dla każdej pracy. Review też się liczy."
+        "text": "Koniec sprintu i wszystko jasne: punkty, godziny, nawet code review."
       },
       {
         "start": 22.7,
-        "text": "Następny sprint z pełnym obrazem. Za darmo, bez karty."
+        "text": "Następny sprint planujesz na faktach. Za darmo, bez karty."
       }
-    ]
-  }
+    ],
+    "take": {
+      "file": "ElevenLabs 2026-12-03 17:37, Christopher",
+      "speed": 1.05,
+      "cuts": [
+        [
+          0.0,
+          4.44
+        ],
+        [
+          5.05,
+          5.63
+        ],
+        [
+          6.21,
+          9.06
+        ],
+        [
+          9.36,
+          14.26
+        ],
+        [
+          14.63,
+          19.76
+        ],
+        [
+          20.07,
+          24.62
+        ],
+        [
+          24.93,
+          28.62
+        ]
+      ]
+    }
+  },
+  "_comment_take": "take: gotowe nagranie całego tekstu z ElevenLabs (--take lang=plik.mp3). cuts = [od, do] fragmentu każdej sceny w nagraniu, granice w ciszy; speed = lekkie przyspieszenie całości."
 }

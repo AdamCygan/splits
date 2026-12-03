@@ -13,8 +13,14 @@
 
 Pliki `video/out/promo-{16x9,9x16,1x1,web}.mp4` bez kodu języka to starsza polska wersja (identyczna z `-pl-`).
 
-Film nie ma ścieżki dźwiękowej: cała treść jest na ekranie, więc działa w autoodtwarzaniu bez dźwięku
-(większość feedów tak go pokaże). Muzykę możesz dodać z biblioteki platformy (Meta, TikTok, YouTube)
+Wersje `promo-{lang}-{format}-voice.mp4` mają lektora (ElevenLabs, głos Christopher) i to one są na stronie
+(`public/media/timeblame-{lang}-voice.*`). Wersje bez `-voice` nie mają dźwięku: cała treść jest na ekranie,
+więc działają w autoodtwarzaniu bez dźwięku (większość feedów tak je pokaże). Polska wersja trwa 30 s,
+bo sceny idą za lektorem (`out/promo-pl-timing.json`).
+
+Nowe nagranie lektora (cały tekst naraz z ElevenLabs): ustaw granice fragmentów w `voiceover.json` (`take.cuts`), potem
+`python voiceover.py --take pl=lektor.mp3 --plan`, `python render.py --url timeblame.com --langs pl`
+i jeszcze raz `python voiceover.py --take pl=lektor.mp3`. Pliki na stronę kopiuj pod nową nazwą (cache 30 dni). Muzykę możesz dodać z biblioteki platformy (Meta, TikTok, YouTube)
 albo w CapCut lub DaVinci Resolve.
 
 ## Zmiana filmu

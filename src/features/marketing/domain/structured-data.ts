@@ -89,7 +89,7 @@ export function landingJsonLd(locale: Locale): Array<Record<string, unknown>> {
           thumbnailUrl: [absoluteUrl(video.poster.webp)],
           contentUrl: absoluteUrl(video.src),
           uploadDate: promoVideoMeta.uploadDate,
-          duration: promoVideoMeta.durationIso,
+          duration: promoVideoMeta.durationIso[locale],
           inLanguage: locale,
         },
         {

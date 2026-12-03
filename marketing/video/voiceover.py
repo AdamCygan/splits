@@ -7,6 +7,8 @@ oraz napisy WebVTT/SRT (dostępność: film działa też bez dźwięku).
     python marketing/video/voiceover.py --langs en --voice <voice_id>
     python marketing/video/voiceover.py --list-voices                 # dostępne głosy
     python marketing/video/voiceover.py --dry-run                     # bez API: ton testowy zamiast głosu
+    python marketing/video/voiceover.py --take en=lektor-en.mp3 --take pl=lektor-pl.mp3
+                                                                      # gotowe nagranie z ElevenLabs (cały tekst naraz)
 
 Wejście: out/promo-{lang}-{format}.mp4 (z render.py) i voiceover.json (tekst + czasy).
 Wyjście: out/promo-{lang}-{format}-voice.mp4, out/promo-{lang}.vtt/.srt
@@ -105,7 +107,7 @@ def write_captions(cues: list[tuple[float, float, str]], base: Path) -> None:
     base.with_suffix(".srt").write_text("\n".join(srt), encoding="utf-8")
 
 
-def build_voice_track(clips: list[tuple[Path, float]], target: Path) -> None:
+def build_voice_track(clips: list[tuple[Path, float]], target: Path, duration: float = DURATION) -> None:
     inputs: list[str] = []
     filters: list[str] = []
     for i, (clip, start) in enumerate(clips):
@@ -113,7 +115,7 @@ def build_voice_track(clips: list[tuple[Path, float]], target: Path) -> None:
         delay = int(start * 1000)
         filters.append(f"[{i}:a]aresample=48000,adelay={delay}|{delay}[v{i}]")
     mix = "".join(f"[v{i}]" for i in range(len(clips)))
-    filters.append(f"{mix}amix=inputs={len(clips)}:normalize=0,apad,atrim=0:{DURATION},loudnorm=I=-16:TP=-1.5:LRA=11[out]")
+    filters.append(f"{mix}amix=inputs={len(clips)}:normalize=0,apad,atrim=0:{duration},loudnorm=I=-16:TP=-1.5:LRA=11[out]")
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(filters), "-map", "[out]", "-ac", "2", str(target)],
         check=True,
@@ -136,6 +138,49 @@ def mux(video: Path, voice: Path, music: Path | None, target: Path) -> None:
     subprocess.run(cmd, check=True)
 
 
+def cut_take(take: Path, cuts: list[list[float]], speed: float, work: Path, lang: str) -> list[Path]:
+    """
+    Gotowe nagranie całego tekstu → fragmenty scen. `cuts` to [od, do] każdego fragmentu w nagraniu
+    (granice w ciszy, sprawdzone ręcznie). Długie pauzy w środku fragmentu skracamy do 0,25 s,
+    a całość lekko przyspieszamy (`speed`, atempo nie zmienia wysokości głosu).
+    """
+    clips = []
+    for index, (start, end) in enumerate(cuts):
+        clip = work / f"{lang}-take-{index:02d}.wav"
+        graph = (
+            "silenceremove=stop_periods=-1:stop_duration=0.25:stop_threshold=-38dB:stop_silence=0.25,"
+            f"atempo={speed:.3f},aresample=48000"
+        )
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{max(0, start - 0.04):.3f}", "-to", f"{end + 0.06:.3f}",
+             "-i", str(take), "-af", graph, str(clip)],
+            check=True,
+        )
+        clips.append(clip)
+    return clips
+
+
+def place(clips: list[Path], starts: list[float]) -> tuple[list[tuple[Path, float, float]], dict]:
+    """
+    Fragment startuje ze swoją sceną, a gdy poprzedni jeszcze trwa, 0,3 s po nim. Wtedy sceny filmu
+    przesuwamy za lektorem: zwracamy też mapę czasu (wyjście → czas sceny w promo.html) dla render.py.
+    """
+    placed = []
+    warp = [[0.0, 0.0]]
+    previous_end = 0.0
+    for index, (clip, scene) in enumerate(zip(clips, starts)):
+        start = scene if index == 0 else max(scene, previous_end + 0.3)
+        length = probe_duration(clip)
+        placed.append((clip, start, length))
+        if index > 0:
+            warp.append([round(start, 3), scene])
+        previous_end = start + length
+        print(f"  {clip.name}: scena {scene:5.2f}s → start {start:5.2f}s, koniec {previous_end:5.2f}s")
+    duration = round(max(warp[-1][0] + (DURATION - warp[-1][1]), previous_end + 1.6), 2)
+    warp.append([duration, DURATION])
+    return placed, {"duration": duration, "warp": warp}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--langs", default="en,pl")
@@ -145,6 +190,8 @@ def main() -> None:
     ap.add_argument("--out", default=str(HERE / "out"))
     ap.add_argument("--dry-run", action="store_true", help="ton testowy zamiast API (sprawdza synchronizację i miks)")
     ap.add_argument("--list-voices", action="store_true")
+    ap.add_argument("--take", action="append", default=[], help="lang=plik.mp3: gotowe nagranie zamiast API")
+    ap.add_argument("--plan", action="store_true", help="z --take: zapisz tylko out/promo-{lang}-timing.json dla render.py")
     args = ap.parse_args()
 
     key = os.environ.get("ELEVENLABS_API_KEY")
@@ -156,8 +203,9 @@ def main() -> None:
             labels = ", ".join(f"{k}: {val}" for k, val in (v.get("labels") or {}).items())
             print(f"{v['voice_id']}  {v['name']:<20} {labels}")
         return
-    if not key and not args.dry_run:
-        sys.exit("Ustaw ELEVENLABS_API_KEY albo użyj --dry-run.")
+    takes = dict(item.split("=", 1) for item in args.take)
+    if not key and not args.dry_run and not takes:
+        sys.exit("Ustaw ELEVENLABS_API_KEY, podaj --take albo użyj --dry-run.")
 
     out = Path(args.out)
     work = out / "voice-work"
@@ -172,7 +220,19 @@ def main() -> None:
         print(f"Lektor {lang} ({voice})…", flush=True)
         placed: list[tuple[Path, float]] = []
         cues: list[tuple[float, float, str]] = []
-        for i, seg in enumerate(segments):
+        if lang in takes:
+            take = spec["take"]
+            clips = cut_take(Path(takes[lang]), take["cuts"], take.get("speed", 1.0), work, lang)
+            positioned, timing = place(clips, [seg["start"] for seg in segments])
+            (out / f"promo-{lang}-timing.json").write_text(json.dumps(timing, indent=1) + "\n", encoding="utf-8")
+            if args.plan:
+                print(f"  → promo-{lang}-timing.json ({timing['duration']} s), teraz render.py")
+                continue
+            for i, (clip, start, length) in enumerate(positioned):
+                next_start = positioned[i + 1][1] if i + 1 < len(positioned) else timing["duration"]
+                placed.append((clip, start))
+                cues.append((start, min(next_start, start + length + 0.6), segments[i]["text"].replace("{name}", args.name)))
+        for i, seg in enumerate(segments if lang not in takes else []):
             text = seg["text"].replace("{name}", args.name)
             next_start = segments[i + 1]["start"] if i + 1 < len(segments) else DURATION - 0.3
             raw = work / f"{lang}-{i:02d}.mp3"
@@ -181,7 +241,7 @@ def main() -> None:
             placed.append((clip, seg["start"]))
             cues.append((seg["start"], min(next_start, seg["start"] + length + 0.4), text))
         track = work / f"{lang}-voice.m4a"
-        build_voice_track(placed, track)
+        build_voice_track(placed, track, timing["duration"] if lang in takes else DURATION)
         write_captions(cues, out / f"promo-{lang}")
         for fmt in FORMATS:
             video = out / f"promo-{lang}-{fmt}.mp4"

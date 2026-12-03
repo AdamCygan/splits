@@ -8,9 +8,10 @@ import type { Locale } from '#/i18n/config'
 export function promoVideoFiles(locale: Locale) {
   const base = `/media/timeblame-${locale}`
   return {
-    src: `${base}-web.mp4`,
+    /** Wersja z lektorem (voiceover.py → out/promo-{lang}-web-voice.mp4). */
+    src: `${base}-voice.mp4`,
     /** Napisy z tekstu lektora (voiceover.py → promo-{lang}.vtt). */
-    captions: `${base}.vtt`,
+    captions: `${base}-voice.vtt`,
     poster: {
       avif: `${base}-poster-1280.avif`,
       avifMedium: `${base}-poster-800.avif`,
@@ -25,8 +26,9 @@ export function promoVideoFiles(locale: Locale) {
 }
 
 export const promoVideoMeta = {
-  durationIso: 'PT28S',
-  uploadDate: '2026-11-27',
+  /** Polski lektor mówi dłużej, więc sceny PL są rozciągnięte za nim (render.py + timing.json). */
+  durationIso: { en: 'PT28S', pl: 'PT30S' },
+  uploadDate: '2026-12-03',
   /** true, gdy w public/media leży wersja z lektorem — wtedy film startuje z dźwiękiem. */
-  hasVoice: false,
+  hasVoice: true,
 } as const

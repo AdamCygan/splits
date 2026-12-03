@@ -22,3 +22,4 @@ __unconfig*
 # IDE / OS
 .idea/
 .DS_Store
+marketing/video/out/voice-work/

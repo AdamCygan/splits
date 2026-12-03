@@ -17,6 +17,7 @@ Wersję web i postery kopiujemy do public/media (landing wybiera je po języku).
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 from pathlib import Path
 
@@ -54,6 +55,19 @@ def posters(png: Path, out_dir: Path, lang: str) -> None:
             frame.save(out_dir / f"promo-{lang}-poster-{width}.webp", quality=78, method=6)
 
 
+def load_timing(out_dir: Path, lang: str) -> dict | None:
+    """Mapa czasu z voiceover.py --plan: sceny przesunięte za lektorem (gotowe nagranie)."""
+    path = out_dir / f"promo-{lang}-timing.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def scene_time(warp: list[list[float]], t: float) -> float:
+    for (t0, s0), (t1, s1) in zip(warp, warp[1:]):
+        if t <= t1:
+            return s0 + (t - t0) / (t1 - t0) * (s1 - s0) if t1 > t0 else s1
+    return warp[-1][1]
+
+
 def render(fmt: str, lang: str, out_dir: Path, fps: int, url: str | None, web_version: bool) -> None:
     w, h = FORMATS[fmt]
     query = f"?lang={lang}" + (f"&url={url}" if url else "")
@@ -62,13 +76,15 @@ def render(fmt: str, lang: str, out_dir: Path, fps: int, url: str | None, web_ve
         page = browser.new_page(viewport={"width": w, "height": h})
         page.goto(TEMPLATE + query)
         page.evaluate("window.__ready")
-        duration = page.evaluate("window.DURATION")
+        timing = load_timing(out_dir, lang)
+        duration = timing["duration"] if timing else page.evaluate("window.DURATION")
         frames = int(duration * fps)
 
         master = ffmpeg_writer(out_dir / f"promo-{lang}-{fmt}.mp4", fps, crf=18)
         web = ffmpeg_writer(out_dir / f"promo-{lang}-web.mp4", fps, crf=27, scale="1280:-2") if web_version else None
         for i in range(frames):
-            page.evaluate(f"window.render({i / fps})")
+            at = scene_time(timing["warp"], i / fps) if timing else i / fps
+            page.evaluate(f"window.render({at:.4f})")
             png = page.screenshot(type="png")
             master.stdin.write(png)
             if web:
