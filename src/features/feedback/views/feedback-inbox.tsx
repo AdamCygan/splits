@@ -12,6 +12,7 @@ import {
   useFeedbackInbox,
   useUpdateFeedback,
 } from '../controllers/use-feedback-inbox'
+import { screenshotUrl } from '../controllers/screenshot-url'
 import type { FeedbackInboxOptions } from '../controllers/use-feedback-inbox'
 import type { AdminFeedback, AdminFeedbackFilter } from '../data/dto'
 import {
@@ -144,6 +145,36 @@ function ReportCard({ report }: ReportCardProps) {
         </span>
       </div>
       <p className="mt-3 whitespace-pre-wrap break-words">{report.message}</p>
+      {report.screenshots.length > 0 && (
+        <ul
+          aria-label={messages.admin.screenshots}
+          className="mt-4 flex flex-wrap gap-3"
+        >
+          {report.screenshots.map((screenshot, index) => {
+            const url = screenshotUrl(report.id, screenshot.id, true)
+            const label = fmt(messages.dialog.screenshots.preview, {
+              n: index + 1,
+            })
+            return (
+              <li key={screenshot.id}>
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block rounded-lg"
+                >
+                  <img
+                    src={url}
+                    alt={`${label}, ${screenshot.width}×${screenshot.height}`}
+                    loading="lazy"
+                    className="h-24 w-36 rounded-lg border border-line object-cover object-top"
+                  />
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      )}
       <dl className="mt-4 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
         <dt className="text-ink-soft">{messages.admin.from}</dt>
         <dd>

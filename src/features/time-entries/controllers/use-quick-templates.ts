@@ -20,6 +20,8 @@ import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { entriesMessages } from '#/i18n/messages/entries'
 import { entryKeys } from '../data/queries'
+import type { SavedEntry } from '../data/dto'
+import type { R } from '#/shared/data/http'
 
 interface Picking {
   template: QuickTemplate
@@ -57,7 +59,11 @@ export function useQuickTemplatesViewModel({
   const typeOf = (id: string) => types.find((type) => type.id === id)
 
   const apply = useDataMutation(
-    async ({ template, at, ...choice }: TemplateChoice & Picking) => {
+    async ({
+      template,
+      at,
+      ...choice
+    }: TemplateChoice & Picking): R<SavedEntry> => {
       const plan = templatePlan(template, typeOf(template.taskTypeId), choice, {
         workDate,
         now: nowTimeIn(timeZone),
@@ -70,13 +76,21 @@ export function useQuickTemplatesViewModel({
     },
     {
       invalidate: [entryKeys.all],
-      success: (entry) =>
-        entry.running
-          ? `${messages.form.timerStarted}: ${entry.title}`
-          : fmt(messages.templates.logged, {
-              name: entry.title,
-              time: format.minutes(entry.durationMinutes),
-            }),
+      success: (entry) => {
+        const interrupted = entry.interrupted ?? null
+        if (entry.running)
+          return `${messages.form.timerStarted}: ${entry.title}`
+        if (interrupted)
+          return fmt(messages.form.savedPausing, {
+            name: interrupted.title,
+            from: format.time(interrupted.from),
+            to: format.time(interrupted.to),
+          })
+        return fmt(messages.templates.logged, {
+          name: entry.title,
+          time: format.minutes(entry.durationMinutes),
+        })
+      },
       onSuccess: () => setPicking(null),
     },
   )

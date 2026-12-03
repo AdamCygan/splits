@@ -25,7 +25,15 @@ export async function readBody(
   request: Request,
   maxBytes: number = MAX_BODY_BYTES,
 ): Promise<string> {
-  if (!request.body) return ''
+  return Buffer.from(await readBytes(request, maxBytes)).toString('utf8')
+}
+
+/** Czyta ciało jako bajty (np. zrzut ekranu), z tym samym limitem. */
+export async function readBytes(
+  request: Request,
+  maxBytes: number = MAX_BODY_BYTES,
+): Promise<Uint8Array> {
+  if (!request.body) return new Uint8Array()
   const reader = request.body.getReader()
   const chunks: Array<Uint8Array> = []
   let size = 0
@@ -40,5 +48,5 @@ export async function readBody(
     }
     chunks.push(value)
   }
-  return Buffer.concat(chunks).toString('utf8')
+  return new Uint8Array(Buffer.concat(chunks))
 }

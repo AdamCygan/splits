@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { expectNoA11yViolations, signInWithSamples } from './helpers'
+import {
+  chooseAccountAction,
+  expectNoA11yViolations,
+  signInWithSamples,
+} from './helpers'
 
 async function openPalette(page: Page) {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -136,11 +140,7 @@ test.describe('command palette', () => {
       .locator('visible=true')
     const isClosed = (await open.count()) === 0
     if (isClosed) {
-      await page
-        .getByRole('button', { name: /^Account menu/ })
-        .locator('visible=true')
-        .click()
-      await page.getByRole('menuitem', { name: /Search and commands/ }).click()
+      await chooseAccountAction(page, /Search and commands/)
     } else {
       await open.click()
     }

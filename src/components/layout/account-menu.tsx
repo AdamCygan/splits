@@ -1,12 +1,15 @@
 import { Link } from '@tanstack/react-router'
 import {
   ChevronsUpDown,
+  LayoutDashboard,
   LogOut,
   MessageSquarePlus,
   Search,
   UserRound,
 } from 'lucide-react'
+import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
+import { Dialog, DialogContent } from '#/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -72,20 +75,32 @@ export interface AccountMenuProps {
   /** „Zgłoś problem albo pomysł” (okno zgłoszenia). */
   onFeedback?: () => void
   feedbackLabel?: string
+  /**
+   * Telefon i strona publiczna: sam awatar, a menu otwiera się jako okno (od dołu na telefonie),
+   * bo długa lista rozwijana nie mieści się na niskim ekranie.
+   */
   compact?: boolean
+  /** Motyw i format godziny (tylko w panelu; na stronie publicznej nie mają znaczenia). */
+  showPreferences?: boolean
+  /** „Otwórz aplikację” na górze menu (strona publiczna po zalogowaniu). */
+  showOpenApp?: boolean
 }
 
 /**
  * Menu konta: wszystko, co nie jest pracą (motyw, język, dokumenty, wylogowanie),
  * w jednym miejscu zamiast w stopce paska bocznego. `compact` to sam awatar (telefon).
  */
-export function AccountMenu({
+export function AccountMenu(props: AccountMenuProps) {
+  if (props.compact) return <AccountSheet {...props} />
+  return <AccountDropdown {...props} />
+}
+
+function AccountDropdown({
   user,
   onSignOut,
   onOpenCommands,
   onFeedback,
   feedbackLabel,
-  compact = false,
 }: AccountMenuProps) {
   const messages = useMessages(appMessages)
   const common = useMessages(commonMessages)
@@ -94,15 +109,7 @@ export function AccountMenu({
   const clock = useClockPref()
   const { openSettings } = useConsent()
 
-  const trigger: ReactNode = compact ? (
-    <button
-      type="button"
-      aria-label={messages.menu.open}
-      className="grid size-11 place-items-center rounded-full"
-    >
-      <Avatar name={user.displayName} />
-    </button>
-  ) : (
+  const trigger: ReactNode = (
     <button
       type="button"
       className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-muted data-[state=open]:bg-muted"
@@ -125,20 +132,7 @@ export function AccountMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-      <DropdownMenuContent
-        align={compact ? 'end' : 'start'}
-        side={compact ? 'bottom' : 'top'}
-        className="w-64"
-      >
-        {compact && (
-          <>
-            <div className="px-2.5 py-2">
-              <p className="truncate text-sm font-medium">{user.displayName}</p>
-              <p className="truncate text-xs text-ink-soft">{user.email}</p>
-            </div>
-            <DropdownMenuSeparator />
-          </>
-        )}
+      <DropdownMenuContent align="start" side="top" className="w-64">
         <DropdownMenuItem asChild>
           <Link to="/app/settings/account">
             <UserRound aria-hidden />
@@ -226,5 +220,192 @@ export function AccountMenu({
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+const sheetRow =
+  'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-[0.9375rem] hover:bg-muted'
+
+interface ChoiceGroupProps<TValue extends string> {
+  legend: string
+  value: TValue
+  options: ReadonlyArray<TValue>
+  labelOf: (option: TValue) => string
+  onChange: (option: TValue) => void
+  langOf?: (option: TValue) => string
+}
+
+/** Wybór jednej opcji jako przyciski obok siebie (radio): duże cele dotyku zamiast długiej listy. */
+function ChoiceGroup<TValue extends string>({
+  legend,
+  value,
+  options,
+  labelOf,
+  onChange,
+  langOf,
+}: ChoiceGroupProps<TValue>) {
+  const name = useId()
+  return (
+    <fieldset>
+      <legend className="mb-2 text-sm font-semibold">{legend}</legend>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((option) => (
+          <label
+            key={option}
+            lang={langOf?.(option)}
+            className="relative flex min-h-11 cursor-pointer items-center rounded-full border border-line px-3.5 text-sm has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-surface has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink has-[:focus-visible]:ring-offset-2"
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option}
+              checked={option === value}
+              onChange={() => onChange(option)}
+              className="sr-only"
+            />
+            {labelOf(option)}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+/**
+ * Menu konta jako okno: na telefonie wysuwa się od dołu i przewija, więc nic nie ucieka
+ * poza ekran (lista rozwijana z motywem, językiem i wylogowaniem była dłuższa niż ekran).
+ */
+function AccountSheet({
+  user,
+  onSignOut,
+  onOpenCommands,
+  onFeedback,
+  feedbackLabel,
+  showPreferences = true,
+  showOpenApp = false,
+}: AccountMenuProps) {
+  const messages = useMessages(appMessages)
+  const common = useMessages(commonMessages)
+  const { locale, setLocale } = useI18n()
+  const theme = useTheme()
+  const clock = useClockPref()
+  const { openSettings } = useConsent()
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+  const run = (action: () => void) => () => {
+    close()
+    action()
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <button
+        type="button"
+        aria-label={messages.menu.open}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className="grid size-11 place-items-center rounded-full"
+      >
+        <Avatar name={user.displayName} />
+      </button>
+      <DialogContent
+        size="sm"
+        title={user.displayName}
+        description={user.email}
+        closeLabel={messages.actions.close}
+        className="max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-h-[88dvh] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none"
+      >
+        <nav aria-label={messages.menu.open} className="-mx-3 space-y-0.5">
+          {showOpenApp && (
+            <Link to="/app" className={sheetRow} onClick={close}>
+              <LayoutDashboard aria-hidden className="size-4" />
+              {common.nav.openApp}
+            </Link>
+          )}
+          <Link to="/app/settings/account" className={sheetRow} onClick={close}>
+            <UserRound aria-hidden className="size-4" />
+            {messages.menu.settings}
+          </Link>
+          {onOpenCommands && (
+            <button
+              type="button"
+              className={sheetRow}
+              onClick={run(onOpenCommands)}
+            >
+              <Search aria-hidden className="size-4" />
+              {messages.menu.commands}
+            </button>
+          )}
+          {onFeedback && feedbackLabel && (
+            <button
+              type="button"
+              className={sheetRow}
+              onClick={run(onFeedback)}
+            >
+              <MessageSquarePlus aria-hidden className="size-4" />
+              {feedbackLabel}
+            </button>
+          )}
+        </nav>
+        <div className="mt-5 space-y-5 border-t border-line pt-5">
+          {showPreferences && (
+            <ChoiceGroup
+              legend={messages.menu.theme}
+              value={theme}
+              options={themes}
+              labelOf={(option) => messages.menu.themes[option]}
+              onChange={(option) => setTheme(option)}
+            />
+          )}
+          {showPreferences && (
+            <ChoiceGroup
+              legend={messages.menu.clock}
+              value={clock}
+              options={clockPrefs}
+              labelOf={(option) => messages.menu.clocks[option]}
+              onChange={(option) => setClock(option)}
+            />
+          )}
+          <ChoiceGroup
+            legend={messages.menu.language}
+            value={locale}
+            options={locales}
+            labelOf={(option) => localeNames[option]}
+            langOf={(option) => option}
+            onChange={(option) => void setLocale(option)}
+          />
+        </div>
+        <div className="mt-5 flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-4 text-sm text-ink-soft">
+          <Link to="/terms" className="py-1.5 hover:text-ink" onClick={close}>
+            {common.legal.terms}
+          </Link>
+          <Link to="/privacy" className="py-1.5 hover:text-ink" onClick={close}>
+            {common.legal.privacy}
+          </Link>
+          <Link
+            to="/accessibility"
+            className="py-1.5 hover:text-ink"
+            onClick={close}
+          >
+            {common.legal.accessibility}
+          </Link>
+          <button
+            type="button"
+            className="py-1.5 hover:text-ink"
+            onClick={run(openSettings)}
+          >
+            {common.legal.cookieSettings}
+          </button>
+        </div>
+        <button
+          type="button"
+          className={cn(sheetRow, '-mx-3 mt-3 border-t border-line pt-1')}
+          onClick={run(onSignOut)}
+        >
+          <LogOut aria-hidden className="size-4" />
+          {messages.nav.logout}
+        </button>
+      </DialogContent>
+    </Dialog>
   )
 }

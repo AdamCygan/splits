@@ -117,6 +117,11 @@ Pilnuje ich ESLint (`no-restricted-syntax` i `consistent-type-definitions` w `es
   `useFailureHandler` (`src/shared/data/failures.ts`). Reguła ESLint zabrania porównań statusów typu `=== 401`.
 - API nie zdradza skanerom, które adresy istnieją: bez sesji każdy nieznany adres odpowiada tym samym
   401 co chroniony endpoint, a API admina dla każdego poza aktywnym adminem odpowiada zwykłym 404.
+- Zrzuty ekranu w zgłoszeniach: przeglądarka zmniejsza je i zapisuje na nowo jako JPEG (bez metadanych),
+  a serwer i tak nie ufa plikowi: typ rozpoznaje po pierwszych bajtach (tylko PNG i JPEG), czyta wymiary
+  z nagłówka (limit chroni przed bombą dekompresyjną), usuwa EXIF, teksty i komentarze i zapisuje w
+  `feedback_attachments` (bytea, kasowane razem ze zgłoszeniem). Obraz widzi tylko autor i admin, a odpowiedź
+  API ma `nosniff` i CSP z `sandbox`.
 - Każdy zapis do API (poza podpisanym webhookiem Stripe) przyjmujemy tylko z naszej strony
   (`Origin` i `Sec-Fetch-Site`), obok `SameSite=Strict`.
 - Blokada konta na 15 min po 10 błędnych hasłach, limity prób w pamięci procesu (przy kilku maszynach: Redis).

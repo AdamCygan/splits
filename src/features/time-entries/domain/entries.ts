@@ -371,3 +371,61 @@ export function withExtension(
     running: false,
   }
 }
+
+/** Działający timer widziany przez wpis dopisywany w trakcie jego pracy. */
+export interface RunningSession {
+  workDate: string
+  startTime: string | null
+  running: boolean
+}
+
+/** Wpis z godzinami, np. spotkanie 8:30–8:40 dopisane o 9:00. */
+export interface TimedSpan {
+  workDate: string
+  startTime: string | null
+  endTime: string | null
+}
+
+/** Jak podzielić działający timer: sesja przed wpisem (o ile trwała) i wznowienie po nim. */
+export interface Interruption {
+  /** Sesja zadania do początku wpisu; null, gdy wpis zaczął się razem z timerem. */
+  before: { startTime: string; endTime: string; durationMinutes: number } | null
+  /** Od której godziny timer liczy dalej (koniec wpisu). */
+  resumeAt: string
+}
+
+/**
+ * Wpis dopisany w środku działającego timera (zadanie od 7:00, spotkanie 8:30–8:40, teraz 9:00):
+ * nie da się robić dwóch rzeczy naraz, więc zadanie dostaje pauzę na czas wpisu i liczy dalej
+ * od jego końca. Null, gdy wpis nie leży w całości między startem timera a teraz.
+ */
+export function interruptionOf(
+  session: RunningSession,
+  span: TimedSpan,
+  nowTime: string,
+): Interruption | null {
+  const { startTime: sessionStart } = session
+  const { startTime: spanStart, endTime: spanEnd } = span
+  const hasTimes =
+    sessionStart !== null && spanStart !== null && spanEnd !== null
+  const isSameRunningDay = session.running && session.workDate === span.workDate
+  const isUnrelated = !hasTimes || !isSameRunningDay
+  if (isUnrelated) return null
+  const from = toMinutes(spanStart)
+  const to = toMinutes(spanEnd)
+  const isInsideSession =
+    from >= toMinutes(sessionStart) && to > from && to <= toMinutes(nowTime)
+  if (!isInsideSession) return null
+  const beforeMinutes = from - toMinutes(sessionStart)
+  return {
+    before:
+      beforeMinutes > 0
+        ? {
+            startTime: sessionStart,
+            endTime: spanStart,
+            durationMinutes: beforeMinutes,
+          }
+        : null,
+    resumeAt: spanEnd,
+  }
+}

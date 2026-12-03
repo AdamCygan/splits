@@ -151,6 +151,75 @@ describe('breaks', () => {
     ).toHaveLength(1)
   })
 
+  it('Should correct a logged break by times or by duration', async () => {
+    const { apiClient } = await registered()
+    const workDate = todayIn('Europe/Warsaw')
+    const added = await apiClient.post<Break>('/breaks', {
+      workDate,
+      startTime: null,
+      endTime: null,
+      durationMinutes: 15,
+    })
+    const byTimes = await apiClient.patch<Break>(`/breaks/${added.body.id}`, {
+      workDate,
+      startTime: '12:00',
+      endTime: '12:40',
+      durationMinutes: 1,
+    })
+    expect(byTimes.status).toBe(200)
+    expect(byTimes.body).toMatchObject({
+      id: added.body.id,
+      startTime: '12:00',
+      endTime: '12:40',
+      durationMinutes: 40,
+    })
+    const byDuration = await apiClient.patch<Break>(
+      `/breaks/${added.body.id}`,
+      { workDate, startTime: null, endTime: null, durationMinutes: 20 },
+    )
+    expect(byDuration.body).toMatchObject({
+      startTime: null,
+      endTime: null,
+      durationMinutes: 20,
+    })
+    const backwards = await apiClient.patch(`/breaks/${added.body.id}`, {
+      workDate,
+      startTime: '13:00',
+      endTime: '12:00',
+      durationMinutes: 1,
+    })
+    expect(backwards.status).toBe(400)
+    const list = await apiClient.get<Array<Break>>(`/breaks?date=${workDate}`)
+    expect(list.body.map((workBreak) => workBreak.durationMinutes)).toEqual([
+      20,
+    ])
+  })
+
+  it('Should not edit a running break or a break of another user', async () => {
+    const { apiClient } = await withTimer()
+    const workDate = todayIn('Europe/Warsaw')
+    const started = await apiClient.post<{ break: Break }>('/breaks/start')
+    const change = {
+      workDate,
+      startTime: null,
+      endTime: null,
+      durationMinutes: 5,
+    }
+    expect(
+      (await apiClient.patch(`/breaks/${started.body.break.id}`, change))
+        .status,
+    ).toBe(409)
+    const stranger = await registered()
+    expect(
+      (
+        await stranger.apiClient.patch(
+          `/breaks/${started.body.break.id}`,
+          change,
+        )
+      ).status,
+    ).toBe(404)
+  })
+
   it('Should keep the daily break limit in the settings', async () => {
     const { apiClient } = await registered()
     const settings = await apiClient.get<Record<string, unknown>>('/settings')

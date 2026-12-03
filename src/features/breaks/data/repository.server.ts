@@ -14,7 +14,7 @@ import type { Tx } from '#/server/db/client'
 
 import * as schema from '#/server/db/schema'
 
-import { ApiError, invalid, notFound } from '#/server/http/errors'
+import { ApiError, conflict, invalid, notFound } from '#/server/http/errors'
 
 import type { dateQuery } from '#/server/http/inputs'
 
@@ -161,25 +161,35 @@ export async function endBreak(
 }
 
 /** Przerwa dopisana po fakcie (czas trwania albo godziny od–do). */
+/** Minuty przerwy z formularza: godziny od–do mają pierwszeństwo przed czasem trwania. */
+function breakMinutes(input: z.infer<typeof breakInput>) {
+  const hasTimes = input.startTime || input.endTime
+  if (!hasTimes) return input.durationMinutes
+  const between =
+    input.startTime && input.endTime
+      ? minutesBetween(input.startTime, input.endTime)
+      : null
+  const isInvalidSpan = between === null || between < 1
+  if (isInvalidSpan) throw invalid('endTime')
+  return between
+}
+
+async function assertNotFuture(
+  transaction: Tx,
+  scope: Scope,
+  workDate: string,
+) {
+  const timezone = await userTimezone(transaction, scope)
+  const isFutureDate = workDate > todayIn(timezone)
+  if (isFutureDate) throw invalid('workDate')
+}
+
 export async function addBreak(
   scope: Scope,
   input: z.infer<typeof breakInput>,
 ) {
   const row = await database.transaction(async (transaction) => {
-    const timezone = await userTimezone(transaction, scope)
-    const isFutureDate = input.workDate > todayIn(timezone)
-    if (isFutureDate) throw invalid('workDate')
-    let minutes = input.durationMinutes
-    const hasTimes = input.startTime || input.endTime
-    if (hasTimes) {
-      const between =
-        input.startTime && input.endTime
-          ? minutesBetween(input.startTime, input.endTime)
-          : null
-      const isInvalidSpan = between === null || between < 1
-      if (isInvalidSpan) throw invalid('endTime')
-      minutes = between
-    }
+    await assertNotFuture(transaction, scope, input.workDate)
     const [created] = await transaction
       .insert(schema.breaks)
       .values({
@@ -187,10 +197,36 @@ export async function addBreak(
         workDate: input.workDate,
         startTime: input.startTime,
         endTime: input.endTime,
-        durationMinutes: minutes,
+        durationMinutes: breakMinutes(input),
       })
       .returning()
     return created!
+  })
+  return toBreak(row)
+}
+
+/** Poprawka zapisanej przerwy (godziny albo czas trwania); trwającą najpierw trzeba zakończyć. */
+export async function updateBreak(
+  scope: Scope,
+  id: string,
+  input: z.infer<typeof breakInput>,
+) {
+  const row = await database.transaction(async (transaction) => {
+    const current = await ownBreak(transaction, scope, id)
+    const isRunning = current.running
+    if (isRunning) throw conflict('break.running')
+    await assertNotFuture(transaction, scope, input.workDate)
+    const [updated] = await transaction
+      .update(schema.breaks)
+      .set({
+        workDate: input.workDate,
+        startTime: input.startTime,
+        endTime: input.endTime,
+        durationMinutes: breakMinutes(input),
+      })
+      .where(eq(schema.breaks.id, current.id))
+      .returning()
+    return updated!
   })
   return toBreak(row)
 }

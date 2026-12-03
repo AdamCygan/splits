@@ -10,6 +10,7 @@ import type { TemplateSchedule } from '#/features/templates/data/dto'
 import {
   boolean,
   check,
+  customType,
   date,
   index,
   integer,
@@ -786,6 +787,42 @@ export const feedback = pgTable(
     check(
       'feedback_reply',
       sql`${messages.reply} is null or char_length(${messages.reply}) between 1 and 4000`,
+    ),
+  ],
+)
+
+/** Surowe bajty (bytea): zrzuty ekranu w zgłoszeniach. */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => 'bytea',
+})
+
+/**
+ * Zrzuty ekranu dołączone do zgłoszeń: typ i wymiary sprawdzone z bajtów, bez metadanych.
+ * Znikają razem ze zgłoszeniem (a więc i z kontem).
+ */
+export const feedbackAttachments = pgTable(
+  'feedback_attachments',
+  {
+    id: id(),
+    feedbackId: uuid('feedback_id')
+      .notNull()
+      .references(() => feedback.id, { onDelete: 'cascade' }),
+    contentType: text('content_type').notNull(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    byteSize: integer('byte_size').notNull(),
+    data: bytea('data').notNull(),
+    createdAt: createdAt(),
+  },
+  (attachment) => [
+    index('feedback_attachments_feedback_idx').on(attachment.feedbackId),
+    check(
+      'feedback_attachments_type',
+      sql`${attachment.contentType} in ('image/png', 'image/jpeg')`,
+    ),
+    check(
+      'feedback_attachments_size',
+      sql`${attachment.byteSize} between 1 and 1048576`,
     ),
   ],
 )

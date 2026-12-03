@@ -24,6 +24,15 @@ export interface DayBlock {
   taskKey: string | null
 }
 
+/** Wpis bez godzin: pokazany pod osią dnia zamiast na niej. */
+export interface UntimedEntry {
+  id: string
+  title: string
+  taskTypeId: string
+  minutes: number
+  taskKey: string
+}
+
 export interface DaySummary {
   minutes: number
   /** Praca bez spotkań. */
@@ -40,6 +49,8 @@ export interface DaySummary {
   switches: number
   /** Wpisy bez godzin (sam czas trwania) nie mają miejsca na osi. */
   untimedMinutes: number
+  /** Te wpisy osobno (np. spotkania dopisane samym czasem), żeby było je widać pod osią. */
+  untimed: Array<UntimedEntry>
   /** Pierwszy start i ostatni koniec dnia (minuty od północy); null = brak godzin. */
   span: MinuteRange | null
   blocks: Array<DayBlock>
@@ -157,6 +168,16 @@ export function daySummary(
     longestFocus,
     switches,
     untimedMinutes: sum(entries.filter((timeEntry) => !timed(timeEntry))),
+    untimed: entries
+      .filter((timeEntry) => !timed(timeEntry))
+      .map((timeEntry) => ({
+        id: timeEntry.id,
+        title: timeEntry.title,
+        taskTypeId: timeEntry.taskTypeId,
+        minutes: timeEntry.durationMinutes,
+        taskKey: taskGroupKey(timeEntry),
+      }))
+      .sort((left, right) => right.minutes - left.minutes),
     span:
       blocks.length > 0
         ? {
@@ -193,14 +214,21 @@ export function timelineAxis(span: MinuteRange) {
   }
 }
 
-/** Indeks odcinka osi, w który trafia minuta (−1 = przerwa między odcinkami). */
-export const blockIndexAt = (
+/**
+ * Indeks odcinka osi, w który trafia minuta (−1 = przerwa między odcinkami). Gdy odcinki
+ * zachodzą na siebie (spotkanie w trakcie sesji), wygrywa późniejszy, bo jest rysowany na wierzchu.
+ */
+export function blockIndexAt(
   blocks: ReadonlyArray<MinuteRange>,
   minute: number,
-) =>
-  blocks.findIndex(
-    (minuteRange) => minute >= minuteRange.start && minute <= minuteRange.end,
-  )
+) {
+  for (let index = blocks.length - 1; index >= 0; index -= 1) {
+    const { start, end } = blocks.at(index)!
+    const isInside = minute >= start && minute <= end
+    if (isInside) return index
+  }
+  return -1
+}
 
 /** Sesje zadania od najwcześniejszej; wpisy bez godzin na końcu. */
 export const sessionsOfTask = <TEntry extends TimeEntry>(

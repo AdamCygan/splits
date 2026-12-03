@@ -28,6 +28,8 @@ import { settingsQuery } from '#/features/settings/data/queries'
 import { taskTypesQuery } from '#/features/task-types/data/queries'
 import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
+import type { SavedEntry } from '../data/dto'
+import type { R } from '#/shared/data/http'
 import { entriesMessages } from '#/i18n/messages/entries'
 import { entryKeys } from '../data/queries'
 import {
@@ -134,15 +136,21 @@ export function useEntryFormViewModel({
     types.find((archivable) => archivable.id === draft.taskTypeId) ?? types[0]
 
   const save = useDataMutation(
-    (input: TimeEntryInput) =>
+    (input: TimeEntryInput): R<SavedEntry> =>
       entry ? entriesApi.update(entry.id, input) : entriesApi.create(input),
     {
       invalidate: [entryKeys.all],
-      success: entry
-        ? messages.form.updated
-        : copyOf
-          ? messages.form.duplicated
-          : messages.form.saved,
+      success: (saved) => {
+        if (entry) return messages.form.updated
+        const interrupted = saved.interrupted ?? null
+        if (interrupted)
+          return fmt(messages.form.savedPausing, {
+            name: interrupted.title,
+            from: format.time(interrupted.from),
+            to: format.time(interrupted.to),
+          })
+        return copyOf ? messages.form.duplicated : messages.form.saved
+      },
       onSuccess: (saved) => {
         onSaved?.(saved)
         if (!editing) {

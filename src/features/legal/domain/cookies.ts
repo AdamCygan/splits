@@ -58,6 +58,12 @@ const polish: LegalDoc = {
                 'Do wyczyszczenia danych witryny',
               ],
               [
+                'tb-signed-in',
+                'Niezbędne, localStorage',
+                'Znacznik „ta przeglądarka jest zalogowana” (bez danych sesji), żeby strona główna pokazała menu konta',
+                'Do wylogowania',
+              ],
+              [
                 'ph-theme',
                 'Niezbędne, localStorage',
                 'Wybrany motyw panelu (jasny, ciemny, jak w systemie)',
@@ -159,6 +165,12 @@ const english: LegalDoc = {
                 'Necessary, localStorage',
                 'Progress of the setup checklist in this browser',
                 'Until you clear site data',
+              ],
+              [
+                'tb-signed-in',
+                'Necessary, localStorage',
+                'A “this browser is signed in” flag (no session data), so the home page can show your account menu',
+                'Until you log out',
               ],
               [
                 'ph-theme',

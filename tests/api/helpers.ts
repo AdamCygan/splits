@@ -33,10 +33,18 @@ export function client() {
     const sent = [...cookies].filter(([name]) =>
       requestPath.startsWith(cookiePaths.get(name) ?? '/'),
     )
+    // Bajty (np. zrzut ekranu) idą dosłownie, wszystko inne jako JSON.
+    const isBinary = body instanceof Uint8Array
     const response = await api.request(`http://localhost:3000${requestPath}`, {
       method,
       headers: {
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(body === undefined
+          ? {}
+          : {
+              'Content-Type': isBinary
+                ? 'application/octet-stream'
+                : 'application/json',
+            }),
         ...(sent.length
           ? {
               Cookie: sent.map(([key, value]) => `${key}=${value}`).join('; '),
@@ -45,7 +53,13 @@ export function client() {
         Origin: 'http://localhost:3000',
         ...headers,
       },
-      body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
+      body:
+        raw ??
+        (isBinary
+          ? (body as Uint8Array<ArrayBuffer>)
+          : body === undefined
+            ? undefined
+            : JSON.stringify(body)),
     })
     for (const line of response.headers.getSetCookie()) {
       const [pair] = line.split(';')
@@ -60,8 +74,18 @@ export function client() {
         cookiePaths.set(name!, cookiePath)
       }
     }
+    const isJson = (response.headers.get('content-type') ?? '').includes('json')
+    const isImage = (response.headers.get('content-type') ?? '').startsWith(
+      'image/',
+    )
+    if (isImage)
+      return {
+        status: response.status,
+        body: new Uint8Array(await response.arrayBuffer()) as T,
+        headers: response.headers,
+      }
     const text = await response.text()
-    const parsed = (text ? JSON.parse(text) : undefined) as T
+    const parsed = (text && isJson ? JSON.parse(text) : text || undefined) as T
     return { status: response.status, body: parsed, headers: response.headers }
   }
 

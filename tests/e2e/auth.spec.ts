@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { expectNoA11yViolations, signInWithSamples } from './helpers'
+import {
+  chooseAccountAction,
+  expectNoA11yViolations,
+  signInWithSamples,
+} from './helpers'
 
 const unique = () =>
   `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -21,11 +25,7 @@ test.describe('accounts on the real server', () => {
     await expect(page).toHaveURL(/\/app\/settings/)
 
     // Wylogowanie siedzi w menu konta (awatar), widocznym w każdym układzie.
-    await page
-      .getByRole('button', { name: /^Account menu/ })
-      .locator('visible=true')
-      .click()
-    await page.getByRole('menuitem', { name: 'Log out' }).click()
+    await chooseAccountAction(page, 'Log out')
     await expect(page).toHaveURL(/\/login/)
     await page.goto('/app')
     await expect(page).toHaveURL(/\/login/)

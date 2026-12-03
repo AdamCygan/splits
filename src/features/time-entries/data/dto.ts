@@ -123,3 +123,23 @@ export const timeEntrySchema = z.object({
   startedAt: z.string().nullable(),
   createdAt: z.string(),
 })
+
+/** Zadanie z działającym timerem, któremu nowy wpis dał pauzę na swój czas. */
+export interface InterruptedTask {
+  title: string
+  from: string
+  to: string
+}
+
+/** Odpowiedź na dopisanie wpisu: wpis i ewentualnie wstrzymane na jego czas zadanie. */
+export type CreatedEntry = TimeEntry & { interrupted: InterruptedTask | null }
+
+/** Wynik zapisu z formularza albo szablonu: przy edycji bez informacji o pauzie. */
+export type SavedEntry = TimeEntry & { interrupted?: InterruptedTask | null }
+
+export const createdEntrySchema = timeEntrySchema.extend({
+  interrupted: z
+    .object({ title: z.string(), from: z.string(), to: z.string() })
+    .nullable()
+    .default(null),
+})

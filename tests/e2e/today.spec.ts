@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { expectNoA11yViolations, signInWithSamples } from './helpers'
+import {
+  chooseAccountOption,
+  expectNoA11yViolations,
+  signInWithSamples,
+} from './helpers'
 
 test.describe('today: log time with notes', () => {
   test.beforeEach(async ({ page }) => {
@@ -183,11 +187,7 @@ test.describe('today: log time with notes', () => {
     await expect(start).toHaveValue('2:00 PM')
 
     // 24h z menu konta: godziny na liście wpisów też się zmieniają.
-    await page
-      .getByRole('button', { name: /^Account menu/ })
-      .locator('visible=true')
-      .click()
-    await page.getByRole('menuitemradio', { name: /^24-hour/ }).click()
+    await chooseAccountOption(page, /^24-hour/)
     await expect(
       page.getByRole('region', { name: 'Today’s entries' }),
     ).toContainText('12:30–13:30')

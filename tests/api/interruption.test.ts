@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest'
+import { nowTimeIn, todayIn } from '../../src/shared/domain/dates'
+import {
+  fromMinutes,
+  toMinutes,
+} from '../../src/features/time-entries/domain/entries'
+import { registered } from './helpers'
+
+interface Entry {
+  id: string
+  title: string
+  startTime: string | null
+  endTime: string | null
+  durationMinutes: number
+  running: boolean
+  paused: boolean
+  interrupted?: { title: string; from: string; to: string } | null
+}
+
+const zone = 'Europe/Warsaw'
+const now = toMinutes(nowTimeIn(zone))
+/** Godzina sprzed `minutes` minut (testy potrzebują godziny pracy za sobą). */
+const ago = (minutes: number) => fromMinutes(now - minutes)
+const hasRoom = now >= 70
+
+async function withTaskTimer() {
+  const account = await registered()
+  const types =
+    await account.apiClient.get<Array<{ id: string; kind: string }>>(
+      '/task-types',
+    )
+  const typeId = (kind: string) =>
+    types.body.find((taskType) => taskType.kind === kind)!.id
+  const base = {
+    projectId: null,
+    link: null,
+    workDate: todayIn(zone),
+    note: null,
+  }
+  const timer = await account.apiClient.post<{ started: Entry }>(
+    '/time-entries/timer',
+    {
+      ...base,
+      taskTypeId: typeId('task'),
+      title: 'PAY-7 Checkout',
+      storyPoints: 2,
+      startTime: ago(60),
+      endTime: null,
+      durationMinutes: 0,
+      running: true,
+    },
+  )
+  expect(timer.status).toBe(201)
+  const meeting = (startTime: string, endTime: string) =>
+    account.apiClient.post<Entry>('/time-entries', {
+      ...base,
+      taskTypeId: typeId('meeting'),
+      title: 'Stand-up',
+      storyPoints: null,
+      startTime,
+      endTime,
+      durationMinutes: toMinutes(endTime) - toMinutes(startTime),
+      running: false,
+    })
+  const day = async () =>
+    (
+      await account.apiClient.get<Array<Entry>>(
+        `/time-entries?date=${base.workDate}`,
+      )
+    ).body
+  return { ...account, timer: timer.body.started, meeting, day }
+}
+
+describe.skipIf(!hasRoom)('entry logged during a running timer', () => {
+  it('Should pause the running task for the meeting and keep it running after', async () => {
+    const { meeting, day, timer } = await withTaskTimer()
+    const saved = await meeting(ago(30), ago(20))
+    expect(saved.status).toBe(201)
+    expect(saved.body.interrupted).toEqual({
+      title: 'PAY-7 Checkout',
+      from: ago(30),
+      to: ago(20),
+    })
+    const task = (await day())
+      .filter((entry) => entry.title === 'PAY-7 Checkout')
+      .sort((left, right) => left.startTime!.localeCompare(right.startTime!))
+    expect(
+      task.map((entry) => [
+        entry.startTime,
+        entry.endTime,
+        entry.durationMinutes,
+        entry.running,
+        entry.paused,
+      ]),
+    ).toEqual([
+      [ago(60), ago(30), 30, false, false],
+      [ago(20), null, 0, true, false],
+    ])
+    expect(task.at(0)!.id).toBe(timer.id)
+  })
+
+  it('Should only move the timer start when the meeting began with it', async () => {
+    const { meeting, day, timer } = await withTaskTimer()
+    const saved = await meeting(ago(60), ago(50))
+    expect(saved.body.interrupted).not.toBeNull()
+    const task = (await day()).filter(
+      (entry) => entry.title === 'PAY-7 Checkout',
+    )
+    expect(
+      task.map((entry) => [entry.id, entry.startTime, entry.running]),
+    ).toEqual([[timer.id, ago(50), true]])
+  })
+
+  it('Should leave the timer alone for an entry outside its time', async () => {
+    const { meeting, day } = await withTaskTimer()
+    const saved = await meeting(ago(70), ago(65))
+    expect(saved.body.interrupted).toBeNull()
+    const task = (await day()).filter(
+      (entry) => entry.title === 'PAY-7 Checkout',
+    )
+    expect(task.map((entry) => [entry.startTime, entry.running])).toEqual([
+      [ago(60), true],
+    ])
+  })
+})

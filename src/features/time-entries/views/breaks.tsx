@@ -18,7 +18,7 @@ import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { appMessages } from '#/i18n/messages/app'
 import { entriesMessages } from '#/i18n/messages/entries'
-import { Coffee, List as ListIcon, Play, Trash2 } from 'lucide-react'
+import { Coffee, List as ListIcon, Pencil, Play, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 
@@ -203,7 +203,7 @@ interface BreaksDialogProps {
   onClose: () => void
 }
 
-/** Lista przerw z dnia z usuwaniem i dopisaniem zapomnianej przerwy. */
+/** Lista przerw z dnia z poprawką, usuwaniem i dopisaniem zapomnianej przerwy. */
 function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
   const messages = useMessages(entriesMessages).breaks
   const app = useMessages(appMessages)
@@ -212,6 +212,8 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  /** Przerwa poprawiana w formularzu; null = formularz dopisuje nową. */
+  const [editing, setEditing] = useState<WorkBreak | null>(null)
 
   const draft = readBreakDraft({ duration, from, to })
   const { hasTimes, minutes } = draft
@@ -222,14 +224,22 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
         ? messages.durationError
         : null
 
-  const { add, remove } = useBreakListActions({
-    onAdded: () => {
-      setDuration('')
-      setFrom('')
-      setTo('')
-      setSubmitted(false)
-    },
-  })
+  const resetForm = () => {
+    setDuration('')
+    setFrom('')
+    setTo('')
+    setSubmitted(false)
+    setEditing(null)
+  }
+  const { add, update, remove } = useBreakListActions({ onAdded: resetForm })
+
+  const startEditing = (workBreak: WorkBreak) => {
+    setEditing(workBreak)
+    setSubmitted(false)
+    setFrom(workBreak.startTime ?? '')
+    setTo(workBreak.endTime ?? '')
+    setDuration(String(workBreak.durationMinutes))
+  }
 
   const label = (workBreak: WorkBreak) =>
     workBreak.startTime && workBreak.endTime
@@ -242,13 +252,16 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
     formEvent.preventDefault()
     setSubmitted(true)
     if (error) return
-    add.mutate({
+    const input = {
       workDate: date,
       startTime: hasTimes ? from : null,
       endTime: hasTimes ? to : null,
       durationMinutes: minutes ?? 1,
-    })
+    }
+    if (editing) update.mutate({ id: editing.id, input })
+    else add.mutate(input)
   }
+  const isSaving = add.isPending || update.isPending
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -284,6 +297,21 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
                   <Button
                     variant="ghost"
                     size="icon"
+                    aria-pressed={editing?.id === workBreak.id}
+                    aria-label={fmt(messages.editLabel, {
+                      time:
+                        label(workBreak) ??
+                        format.minutes(workBreak.durationMinutes),
+                    })}
+                    onClick={() => startEditing(workBreak)}
+                  >
+                    <Pencil aria-hidden className="size-4" />
+                  </Button>
+                )}
+                {!workBreak.running && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     disabled={remove.isPending}
                     aria-label={fmt(messages.removeLabel, {
                       time:
@@ -306,8 +334,12 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
           className="mt-6 space-y-4 border-t border-line pt-5"
         >
           <div>
-            <h3 className="font-semibold">{messages.add}</h3>
-            <p className="text-sm text-ink-soft">{messages.addLead}</p>
+            <h3 className="font-semibold">
+              {editing ? messages.editTitle : messages.add}
+            </h3>
+            <p className="text-sm text-ink-soft">
+              {editing ? messages.editLead : messages.addLead}
+            </p>
           </div>
           <Field
             label={messages.duration}
@@ -364,13 +396,16 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
               </Field>
             </div>
           </fieldset>
-          <Button
-            type="submit"
-            disabled={add.isPending}
-            aria-busy={add.isPending}
-          >
-            {messages.add}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={isSaving} aria-busy={isSaving}>
+              {editing ? messages.save : messages.add}
+            </Button>
+            {editing && (
+              <Button type="button" variant="outline" onClick={resetForm}>
+                {messages.cancelEdit}
+              </Button>
+            )}
+          </div>
         </form>
       </DialogContent>
     </Dialog>

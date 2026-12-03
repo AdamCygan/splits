@@ -91,10 +91,12 @@ api.use(
   '*',
   secureHeaders({
     crossOriginResourcePolicy: 'same-origin',
-    // API zwraca tylko JSON: nic z odpowiedzi nie może się wykonać ani osadzić.
+    // API zwraca JSON i zrzuty ekranu: nic z odpowiedzi nie może się wykonać ani osadzić,
+    // a sandbox odcina skrypty nawet w obrazie otwartym bezpośrednio w karcie.
     contentSecurityPolicy: {
       defaultSrc: ["'none'"],
       frameAncestors: ["'none'"],
+      sandbox: [],
     },
     strictTransportSecurity: 'max-age=63072000; includeSubDomains',
   }),

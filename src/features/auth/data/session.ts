@@ -20,6 +20,30 @@ let refreshing: Promise<boolean> | null = null
 const userListeners = new Set<() => void>()
 const expiredListeners = new Set<() => void>()
 
+/**
+ * Znacznik w localStorage (bez żadnych danych sesji): ta przeglądarka ma zalogowane konto.
+ * Strona publiczna pyta serwer o sesję tylko wtedy, więc anonimowi goście nie wysyłają nic.
+ */
+const SIGNED_IN_KEY = 'tb-signed-in'
+
+function rememberSignedIn(isSignedIn: boolean) {
+  try {
+    if (isSignedIn) localStorage.setItem(SIGNED_IN_KEY, '1')
+    else localStorage.removeItem(SIGNED_IN_KEY)
+  } catch {
+    // Pamięć niedostępna (tryb prywatny): strona publiczna pokaże po prostu „Zaloguj się”.
+  }
+}
+
+/** Czy ta przeglądarka była ostatnio zalogowana (wtedy warto sprawdzić sesję). */
+export function wasSignedInHere() {
+  try {
+    return localStorage.getItem(SIGNED_IN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 /** Zapas przed wygaśnięciem: żądanie wysłane tuż przed końcem nie może dojść już po nim. */
 const REFRESH_MARGIN_MS = 60_000
 
@@ -42,6 +66,7 @@ export function startSession(auth: AuthSession) {
   currentUser = auth.user
   // Liczone od teraz, a nie z expiresAt: zegar komputera może się różnić od serwera.
   accessExpiresAt = Date.now() + auth.expiresIn * 1000
+  rememberSignedIn(true)
   identify(auth.user.id, { plan: auth.user.plan })
   notify()
 }
@@ -54,6 +79,7 @@ export function setCurrentUser(user: User) {
 export function clearSession() {
   currentUser = null
   accessExpiresAt = 0
+  rememberSignedIn(false)
   resetAnalytics()
   notify()
 }

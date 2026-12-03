@@ -1,9 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useMessages } from '#/i18n/context'
+import { useFormat, useMessages } from '#/i18n/context'
+import { fmt } from '#/i18n/format'
 import { feedbackMessages } from '#/i18n/messages/feedback'
+import { success } from '#/lib/result'
 import { useDataMutation } from '#/shared/data/mutations'
+import type { FeedbackInput } from '../data/dto'
 import { feedbackApi } from '../data/api'
+import { SCREENSHOT_LIMITS } from '../domain/screenshot'
+import { compressScreenshot } from './compress-screenshot'
 import { feedbackKeys, myFeedbackQuery } from '../data/queries'
 import {
   browserLabel,
@@ -18,20 +23,102 @@ export interface FeedbackFormOptions {
   onSent: () => void
 }
 
-/** Okno zgłoszenia: rodzaj, treść, zgoda na dołączenie strony i przeglądarki, wysyłka. */
+/** Zrzut wybrany w oknie: zmniejszony obraz i podgląd (adres blob: zwalniany po zamknięciu). */
+export interface PickedScreenshot {
+  key: string
+  image: Blob
+  preview: string
+  width: number
+  height: number
+}
+
+interface FeedbackSubmission {
+  input: FeedbackInput
+  screenshots: ReadonlyArray<PickedScreenshot>
+}
+
+/** Zgłoszenie, a potem jego zrzuty; nieudany zrzut nie cofa samego zgłoszenia. */
+async function sendWithScreenshots({ input, screenshots }: FeedbackSubmission) {
+  const sent = await feedbackApi.send(input)
+  if (!sent.ok) return sent
+  let failed = 0
+  for (const screenshot of screenshots) {
+    const attached = await feedbackApi.attach(sent.value.id, screenshot.image)
+    if (!attached.ok) failed += 1
+  }
+  return success({ feedback: sent.value, failed })
+}
+
+/**
+ * Okno zgłoszenia: rodzaj, treść, zrzuty ekranu (wybór pliku albo wklejenie), zgoda na
+ * dołączenie strony i przeglądarki, wysyłka.
+ */
 export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
   const messages = useMessages(feedbackMessages).dialog
+  const format = useFormat()
   const [kind, setKind] = useState<FeedbackKind>(initialKind)
   const [message, setMessage] = useState('')
   const [withContext, setWithContext] = useState(true)
   const [submitted, setSubmitted] = useState(false)
+  const [screenshots, setScreenshots] = useState<Array<PickedScreenshot>>([])
+  const [screenshotError, setScreenshotError] = useState<string | null>(null)
   const page = feedbackPage(window.location.pathname)
   const userAgent = feedbackUserAgent(navigator.userAgent)
   const error = feedbackMessageError(message)
 
-  const send = useDataMutation(feedbackApi.send, {
+  // Podglądy to adresy blob: zwalniamy je, gdy okno znika.
+  const previews = useRef(screenshots)
+  previews.current = screenshots
+  useEffect(
+    () => () => {
+      for (const screenshot of previews.current)
+        URL.revokeObjectURL(screenshot.preview)
+    },
+    [],
+  )
+
+  const addScreenshots = async (files: ReadonlyArray<Blob>) => {
+    setScreenshotError(null)
+    const room = SCREENSHOT_LIMITS.perReport - screenshots.length
+    const images = files.filter((file) => file.type.startsWith('image/'))
+    const isNotImage = images.length < files.length
+    if (isNotImage) setScreenshotError(messages.screenshots.notImage)
+    const isOverLimit = images.length > room
+    if (isOverLimit)
+      setScreenshotError(
+        fmt(messages.screenshots.limit, { max: SCREENSHOT_LIMITS.perReport }),
+      )
+    const picked: Array<PickedScreenshot> = []
+    for (const file of images.slice(0, Math.max(0, room))) {
+      const compressed = await compressScreenshot(file)
+      if (!compressed) {
+        setScreenshotError(messages.screenshots.unreadable)
+        continue
+      }
+      picked.push({
+        ...compressed,
+        key: crypto.randomUUID(),
+        preview: URL.createObjectURL(compressed.image),
+      })
+    }
+    setScreenshots((current) => [...current, ...picked])
+  }
+
+  const removeScreenshot = (key: string) => {
+    setScreenshotError(null)
+    setScreenshots((current) => {
+      const removed = current.find((screenshot) => screenshot.key === key)
+      if (removed) URL.revokeObjectURL(removed.preview)
+      return current.filter((screenshot) => screenshot.key !== key)
+    })
+  }
+
+  const send = useDataMutation(sendWithScreenshots, {
     invalidate: [feedbackKeys.mine],
-    success: messages.sent,
+    success: (result) =>
+      result.failed > 0
+        ? format.plural(messages.screenshots.partlySent, result.failed)
+        : messages.sent,
     onSuccess: onSent,
   })
 
@@ -39,10 +126,13 @@ export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
     setSubmitted(true)
     if (error) return
     send.mutate({
-      kind,
-      message: message.trim(),
-      page: withContext ? page : null,
-      userAgent: withContext ? userAgent : null,
+      input: {
+        kind,
+        message: message.trim(),
+        page: withContext ? page : null,
+        userAgent: withContext ? userAgent : null,
+      },
+      screenshots,
     })
   }
 
@@ -56,6 +146,11 @@ export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
     page,
     browser: browserLabel(userAgent),
     error: submitted && error ? messages[error] : null,
+    screenshots,
+    screenshotError,
+    canAddScreenshot: screenshots.length < SCREENSHOT_LIMITS.perReport,
+    addScreenshots: (files: ReadonlyArray<Blob>) => void addScreenshots(files),
+    removeScreenshot,
     sending: send.isPending,
     submit,
   }

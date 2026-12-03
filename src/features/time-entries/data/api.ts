@@ -1,5 +1,6 @@
-import { timeEntrySchema } from './dto'
+import { createdEntrySchema, timeEntrySchema } from './dto'
 import type {
+  CreatedEntry,
   TaskRef,
   TaskSearchResult,
   TaskUpdateInput,
@@ -19,7 +20,8 @@ export interface EntriesApi {
   list: (workDate: string) => R<Array<TimeEntry>>
   /** Wpisy z zakresu dni włącznie (YYYY-MM-DD), do raportów. */
   range: (from: string, to: string) => R<Array<TimeEntry>>
-  create: (input: TimeEntryInput) => R<TimeEntry>
+  /** Nowy wpis; wpis w środku działającego timera daje temu zadaniu pauzę na swój czas. */
+  create: (input: TimeEntryInput) => R<CreatedEntry>
   update: (id: string, input: TimeEntryInput) => R<TimeEntry>
   remove: (id: string) => R<undefined>
   /** Wszystkie wpisy tego samego zadania (ten sam link, a bez linku ten sam tytuł i typ). */
@@ -68,7 +70,7 @@ export const entriesApi: EntriesApi = {
       `/time-entries?${new URLSearchParams({ from, to }).toString()}`,
       z.array(timeEntrySchema),
     ),
-  create: (input) => send('POST', '/time-entries', timeEntrySchema, input),
+  create: (input) => send('POST', '/time-entries', createdEntrySchema, input),
   update: (id, input) =>
     send('PUT', `/time-entries/${id}`, timeEntrySchema, input),
   remove: (id) => send('DELETE', `/time-entries/${id}`, emptyResponse),

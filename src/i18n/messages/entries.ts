@@ -100,6 +100,8 @@ const english = {
     saving: 'Saving…',
     saveHint: 'Ctrl + Enter saves',
     saved: 'Entry saved',
+    savedPausing:
+      'Entry saved. “{name}” paused {from}–{to} and is running again',
     updated: 'Entry updated',
     noTypes: 'Add a work type in settings to start logging time.',
   },
@@ -220,6 +222,12 @@ const english = {
     remove: 'Delete',
     removeLabel: 'Delete break {time}',
     removed: 'Break deleted',
+    editLabel: 'Edit break {time}',
+    editTitle: 'Edit the break',
+    editLead: 'Change when it was or how long it took.',
+    save: 'Save changes',
+    cancelEdit: 'Cancel',
+    updated: 'Break updated: {time}',
   },
   extension: {
     button: 'Ran over',
@@ -503,6 +511,8 @@ const polish: EntriesMessages = {
     saving: 'Zapisuję…',
     saveHint: 'Ctrl + Enter zapisuje',
     saved: 'Wpis zapisany',
+    savedPausing:
+      'Wpis zapisany. „{name}” wstrzymane {from}–{to} i liczy dalej',
     updated: 'Wpis zaktualizowany',
     noTypes: 'Dodaj typ pracy w ustawieniach, żeby logować czas.',
   },
@@ -628,6 +638,12 @@ const polish: EntriesMessages = {
     remove: 'Usuń',
     removeLabel: 'Usuń przerwę {time}',
     removed: 'Przerwa usunięta',
+    editLabel: 'Edytuj przerwę {time}',
+    editTitle: 'Edytuj przerwę',
+    editLead: 'Zmień, kiedy była albo ile trwała.',
+    save: 'Zapisz zmiany',
+    cancelEdit: 'Anuluj',
+    updated: 'Przerwa zapisana: {time}',
   },
   extension: {
     button: 'Przedłużyło się',

@@ -119,7 +119,14 @@ test.describe('progress, quick delete, sprint tasks and charts', () => {
       .getByRole('group', { name: /use the left and right arrow keys/ })
       .focus()
     await page.keyboard.press('Home')
-    await expect(charts.locator('[aria-live="polite"]')).toHaveText(/: 0m$/)
+    // Pierwszy dzień zakresu (z danymi albo pusty, zależnie od dnia tygodnia uruchomienia).
+    const announced = charts.locator('[aria-live="polite"]')
+    await expect(announced).toHaveText(
+      /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}: /,
+    )
+    const first = await announced.textContent()
+    await page.keyboard.press('ArrowRight')
+    await expect(announced).not.toHaveText(first ?? '')
     await charts.getByText('Show as a table').click()
     await expect(
       charts.getByRole('columnheader', { name: 'Total' }),

@@ -19,6 +19,8 @@ export interface BreaksApi {
     resume: boolean,
   ) => R<{ break: WorkBreak; resumed: TimeEntry | null }>
   add: (input: WorkBreakInput) => R<WorkBreak>
+  /** Poprawka zapisanej (zakończonej) przerwy. */
+  update: (id: string, input: WorkBreakInput) => R<WorkBreak>
   remove: (id: string) => R<undefined>
 }
 
@@ -47,5 +49,6 @@ export const breaksApi: BreaksApi = {
       { resume },
     ),
   add: (input) => send('POST', '/breaks', workBreakSchema, input),
+  update: (id, input) => send('PATCH', `/breaks/${id}`, workBreakSchema, input),
   remove: (id) => send('DELETE', `/breaks/${id}`, emptyResponse),
 }

@@ -36,6 +36,7 @@ type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 interface RequestOptions<T> {
   method?: HttpMethod
+  /** Ciało JSON; obraz (Blob) idzie dosłownie, z własnym Content-Type. */
   body?: unknown
   /** Schemat odpowiedzi — dane z API są walidowane, a nie "rzutowane na ślepo". */
   schema: z.ZodType<T>
@@ -74,8 +75,12 @@ export async function apiRequest<T>(
     retryOnUnauthorized = true,
   } = options
   const headers: Record<string, string> = {}
+  const isBlob = typeof Blob !== 'undefined' && body instanceof Blob
   const hasBody = body !== undefined
-  if (hasBody) headers['Content-Type'] = 'application/json'
+  if (hasBody)
+    headers['Content-Type'] = isBlob
+      ? body.type || 'application/octet-stream'
+      : 'application/json'
   const guard = retryOnUnauthorized ? sessionGuard : null
   if (guard) await guard.beforeRequest()
 
@@ -86,7 +91,7 @@ export async function apiRequest<T>(
       signal,
       credentials: 'include', // sesja w ciasteczkach httpOnly
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: isBlob ? body : hasBody ? JSON.stringify(body) : undefined,
     })
   } catch {
     return failure({

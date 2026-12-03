@@ -52,8 +52,8 @@ export function useDayViewModel(date: string) {
     sessionsOf: (key: string) => sessionsOfTask(list, key),
     saveNote: (id: string, note: string) =>
       updateNote.mutateAsync({ id, note }),
-    /** Odcinek pracy na osi otwiera stronę zadania. */
-    openBlock: (block: DayBlock | undefined) => {
+    /** Odcinek pracy na osi (albo wpis bez godzin pod nią) otwiera stronę zadania. */
+    openBlock: (block: Pick<DayBlock, 'kind' | 'taskKey'> | undefined) => {
       const row = summary.tasks.find(
         (taskRow) => taskRow.key === block?.taskKey,
       )

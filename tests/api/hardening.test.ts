@@ -37,7 +37,7 @@ describe('API hardening', () => {
   it('Should send headers that stop the JSON from being run, framed or cached', async () => {
     const response = await client().get('/meta')
     expect(response.headers.get('content-security-policy')).toBe(
-      "default-src 'none'; frame-ancestors 'none'",
+      "default-src 'none'; frame-ancestors 'none'; sandbox",
     )
     expect(response.headers.get('strict-transport-security')).toBe(
       'max-age=63072000; includeSubDomains',

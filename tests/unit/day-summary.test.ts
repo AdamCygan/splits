@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { TimeEntry } from '../../src/features/time-entries/data/dto'
 import type { WorkBreak } from '../../src/features/breaks/data/dto'
-import { daySummary } from '../../src/features/day/domain/day-summary'
+import {
+  blockIndexAt,
+  daySummary,
+} from '../../src/features/day/domain/day-summary'
 
 let count = 0
 const makeTimeEntry = (over: Partial<TimeEntry>): TimeEntry => ({
@@ -134,5 +137,38 @@ describe('day summary', () => {
     const empty = daySummary([makeTimeEntry({})], [], [...types])
     expect(empty.span).toBeNull()
     expect(empty.untimedMinutes).toBe(60)
+  })
+
+  it('Should list entries without set hours, like a meeting logged by duration', () => {
+    const day = daySummary(
+      [
+        makeTimeEntry({ startTime: '09:00', endTime: '10:00' }),
+        makeTimeEntry({
+          taskTypeId: 'meet',
+          title: 'Refinement',
+          durationMinutes: 30,
+          storyPoints: null,
+        }),
+      ],
+      [],
+      [...types],
+    )
+    expect(
+      day.untimed.map((entry) => [
+        entry.taskTypeId,
+        entry.title,
+        entry.minutes,
+      ]),
+    ).toEqual([['meet', 'Refinement', 30]])
+  })
+
+  it('Should pick the meeting on top when it sits inside a longer session', () => {
+    const blocks = [
+      { start: 7 * 60, end: 9 * 60 },
+      { start: 8 * 60 + 30, end: 8 * 60 + 40 },
+    ]
+    expect(blockIndexAt(blocks, 8 * 60 + 35)).toBe(1)
+    expect(blockIndexAt(blocks, 8 * 60)).toBe(0)
+    expect(blockIndexAt(blocks, 10 * 60)).toBe(-1)
   })
 })

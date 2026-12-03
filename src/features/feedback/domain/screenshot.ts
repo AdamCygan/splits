@@ -1,0 +1,214 @@
+/**
+ * Zrzuty ekranu w zgłoszeniach. Serwer nie wierzy nagłówkowi Content-Type ani nazwie pliku:
+ * typ rozpoznaje po pierwszych bajtach (magic bytes), wymiary czyta z nagłówka obrazu, a przed
+ * zapisem usuwa metadane (EXIF z położeniem GPS, opisy, daty), które zdjęcie mogłoby nieść.
+ * Wszystko tu jest czyste: same bajty na wejściu i na wyjściu, bez dekodowania pikseli.
+ */
+
+export const SCREENSHOT_TYPES = ['image/png', 'image/jpeg'] as const
+export type ScreenshotType = (typeof SCREENSHOT_TYPES)[number]
+
+export const SCREENSHOT_LIMITS = {
+  /** Na zgłoszenie. */
+  perReport: 3,
+  /** Po kompresji w przeglądarce zrzut ma zwykle 100–400 kB. */
+  maxBytes: 1024 * 1024,
+  /** Wymiary chronią przed „bombą dekompresyjną”: mały plik, gigantyczny obraz. */
+  maxSide: 8000,
+  maxPixels: 40_000_000,
+  /** Zrzuty dołącza się zaraz po wysłaniu zgłoszenia, nie dowolnie później. */
+  attachWithinMinutes: 30,
+} as const
+
+export interface ScreenshotInfo {
+  type: ScreenshotType
+  width: number
+  height: number
+}
+
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+
+const startsWith = (bytes: Uint8Array, prefix: ReadonlyArray<number>) =>
+  prefix.every((byte, index) => bytes[index] === byte)
+
+const uint16 = (bytes: Uint8Array, at: number) =>
+  ((bytes[at] ?? 0) << 8) | (bytes[at + 1] ?? 0)
+
+const uint32 = (bytes: Uint8Array, at: number) =>
+  (((bytes[at] ?? 0) << 24) >>> 0) +
+  ((bytes[at + 1] ?? 0) << 16) +
+  ((bytes[at + 2] ?? 0) << 8) +
+  (bytes[at + 3] ?? 0)
+
+const chunkName = (bytes: Uint8Array, at: number) =>
+  String.fromCharCode(...bytes.subarray(at, at + 4))
+
+function concat(parts: ReadonlyArray<Uint8Array>) {
+  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0))
+  let offset = 0
+  for (const part of parts) {
+    out.set(part, offset)
+    offset += part.length
+  }
+  return out
+}
+
+/** Znaczniki SOF z wymiarami (bez DHT C4, JPG C8 i DAC CC, które dzielą ten zakres). */
+const isStartOfFrame = (marker: number) =>
+  marker >= 0xc0 &&
+  marker <= 0xcf &&
+  marker !== 0xc4 &&
+  marker !== 0xc8 &&
+  marker !== 0xcc
+
+/** Segmenty JPEG bez długości: SOI, EOI, RST0–7 i TEM. */
+const hasNoLength = (marker: number) =>
+  marker === 0xd8 ||
+  marker === 0xd9 ||
+  marker === 0x01 ||
+  (marker >= 0xd0 && marker <= 0xd7)
+
+interface JpegSegment {
+  marker: number
+  start: number
+  end: number
+}
+
+/** Segmenty nagłówka JPEG aż do początku danych obrazu (SOS); null = plik uszkodzony. */
+function jpegSegments(bytes: Uint8Array) {
+  const segments: Array<JpegSegment> = []
+  let at = 2
+  while (at + 4 <= bytes.length) {
+    const isMarker = bytes[at] === 0xff
+    if (!isMarker) return null
+    const marker = bytes[at + 1]!
+    const isStandalone = hasNoLength(marker)
+    if (isStandalone) {
+      at += 2
+      continue
+    }
+    const end = at + 2 + uint16(bytes, at + 2)
+    const isTruncated = end > bytes.length
+    if (isTruncated) return null
+    segments.push({ marker, start: at, end })
+    const isScanStart = marker === 0xda
+    if (isScanStart) return { segments, imageDataAt: end }
+    at = end
+  }
+  return null
+}
+
+function inspectJpeg(bytes: Uint8Array): ScreenshotInfo | null {
+  const parsed = jpegSegments(bytes)
+  if (!parsed) return null
+  const frame = parsed.segments.find((segment) =>
+    isStartOfFrame(segment.marker),
+  )
+  if (!frame) return null
+  return {
+    type: 'image/jpeg',
+    height: uint16(bytes, frame.start + 5),
+    width: uint16(bytes, frame.start + 7),
+  }
+}
+
+function inspectPng(bytes: Uint8Array): ScreenshotInfo | null {
+  const isHeaderFirst = chunkName(bytes, 12) === 'IHDR'
+  if (!isHeaderFirst) return null
+  return {
+    type: 'image/png',
+    width: uint32(bytes, 16),
+    height: uint32(bytes, 20),
+  }
+}
+
+/** Typ i wymiary obrazu z jego bajtów; null = to nie jest PNG ani JPEG (bez względu na nazwę). */
+export function inspectScreenshot(bytes: Uint8Array): ScreenshotInfo | null {
+  const isPng = startsWith(bytes, PNG_SIGNATURE)
+  if (isPng) return inspectPng(bytes)
+  const isJpeg = startsWith(bytes, [0xff, 0xd8, 0xff])
+  if (isJpeg) return inspectJpeg(bytes)
+  return null
+}
+
+export type ScreenshotProblem = 'type' | 'size' | 'dimensions'
+
+/** Czy plik nadaje się na zrzut: typ z bajtów, rozmiar i wymiary w limitach. */
+export function screenshotProblem(
+  bytes: Uint8Array,
+): { problem: ScreenshotProblem } | { info: ScreenshotInfo } {
+  const isWrongSize =
+    bytes.length === 0 || bytes.length > SCREENSHOT_LIMITS.maxBytes
+  if (isWrongSize) return { problem: 'size' }
+  const info = inspectScreenshot(bytes)
+  if (!info) return { problem: 'type' }
+  const { width, height } = info
+  const isWrongDimensions =
+    width < 1 ||
+    height < 1 ||
+    width > SCREENSHOT_LIMITS.maxSide ||
+    height > SCREENSHOT_LIMITS.maxSide ||
+    width * height > SCREENSHOT_LIMITS.maxPixels
+  if (isWrongDimensions) return { problem: 'dimensions' }
+  return { info }
+}
+
+/** JPEG: zostają JFIF (APP0), profil kolorów (APP2), Adobe (APP14) i dane obrazu. */
+const KEPT_JPEG_APPS = new Set([0xe0, 0xe2, 0xee])
+
+function stripJpeg(bytes: Uint8Array) {
+  const parsed = jpegSegments(bytes)
+  if (!parsed) return bytes
+  const kept = parsed.segments.filter((segment) => {
+    const isApp = segment.marker >= 0xe0 && segment.marker <= 0xef
+    const isComment = segment.marker === 0xfe
+    if (isComment) return false
+    return !isApp || KEPT_JPEG_APPS.has(segment.marker)
+  })
+  return concat([
+    bytes.subarray(0, 2),
+    ...kept.map((segment) => bytes.subarray(segment.start, segment.end)),
+    bytes.subarray(parsed.imageDataAt),
+  ])
+}
+
+/** PNG: bez tekstów (tEXt, zTXt, iTXt), EXIF-u i daty modyfikacji. */
+const DROPPED_PNG_CHUNKS = new Set(['tEXt', 'zTXt', 'iTXt', 'eXIf', 'tIME'])
+
+function stripPng(bytes: Uint8Array) {
+  const parts: Array<Uint8Array> = [bytes.subarray(0, 8)]
+  let at = 8
+  while (at + 12 <= bytes.length) {
+    const end = at + 12 + uint32(bytes, at)
+    const isTruncated = end > bytes.length
+    if (isTruncated) return bytes
+    const name = chunkName(bytes, at + 4)
+    const isDropped = DROPPED_PNG_CHUNKS.has(name)
+    if (!isDropped) parts.push(bytes.subarray(at, end))
+    const isLast = name === 'IEND'
+    if (isLast) break
+    at = end
+  }
+  return concat(parts)
+}
+
+/** Zrzut bez metadanych (położenie, aparat, opisy); piksele zostają bez zmian. */
+export function stripScreenshotMetadata(
+  bytes: Uint8Array,
+  type: ScreenshotType,
+) {
+  return type === 'image/png' ? stripPng(bytes) : stripJpeg(bytes)
+}
+
+/** Wymiary zrzutu po zmniejszeniu w przeglądarce: dłuższy bok najwyżej `maxSide`. */
+export function fittedSize(
+  width: number,
+  height: number,
+  maxSide = 1600,
+): { width: number; height: number } {
+  const scale = Math.min(1, maxSide / Math.max(width, height))
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  }
+}

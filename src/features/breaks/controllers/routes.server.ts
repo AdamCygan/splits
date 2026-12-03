@@ -6,6 +6,7 @@ import {
   endBreak,
   addBreak,
   removeBreak,
+  updateBreak,
 } from '../data/repository.server'
 import { Hono } from 'hono'
 import type { AppEnv } from '#/server/http/context'
@@ -45,6 +46,15 @@ export const breakRoutes = new Hono<AppEnv>()
     const scope = scopeOf(context)
     const input = await body(context, breakInput)
     return context.json(await addBreak(scope, input), 201)
+  })
+
+  /** Poprawka zapisanej przerwy: te same pola co przy dopisaniu. */
+  .patch('/:id', async (context) => {
+    const scope = scopeOf(context)
+    const input = await body(context, breakInput)
+    return context.json(
+      await updateBreak(scope, context.req.param('id'), input),
+    )
   })
 
   .delete('/:id', async (context) => {

@@ -1,16 +1,17 @@
 import { expect, test } from '@playwright/test'
-import { expectNoA11yViolations, signInWithSamples, testEach } from './helpers'
+import {
+  chooseAccountOption,
+  expectNoA11yViolations,
+  signInWithSamples,
+  testEach,
+} from './helpers'
 
 test.describe('dark theme', () => {
   test('Should switch from the account menu and keep the choice after a reload', async ({
     page,
   }) => {
     await signInWithSamples(page)
-    await page
-      .getByRole('button', { name: /^Account menu/ })
-      .locator('visible=true')
-      .click()
-    await page.getByRole('menuitemradio', { name: 'Dark' }).click()
+    await chooseAccountOption(page, 'Dark')
     await expect(page.locator('html')).toHaveClass(/dark/)
     await expectNoA11yViolations(page)
 

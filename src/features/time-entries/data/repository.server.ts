@@ -19,6 +19,7 @@ import type { TimeEntryInput } from '#/features/time-entries/data/dto'
 import { addDays, nowTimeIn, todayIn } from '#/shared/domain/dates'
 
 import {
+  interruptionOf,
   isFutureStart,
   startedAtFor,
   stoppedValues,
@@ -556,23 +557,101 @@ export async function getTaskSessions(
   return rows.map(toEntry)
 }
 
+/** Zadanie, któremu wpis dopisany w trakcie timera zabrał czas (do komunikatu „wstrzymane”). */
+export interface InterruptedTask {
+  title: string
+  from: string
+  to: string
+}
+
+/**
+ * Wpis z godzinami w środku działającego timera (zadanie od 7:00, spotkanie 8:30–8:40 dopisane
+ * o 9:00): timer kończy sesję o 8:30, a od 8:40 liczy dalej nową sesją tego samego zadania.
+ * Konto ma jeden timer, więc dotyczy to też timera z innej przestrzeni.
+ */
+async function pauseRunningFor(
+  transaction: Tx,
+  scope: Scope,
+  input: TimeEntryInput,
+  timezone: string,
+): Promise<InterruptedTask | null> {
+  const [running] = await transaction
+    .select()
+    .from(schema.timeEntries)
+    .where(
+      and(
+        eq(schema.timeEntries.userId, scope.userId),
+        eq(schema.timeEntries.running, true),
+      ),
+    )
+    .for('update')
+  if (!running) return null
+  const isToday = input.workDate === todayIn(timezone)
+  const nowTime = nowTimeIn(timezone)
+  const interruption = isToday ? interruptionOf(running, input, nowTime) : null
+  if (!interruption) return null
+  const resumedAt = new Date(startedAtFor(interruption.resumeAt, nowTime))
+  const { before } = interruption
+  if (before) {
+    await transaction
+      .update(schema.timeEntries)
+      .set({
+        running: false,
+        paused: false,
+        endTime: before.endTime,
+        durationMinutes: before.durationMinutes,
+      })
+      .where(eq(schema.timeEntries.id, running.id))
+    await transaction.insert(schema.timeEntries).values({
+      userId: running.userId,
+      workspaceId: running.workspaceId,
+      taskTypeId: running.taskTypeId,
+      projectId: running.projectId,
+      title: running.title,
+      link: running.link,
+      storyPoints: running.storyPoints,
+      estimateMinutes: running.estimateMinutes,
+      workDate: running.workDate,
+      startTime: interruption.resumeAt,
+      endTime: null,
+      durationMinutes: 0,
+      running: true,
+      startedAt: resumedAt,
+    })
+  } else {
+    await transaction
+      .update(schema.timeEntries)
+      .set({ startTime: interruption.resumeAt, startedAt: resumedAt })
+      .where(eq(schema.timeEntries.id, running.id))
+  }
+  return { title: running.title, from: input.startTime!, to: input.endTime! }
+}
+
 export async function createEntry(
   scope: Scope,
   input: z.infer<typeof entryInput>,
 ) {
-  const row = await database.transaction(async (transaction) => {
+  const result = await database.transaction(async (transaction) => {
     const timezone = await userTimezone(transaction, scope)
-    if (input.running)
-      return (await startTimer(transaction, scope, input, timezone)).started
+    if (input.running) {
+      const { started } = await startTimer(transaction, scope, input, timezone)
+      return { row: started, interrupted: null }
+    }
     await check(transaction, scope, input, timezone)
     await checkNewEntryDate(transaction, scope, input, timezone)
+    const interrupted = await pauseRunningFor(
+      transaction,
+      scope,
+      input,
+      timezone,
+    )
     const [created] = await transaction
       .insert(schema.timeEntries)
       .values({ ...clean(input), ...owner(scope), startedAt: null })
       .returning()
-    return created!
+    return { row: created!, interrupted }
   })
-  return toEntry(row)
+  return { ...toEntry(result.row), interrupted: result.interrupted }
 }
 
 export async function startTimerFor(scope: Scope, input: TimeEntryInput) {

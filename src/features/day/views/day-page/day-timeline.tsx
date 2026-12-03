@@ -26,11 +26,48 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
   const format = useFormat()
   const [active, setActive] = useState<number | null>(null)
   const liveId = useId()
-  const { blocks, span, untimedMinutes } = viewModel.summary
-  const untimed = untimedMinutes > 0 && (
-    <p className={cn('text-sm text-ink-soft', span ? 'mt-3' : 'mt-1')}>
-      {fmt(messages.untimed, { time: format.minutes(untimedMinutes) })}
-    </p>
+  const { blocks, span, untimed: untimedEntries } = viewModel.summary
+  // Wpisy bez godzin (np. spotkanie dopisane samym czasem) pod osią, żeby nic z dnia nie znikało.
+  const untimed = untimedEntries.length > 0 && (
+    <section
+      aria-label={messages.untimedTitle}
+      className={cn(span ? 'mt-5' : 'mt-1')}
+    >
+      <h3 className="text-sm font-semibold">{messages.untimedTitle}</h3>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {untimedEntries.map((untimedEntry) => {
+          const name = `${viewModel.typeOf(untimedEntry.taskTypeId)?.name ?? ''}: ${untimedEntry.title}`
+          return (
+            <li key={untimedEntry.id} className="max-w-full min-w-0">
+              <button
+                type="button"
+                onClick={() =>
+                  viewModel.openBlock({
+                    kind: 'work',
+                    taskKey: untimedEntry.taskKey,
+                  })
+                }
+                className="flex max-w-full items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm hover:bg-muted"
+              >
+                <span
+                  aria-hidden
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{
+                    background: viewModel.colorOf(untimedEntry.taskTypeId),
+                  }}
+                />
+                {/* Nazwa = widoczny tekst (WCAG 2.5.3) i dopisek dla czytników na końcu. */}
+                <span className="truncate">{name}</span>
+                <span className="font-semibold tabular-nums">
+                  {format.minutes(untimedEntry.minutes)}
+                </span>
+                <span className="sr-only">, {messages.open}</span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 
   if (!span)

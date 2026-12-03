@@ -2,7 +2,7 @@ import { Link, Outlet, createFileRoute } from '@tanstack/react-router'
 import { CookieSettingsButton } from '#/features/legal/views/cookie-banner'
 import { Logo } from '#/components/brand/logo'
 import { LanguageSwitcher } from '#/components/layout/language-switcher'
-import { Button } from '#/components/ui/button'
+import { SiteAccount } from '#/features/auth/views/site-account'
 import { site } from '#/config/site'
 import { useMessages } from '#/i18n/context'
 import { commonMessages } from '#/i18n/messages/common'
@@ -48,18 +48,7 @@ function MarketingLayout() {
               {home.nav.demo}
             </Link>
           </div>
-          {/* Przy 320 px (WCAG 1.4.10) przyciski mieszczą się obok logo bez przewijania w bok. */}
-          <div className="ml-auto flex items-center gap-1 min-[360px]:gap-1.5 md:ml-0">
-            <Button variant="ghost" className="max-[359px]:px-2.5" asChild>
-              <Link to="/login">{messages.nav.login}</Link>
-            </Button>
-            <Button
-              className="bg-[var(--brand)] text-white hover:bg-[var(--brand-strong)] max-[359px]:px-3"
-              asChild
-            >
-              <Link to="/register">{messages.nav.signup}</Link>
-            </Button>
-          </div>
+          <SiteAccount />
         </nav>
       </header>
 

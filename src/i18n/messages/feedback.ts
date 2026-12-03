@@ -1,4 +1,5 @@
 import type { Dictionary } from '../context'
+import type { Plural } from '../format'
 
 /** „Zgłoś problem / pomysł”, strona Pomoc i skrzynka zgłoszeń w panelu admina. */
 const english = {
@@ -31,6 +32,21 @@ const english = {
     tooShort: 'Write at least 5 characters.',
     tooLong: 'Keep it under 4000 characters.',
     demo: 'Demo accounts can send reports too, but we can’t reply by email.',
+    screenshots: {
+      label: 'Screenshots (optional)',
+      hint: 'Up to {max}. Choose files or paste a screenshot with Ctrl+V. We shrink them and remove photo metadata before sending.',
+      add: 'Add a screenshot',
+      remove: 'Remove screenshot {n}',
+      preview: 'Screenshot {n}',
+      notImage: 'Only images can be attached.',
+      unreadable: 'We couldn’t read one of the images. Try a PNG or JPEG.',
+      limit: 'You can attach up to {max} screenshots.',
+      partlySent: {
+        one: 'Thanks! Your message reached us, but 1 screenshot didn’t upload.',
+        other:
+          'Thanks! Your message reached us, but {n} screenshots didn’t upload.',
+      } as Plural,
+    },
   },
   help: {
     title: 'Help',
@@ -68,6 +84,7 @@ const english = {
     from: 'From',
     page: 'Page',
     browser: 'Browser',
+    screenshots: 'Screenshots',
     status: 'Status',
     reply: 'Reply to the user',
     replyHint:
@@ -111,6 +128,23 @@ const polish: typeof english = {
     tooShort: 'Napisz co najmniej 5 znaków.',
     tooLong: 'Zmieść się w 4000 znaków.',
     demo: 'Z konta demo też możesz wysłać zgłoszenie, ale nie odpowiemy mailem.',
+    screenshots: {
+      label: 'Zrzuty ekranu (opcjonalnie)',
+      hint: 'Najwyżej {max}. Wybierz pliki albo wklej zrzut skrótem Ctrl+V. Przed wysłaniem zmniejszamy je i usuwamy metadane zdjęć.',
+      add: 'Dodaj zrzut ekranu',
+      remove: 'Usuń zrzut {n}',
+      preview: 'Zrzut {n}',
+      notImage: 'Można dołączyć tylko obrazy.',
+      unreadable:
+        'Nie udało się odczytać jednego z obrazów. Spróbuj PNG albo JPEG.',
+      limit: 'Możesz dołączyć najwyżej {max} zrzuty.',
+      partlySent: {
+        one: 'Dzięki! Wiadomość dotarła, ale 1 zrzut się nie wysłał.',
+        few: 'Dzięki! Wiadomość dotarła, ale {n} zrzuty się nie wysłały.',
+        many: 'Dzięki! Wiadomość dotarła, ale {n} zrzutów się nie wysłało.',
+        other: 'Dzięki! Wiadomość dotarła, ale {n} zrzutu się nie wysłało.',
+      },
+    },
   },
   help: {
     title: 'Pomoc',
@@ -146,6 +180,7 @@ const polish: typeof english = {
     count: 'Otwarte: {new} nowe, {inProgress} w toku',
     empty: 'Brak zgłoszeń dla tych filtrów.',
     from: 'Od',
+    screenshots: 'Zrzuty ekranu',
     page: 'Strona',
     browser: 'Przeglądarka',
     status: 'Stan',

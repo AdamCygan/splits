@@ -65,6 +65,57 @@ test.describe('report a problem or idea', () => {
     ).toBeVisible()
   })
 
+  test('Should attach screenshots that an admin can open', async ({
+    page,
+    browser,
+  }) => {
+    await signInWithSamples(page)
+    const message = `The chart is cut off (${Date.now()})`
+    // Prawdziwy obraz PNG: zrzut bieżącej strony.
+    const screenshot = await page.screenshot()
+    await page.goto('/app/settings/help')
+    await page
+      .getByRole('region', { name: 'Your reports' })
+      .getByRole('button', { name: 'Report a problem or idea' })
+      .click()
+    const dialog = page.getByRole('dialog', {
+      name: 'Report a problem or idea',
+    })
+    await dialog.getByLabel('Your message').fill(message)
+    await dialog.locator('input[type="file"]').setInputFiles([
+      { name: 'one.png', mimeType: 'image/png', buffer: screenshot },
+      { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hi') },
+    ])
+    await expect(
+      dialog.getByRole('img', { name: 'Screenshot 1' }),
+    ).toBeVisible()
+    await expect(
+      dialog
+        .getByRole('alert')
+        .filter({ hasText: 'Only images can be attached.' }),
+    ).toBeVisible()
+    await expectNoA11yViolations(page)
+    await dialog.getByRole('button', { name: 'Send' }).click()
+    await expect(
+      page.getByText('Thanks! Your message reached us.'),
+    ).toBeVisible()
+
+    const adminContext = await browser.newContext()
+    const admin = await adminContext.newPage()
+    await signInWithSamples(admin, { role: 'admin' })
+    await admin.goto('/app/admin/feedback')
+    const card = admin.getByRole('listitem').filter({ hasText: message })
+    const image = card.getByRole('img', { name: /^Screenshot 1, \d+×\d+$/ })
+    await expect(image).toBeVisible()
+    // Obraz naprawdę się wczytał (a nie tylko ma znacznik <img>).
+    await expect
+      .poll(() =>
+        image.evaluate((element: HTMLImageElement) => element.naturalWidth),
+      )
+      .toBeGreaterThan(0)
+    await adminContext.close()
+  })
+
   test('Should open the report window from the command palette', async ({
     page,
   }) => {

@@ -2,7 +2,19 @@ import { planSchema } from '#/features/auth/data/dto'
 import { z } from '#/lib/zod'
 import { idSchema } from '#/shared/data/dto'
 import { FEEDBACK_KINDS, FEEDBACK_STATUSES } from '../domain/feedback'
+import { SCREENSHOT_TYPES } from '../domain/screenshot'
 import type { FeedbackKind, FeedbackStatus } from '../domain/feedback'
+
+/** Zrzut ekranu dołączony do zgłoszenia (bez bajtów; obraz pobiera się osobnym adresem). */
+export const feedbackScreenshotSchema = z.object({
+  id: idSchema,
+  contentType: z.enum(SCREENSHOT_TYPES),
+  width: z.number().int(),
+  height: z.number().int(),
+  byteSize: z.number().int(),
+})
+
+export type FeedbackScreenshot = z.infer<typeof feedbackScreenshotSchema>
 
 /** Kontrakt API (feedback): zgłoszenia z aplikacji i skrzynka administratora. */
 export const feedbackSchema = z.object({
@@ -14,6 +26,7 @@ export const feedbackSchema = z.object({
   reply: z.string().nullable(),
   repliedAt: z.string().nullable(),
   createdAt: z.string(),
+  screenshots: z.array(feedbackScreenshotSchema).default([]),
 })
 
 export type Feedback = z.infer<typeof feedbackSchema>

@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react'
-import type { FormEvent } from 'react'
-import { Bug, HelpCircle, Lightbulb } from 'lucide-react'
+import { useCallback, useId, useRef, useState } from 'react'
+import type { ClipboardEvent, FormEvent } from 'react'
+import { Bug, HelpCircle, ImagePlus, Lightbulb, X } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { Field, Switch, Textarea } from '#/components/ui/controls'
 import { Dialog, DialogContent } from '#/components/ui/dialog'
@@ -12,6 +12,7 @@ import { feedbackMessages } from '#/i18n/messages/feedback'
 import { cn } from '#/lib/utils'
 import { useFeedbackRequests } from '../controllers/open-feedback'
 import { useFeedbackForm } from '../controllers/use-feedback'
+import { SCREENSHOT_LIMITS } from '../domain/screenshot'
 import { FEEDBACK_KINDS } from '../domain/feedback'
 import type { FeedbackKind } from '../domain/feedback'
 
@@ -39,6 +40,16 @@ function FeedbackDialog({ initialKind, onClose }: FeedbackDialogProps) {
   const submit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
     form.submit()
+  }
+  // Zrzut wklejony ze schowka (Ctrl+V / Cmd+V) w dowolnym miejscu formularza.
+  const paste = (clipboardEvent: ClipboardEvent) => {
+    const images = [...clipboardEvent.clipboardData.files].filter((file) =>
+      file.type.startsWith('image/'),
+    )
+    const hasImages = images.length > 0
+    if (!hasImages) return
+    clipboardEvent.preventDefault()
+    form.addScreenshots(images)
   }
 
   return (
@@ -68,6 +79,7 @@ function FeedbackDialog({ initialKind, onClose }: FeedbackDialogProps) {
           id="feedback-form"
           noValidate
           onSubmit={submit}
+          onPaste={paste}
           className="space-y-5"
         >
           <fieldset>
@@ -125,6 +137,8 @@ function FeedbackDialog({ initialKind, onClose }: FeedbackDialogProps) {
             )}
           </Field>
 
+          <ScreenshotPicker form={form} />
+
           <Switch
             label={messages.context}
             description={fmt(messages.contextHint, {
@@ -137,5 +151,80 @@ function FeedbackDialog({ initialKind, onClose }: FeedbackDialogProps) {
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+interface ScreenshotPickerProps {
+  form: ReturnType<typeof useFeedbackForm>
+}
+
+/** Zrzuty ekranu: wybór plików (albo wklejenie), podglądy i usuwanie przed wysłaniem. */
+function ScreenshotPicker({ form }: ScreenshotPickerProps) {
+  const messages = useMessages(feedbackMessages).dialog.screenshots
+  const input = useRef<HTMLInputElement>(null)
+  const hintId = useId()
+  const errorId = useId()
+
+  return (
+    <fieldset
+      aria-describedby={form.screenshotError ? `${hintId} ${errorId}` : hintId}
+    >
+      <legend className="text-sm font-medium">{messages.label}</legend>
+      <p id={hintId} className="mt-1 text-sm text-ink-soft">
+        {fmt(messages.hint, { max: SCREENSHOT_LIMITS.perReport })}
+      </p>
+      <ul className="mt-3 flex flex-wrap gap-3">
+        {form.screenshots.map((screenshot, index) => (
+          <li key={screenshot.key} className="relative">
+            <img
+              src={screenshot.preview}
+              alt={fmt(messages.preview, { n: index + 1 })}
+              className="h-20 w-28 rounded-lg border border-line object-cover"
+            />
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              aria-label={fmt(messages.remove, { n: index + 1 })}
+              onClick={() => form.removeScreenshot(screenshot.key)}
+              className="absolute -top-2 -right-2 size-7 rounded-full bg-surface"
+            >
+              <X aria-hidden className="size-3.5" />
+            </Button>
+          </li>
+        ))}
+        {form.canAddScreenshot && (
+          <li>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-20 w-28 flex-col gap-1 text-xs whitespace-normal"
+              onClick={() => input.current?.click()}
+            >
+              <ImagePlus aria-hidden className="size-5" />
+              {messages.add}
+            </Button>
+          </li>
+        )}
+      </ul>
+      <input
+        ref={input}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        multiple
+        hidden
+        aria-hidden
+        tabIndex={-1}
+        onChange={(event) => {
+          form.addScreenshots([...(event.target.files ?? [])])
+          event.target.value = ''
+        }}
+      />
+      {form.screenshotError && (
+        <p id={errorId} role="alert" className="mt-2 text-sm text-destructive">
+          {form.screenshotError}
+        </p>
+      )}
+    </fieldset>
   )
 }

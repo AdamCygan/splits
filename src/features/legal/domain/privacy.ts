@@ -49,7 +49,7 @@ const polish: LegalDoc = {
                 'art. 6 ust. 1 lit. a (zgoda w banerze cookies, którą możesz wycofać)',
               ],
               [
-                'Treść wiadomości i dane kontaktowe',
+                'Treść wiadomości i dane kontaktowe, a w zgłoszeniach z aplikacji także strona, przeglądarka i dołączone zrzuty ekranu (zapisywane bez metadanych zdjęć, usuwane razem z kontem)',
                 'Odpowiedź na pytania, reklamacje i wnioski',
                 'art. 6 ust. 1 lit. b, c lub f (zależnie od sprawy)',
               ],
@@ -189,7 +189,7 @@ const english: LegalDoc = {
                 'Art. 6(1)(a) (consent in the cookie banner, which you can withdraw)',
               ],
               [
-                'Message content and contact details',
+                'Message content and contact details; for reports sent from the app also the page, the browser and any screenshots you attach (stored without photo metadata and deleted with your account)',
                 'Answering questions, complaints and requests',
                 'Art. 6(1)(b), (c) or (f), depending on the request',
               ],

@@ -78,6 +78,13 @@ const english = {
     'Sprints from your schedule can’t be deleted. Edit it, or change the schedule instead.',
   'validation.invalid': 'Check the highlighted fields.',
   'validation.too_large': 'This is too much data to send at once.',
+  'feedback.screenshot_type': 'Attach a PNG or JPEG screenshot.',
+  'feedback.screenshot_size': 'The screenshot is too big. Keep it under 1 MB.',
+  'feedback.screenshot_dimensions':
+    'The image is too large. Use a screenshot up to 8000 px on each side.',
+  'feedback.screenshot_limit': 'You can attach up to 3 screenshots.',
+  'feedback.screenshot_late':
+    'Screenshots can be added only right after sending a report.',
   not_found: 'This item no longer exists. Refresh the page.',
   'server.unexpected': 'Something went wrong on our side. Try again.',
   'response.invalid':
@@ -166,6 +173,13 @@ const polish: ErrorMessages = {
     'Sprintów z harmonogramu nie można usunąć. Edytuj sprint albo zmień harmonogram.',
   'validation.invalid': 'Popraw zaznaczone pola.',
   'validation.too_large': 'Za dużo danych do wysłania naraz.',
+  'feedback.screenshot_type': 'Dołącz zrzut ekranu w formacie PNG albo JPEG.',
+  'feedback.screenshot_size': 'Zrzut jest za duży. Zmieść się w 1 MB.',
+  'feedback.screenshot_dimensions':
+    'Obraz jest za duży. Użyj zrzutu do 8000 px na bok.',
+  'feedback.screenshot_limit': 'Możesz dołączyć najwyżej 3 zrzuty.',
+  'feedback.screenshot_late':
+    'Zrzuty można dodać tylko zaraz po wysłaniu zgłoszenia.',
   not_found: 'Ten element już nie istnieje. Odśwież stronę.',
   'server.unexpected':
     'Coś poszło nie tak po naszej stronie. Spróbuj ponownie.',

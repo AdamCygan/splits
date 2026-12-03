@@ -167,3 +167,37 @@ export function testEach<TCase>(cases: ReadonlyArray<TCase>) {
     })
   }
 }
+
+/**
+ * Otwiera menu konta: na komputerze lista rozwijana (role menu), na telefonie okno od dołu.
+ * Zwraca, czy to okno, żeby wybór pozycji działał w obu układach.
+ */
+async function openAccountMenu(page: Page) {
+  await page
+    .getByRole('button', { name: /^Account menu/ })
+    .locator('visible=true')
+    .click()
+  const menu = page.getByRole('menu')
+  const sheet = page.getByRole('dialog')
+  await expect(menu.or(sheet).first()).toBeVisible()
+  return { isSheet: await sheet.isVisible(), sheet }
+}
+
+/** Akcja z menu konta (np. „Log out”), w liście rozwijanej albo w oknie na telefonie. */
+export async function chooseAccountAction(page: Page, name: string | RegExp) {
+  const { isSheet, sheet } = await openAccountMenu(page)
+  const item = isSheet
+    ? sheet.getByRole('button', { name }).or(sheet.getByRole('link', { name }))
+    : page.getByRole('menuitem', { name })
+  await item.click()
+}
+
+/** Opcja z menu konta (motyw, format godziny, język) w obu układach. */
+export async function chooseAccountOption(page: Page, name: string | RegExp) {
+  const { isSheet, sheet } = await openAccountMenu(page)
+  const option = isSheet
+    ? sheet.locator('label').filter({ hasText: name })
+    : page.getByRole('menuitemradio', { name })
+  await option.click()
+  if (isSheet) await page.keyboard.press('Escape')
+}

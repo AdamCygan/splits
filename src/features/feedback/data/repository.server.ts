@@ -16,6 +16,7 @@ import type {
   feedbackInput,
 } from './inputs.server'
 import { toAdminFeedback, toFeedback } from './mappers.server'
+import { screenshotsOf } from './screenshots.server'
 
 export type FeedbackBody = z.infer<typeof feedbackInput>
 export type AdminFeedbackFilterBody = z.infer<typeof adminFeedbackFilterInput>
@@ -84,7 +85,8 @@ export async function listMyFeedback(userId: string) {
     .where(eq(feedback.userId, userId))
     .orderBy(desc(feedback.createdAt))
     .limit(100)
-  return rows.map(toFeedback)
+  const screenshots = await screenshotsOf(rows.map((row) => row.id))
+  return rows.map((row) => toFeedback(row, screenshots.get(row.id)))
 }
 
 const filterWhere = (filter: AdminFeedbackFilterBody): SQL | undefined =>
@@ -117,8 +119,11 @@ export async function listFeedback(filter: AdminFeedbackFilterBody) {
       })
       .from(feedback),
   ])
+  const screenshots = await screenshotsOf(rows.map(({ row }) => row.id))
   return {
-    items: rows.map(({ row, user }) => toAdminFeedback(row, user)),
+    items: rows.map(({ row, user }) =>
+      toAdminFeedback(row, user, screenshots.get(row.id)),
+    ),
     total: total?.n ?? 0,
     page: filter.page,
     pageSize: PAGE_SIZE,
@@ -186,5 +191,6 @@ export async function updateFeedback(
     }).catch((error: unknown) =>
       console.error('[feedback] reply e-mail failed', error),
     )
-  return toAdminFeedback(row, user)
+  const screenshots = await screenshotsOf([row.id])
+  return toAdminFeedback(row, user, screenshots.get(row.id))
 }

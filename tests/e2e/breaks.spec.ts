@@ -68,4 +68,28 @@ test.describe('breaks', () => {
     await expect(page.getByText('Break deleted')).toBeVisible()
     await expect(dialog.getByText('No breaks on this day yet.')).toBeVisible()
   })
+
+  test('Should edit a logged break', async ({ page }) => {
+    await page.goto('/app')
+    await page.getByRole('button', { name: 'Manage breaks' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Breaks' })
+    await dialog.getByRole('button', { name: '15m' }).click()
+    await dialog.getByRole('button', { name: 'Add a break' }).click()
+    await expect(page.getByText('Break added: 15m')).toBeVisible()
+
+    await dialog.getByRole('button', { name: 'Edit break 15m' }).click()
+    await expect(
+      dialog.getByRole('heading', { name: 'Edit the break' }),
+    ).toBeVisible()
+    await dialog.getByLabel('From').fill('13:00')
+    await dialog.getByLabel('To', { exact: true }).fill('13:25')
+    await dialog.getByRole('button', { name: 'Save changes' }).click()
+    await expect(page.getByText('Break updated: 25m')).toBeVisible()
+    await expect(dialog.getByRole('listitem')).toHaveCount(1)
+    await expect(dialog.getByRole('listitem')).toContainText('25m')
+    await expect(
+      dialog.getByRole('heading', { name: 'Add a break' }),
+    ).toBeVisible()
+    await expectNoA11yViolations(page)
+  })
 })

@@ -77,12 +77,17 @@ export function useEndBreak() {
   )
 }
 
+interface BreakUpdate {
+  id: string
+  input: WorkBreakInput
+}
+
 export interface BreakListActionsOptions {
-  /** Po dodaniu przerwy (czyszczenie formularza). */
+  /** Po dodaniu albo poprawce przerwy (czyszczenie formularza). */
   onAdded: () => void
 }
 
-/** Ręczne dodanie przerwy do dnia i usunięcie przerwy z listy. */
+/** Ręczne dodanie, poprawka i usunięcie przerwy z listy dnia. */
 export function useBreakListActions({ onAdded }: BreakListActionsOptions) {
   const messages = useMessages(entriesMessages).breaks
   const format = useFormat()
@@ -92,9 +97,20 @@ export function useBreakListActions({ onAdded }: BreakListActionsOptions) {
       fmt(messages.added, { time: format.minutes(added.durationMinutes) }),
     onSuccess: onAdded,
   })
+  const update = useDataMutation(
+    ({ id, input }: BreakUpdate) => breaksApi.update(id, input),
+    {
+      invalidate: [breakKeys.all],
+      success: (updated) =>
+        fmt(messages.updated, {
+          time: format.minutes(updated.durationMinutes),
+        }),
+      onSuccess: onAdded,
+    },
+  )
   const remove = useDataMutation((id: string) => breaksApi.remove(id), {
     invalidate: [breakKeys.all],
     success: messages.removed,
   })
-  return { add, remove }
+  return { add, update, remove }
 }
