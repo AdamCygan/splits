@@ -81,11 +81,16 @@ export function useQuickTemplatesViewModel({
         if (entry.running)
           return `${messages.form.timerStarted}: ${entry.title}`
         if (interrupted)
-          return fmt(messages.form.savedPausing, {
-            name: interrupted.title,
-            from: format.time(interrupted.from),
-            to: format.time(interrupted.to),
-          })
+          return fmt(
+            interrupted.resumed
+              ? messages.form.savedPausing
+              : messages.form.savedPaused,
+            {
+              name: interrupted.title,
+              from: format.time(interrupted.from),
+              to: format.time(interrupted.to),
+            },
+          )
         return fmt(messages.templates.logged, {
           name: entry.title,
           time: format.minutes(entry.durationMinutes),

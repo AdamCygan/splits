@@ -80,6 +80,7 @@ describe.skipIf(!hasRoom)('entry logged during a running timer', () => {
       title: 'PAY-7 Checkout',
       from: ago(30),
       to: ago(20),
+      resumed: true,
     })
     const task = (await day())
       .filter((entry) => entry.title === 'PAY-7 Checkout')
@@ -97,6 +98,45 @@ describe.skipIf(!hasRoom)('entry logged during a running timer', () => {
       [ago(20), null, 0, true, false],
     ])
     expect(task.at(0)!.id).toBe(timer.id)
+  })
+
+  it('Should pause the task for a meeting that is going on now, like a daily', async () => {
+    const { apiClient, meeting, day, timer } = await withTaskTimer()
+    const saved = await meeting(
+      ago(5),
+      fromMinutes(Math.min(now + 10, 24 * 60 - 1)),
+    )
+    expect(saved.status).toBe(201)
+    expect(saved.body.interrupted).toMatchObject({
+      title: 'PAY-7 Checkout',
+      from: ago(5),
+      resumed: false,
+    })
+    const task = (await day()).filter(
+      (entry) => entry.title === 'PAY-7 Checkout',
+    )
+    expect(
+      task.map((entry) => [
+        entry.id,
+        entry.endTime,
+        entry.durationMinutes,
+        entry.running,
+        entry.paused,
+      ]),
+    ).toEqual([[timer.id, ago(5), 55, false, true]])
+    const paused = await apiClient.get<Array<Entry>>('/time-entries/paused')
+    expect(paused.body.map((entry) => entry.title)).toContain('PAY-7 Checkout')
+  })
+
+  it('Should not touch the timer for a meeting planned later today', async () => {
+    const { meeting, day } = await withTaskTimer()
+    const later = Math.min(now + 120, 24 * 60 - 31)
+    const saved = await meeting(fromMinutes(later), fromMinutes(later + 30))
+    expect(saved.body.interrupted).toBeNull()
+    const task = (await day()).filter(
+      (entry) => entry.title === 'PAY-7 Checkout',
+    )
+    expect(task.map((entry) => entry.running)).toEqual([true])
   })
 
   it('Should only move the timer start when the meeting began with it', async () => {

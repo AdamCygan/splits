@@ -23,9 +23,28 @@ describe('entry logged during a running timer', () => {
     })
   })
 
+  it('Should pause the task when the daily starts now and keep it paused', () => {
+    expect(interruptionOf(task, meeting('09:00', '09:15'), '09:00')).toEqual({
+      before: { startTime: '07:00', endTime: '09:00', durationMinutes: 120 },
+      resumeAt: null,
+    })
+    // W trakcie spotkania: pauza od jego początku.
+    expect(interruptionOf(task, meeting('08:55', '09:10'), '09:00')).toEqual({
+      before: { startTime: '07:00', endTime: '08:55', durationMinutes: 115 },
+      resumeAt: null,
+    })
+  })
+
+  it('Should pause from now when the meeting is clicked a few minutes early', () => {
+    expect(interruptionOf(task, meeting('09:05', '09:20'), '09:00')).toEqual({
+      before: { startTime: '07:00', endTime: '09:00', durationMinutes: 120 },
+      resumeAt: null,
+    })
+  })
+
   it.each([
     ['starts before the timer', meeting('06:50', '07:10')],
-    ['ends after now', meeting('08:50', '09:10')],
+    ['is planned for later today', meeting('15:00', '15:30')],
     ['has no set hours', meeting(null, null)],
     [
       'is on another day',

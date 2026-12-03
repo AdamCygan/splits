@@ -386,18 +386,27 @@ export interface TimedSpan {
   endTime: string | null
 }
 
-/** Jak podzielić działający timer: sesja przed wpisem (o ile trwała) i wznowienie po nim. */
+/** Jak podzielić działający timer: sesja przed wpisem i wznowienie po nim (albo pauza). */
 export interface Interruption {
-  /** Sesja zadania do początku wpisu; null, gdy wpis zaczął się razem z timerem. */
+  /** Sesja zadania do początku wpisu; null, gdy wpis zaczął się razem z timerem i już się skończył. */
   before: { startTime: string; endTime: string; durationMinutes: number } | null
-  /** Od której godziny timer liczy dalej (koniec wpisu). */
-  resumeAt: string
+  /**
+   * Od której godziny timer liczy dalej (koniec wpisu). Null = wpis jeszcze trwa (np. daily
+   * kliknięte na początku spotkania): zadanie zostaje wstrzymane i wraca przyciskiem „Kontynuuj”.
+   */
+  resumeAt: string | null
 }
 
+/** Spotkanie kliknięte najwyżej tyle przed startem też wstrzymuje zadanie (wychodzisz na daily). */
+const EARLY_START_MINUTES = 10
+
 /**
- * Wpis dopisany w środku działającego timera (zadanie od 7:00, spotkanie 8:30–8:40, teraz 9:00):
- * nie da się robić dwóch rzeczy naraz, więc zadanie dostaje pauzę na czas wpisu i liczy dalej
- * od jego końca. Null, gdy wpis nie leży w całości między startem timera a teraz.
+ * Wpis dopisany w trakcie działającego timera. Nie da się robić dwóch rzeczy naraz, więc:
+ *  - wpis już zakończony (zadanie od 7:00, spotkanie 8:30–8:40 dopisane o 9:00): zadanie dostaje
+ *    pauzę na czas wpisu i liczy dalej od jego końca,
+ *  - wpis trwający albo zaraz się zaczynający (daily 9:30–9:45 kliknięte o 9:30): zadanie zostaje
+ *    wstrzymane od początku spotkania (albo od teraz, gdy klikasz wcześniej).
+ * Null, gdy wpis nie dotyczy działającej sesji.
  */
 export function interruptionOf(
   session: RunningSession,
@@ -411,21 +420,36 @@ export function interruptionOf(
   const isSameRunningDay = session.running && session.workDate === span.workDate
   const isUnrelated = !hasTimes || !isSameRunningDay
   if (isUnrelated) return null
+  const sessionFrom = toMinutes(sessionStart)
   const from = toMinutes(spanStart)
   const to = toMinutes(spanEnd)
-  const isInsideSession =
-    from >= toMinutes(sessionStart) && to > from && to <= toMinutes(nowTime)
-  if (!isInsideSession) return null
-  const beforeMinutes = from - toMinutes(sessionStart)
+  const now = toMinutes(nowTime)
+  const isValidSpan = from >= sessionFrom && to > from
+  if (!isValidSpan) return null
+  const isOver = to <= now
+  if (isOver) {
+    const beforeMinutes = from - sessionFrom
+    return {
+      before:
+        beforeMinutes > 0
+          ? {
+              startTime: sessionStart,
+              endTime: spanStart,
+              durationMinutes: beforeMinutes,
+            }
+          : null,
+      resumeAt: spanEnd,
+    }
+  }
+  const isFarAhead = from > now + EARLY_START_MINUTES
+  if (isFarAhead) return null
+  const pauseAt = Math.max(sessionFrom + 1, Math.min(from, now))
   return {
-    before:
-      beforeMinutes > 0
-        ? {
-            startTime: sessionStart,
-            endTime: spanStart,
-            durationMinutes: beforeMinutes,
-          }
-        : null,
-    resumeAt: spanEnd,
+    before: {
+      startTime: sessionStart,
+      endTime: fromMinutes(pauseAt),
+      durationMinutes: pauseAt - sessionFrom,
+    },
+    resumeAt: null,
   }
 }

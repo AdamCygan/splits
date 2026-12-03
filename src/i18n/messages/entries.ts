@@ -102,6 +102,8 @@ const english = {
     saved: 'Entry saved',
     savedPausing:
       'Entry saved. “{name}” paused {from}–{to} and is running again',
+    savedPaused:
+      '“{name}” paused at {from} for the meeting. Continue it when you’re back',
     updated: 'Entry updated',
     noTypes: 'Add a work type in settings to start logging time.',
   },
@@ -513,6 +515,8 @@ const polish: EntriesMessages = {
     saved: 'Wpis zapisany',
     savedPausing:
       'Wpis zapisany. „{name}” wstrzymane {from}–{to} i liczy dalej',
+    savedPaused:
+      '„{name}” wstrzymane o {from} na czas spotkania. Kontynuuj, gdy wrócisz',
     updated: 'Wpis zaktualizowany',
     noTypes: 'Dodaj typ pracy w ustawieniach, żeby logować czas.',
   },

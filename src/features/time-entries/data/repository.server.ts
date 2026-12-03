@@ -562,11 +562,14 @@ export interface InterruptedTask {
   title: string
   from: string
   to: string
+  /** true = liczy dalej od końca wpisu; false = czeka wstrzymane, aż skończysz spotkanie. */
+  resumed: boolean
 }
 
 /**
- * Wpis z godzinami w środku działającego timera (zadanie od 7:00, spotkanie 8:30–8:40 dopisane
- * o 9:00): timer kończy sesję o 8:30, a od 8:40 liczy dalej nową sesją tego samego zadania.
+ * Wpis z godzinami w trakcie działającego timera. Spotkanie już zakończone (8:30–8:40 dopisane
+ * o 9:00): sesja kończy się o 8:30, a od 8:40 liczy dalej nowa sesja tego samego zadania.
+ * Spotkanie trwające (daily kliknięte o 9:30): zadanie zostaje wstrzymane od początku spotkania.
  * Konto ma jeden timer, więc dotyczy to też timera z innej przestrzeni.
  */
 async function pauseRunningFor(
@@ -590,8 +593,27 @@ async function pauseRunningFor(
   const nowTime = nowTimeIn(timezone)
   const interruption = isToday ? interruptionOf(running, input, nowTime) : null
   if (!interruption) return null
-  const resumedAt = new Date(startedAtFor(interruption.resumeAt, nowTime))
-  const { before } = interruption
+  const { before, resumeAt } = interruption
+  const isStillGoing = resumeAt === null
+  if (isStillGoing) {
+    // Spotkanie trwa: zadanie wstrzymane od jego początku, wraca przyciskiem „Kontynuuj”.
+    await transaction
+      .update(schema.timeEntries)
+      .set({
+        running: false,
+        paused: true,
+        endTime: before!.endTime,
+        durationMinutes: before!.durationMinutes,
+      })
+      .where(eq(schema.timeEntries.id, running.id))
+    return {
+      title: running.title,
+      from: before!.endTime,
+      to: input.endTime!,
+      resumed: false,
+    }
+  }
+  const resumedAt = new Date(startedAtFor(resumeAt, nowTime))
   if (before) {
     await transaction
       .update(schema.timeEntries)
@@ -612,7 +634,7 @@ async function pauseRunningFor(
       storyPoints: running.storyPoints,
       estimateMinutes: running.estimateMinutes,
       workDate: running.workDate,
-      startTime: interruption.resumeAt,
+      startTime: resumeAt,
       endTime: null,
       durationMinutes: 0,
       running: true,
@@ -621,10 +643,15 @@ async function pauseRunningFor(
   } else {
     await transaction
       .update(schema.timeEntries)
-      .set({ startTime: interruption.resumeAt, startedAt: resumedAt })
+      .set({ startTime: resumeAt, startedAt: resumedAt })
       .where(eq(schema.timeEntries.id, running.id))
   }
-  return { title: running.title, from: input.startTime!, to: input.endTime! }
+  return {
+    title: running.title,
+    from: input.startTime!,
+    to: input.endTime!,
+    resumed: true,
+  }
 }
 
 export async function createEntry(

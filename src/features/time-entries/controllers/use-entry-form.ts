@@ -144,11 +144,16 @@ export function useEntryFormViewModel({
         if (entry) return messages.form.updated
         const interrupted = saved.interrupted ?? null
         if (interrupted)
-          return fmt(messages.form.savedPausing, {
-            name: interrupted.title,
-            from: format.time(interrupted.from),
-            to: format.time(interrupted.to),
-          })
+          return fmt(
+            interrupted.resumed
+              ? messages.form.savedPausing
+              : messages.form.savedPaused,
+            {
+              name: interrupted.title,
+              from: format.time(interrupted.from),
+              to: format.time(interrupted.to),
+            },
+          )
         return copyOf ? messages.form.duplicated : messages.form.saved
       },
       onSuccess: (saved) => {

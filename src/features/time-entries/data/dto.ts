@@ -129,6 +129,8 @@ export interface InterruptedTask {
   title: string
   from: string
   to: string
+  /** false = zadanie czeka wstrzymane, aż wrócisz ze spotkania. */
+  resumed: boolean
 }
 
 /** Odpowiedź na dopisanie wpisu: wpis i ewentualnie wstrzymane na jego czas zadanie. */
@@ -139,7 +141,12 @@ export type SavedEntry = TimeEntry & { interrupted?: InterruptedTask | null }
 
 export const createdEntrySchema = timeEntrySchema.extend({
   interrupted: z
-    .object({ title: z.string(), from: z.string(), to: z.string() })
+    .object({
+      title: z.string(),
+      from: z.string(),
+      to: z.string(),
+      resumed: z.boolean(),
+    })
     .nullable()
     .default(null),
 })
