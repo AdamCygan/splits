@@ -253,7 +253,7 @@ export function EntryFormDemo() {
         role="tablist"
         aria-label={messages.tabsLabel}
         onKeyDown={onKeyDown}
-        className="-mx-1 flex gap-1 overflow-x-auto pb-1"
+        className="scrollbar-on-hover -mx-1 flex gap-1 overflow-x-auto pb-1"
       >
         {forms.map((demoForm, index) => (
           <button

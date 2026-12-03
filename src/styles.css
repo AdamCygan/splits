@@ -251,6 +251,20 @@
   contain-intrinsic-size: auto 900px;
 }
 
+/*
+ * Poziomy pasek przewijania widoczny dopiero po najechaniu albo przy fokusie w środku
+ * (np. przewijany rząd zakładek). Miejsce na pasek jest zarezerwowane, więc nic nie skacze.
+ */
+@utility scrollbar-on-hover {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.15s;
+  &:hover,
+  &:focus-within {
+    scrollbar-color: var(--color-ink-soft) transparent;
+  }
+}
+
 /* Okna dialogowe: krótkie wejście, wyłączane przez prefers-reduced-motion (reguła w @layer base). */
 @keyframes fade-in {
   from {

@@ -18,6 +18,7 @@ import { commonMessages } from '#/i18n/messages/common'
 import { homeMessages } from '#/i18n/messages/home'
 import { marketingMessages } from '#/i18n/messages/marketing'
 import { seo } from '#/lib/seo'
+import { cn } from '#/lib/utils'
 
 export const Route = createFileRoute('/_marketing/')({
   head: () => {
@@ -192,12 +193,18 @@ function LandingPage() {
             <div className="mt-14 space-y-20 lg:space-y-28">
               {messages.how.steps.map((step, index) => {
                 const Visual = visuals[index]!
+                const isMirrored = index % 2 === 1
                 return (
                   <div
                     key={step.title}
-                    className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16"
+                    className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-16"
                   >
-                    <div className={index % 2 ? 'lg:order-2' : undefined}>
+                    <div
+                      className={cn(
+                        'lg:sticky lg:top-28 lg:pt-6',
+                        isMirrored && 'lg:order-2',
+                      )}
+                    >
                       <h3 className="type-heading text-3xl sm:text-4xl">
                         {step.title}
                       </h3>
