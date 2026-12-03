@@ -19,7 +19,7 @@ import { useDataMutation } from '#/shared/data/mutations'
 import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { entriesMessages } from '#/i18n/messages/entries'
-import { entryKeys } from '../data/queries'
+import { entryKeys, runningQuery } from '../data/queries'
 import type { SavedEntry } from '../data/dto'
 import type { R } from '#/shared/data/http'
 
@@ -55,6 +55,7 @@ export function useQuickTemplatesViewModel({
     (project) => !project.archivedAt,
   )
   const timeZone = useQuery(settingsQuery).data?.timezone
+  const running = useQuery(runningQuery).data ?? null
   const [picking, setPicking] = useState<Picking | null>(null)
   const typeOf = (id: string) => types.find((type) => type.id === id)
 
@@ -68,6 +69,7 @@ export function useQuickTemplatesViewModel({
         workDate,
         now: nowTimeIn(timeZone),
         at,
+        endsNow: running?.workDate === workDate,
       })
       const logsEntry = plan.kind === 'entry'
       if (logsEntry) return entriesApi.create(plan.input)

@@ -220,6 +220,23 @@ describe('templates', () => {
       input: { startTime: '09:31' },
     })
   })
+
+  it('Should place a quick meeting right before now while a timer runs', () => {
+    const options = { workDate: '2026-11-26', now: '10:45', endsNow: true }
+    expect(
+      templatePlan(template(), meeting, defaultChoice(template()), options),
+    ).toMatchObject({
+      kind: 'entry',
+      input: { startTime: '10:30', endTime: '10:45', durationMinutes: 15 },
+    })
+    // Tuż po północy nie ma miejsca na 15 minut: zostaje sam czas trwania.
+    expect(
+      templatePlan(template(), meeting, defaultChoice(template()), {
+        ...options,
+        now: '00:05',
+      }),
+    ).toMatchObject({ kind: 'entry', input: { startTime: null } })
+  })
 })
 
 it('Should fold text for comparisons', () => {

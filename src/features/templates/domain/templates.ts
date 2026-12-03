@@ -5,7 +5,11 @@ import type {
   TimeEntryInput,
   TimerStartInput,
 } from '#/features/time-entries/data/dto'
-import { minutesBetween } from '#/features/time-entries/domain/entries'
+import {
+  fromMinutes,
+  minutesBetween,
+  toMinutes,
+} from '#/features/time-entries/domain/entries'
 import { spForType } from '#/features/reports/domain/report'
 import type { ScheduledMeeting } from './schedule'
 
@@ -61,6 +65,11 @@ export interface TemplatePlanOptions {
   workDate: string
   now: string
   at?: ScheduledMeeting
+  /**
+   * Działa timer innego zadania: szablon z czasem (np. „Quick sync, 15 min”) właśnie się
+   * skończył, więc dostaje godziny kończące się teraz, a zadanie z timerem pauzę na ten czas.
+   */
+  endsNow?: boolean
 }
 
 /**
@@ -107,6 +116,20 @@ export function templatePlan(
   const hasNoDuration = duration === null
   if (hasNoDuration)
     return { kind: 'timer', input: { ...base, startTime: options.now } }
+  const startsAt = toMinutes(options.now) - duration
+  const fitsToday = startsAt >= 0
+  const isJustFinished = options.endsNow === true && fitsToday
+  if (isJustFinished)
+    return {
+      kind: 'entry',
+      input: {
+        ...base,
+        ...finished,
+        startTime: fromMinutes(startsAt),
+        endTime: options.now,
+        durationMinutes: duration,
+      },
+    }
   return {
     kind: 'entry',
     input: {
