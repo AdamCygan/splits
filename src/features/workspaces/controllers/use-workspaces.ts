@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -7,7 +7,7 @@ import { primeCache } from '#/features/app/data/bootstrap'
 import { useCurrentUser } from '#/features/auth/data/session'
 import { FREE_LIMITS, hasProAccess } from '#/features/billing/domain/plans'
 import { settingsQuery } from '#/features/settings/data/queries'
-import { useMessages } from '#/i18n/context'
+import { useI18n, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { workspacesMessages } from '#/i18n/messages/workspaces'
 import { unwrap } from '#/lib/api-client'
@@ -31,6 +31,7 @@ import { runningQuery } from '#/features/time-entries/data/queries'
 import {
   shouldAskToday,
   workspaceForDigit,
+  workspaceDisplayName,
   workspaceShortcut,
 } from '../domain/workspaces'
 import type { CopyKind } from '../domain/workspaces'
@@ -43,7 +44,15 @@ const PICKED_KEY = 'tb:workspace-picked-on'
 /** Przestrzenie konta i bieżąca (z /bootstrap, bez osobnego żądania). */
 export function useWorkspaces() {
   const { data } = useQuery(workspacesQuery)
-  const items = data?.items ?? []
+  const { locale } = useI18n()
+  const items = useMemo(
+    () =>
+      (data?.items ?? []).map((workspace) => ({
+        ...workspace,
+        name: workspaceDisplayName(workspace.name, locale),
+      })),
+    [data?.items, locale],
+  )
   const current =
     items.find((item) => item.id === data?.current) ?? items[0] ?? null
   const isPro = hasProAccess(useCurrentUser())

@@ -422,7 +422,8 @@ export async function createDemoAccount(
     const user = await createAccount(transaction, {
       username: `demo-${id}`,
       email: `demo-${id}@demo.invalid`,
-      displayName: input.locale === 'pl' ? 'Konto demo' : 'Demo account',
+      // Ta sama nazwa w obu językach: demo otwarte po polsku i przełączone na angielski nie zostaje z „Konto demo”.
+      displayName: 'Demo',
       passwordHash: null,
       locale: input.locale,
       timezone: input.timezone ?? 'UTC',

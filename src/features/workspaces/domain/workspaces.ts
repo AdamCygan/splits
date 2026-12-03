@@ -91,6 +91,19 @@ export const copyNeeds = (kinds: ReadonlyArray<CopyKind>) =>
 export const defaultWorkspaceName = (locale: 'en' | 'pl') =>
   locale === 'pl' ? 'Moja przestrzeń' : 'My workspace'
 
+const DEFAULT_NAMES = new Set([
+  defaultWorkspaceName('en'),
+  defaultWorkspaceName('pl'),
+])
+
+/**
+ * Nazwa przestrzeni do pokazania: domyślna nazwa nadana przy zakładaniu konta idzie za językiem
+ * interfejsu (konto założone po polsku, a otwarte po angielsku, pokaże „My workspace”).
+ * Nazwy wpisane przez użytkownika zostają bez zmian.
+ */
+export const workspaceDisplayName = (name: string, locale: 'en' | 'pl') =>
+  DEFAULT_NAMES.has(name) ? defaultWorkspaceName(locale) : name
+
 export interface WorkspaceRef {
   id: string
   name: string
