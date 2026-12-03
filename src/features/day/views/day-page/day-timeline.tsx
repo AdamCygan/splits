@@ -217,7 +217,12 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
           className="relative mt-1.5 h-4 text-xs text-ink-soft tabular-nums"
         >
           {axis.ticks.map((tick, index) => {
-            const edge = index === 0 || index === axis.ticks.length - 1
+            const last = axis.ticks.length - 1
+            const edge = index === 0 || index === last
+            // Na telefonie co druga godzina, inaczej etykiety (np. 10:00 AM) nachodzą na siebie.
+            const isDense = axis.ticks.length > 5
+            const isSkippedOnPhone =
+              isDense && !edge && (index % 2 === 1 || last - index < 2)
             return (
               <span
                 key={tick}
@@ -228,6 +233,7 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
                     : edge
                       ? 'right-0'
                       : '-translate-x-1/2',
+                  isSkippedOnPhone && 'max-sm:hidden',
                 )}
                 style={edge ? undefined : { left: `${axis.x(tick)}%` }}
               >
