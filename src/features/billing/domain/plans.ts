@@ -44,12 +44,13 @@ export const hasProAccess = (
 
 /**
  * Limity planu Free (egzekwowane też przez API). Free pokazuje wszystkie ekrany, ale na krótkim
- * oknie: tydzień historii, wbudowane typy pracy i statusy, jedna przestrzeń, jeden projekt,
+ * oknie: trzy dni historii, wbudowane typy pracy i statusy, jedna przestrzeń, jeden projekt,
  * dwa szablony.
- * Eksport CSV i przypomnienia e-mail są tylko w Pro.
+ * Eksport CSV i przypomnienia e-mail są tylko w Pro (Free nie dostaje żadnych powiadomień e-mail,
+ * tylko wiadomości o koncie i bezpieczeństwie).
  */
 export const FREE_LIMITS = {
-  historyDays: 7,
+  historyDays: 3,
   customWorkTypes: 0,
   workspaces: 1,
   projects: 1,

@@ -3,7 +3,7 @@ import { expectNoA11yViolations, signInWithSamples } from './helpers'
 
 test.describe('today: pick up unfinished tasks', () => {
   test.beforeEach(async ({ page }) => {
-    await signInWithSamples(page)
+    await signInWithSamples(page, { subscription: 'active' })
     await page.goto('/app')
     await expect(
       page.getByRole('heading', { level: 1, name: 'Today' }),

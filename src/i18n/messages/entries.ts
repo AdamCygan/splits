@@ -13,7 +13,7 @@ const english = {
     pastLead: 'Entries go to {date}. The timer works only for today.',
     listTitle: 'Entries on {date}',
     listEmpty: 'Nothing logged on this day yet. Add what you forgot.',
-    freeLimit: 'The Free plan lets you add entries from the last 7 days.',
+    freeLimit: 'The Free plan lets you add entries from the last 3 days.',
     upgrade: 'Upgrade to Pro',
   },
   summary: {
@@ -426,7 +426,7 @@ const polish: EntriesMessages = {
     listTitle: 'Wpisy z dnia {date}',
     listEmpty:
       'Tego dnia nic jeszcze nie zalogowano. Dopisz to, o czym zapomniałeś.',
-    freeLimit: 'W planie Free dodasz wpisy z ostatnich 7 dni.',
+    freeLimit: 'W planie Free dodasz wpisy z ostatnich 3 dni.',
     upgrade: 'Przejdź na Pro',
   },
   summary: {

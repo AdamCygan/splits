@@ -6,7 +6,9 @@ import {
 } from './helpers'
 
 test.describe('progress, quick delete, sprint tasks and charts', () => {
-  test.beforeEach(async ({ page }) => signInWithSamples(page))
+  test.beforeEach(async ({ page }) =>
+    signInWithSamples(page, { subscription: 'active' }),
+  )
 
   test('Should show on Today the story points earned by the time worked', async ({
     page,
@@ -137,7 +139,7 @@ test.describe('progress, quick delete, sprint tasks and charts', () => {
 
 test.describe('tasks list', () => {
   test.beforeEach(async ({ page }) => {
-    await signInWithSamples(page)
+    await signInWithSamples(page, { subscription: 'active' })
   })
 
   test('Should group a sprint’s tasks by kind of work and filter by status', async ({

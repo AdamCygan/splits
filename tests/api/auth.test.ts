@@ -240,7 +240,7 @@ describe('auth', () => {
     const entries = await sampleUser.get<Array<{ title: string }>>(
       '/time-entries?from=2000-01-01&to=2100-01-01',
     )
-    expect(entries.body.length).toBeGreaterThan(10)
+    expect(entries.body.length).toBeGreaterThan(5)
     expect(
       (await sampleUser.get<Array<unknown>>('/projects')).body,
     ).toHaveLength(2)

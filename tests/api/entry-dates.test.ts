@@ -36,7 +36,7 @@ async function account() {
 describe('entry dates', () => {
   it('Should add a forgotten entry to a past day and list it on that day', async () => {
     const { apiClient, today, entry } = await account()
-    const day = addDays(today, -3)
+    const day = addDays(today, -2)
     const created = await apiClient.post<{ workDate: string }>(
       '/time-entries',
       entry(day),
@@ -75,7 +75,7 @@ describe('entry dates', () => {
     expect(Object.keys(past.body.errors ?? {})).toContain('workDate')
   })
 
-  it('Should limit new entries to the last 7 days on Free, not on Pro', async () => {
+  it('Should limit new entries to the last 3 days on Free, not on Pro', async () => {
     const { apiClient, email, today, entry } = await account()
     const edge = addDays(today, -(FREE_LIMITS.historyDays - 1))
     const older = addDays(today, -FREE_LIMITS.historyDays)

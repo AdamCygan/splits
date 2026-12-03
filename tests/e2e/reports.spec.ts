@@ -12,7 +12,7 @@ const taskItems = (page: Page, isMobile: boolean) =>
 
 test.describe('reports: story points and time per task', () => {
   test.beforeEach(async ({ page }) => {
-    await signInWithSamples(page)
+    await signInWithSamples(page, { subscription: 'active' })
     await page.goto('/app/analytics')
     await expect(
       page.getByRole('heading', { level: 1, name: 'Reports' }),
@@ -152,7 +152,7 @@ test.describe('reports: story points and time per task', () => {
 
 test.describe('story points per kind of work', () => {
   test.beforeEach(async ({ page }) => {
-    await signInWithSamples(page)
+    await signInWithSamples(page, { subscription: 'active' })
   })
 
   test('Should require SP for tasks, keep them optional for reviews and hide them for meetings', async ({
@@ -198,7 +198,7 @@ test.describe('story points per kind of work', () => {
 test('Should show real numbers on the Tasks and Sprints pages with links to reports', async ({
   page,
 }) => {
-  await signInWithSamples(page)
+  await signInWithSamples(page, { subscription: 'active' })
   await page.getByRole('link', { name: 'Tasks', exact: true }).first().click()
   await expect(
     page.getByRole('heading', { level: 1, name: 'Tasks' }),

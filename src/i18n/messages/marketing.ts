@@ -169,7 +169,8 @@ const english = {
       free: [
         'Timer, entries and notes',
         'Sprints and your own story point scale',
-        'History and reports for the last 7 days',
+        'History and reports for the last 3 days',
+        'No email notifications',
         'One project and two quick templates',
         'Built-in work types and statuses',
       ],
@@ -191,7 +192,7 @@ const english = {
       {
         question: 'Is the Free plan really free?',
         answer:
-          'Yes, with no time limit and no credit card. It’s a taste of the app: the timer, entries, sprints and story points, with the last 7 days of history, one project and two quick templates. Pro removes every limit and adds full history, CSV export and daily reminders.',
+          'Yes, with no time limit and no credit card. It’s a taste of the app: the timer, entries, sprints and story points, with the last 3 days of history, one project and two quick templates, and no email notifications. Pro removes every limit and adds full history, CSV export and daily email reminders.',
       },
       {
         question: 'Does Timeblame replace Jira or GitLab?',
@@ -227,11 +228,6 @@ const english = {
         question: 'Does it work on my phone?',
         answer:
           'Yes. Timeblame runs in the browser on desktop and mobile. There’s nothing to install.',
-      },
-      {
-        question: 'Monthly or yearly: what’s the difference?',
-        answer:
-          'Only how you pay. Pro is the same either way: $6 a month, or $60 a year, which gives you 2 months free. You can switch between them in settings, get a full refund within 14 days and turn off renewal anytime.',
       },
       {
         question: 'Can I export or delete my data?',
@@ -498,7 +494,8 @@ const polish: MarketingMessages = {
       free: [
         'Timer, wpisy i notatki',
         'Sprinty i własna skala story pointów',
-        'Historia i raporty z ostatnich 7 dni',
+        'Historia i raporty z ostatnich 3 dni',
+        'Bez powiadomień e-mail',
         'Jeden projekt i dwa szybkie szablony',
         'Wbudowane rodzaje pracy i statusy',
       ],
@@ -519,7 +516,7 @@ const polish: MarketingMessages = {
       {
         question: 'Czy plan Free jest naprawdę darmowy?',
         answer:
-          'Tak, bez limitu czasu i bez karty. To przedsmak aplikacji: timer, wpisy, sprinty i story pointy, z historią z ostatnich 7 dni, jednym projektem i dwoma szybkimi szablonami. Pro zdejmuje wszystkie limity i dodaje pełną historię, eksport CSV i codzienne przypomnienia.',
+          'Tak, bez limitu czasu i bez karty. To przedsmak aplikacji: timer, wpisy, sprinty i story pointy, z historią z ostatnich 3 dni, jednym projektem i dwoma szybkimi szablonami, bez powiadomień e-mail. Pro zdejmuje wszystkie limity i dodaje pełną historię, eksport CSV i codzienne przypomnienia e-mail.',
       },
       {
         question: 'Czy Timeblame zastępuje Jirę albo GitLaba?',
@@ -555,11 +552,6 @@ const polish: MarketingMessages = {
         question: 'Działa na telefonie?',
         answer:
           'Tak. Timeblame działa w przeglądarce na komputerze i telefonie, bez instalowania aplikacji.',
-      },
-      {
-        question: 'Miesięcznie czy rocznie: czym to się różni?',
-        answer:
-          'Tylko sposobem płatności. Pro jest takie samo: 6 $ miesięcznie albo 60 $ rocznie, czyli 2 miesiące gratis. Między wariantami przełączysz się w ustawieniach, masz pełny zwrot w ciągu 14 dni, a odnowienie wyłączysz w każdej chwili.',
       },
       {
         question: 'Czy mogę wyeksportować albo usunąć swoje dane?',

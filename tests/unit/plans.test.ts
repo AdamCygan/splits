@@ -25,7 +25,7 @@ describe('pricing', () => {
 
   it('Should keep the Free plan tightly limited', () => {
     expect(FREE_LIMITS).toEqual({
-      historyDays: 7,
+      historyDays: 3,
       customWorkTypes: 0,
       workspaces: 1,
       projects: 1,

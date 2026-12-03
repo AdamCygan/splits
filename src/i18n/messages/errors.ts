@@ -52,7 +52,7 @@ const english = {
   'plan.limit_custom_types':
     'The Free plan uses the built-in work types. Upgrade to Pro to add your own.',
   'plan.limit_history':
-    'On the Free plan you can add entries from the last 7 days. Upgrade to Pro to log older work.',
+    'On the Free plan you can add entries from the last 3 days. Upgrade to Pro to log older work.',
   'plan.limit_projects':
     'The Free plan includes one project. Archive it or upgrade to Pro for more.',
   'plan.limit_workspaces':
@@ -144,7 +144,7 @@ const polish: ErrorMessages = {
   'plan.limit_custom_types':
     'Plan Free korzysta z wbudowanych typów pracy. Przejdź na Pro, żeby dodać własne.',
   'plan.limit_history':
-    'W planie Free dodasz wpisy z ostatnich 7 dni. Przejdź na Pro, żeby wpisać starszą pracę.',
+    'W planie Free dodasz wpisy z ostatnich 3 dni. Przejdź na Pro, żeby wpisać starszą pracę.',
   'plan.limit_projects':
     'Plan Free obejmuje jeden projekt. Zarchiwizuj go albo przejdź na Pro, żeby mieć więcej.',
   'plan.limit_workspaces':

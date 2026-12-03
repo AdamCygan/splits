@@ -51,7 +51,7 @@ async function setup() {
 describe('unfinished tasks from previous days', () => {
   it('Should list open tasks, and “done” takes them off the list', async () => {
     const { apiClient, task, meeting, log } = await setup()
-    expect((await log('Checkout refactor', task.id, 3, 60)).status).toBe(201)
+    expect((await log('Checkout refactor', task.id, 2, 60)).status).toBe(201)
     expect((await log('Checkout refactor', task.id, 1, 30)).status).toBe(201)
     expect((await log('Daily', meeting.id, 1, 15)).status).toBe(201)
     expect((await log('Started today', task.id, 0, 20)).status).toBe(201)
