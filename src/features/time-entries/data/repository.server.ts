@@ -23,8 +23,10 @@ import {
   isFutureStart,
   startedAtFor,
   stoppedValues,
+  trimNeighbours,
   validateEntry,
 } from '#/features/time-entries/domain/entries'
+import type { TrimmedNeighbour } from '#/features/time-entries/domain/entries'
 
 import { spForType, taskGroupKey } from '#/features/reports/domain/report'
 
@@ -133,7 +135,7 @@ export async function check(
 export const mine = (scope: Scope) => inScope(schema.timeEntries, scope)
 
 /**
- * Nowy wpis: timer działa tylko dziś, a plan Free dopisuje wpisy z ostatnich 30 dni
+ * Nowy wpis: timer działa tylko dziś, a plan Free dopisuje wpisy z ostatnich dni z FREE_LIMITS
  * (tyle historii widać w raportach Free). Edycja starszych wpisów zostaje możliwa.
  */
 export async function checkNewEntryDate(
@@ -847,6 +849,13 @@ export async function updateEntry(
     const timezone = await userTimezone(transaction, scope)
     await check(transaction, scope, input, timezone)
     if (input.running) await stopRunning(transaction, scope, timezone, id)
+    const trimmed = await trimNeighboursOf(
+      transaction,
+      scope,
+      id,
+      input,
+      timezone,
+    )
     const [updated] = await transaction
       .update(schema.timeEntries)
       .set({
@@ -857,9 +866,48 @@ export async function updateEntry(
       })
       .where(eq(schema.timeEntries.id, id))
       .returning()
-    return updated!
+    return { updated: updated!, trimmed }
   })
-  return toEntry(row)
+  return { ...toEntry(row.updated), trimmed: row.trimmed }
+}
+
+/**
+ * Nowe godziny edytowanego wpisu przycinają sąsiadów z tego samego dnia, na których zaczyna
+ * nachodzić (trimNeighbours). Działający wpis kończy się „teraz”.
+ */
+async function trimNeighboursOf(
+  transaction: Tx,
+  scope: Scope,
+  id: string,
+  input: TimeEntryInput,
+  timezone: string,
+): Promise<Array<TrimmedNeighbour>> {
+  const { startTime } = input
+  const endTime = input.running ? nowTimeIn(timezone) : input.endTime
+  const hasSpan = startTime !== null && endTime !== null
+  if (!hasSpan) return []
+  const neighbours = await transaction
+    .select({
+      id: schema.timeEntries.id,
+      title: schema.timeEntries.title,
+      startTime: schema.timeEntries.startTime,
+      endTime: schema.timeEntries.endTime,
+      running: schema.timeEntries.running,
+    })
+    .from(schema.timeEntries)
+    .where(and(mine(scope), eq(schema.timeEntries.workDate, input.workDate)))
+    .for('update')
+  const trimmed = trimNeighbours({ id, startTime, endTime }, neighbours)
+  for (const neighbour of trimmed)
+    await transaction
+      .update(schema.timeEntries)
+      .set({
+        startTime: neighbour.startTime,
+        endTime: neighbour.endTime,
+        durationMinutes: neighbour.durationMinutes,
+      })
+      .where(eq(schema.timeEntries.id, neighbour.id))
+  return trimmed
 }
 
 export async function deleteEntry(scope: Scope, id: string) {

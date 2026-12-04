@@ -163,3 +163,79 @@ describe.skipIf(!hasRoom)('entry logged during a running timer', () => {
     ])
   })
 })
+
+describe('editing entry times', () => {
+  it.runIf(hasRoom)(
+    'Should shorten the previous task when the running one starts earlier',
+    async () => {
+      const { account, base, typeId } = await withTwoTasks()
+      const previous = await account.apiClient.post<Entry>('/time-entries', {
+        ...base,
+        taskTypeId: typeId('task'),
+        title: 'PAY-6 Refunds',
+        storyPoints: 1,
+        startTime: ago(60),
+        endTime: ago(30),
+        durationMinutes: 30,
+        running: false,
+      })
+      expect(previous.status).toBe(201)
+      const timer = await account.apiClient.post<{ started: Entry }>(
+        '/time-entries/timer',
+        {
+          ...base,
+          taskTypeId: typeId('task'),
+          title: 'PAY-7 Checkout',
+          storyPoints: 2,
+          startTime: ago(30),
+          endTime: null,
+          durationMinutes: 0,
+          running: true,
+        },
+      )
+      const running = timer.body.started
+      const moved = await account.apiClient.put<
+        Entry & { trimmed: Array<{ id: string; endTime: string }> }
+      >(`/time-entries/${running.id}`, {
+        ...base,
+        taskTypeId: typeId('task'),
+        title: 'PAY-7 Checkout',
+        storyPoints: 2,
+        startTime: ago(45),
+        endTime: null,
+        durationMinutes: 0,
+        running: true,
+      })
+      expect(moved.status).toBe(200)
+      expect(moved.body.trimmed).toEqual([
+        expect.objectContaining({ id: previous.body.id, endTime: ago(45) }),
+      ])
+      const day = await account.apiClient.get<Array<Entry>>(
+        `/time-entries?date=${base.workDate}`,
+      )
+      const shortened = day.body.find((item) => item.id === previous.body.id)!
+      expect(shortened).toMatchObject({
+        startTime: ago(60),
+        endTime: ago(45),
+        durationMinutes: 15,
+      })
+    },
+  )
+})
+
+async function withTwoTasks() {
+  const account = await registered()
+  const types =
+    await account.apiClient.get<Array<{ id: string; kind: string }>>(
+      '/task-types',
+    )
+  const typeId = (kind: string) =>
+    types.body.find((taskType) => taskType.kind === kind)!.id
+  const base = {
+    projectId: null,
+    link: null,
+    workDate: todayIn(zone),
+    note: null,
+  }
+  return { account, base, typeId }
+}

@@ -453,3 +453,74 @@ export function interruptionOf(
     resumeAt: null,
   }
 }
+
+/** Wpis z tego samego dnia, który może nachodzić na edytowany. */
+export interface NeighbourEntry {
+  id: string
+  title: string
+  startTime: string | null
+  endTime: string | null
+  running: boolean
+}
+
+/** Edytowany wpis po zmianie: działający kończy się „teraz”. */
+export interface EditedSpan {
+  id: string
+  startTime: string
+  endTime: string
+}
+
+/** Nowe godziny sąsiada, który nachodził na edytowany wpis. */
+export interface TrimmedNeighbour {
+  id: string
+  title: string
+  startTime: string
+  endTime: string
+  durationMinutes: number
+}
+
+/**
+ * Edycja godzin wpisu przycina sąsiadów, na których zaczyna nachodzić: przesunięcie startu na
+ * wcześniej skraca koniec poprzedniego zadania (praca 9:00–10:00, bieżące przestawione na 9:30
+ * → poprzednie 9:00–9:30), a późniejszy koniec skraca początek następnego. Wpisy w całości
+ * przykryte albo przykrywające edytowany zostają bez zmian (nic nie znika po cichu), tak samo
+ * działający timer i wpisy bez godzin.
+ */
+export function trimNeighbours(
+  edited: EditedSpan,
+  neighbours: ReadonlyArray<NeighbourEntry>,
+): Array<TrimmedNeighbour> {
+  const from = toMinutes(edited.startTime)
+  const to = toMinutes(edited.endTime)
+  const trimmed: Array<TrimmedNeighbour> = []
+  for (const neighbour of neighbours) {
+    const { startTime, endTime } = neighbour
+    const isComparable =
+      neighbour.id !== edited.id &&
+      !neighbour.running &&
+      startTime !== null &&
+      endTime !== null
+    if (!isComparable) continue
+    const start = toMinutes(startTime)
+    const end = toMinutes(endTime)
+    const overlapsItsEnd = start < from && from < end && end <= to
+    const overlapsItsStart = from <= start && start < to && to < end
+    if (overlapsItsEnd)
+      trimmed.push({
+        id: neighbour.id,
+        title: neighbour.title,
+        startTime,
+        endTime: edited.startTime,
+        durationMinutes: from - start,
+      })
+    else if (overlapsItsStart)
+      trimmed.push({
+        id: neighbour.id,
+        title: neighbour.title,
+        startTime: edited.endTime,
+        endTime,
+        durationMinutes: end - to,
+      })
+  }
+  return trimmed
+}

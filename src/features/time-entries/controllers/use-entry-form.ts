@@ -141,7 +141,20 @@ export function useEntryFormViewModel({
     {
       invalidate: [entryKeys.all],
       success: (saved) => {
-        if (entry) return messages.form.updated
+        if (entry) {
+          const trimmed = saved.trimmed ?? []
+          const [only] = trimmed
+          const isSeveralTrimmed = trimmed.length > 1
+          if (isSeveralTrimmed)
+            return fmt(messages.form.updatedTrimmedMany, { n: trimmed.length })
+          if (only)
+            return fmt(messages.form.updatedTrimmed, {
+              name: only.title,
+              from: format.time(only.startTime),
+              to: format.time(only.endTime),
+            })
+          return messages.form.updated
+        }
         const interrupted = saved.interrupted ?? null
         if (interrupted)
           return fmt(

@@ -105,6 +105,10 @@ const english = {
     savedPaused:
       '“{name}” paused at {from} for the meeting. Continue it when you’re back',
     updated: 'Entry updated',
+    updatedTrimmed:
+      'Entry updated. “{name}” now runs {from}–{to}, so they don’t overlap.',
+    updatedTrimmedMany:
+      'Entry updated. {n} other entries were shortened so they don’t overlap.',
     noTypes: 'Add a work type in settings to start logging time.',
   },
   issues: {
@@ -520,6 +524,10 @@ const polish: EntriesMessages = {
     savedPaused:
       '„{name}” wstrzymane o {from} na czas spotkania. Kontynuuj, gdy wrócisz',
     updated: 'Wpis zaktualizowany',
+    updatedTrimmed:
+      'Wpis zaktualizowany. „{name}” trwa teraz {from}–{to}, żeby wpisy na siebie nie nachodziły.',
+    updatedTrimmedMany:
+      'Wpis zaktualizowany. Skróciliśmy {n} inne wpisy, żeby na siebie nie nachodziły.',
     noTypes: 'Dodaj typ pracy w ustawieniach, żeby logować czas.',
   },
   issues: {

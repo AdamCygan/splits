@@ -136,8 +136,37 @@ export interface InterruptedTask {
 /** Odpowiedź na dopisanie wpisu: wpis i ewentualnie wstrzymane na jego czas zadanie. */
 export type CreatedEntry = TimeEntry & { interrupted: InterruptedTask | null }
 
+/** Sąsiedni wpis przycięty, bo edycja godzin zaczęła na niego nachodzić. */
+export interface TrimmedEntry {
+  id: string
+  title: string
+  startTime: string
+  endTime: string
+  durationMinutes: number
+}
+
 /** Wynik zapisu z formularza albo szablonu: przy edycji bez informacji o pauzie. */
-export type SavedEntry = TimeEntry & { interrupted?: InterruptedTask | null }
+export type SavedEntry = TimeEntry & {
+  interrupted?: InterruptedTask | null
+  trimmed?: Array<TrimmedEntry>
+}
+
+/** Odpowiedź na zmianę wpisu: wpis i przycięci sąsiedzi. */
+export type UpdatedEntry = TimeEntry & { trimmed: Array<TrimmedEntry> }
+
+export const updatedEntrySchema = timeEntrySchema.extend({
+  trimmed: z
+    .array(
+      z.object({
+        id: z.string(),
+        title: z.string(),
+        startTime: z.string(),
+        endTime: z.string(),
+        durationMinutes: z.number(),
+      }),
+    )
+    .default([]),
+})
 
 export const createdEntrySchema = timeEntrySchema.extend({
   interrupted: z

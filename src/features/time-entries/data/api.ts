@@ -1,10 +1,11 @@
-import { createdEntrySchema, timeEntrySchema } from './dto'
+import { createdEntrySchema, timeEntrySchema, updatedEntrySchema } from './dto'
 import type {
   CreatedEntry,
   TaskRef,
   TaskSearchResult,
   TaskUpdateInput,
   TimeEntry,
+  UpdatedEntry,
   TimeEntryInput,
   TimerStartInput,
   TimerStartResult,
@@ -22,7 +23,8 @@ export interface EntriesApi {
   range: (from: string, to: string) => R<Array<TimeEntry>>
   /** Nowy wpis; wpis w środku działającego timera daje temu zadaniu pauzę na swój czas. */
   create: (input: TimeEntryInput) => R<CreatedEntry>
-  update: (id: string, input: TimeEntryInput) => R<TimeEntry>
+  /** Zmiana wpisu; nowe godziny przycinają sąsiednie wpisy, na które zaczął nachodzić. */
+  update: (id: string, input: TimeEntryInput) => R<UpdatedEntry>
   remove: (id: string) => R<undefined>
   /** Wszystkie wpisy tego samego zadania (ten sam link, a bez linku ten sam tytuł i typ). */
   forTask: (ref: TaskRef) => R<Array<TimeEntry>>
@@ -72,7 +74,7 @@ export const entriesApi: EntriesApi = {
     ),
   create: (input) => send('POST', '/time-entries', createdEntrySchema, input),
   update: (id, input) =>
-    send('PUT', `/time-entries/${id}`, timeEntrySchema, input),
+    send('PUT', `/time-entries/${id}`, updatedEntrySchema, input),
   remove: (id) => send('DELETE', `/time-entries/${id}`, emptyResponse),
   forTask: (ref) =>
     get(
