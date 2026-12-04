@@ -10,6 +10,7 @@ import type { TimeEntry } from '#/features/time-entries/data/dto'
 import { useCurrentUser } from '#/features/auth/data/session'
 import { FREE_LIMITS, hasProAccess } from '#/features/billing/domain/plans'
 import { settingsQuery } from '#/features/settings/data/queries'
+import { scaleQuery } from '#/features/story-points/data/queries'
 import { taskTypesQuery } from '#/features/task-types/data/queries'
 import { useI18n, useMessages } from '#/i18n/context'
 import { entriesMessages } from '#/i18n/messages/entries'
@@ -46,6 +47,7 @@ export function useTodayViewModel({
   const settings = useQuery(settingsQuery).data
   const user = useCurrentUser()
   const types = useQuery(taskTypesQuery).data ?? []
+  const scale = useQuery(scaleQuery).data ?? []
   const today = todayIn(settings?.timezone)
 
   // Plan Free: dopisywanie wpisów z ostatnich 30 dni (tyle historii obejmuje Free).
@@ -103,7 +105,7 @@ export function useTodayViewModel({
     dateLabel: dateText({ weekday: 'long', month: 'long', day: 'numeric' }),
     shortDate: dateText({ month: 'long', day: 'numeric' }),
     heading: heading.charAt(0).toUpperCase() + heading.slice(1),
-    totals: dayTotals(list, types, settings?.workdayTargetMinutes ?? 0),
+    totals: dayTotals(list, types, settings?.workdayTargetMinutes ?? 0, scale),
     entries: list,
     entriesPending: entries.isPending,
     prefill,

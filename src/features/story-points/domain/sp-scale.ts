@@ -157,3 +157,29 @@ export function earnedPoints(
   const share = Math.min(1, workedMinutes / budgetMinutes)
   return Math.round(storyPoints * share * 10) / 10
 }
+
+/** Zadanie z jednego dnia: jego SP i czas przepracowany tego dnia. */
+export interface DayTask {
+  storyPoints: number | null
+  minutes: number
+}
+
+/**
+ * SP zrobione w ciągu dnia: czas spędzony tego dnia nad każdym zadaniem przeliczony skalą
+ * (1,5 h przy Fibonaccim = 2 SP), najwyżej tyle, ile SP ma całe zadanie. Dwa zadania po 5 SP,
+ * każde po 1,5 h, dają 4 SP, a nie 10. Zadania bez SP (spotkania) się nie liczą; bez skali
+ * zostają SP zadań.
+ */
+export function dayPoints(
+  tasks: ReadonlyArray<DayTask>,
+  scale: ReadonlyArray<ScaleStepDraft>,
+): number {
+  const total = tasks.reduce((sum, task) => {
+    const { storyPoints, minutes } = task
+    const isCounted = storyPoints !== null && minutes > 0
+    if (!isCounted) return sum
+    const byTime = suggestPoints(scale, minutes) ?? storyPoints
+    return sum + Math.min(byTime, storyPoints)
+  }, 0)
+  return Math.round(total * 10) / 10
+}

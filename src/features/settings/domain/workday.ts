@@ -3,7 +3,9 @@ import { percentOf } from '#/shared/domain/numbers'
 import type { TaskType } from '#/features/task-types/data/dto'
 import type { TimeEntry } from '#/features/time-entries/data/dto'
 import { addDays } from '#/shared/domain/dates'
-import { groupTasks, totalsOf } from '#/features/reports/domain/report'
+import { groupTasks } from '#/features/reports/domain/report'
+import { dayPoints } from '#/features/story-points/domain/sp-scale'
+import type { ScaleStepDraft } from '#/features/story-points/domain/sp-scale'
 
 /**
  * Dzień, który pokazuje strona Dziś: z adresu, ale nie z przyszłości i nie starszy niż
@@ -23,11 +25,15 @@ export function clampWorkDate(
 export const historyStart = (today: string, historyDays: number | null) =>
   historyDays === null ? null : addDays(today, -(historyDays - 1))
 
-/** Liczby nad listą dnia: czas, SP (zadanie liczy się raz), wpisy i postęp do celu. */
+/**
+ * Liczby nad listą dnia: czas, SP zrobione tego dnia (czas każdego zadania przeliczony skalą,
+ * najwyżej SP zadania), wpisy i postęp do celu.
+ */
 export function dayTotals(
   entries: ReadonlyArray<TimeEntry>,
   types: ReadonlyArray<TaskType>,
   targetMinutes: number,
+  scale: ReadonlyArray<ScaleStepDraft> = [],
 ) {
   const minutes = entries.reduce(
     (sum, timeEntry) => sum + timeEntry.durationMinutes,
@@ -35,7 +41,7 @@ export function dayTotals(
   )
   return {
     minutes,
-    storyPoints: totalsOf(groupTasks(entries, types)).storyPoints,
+    storyPoints: dayPoints(groupTasks(entries, types), scale),
     entries: entries.length,
     targetMinutes,
     /** Procent celu dnia (0–100); 0, gdy cel jest wyłączony. */

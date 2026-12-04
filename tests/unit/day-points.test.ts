@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+import {
+  dayPoints,
+  scalePresets,
+} from '../../src/features/story-points/domain/sp-scale'
+
+const fibonacci = scalePresets.fibonacci
+
+describe('story points done in a day', () => {
+  it('Should count the time worked on each task, not the whole task estimate', () => {
+    const tasks = [
+      { storyPoints: 5, minutes: 90 },
+      { storyPoints: 5, minutes: 90 },
+    ]
+    expect(dayPoints(tasks, fibonacci)).toBe(4)
+  })
+
+  it('Should not count more than the task has', () => {
+    expect(dayPoints([{ storyPoints: 2, minutes: 600 }], fibonacci)).toBe(2)
+  })
+
+  it('Should skip tasks without story points or time', () => {
+    const tasks = [
+      { storyPoints: null, minutes: 60 },
+      { storyPoints: 3, minutes: 0 },
+      { storyPoints: 1, minutes: 20 },
+    ]
+    expect(dayPoints(tasks, fibonacci)).toBe(0.5)
+  })
+
+  it('Should fall back to task story points without a scale', () => {
+    expect(dayPoints([{ storyPoints: 5, minutes: 90 }], [])).toBe(5)
+  })
+})
