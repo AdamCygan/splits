@@ -46,4 +46,21 @@ test.describe('log time: find a task and continue it', () => {
     )
     await expect(form.getByLabel('Title')).toBeFocused()
   })
+  test('Should open the chosen task details', async ({ page }) => {
+    const form = page.getByRole('region', { name: 'Log time' })
+    const search = form.getByRole('combobox', { name: 'Continue a task' })
+    await search.fill('MOB-77')
+    await expect(
+      form.getByRole('option').filter({ hasText: 'MOB-77' }),
+    ).toBeVisible()
+    await search.press('Enter')
+    await form.getByRole('link', { name: 'Task details', exact: true }).click()
+    await expect(page).toHaveURL(/\/app\/task\?/)
+    await expect(
+      page.getByRole('heading', {
+        level: 1,
+        name: 'MOB-77 Push notification settings',
+      }),
+    ).toBeVisible()
+  })
 })

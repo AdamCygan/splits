@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { FormInput, Play, Search, X } from 'lucide-react'
+import { FileText, FormInput, Play, Search, X } from 'lucide-react'
 import { useDeferredValue, useId, useState } from 'react'
 import type { KeyboardEvent } from 'react'
-import { Button } from '#/components/ui/button'
+import { Link } from '@tanstack/react-router'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { Badge } from '#/components/ui/controls'
 import { Input } from '#/components/ui/input'
+import { TaskLink } from '#/features/tasks/views/task-link'
 import type {
   TaskSearchResult,
   TimeEntry,
@@ -186,9 +188,13 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
           className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-muted/40 px-3 py-2.5"
         >
           <span className="min-w-0 flex-1 basis-48">
-            <span className="block truncate font-medium">
+            <TaskLink
+              task={selected.entry}
+              label={fmt(messages.detailsNamed, { name: selected.entry.title })}
+              className="block truncate font-medium"
+            >
               {selected.entry.title}
-            </span>
+            </TaskLink>
             <span className="block text-sm text-ink-soft">
               {meta(selected)}
               {selected.finished && `, ${messages.doneLower}`}
@@ -220,6 +226,18 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
               <FormInput aria-hidden className="size-4" />
               {messages.use}
             </Button>
+            <Link
+              to="/app/task"
+              search={{
+                type: selected.entry.taskTypeId,
+                title: selected.entry.title,
+                ...(selected.entry.link ? { link: selected.entry.link } : {}),
+              }}
+              className={buttonVariants({ size: 'sm', variant: 'outline' })}
+            >
+              <FileText aria-hidden className="size-4" />
+              {messages.details}
+            </Link>
             <Button
               size="icon"
               variant="ghost"

@@ -320,6 +320,8 @@ const english = {
     selected: 'Selected task: {name}',
     continue: 'Continue now',
     use: 'Fill the form',
+    details: 'Task details',
+    detailsNamed: 'Task details: {name}',
     clear: 'Clear the selected task',
   },
   scheduled: {
@@ -755,6 +757,8 @@ const polish: EntriesMessages = {
     selected: 'Wybrane zadanie: {name}',
     continue: 'Kontynuuj teraz',
     use: 'Wpisz w formularz',
+    details: 'Szczegóły zadania',
+    detailsNamed: 'Szczegóły zadania: {name}',
     clear: 'Wyczyść wybrane zadanie',
   },
   scheduled: {
