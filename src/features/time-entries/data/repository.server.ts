@@ -16,6 +16,7 @@ import {
 
 import type { TimeEntryInput } from '#/features/time-entries/data/dto'
 
+import { endRunningBreak } from '#/features/breaks/data/end.server'
 import { addDays, nowTimeIn, todayIn } from '#/shared/domain/dates'
 
 import {
@@ -279,6 +280,8 @@ export async function startTimer(
   await check(transaction, scope, input, timezone)
   await checkNewEntryDate(transaction, scope, input, timezone)
   const stopped = await stopRunning(transaction, scope, timezone)
+  // Timer włączony w trakcie przerwy kończy ją: przerwa nie liczy się dalej obok pracy.
+  await endRunningBreak(transaction, scope.userId, timezone)
   const values = clean(input)
   await clearPaused(transaction, scope, values)
   // Nowa sesja = praca trwa dalej, więc zakończone zadanie znów jest w toku.

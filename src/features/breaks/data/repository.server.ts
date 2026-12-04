@@ -21,6 +21,7 @@ import type { dateQuery } from '#/server/http/inputs'
 import type { breakEndInput, breakInput } from './inputs.server'
 
 import { toEntry } from '#/features/time-entries/data/mappers.server'
+import { breakEndValues } from './end.server'
 
 import {
   resumeEntry,
@@ -127,25 +128,9 @@ export async function endBreak(
     const row = await ownBreak(transaction, scope, id)
     if (!row.running) return { ended: row, resumed: null }
     const timezone = await userTimezone(transaction, scope)
-    const minutes = Math.min(
-      1440,
-      Math.max(
-        1,
-        Math.round(
-          (Date.now() - (row.startedAt?.getTime() ?? Date.now())) / 60_000,
-        ),
-      ),
-    )
-    const sameDay = row.workDate === todayIn(timezone)
     const [ended] = await transaction
       .update(schema.breaks)
-      .set({
-        running: false,
-        durationMinutes: minutes,
-        // Przerwa przez północ: zostaje sam czas trwania w dniu startu.
-        startTime: sameDay ? row.startTime : null,
-        endTime: sameDay ? nowTimeIn(timezone) : null,
-      })
+      .set(breakEndValues(row, timezone))
       .where(eq(schema.breaks.id, row.id))
       .returning()
     const resumed =

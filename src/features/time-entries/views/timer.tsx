@@ -10,10 +10,10 @@ import { formatClock } from '../domain/clock'
 import { BreakBar } from './breaks'
 import { EditEntryDialog } from './edit-entry-dialog'
 import { useTaskProgress } from '../controllers/use-task-progress'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '#/components/ui/button'
 import { useStartBreak } from '#/features/breaks/controllers/use-breaks'
-import { runningBreakQuery } from '#/features/breaks/data/queries'
+import { breakKeys, runningBreakQuery } from '#/features/breaks/data/queries'
 import { taskGroupKey } from '#/features/reports/domain/report'
 import { settingsQuery } from '#/features/settings/data/queries'
 import { taskTypesQuery } from '#/features/task-types/data/queries'
@@ -44,6 +44,7 @@ export function TimerBar() {
   const resume = useResumeTask()
   const runningBreak = useQuery(runningBreakQuery).data
   const startBreak = useStartBreak()
+  const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
   const busy =
     stop.isPending ||
@@ -59,6 +60,15 @@ export function TimerBar() {
       document.title = document.title.replace(/^● [\d:]+ · /, '')
     }
   }, [running, seconds])
+
+  // Nowy timer (z formularza, szablonu, palety…) kończy przerwę na serwerze: odśwież ją,
+  // żeby pasek przerwy nie wisiał nad działającym zadaniem.
+  const runningId = running?.id
+  useEffect(() => {
+    const isWorkDuringBreak = Boolean(runningId && runningBreak)
+    if (isWorkDuringBreak)
+      void queryClient.invalidateQueries({ queryKey: breakKeys.all })
+  }, [runningId])
 
   // Trwająca przerwa ma pierwszeństwo: timer zadania jest na jej czas wstrzymany.
   if (runningBreak) return <BreakBar running={runningBreak} />

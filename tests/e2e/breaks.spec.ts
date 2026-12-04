@@ -43,6 +43,25 @@ test.describe('breaks', () => {
     await expect(page.getByText('1m of 30m')).toBeVisible()
   })
 
+  test('Should end the break when a new task timer starts', async ({
+    page,
+  }) => {
+    await page.goto('/app')
+    await page.getByRole('button', { name: 'Start a break' }).click()
+    const bar = page.getByRole('region', { name: 'On a break' })
+    await expect(bar).toBeVisible()
+
+    const form = page.getByRole('region', { name: 'Log time' })
+    await form.getByText('Meeting', { exact: true }).click()
+    await form.getByLabel('Title').fill('Back to work')
+    await form.getByText('Timer', { exact: true }).click()
+    await form.getByRole('button', { name: /Start timer/ }).click()
+    await expect(
+      page.getByRole('region', { name: 'Running', exact: true }),
+    ).toContainText('Back to work')
+    await expect(bar).toHaveCount(0)
+  })
+
   test('Should add a forgotten break and delete it', async ({ page }) => {
     await page.goto('/app')
     await page.getByRole('button', { name: 'Manage breaks' }).click()

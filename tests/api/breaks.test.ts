@@ -89,6 +89,23 @@ describe('breaks', () => {
     ).toBeNull()
   })
 
+  it('Should end the break when a task timer starts', async () => {
+    const { apiClient, entry } = await withTimer()
+    const started = await apiClient.post<{ break: Break }>('/breaks/start')
+    expect(started.status).toBe(201)
+    const resumed = await apiClient.post<{ started: Entry }>(
+      `/time-entries/${entry.id}/resume`,
+    )
+    expect(resumed.body.started.running).toBe(true)
+    expect(
+      (await apiClient.get<Break | null>('/breaks/running')).body,
+    ).toBeNull()
+    const day = await apiClient.get<Array<Break>>(
+      `/breaks?date=${todayIn('Europe/Warsaw')}`,
+    )
+    expect(day.body[0]).toMatchObject({ running: false, durationMinutes: 1 })
+  })
+
   it('Should end a break without resuming the task', async () => {
     const { apiClient } = await withTimer()
     const started = await apiClient.post<{ break: Break }>('/breaks/start')
