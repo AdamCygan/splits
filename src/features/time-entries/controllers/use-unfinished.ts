@@ -20,6 +20,7 @@ export interface FinishTaskInput {
 /** Zakończone / z powrotem w toku: wszystkie sesje zadania naraz. */
 export function useFinishTask() {
   const messages = useMessages(entriesMessages).unfinished
+
   return useDataMutation(
     ({ ref, finished }: FinishTaskInput) =>
       entriesApi.finishTask(ref, finished),

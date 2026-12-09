@@ -18,6 +18,7 @@ export interface TimeGoalsProps {
 export function TimeGoals({ progress, types }: TimeGoalsProps) {
   const messages = useMessages(panelMessages).sprints.timeGoals
   const format = useFormat()
+
   return (
     <section aria-labelledby="sprint-time-goals" className="mt-6">
       <h3 id="sprint-time-goals" className="mb-3 font-semibold">
@@ -33,6 +34,7 @@ export function TimeGoals({ progress, types }: TimeGoalsProps) {
             done: format.minutes(goalProgress.minutes),
             goal: format.minutes(goalProgress.goal),
           })
+
           return (
             <li key={goalProgress.taskTypeId}>
               <p className="flex items-baseline justify-between gap-3 text-[0.9375rem]">

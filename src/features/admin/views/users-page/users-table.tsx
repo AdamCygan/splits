@@ -42,6 +42,7 @@ export function UsersTable({ viewModel }: UsersTableProps) {
     { value: 'lastActive', label: columns.lastActive },
     { value: 'entries', label: columns.entries },
   ]
+
   return (
     <div
       aria-busy={viewModel.usersFetching}
@@ -159,6 +160,7 @@ function UserRow({ user, me }: UserRowProps) {
   const { locale } = useI18n()
   const day = (value: string | null) =>
     value ? formatDate(locale, new Date(value)) : messages.never
+
   return (
     <tr className="row-hover border-t border-line">
       <th
@@ -188,6 +190,7 @@ function UserCard({ user, me }: UserRowProps) {
   const columns = messages.columns
   const day = (value: string | null) =>
     value ? formatDate(locale, new Date(value)) : messages.never
+
   return (
     <RecordCard>
       <UserHeading user={user} me={me} />
@@ -207,6 +210,7 @@ function UserCard({ user, me }: UserRowProps) {
 /** Nazwa konta (link do jego strony) z odznakami i adresem e-mail. */
 function UserHeading({ user, me }: UserRowProps) {
   const messages = useMessages(adminMessages)
+
   return (
     <>
       <span className="flex flex-wrap items-center gap-1.5">
@@ -269,6 +273,7 @@ function SortHeader({
     : viewModel.sort.dir === 'asc'
       ? ArrowUp
       : ArrowDown
+
   return (
     <th
       scope="col"

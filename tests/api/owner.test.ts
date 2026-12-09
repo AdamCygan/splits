@@ -29,9 +29,11 @@ const verify = (email: string) =>
 /** Konto z ADMIN_EMAILS z potwierdzonym adresem, zalogowane ponownie. */
 async function owner() {
   const account = await registered()
+
   serverEnv.adminEmails.add(account.email)
   await verify(account.email)
   const session = await login(account.apiClient, account.username)
+
   return { ...account, id: session.body.user.id, session }
 }
 
@@ -40,40 +42,50 @@ afterEach(() => serverEnv.adminEmails.clear())
 describe('owner superuser (ADMIN_EMAILS)', () => {
   it('Should become admin on login, but only with a verified email', async () => {
     const account = await registered('en', { verify: false })
+
     serverEnv.adminEmails.add(account.email)
 
     // Ktoś mógł założyć konto na cudzy adres: bez potwierdzenia nie ma panelu.
     const unverified = await login(account.apiClient, account.username)
+
     expect(unverified.body.user.role).toBe('client')
     expect((await account.apiClient.get('/admin/stats')).status).toBe(404)
 
     await verify(account.email)
     const verified = await login(account.apiClient, account.username)
+
     expect(verified.body.user.role).toBe('admin')
     expect((await account.apiClient.get('/admin/stats')).status).toBe(200)
   })
 
   it('Should be promoted on token refresh, without logging in again', async () => {
     const account = await registered()
+
     serverEnv.adminEmails.add(account.email)
     await verify(account.email)
     const refreshed = await account.apiClient.post<Session>('/auth/refresh')
+
     expect(refreshed.status).toBe(200)
     expect(refreshed.body.user.role).toBe('admin')
   })
 
   it('Should confirm the email address through a password reset link', async () => {
     const account = await registered('en', { verify: false })
+
     serverEnv.adminEmails.add(account.email)
     const logs: Array<string> = []
     const original = console.info
+
     console.info = (message: string) => logs.push(message)
+
     try {
       await client().post('/auth/forgot-password', { email: account.email })
     } finally {
       console.info = original
     }
+
     const token = /reset-password\?token=([\w-]+)/.exec(logs.join('\n'))![1]!
+
     expect(
       (
         await client().post('/auth/reset-password', {
@@ -83,6 +95,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
       ).status,
     ).toBe(204)
     const apiClient = client()
+
     expect((await login(apiClient, account.username)).body.user.role).toBe(
       'admin',
     )
@@ -91,6 +104,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
   it('Should get every Pro feature on the Free plan without paying', async () => {
     const { apiClient } = await owner()
     const me = await apiClient.get<Me>('/account')
+
     expect(me.body.plan).toBe('free')
 
     // Pełna historia: wpis sprzed 60 dni jest widoczny.
@@ -117,10 +131,12 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
       note: null,
       running: false,
     })
+
     expect(created.status).toBe(201)
     const range = await apiClient.get<Array<{ workDate: string }>>(
       `/time-entries?from=2000-01-01&to=${today}`,
     )
+
     expect(range.body.map((entry) => entry.workDate)).toContain(old)
 
     // Bez limitu własnych typów pracy.
@@ -128,6 +144,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
     const custom = await inSequence(numbered(5), (index) =>
       apiClient.post('/task-types', { ...base, name: `Custom ${index}` }),
     )
+
     expect(custom.map((response) => response.status)).toEqual([
       201, 201, 201, 201, 201,
     ])
@@ -139,6 +156,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
         plan: 'pro',
       },
     )
+
     expect(checkout.status).toBe(409)
     expect(checkout.body.code).toBe('billing.already_subscribed')
   })
@@ -146,6 +164,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
   it('Should not be demoted, blocked or deleted by another admin', async () => {
     const boss = await owner()
     const other = await registered()
+
     await database
       .update(users)
       .set({ role: 'admin' })
@@ -155,6 +174,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
     const listed = await other.apiClient.get<{
       items: Array<{ id: string; isOwner: boolean }>
     }>(`/admin/users?q=${encodeURIComponent(boss.email)}`)
+
     expect(listed.body.items.find((item) => item.id === boss.id)?.isOwner).toBe(
       true,
     )
@@ -167,6 +187,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
         ),
       ),
     )
+
     expect(
       refused.map((response) => [response.status, response.body.code]),
     ).toEqual([
@@ -176,6 +197,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
     const deleted = await other.apiClient.del<{ code: string }>(
       `/admin/users/${boss.id}`,
     )
+
     expect(deleted.body.code).toBe('admin.owner')
 
     // Zmiana planu właściciela jest dozwolona (np. testy płatności).

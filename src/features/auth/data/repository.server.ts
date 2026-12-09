@@ -106,12 +106,16 @@ export async function promoteOwner(
   user: typeof users.$inferSelect,
 ) {
   const needsNoPromotion = user.role === 'admin' || !isOwner(user)
-  if (needsNoPromotion) return user
+  if (needsNoPromotion) {
+    return user
+  }
+
   const [promoted] = await transaction
     .update(users)
     .set({ role: 'admin' })
     .where(eq(users.id, user.id))
     .returning()
+
   return promoted ?? user
 }
 
@@ -129,6 +133,7 @@ async function sessionFor(
   refreshToken: string,
 ): Promise<OpenedSession> {
   const access = await signAccessToken(user.id, familyId)
+
   return {
     session: {
       expiresAt: access.expiresAt.toISOString(),
@@ -154,6 +159,7 @@ export async function openSession(
     meta,
     familyId,
   )
+
   return sessionFor(user, familyId, refreshToken)
 }
 
@@ -168,6 +174,7 @@ export async function findUserByLogin(transaction: Tx, login: string) {
         eq(sql`lower(${users.email})`, key),
       ),
     )
+
   return user
 }
 
@@ -180,12 +187,17 @@ export async function assertAvailable(
     .select({ id: users.id })
     .from(users)
     .where(eq(sql`lower(${users.username})`, lower(username)))
-  if (byName) throw conflict('auth.username_taken', 'username')
+  if (byName) {
+    throw conflict('auth.username_taken', 'username')
+  }
+
   const [byEmail] = await transaction
     .select({ id: users.id })
     .from(users)
     .where(eq(sql`lower(${users.email})`, lower(email)))
-  if (byEmail) throw conflict('auth.email_taken', 'email')
+  if (byEmail) {
+    throw conflict('auth.email_taken', 'email')
+  }
 }
 
 export interface NewAccount {
@@ -216,6 +228,7 @@ export async function createAccount(transaction: Tx, input: NewAccount) {
       ...(input.demo ? { isDemo: true, plan: 'pro' as const } : {}),
     })
     .returning()
+
   await createAccountData(
     transaction,
     user!.id,
@@ -223,6 +236,7 @@ export async function createAccount(transaction: Tx, input: NewAccount) {
     input.timezone,
     input.withSamples,
   )
+
   return user!
 }
 
@@ -234,17 +248,24 @@ export async function uniqueUsername(transaction: Tx, email: string) {
       .replace(/^[^A-Za-z0-9]+/, '')
       .slice(0, 24) || 'user'
   const stem = base.length >= 3 ? base : `${base}user`
+
   for (let index = 0; index < 20; index++) {
     const candidate =
       index === 0 ? stem : `${stem}${Math.floor(Math.random() * 9000) + 1000}`
     const isInvalidUsername = !USERNAME_RE.test(candidate)
-    if (isInvalidUsername) continue
+    if (isInvalidUsername) {
+      continue
+    }
+
     const [taken] = await transaction
       .select({ id: users.id })
       .from(users)
       .where(eq(sql`lower(${users.username})`, candidate.toLowerCase()))
-    if (!taken) return candidate
+    if (!taken) {
+      return candidate
+    }
   }
+
   return `user${randomUUID().replace(/-/g, '').slice(0, 12)}`
 }
 
@@ -275,6 +296,7 @@ export async function signInWithGoogle(
 ) {
   const email = claims.email
   const outcome: GoogleOutcome = { blocked: false }
+
   await database.transaction(async (transaction) => {
     const [link] = await transaction
       .select({ userId: externalLogins.userId })
@@ -318,6 +340,7 @@ export async function signInWithGoogle(
           .where(eq(users.id, unverifiedUser.id))
           .returning()
       }
+
       user ??= await createAccount(transaction, {
         username: await uniqueUsername(transaction, email),
         email,
@@ -336,15 +359,20 @@ export async function signInWithGoogle(
         })
         .onConflictDoNothing()
     }
+
     if (user.disabledAt) {
       outcome.blocked = true
+
       return
     }
+
     // 2FA: Google potwierdził tożsamość, ale kod z aplikacji wpisuje się na stronie logowania.
     if (user.totpEnabledAt) {
       outcome.mfaToken = await signMfaToken(user.id)
+
       return
     }
+
     const [fresh] = await transaction
       .update(users)
       .set({
@@ -353,8 +381,10 @@ export async function signInWithGoogle(
       })
       .where(eq(users.id, user.id))
       .returning()
+
     outcome.opened = await openSession(transaction, fresh!, meta)
   })
+
   return outcome
 }
 
@@ -365,14 +395,21 @@ export async function refreshSession(
 ): Promise<OpenedSession | null> {
   return database.transaction(async (transaction) => {
     const rotated = await rotateRefreshToken(transaction, token, meta)
-    if (!rotated.ok) return null
+    if (!rotated.ok) {
+      return null
+    }
+
     const [found] = await transaction
       .select()
       .from(users)
       .where(eq(users.id, rotated.userId))
     const isMissingOrDisabled = !found || found.disabledAt
-    if (isMissingOrDisabled) return null
+    if (isMissingOrDisabled) {
+      return null
+    }
+
     const user = await promoteOwner(transaction, found)
+
     return sessionFor(user, rotated.familyId, rotated.token)
   })
 }
@@ -392,10 +429,13 @@ export async function registerAccount(
       locale: input.locale,
       timezone: input.timezone ?? 'UTC',
     })
+
     // Link potwierdzający adres: bez tego reset hasła i e-maile mogłyby trafiać do obcych.
     await sendEmailConfirmation(transaction, user, null)
+
     return openSession(transaction, user, meta)
   })
+
   return session
 }
 
@@ -414,9 +454,11 @@ export async function createDemoAccount(
   if (isDemoFull) {
     await runMaintenance()
     const isStillFull = !(await hasFreeSlot())
-    if (isStillFull)
+    if (isStillFull) {
       throw new ApiError('demo.unavailable', ErrorCode.Unavailable)
+    }
   }
+
   const id = randomUUID().replace(/-/g, '').slice(0, 10)
   const session = await database.transaction(async (transaction) => {
     const user = await createAccount(transaction, {
@@ -430,8 +472,10 @@ export async function createDemoAccount(
       withSamples: true,
       demo: true,
     })
+
     return openSession(transaction, user, meta)
   })
+
   return session
 }
 
@@ -444,16 +488,20 @@ export async function loginWithPassword(
     await burnPasswordCheck(input.password)
     throw new ApiError('auth.invalid_credentials', ErrorCode.Unauthorized)
   }
+
   const isLockedOut =
     user.lockoutUntil && user.lockoutUntil.getTime() > Date.now()
-  if (isLockedOut)
+  if (isLockedOut) {
     throw new ApiError('auth.too_many_attempts', ErrorCode.RateLimited)
+  }
+
   const isWrongPassword = !(await verifyPassword(
     input.password,
     user.passwordHash,
   ))
   if (isWrongPassword) {
     const failed = user.failedLoginCount + 1
+
     await database
       .update(users)
       .set(
@@ -467,21 +515,27 @@ export async function loginWithPassword(
       .where(eq(users.id, user.id))
     throw new ApiError('auth.invalid_credentials', ErrorCode.Unauthorized)
   }
+
   resetRateLimit(`login:${lower(input.login)}`)
+
   // Dopiero po poprawnym haśle: odpowiedź nie zdradza obcym, że konto istnieje i jest zablokowane.
-  if (user.disabledAt)
+  if (user.disabledAt) {
     throw new ApiError('auth.account_disabled', ErrorCode.Forbidden)
+  }
+
   // 2FA: hasło się zgadza, ale sesja dopiero po kodzie z aplikacji (bilet ważny 5 min).
   if (user.totpEnabledAt) {
     await database
       .update(users)
       .set({ failedLoginCount: 0, lockoutUntil: null })
       .where(eq(users.id, user.id))
+
     return {
       mfaRequired: true,
       mfaToken: await signMfaToken(user.id),
     }
   }
+
   const session = await database.transaction(async (transaction) => {
     const [fresh] = await transaction
       .update(users)
@@ -492,8 +546,10 @@ export async function loginWithPassword(
       })
       .where(eq(users.id, user.id))
       .returning()
+
     return openSession(transaction, fresh!, meta)
   })
+
   return session
 }
 
@@ -503,32 +559,44 @@ export async function loginWithSecondFactor(
   input: z.infer<typeof mfaLoginInput>,
 ) {
   const userId = await verifyMfaToken(input.mfaToken)
-  if (!userId) throw new ApiError('auth.mfa_expired', ErrorCode.Unauthorized)
+  if (!userId) {
+    throw new ApiError('auth.mfa_expired', ErrorCode.Unauthorized)
+  }
+
   rateLimit(`mfa:${userId}`, 8, 15 * 60_000)
   const session = await database.transaction(async (transaction) => {
     const [user] = await transaction
       .select()
       .from(users)
       .where(eq(users.id, userId))
-    if (!user?.totpEnabledAt)
+    if (!user?.totpEnabledAt) {
       throw new ApiError('auth.mfa_expired', ErrorCode.Unauthorized)
-    if (user.disabledAt)
+    }
+
+    if (user.disabledAt) {
       throw new ApiError('auth.account_disabled', ErrorCode.Forbidden)
+    }
+
     const isWrongSecondFactor = !(await useSecondFactor(
       transaction,
       user,
       input.code,
     ))
-    if (isWrongSecondFactor)
+    if (isWrongSecondFactor) {
       throw new ApiError('auth.invalid_code', ErrorCode.Validation, 'code')
+    }
+
     const [fresh] = await transaction
       .update(users)
       .set({ lastLoginAt: new Date() })
       .where(eq(users.id, user.id))
       .returning()
+
     return openSession(transaction, fresh!, meta)
   })
+
   resetRateLimit(`mfa:${userId}`)
+
   return session
 }
 
@@ -547,12 +615,18 @@ export async function confirmEmail(token: z.infer<typeof tokenInput>['token']) {
         ),
       )
       .returning()
-    if (!row) return null
+    if (!row) {
+      return null
+    }
+
     const [user] = await transaction
       .select()
       .from(users)
       .where(eq(users.id, row.userId))
-    if (!user) return null
+    if (!user) {
+      return null
+    }
+
     const isEmailVerification = row.purpose === 'email_verification'
     if (isEmailVerification) {
       // Link do starego adresu po zmianie e-maila nie potwierdza nowego.
@@ -560,8 +634,10 @@ export async function confirmEmail(token: z.infer<typeof tokenInput>['token']) {
         .update(users)
         .set({ emailVerifiedAt: user.emailVerifiedAt ?? new Date() })
         .where(eq(users.id, user.id))
+
       return { kind: 'verified' as const, user, oldEmail: null }
     }
+
     const newEmail = row.newEmail!
     const [taken] = await transaction
       .select({ id: users.id })
@@ -572,21 +648,29 @@ export async function confirmEmail(token: z.infer<typeof tokenInput>['token']) {
           ne(users.id, user.id),
         ),
       )
-    if (taken) throw conflict('auth.email_taken', 'email')
+    if (taken) {
+      throw conflict('auth.email_taken', 'email')
+    }
+
     await transaction
       .update(users)
       .set({ email: newEmail, emailVerifiedAt: new Date() })
       .where(eq(users.id, user.id))
+
     return { kind: 'changed' as const, user, oldEmail: user.email }
   })
-  if (!result)
+  if (!result) {
     throw new ApiError('auth.email_link_invalid', ErrorCode.Validation, 'token')
+  }
+
   if (result.oldEmail) {
     const email = (
       await database.select().from(users).where(eq(users.id, result.user.id))
     )[0]!.email
+
     await notify(result.user, 'emailChanged', { email }, result.oldEmail)
   }
+
   return { kind: result.kind }
 }
 
@@ -599,6 +683,7 @@ export async function requestPasswordReset(
   const isSameEmail = user && lower(user.email) === lower(email)
   if (isSameEmail) {
     const token = randomToken()
+
     await database.insert(authTokens).values({
       userId: user.id,
       purpose: 'password_reset',
@@ -614,6 +699,7 @@ export async function requestPasswordReset(
       ),
     )
   }
+
   return
 }
 
@@ -632,7 +718,10 @@ export async function resetPassword(input: z.infer<typeof resetInput>) {
         ),
       )
       .returning()
-    if (!row) return false
+    if (!row) {
+      return false
+    }
+
     const [owner] = await transaction
       .update(users)
       .set({
@@ -645,6 +734,7 @@ export async function resetPassword(input: z.infer<typeof resetInput>) {
       })
       .where(eq(users.id, row.userId))
       .returning()
+
     // Nowe hasło = wylogowanie ze wszystkich urządzeń.
     await transaction
       .update(refreshTokens)
@@ -655,12 +745,18 @@ export async function resetPassword(input: z.infer<typeof resetInput>) {
           isNull(refreshTokens.revokedAt),
         ),
       )
+
     return owner ?? true
   })
-  if (!done)
+  if (!done) {
     throw new ApiError('auth.reset_invalid', ErrorCode.Validation, 'token')
+  }
+
   const hasUserToNotify = typeof done === 'object'
-  if (hasUserToNotify) await notify(done, 'passwordChanged')
+  if (hasUserToNotify) {
+    await notify(done, 'passwordChanged')
+  }
+
   return
 }
 

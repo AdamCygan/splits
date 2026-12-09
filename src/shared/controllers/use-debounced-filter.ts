@@ -12,13 +12,20 @@ export function useDebouncedFilter(
   dependencies: ReadonlyArray<unknown>,
 ) {
   const router = useRouter()
+
   useEffect(() => {
-    if (!apply) return
+    if (!apply) {
+      return
+    }
+
     const path = router.latestLocation.pathname
     const timer = setTimeout(() => {
       const isSamePage = router.latestLocation.pathname === path
-      if (isSamePage) apply()
+      if (isSamePage) {
+        apply()
+      }
     }, delay)
+
     return () => clearTimeout(timer)
     // apply zmienia się z każdym renderem; reagujemy tylko na deps.
   }, dependencies)

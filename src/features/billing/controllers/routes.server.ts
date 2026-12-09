@@ -22,12 +22,14 @@ export const billingRoutes = new Hono<AppEnv>()
   /** Stan planu i subskrypcji do strony „Plan” i koszyka. */
   .get('/', async (context) => {
     const user = await currentUser(context.get('userId'))
+
     return context.json(await getBillingStatus(user))
   })
 
   /** Faktury i paragony ze Stripe (ostatnie 24), z linkami do PDF i strony płatności. */
   .get('/invoices', async (context) => {
     const user = await currentUser(context.get('userId'))
+
     return context.json(await getInvoices(user))
   })
 
@@ -36,9 +38,12 @@ export const billingRoutes = new Hono<AppEnv>()
     const user = await currentUser(context.get('userId'))
     // Płatność tylko z potwierdzonym adresem: na niego idą faktury i e-maile o odnowieniu.
     const needsVerifiedEmail = !user.emailVerifiedAt && !user.isDemo
-    if (needsVerifiedEmail)
+    if (needsVerifiedEmail) {
       throw new ApiError('auth.email_unverified', ErrorCode.Forbidden)
+    }
+
     const { plan, interval } = await body(context, checkoutInput)
+
     return context.json(await openCheckout(user, plan, interval))
   })
 
@@ -49,12 +54,14 @@ export const billingRoutes = new Hono<AppEnv>()
   .post('/sync', async (context) => {
     const userId = context.get('userId')
     const { sessionId } = await body(context, syncInput)
+
     return context.json(await syncCheckout(userId, sessionId))
   })
 
   /** Stripe Customer Portal: faktury, karta, anulowanie na koniec okresu. */
   .post('/portal', async (context) => {
     const user = await currentUser(context.get('userId'))
+
     return context.json(await openPortal(user))
   })
 
@@ -68,10 +75,13 @@ export const stripeWebhookRoutes = new Hono<AppEnv>().post(
     const secret = serverEnv.stripe?.webhookSecret
     const signature = context.req.header('stripe-signature')
     const isUnsigned = !secret || !signature
-    if (isUnsigned)
+    if (isUnsigned) {
       throw new ApiError('validation.invalid', ErrorCode.Validation)
+    }
+
     const payload = await context.req.text()
     let event: Stripe.Event
+
     try {
       event = await stripe().webhooks.constructEventAsync(
         payload,
@@ -83,6 +93,7 @@ export const stripeWebhookRoutes = new Hono<AppEnv>().post(
     }
 
     const handled = await handleStripeEvent(event)
+
     return context.json(
       handled ? { received: true } : { received: true, duplicate: true },
     )

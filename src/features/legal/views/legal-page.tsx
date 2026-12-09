@@ -17,13 +17,18 @@ function Inline({ text }: InlineProps) {
   const parts: Array<ReactNode> = []
   const pattern = /\*\*(.+?)\*\*|\[(.+?)\]\((.+?)\)/g
   let last = 0
+
   for (const match of text.matchAll(pattern)) {
     const [whole, boldText, linkLabel, linkTarget] = match
     const hasTextBefore = match.index > last
     const isInternalLink = linkTarget?.startsWith('/')
-    if (hasTextBefore) parts.push(text.slice(last, match.index))
-    if (boldText) parts.push(<strong key={match.index}>{boldText}</strong>)
-    else if (isInternalLink)
+    if (hasTextBefore) {
+      parts.push(text.slice(last, match.index))
+    }
+
+    if (boldText) {
+      parts.push(<strong key={match.index}>{boldText}</strong>)
+    } else if (isInternalLink) {
       parts.push(
         <Link
           key={match.index}
@@ -33,7 +38,7 @@ function Inline({ text }: InlineProps) {
           {linkLabel}
         </Link>,
       )
-    else
+    } else {
       parts.push(
         <a
           key={match.index}
@@ -45,10 +50,16 @@ function Inline({ text }: InlineProps) {
           {linkLabel}
         </a>,
       )
+    }
+
     last = match.index + whole.length
   }
+
   const hasTextAfter = last < text.length
-  if (hasTextAfter) parts.push(text.slice(last))
+  if (hasTextAfter) {
+    parts.push(text.slice(last))
+  }
+
   return <>{parts}</>
 }
 
@@ -60,14 +71,16 @@ interface BlockProps {
 function Block({ block, date }: BlockProps) {
   const fill = (template: string) => fillLegal(template, date)
   const isParagraph = typeof block === 'string'
-  if (isParagraph)
+  if (isParagraph) {
     return (
       <p>
         <Inline text={fill(block)} />
       </p>
     )
+  }
+
   const isBulletList = 'ul' in block
-  if (isBulletList)
+  if (isBulletList) {
     return (
       <ul className="list-disc space-y-1.5 pl-5">
         {block.ul.map((item) => (
@@ -77,8 +90,10 @@ function Block({ block, date }: BlockProps) {
         ))}
       </ul>
     )
+  }
+
   const isNumberedList = 'ol' in block
-  if (isNumberedList)
+  if (isNumberedList) {
     return (
       <ol className="list-decimal space-y-1.5 pl-5">
         {block.ol.map((item) => (
@@ -88,6 +103,8 @@ function Block({ block, date }: BlockProps) {
         ))}
       </ol>
     )
+  }
+
   return (
     <div
       className="relative overflow-x-auto rounded-xl border border-line"

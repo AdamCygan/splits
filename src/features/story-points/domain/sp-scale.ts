@@ -56,10 +56,17 @@ export function validateScale(
   steps: ReadonlyArray<ScaleStepDraft>,
 ): Array<ScaleIssue> {
   const isEmptyScale = steps.length === 0
-  if (isEmptyScale) return [{ code: 'empty' }]
+  if (isEmptyScale) {
+    return [{ code: 'empty' }]
+  }
+
   const hasTooManySteps = steps.length > SCALE_LIMITS.maxSteps
-  if (hasTooManySteps) return [{ code: 'too_many' }]
+  if (hasTooManySteps) {
+    return [{ code: 'too_many' }]
+  }
+
   const issues: Array<ScaleIssue> = []
+
   steps.forEach((scaleStepDraft, index) => {
     const isInvalidPoints =
       !(
@@ -69,6 +76,7 @@ export function validateScale(
     if (isInvalidPoints) {
       issues.push({ code: 'points_range', index })
     }
+
     const isInvalidMinutes = !(
       Number.isInteger(scaleStepDraft.maxMinutes) &&
       scaleStepDraft.maxMinutes >= 1 &&
@@ -77,21 +85,27 @@ export function validateScale(
     if (isInvalidMinutes) {
       issues.push({ code: 'minutes_range', index })
     }
+
     const isDuplicatePoints =
       steps.findIndex(
         (otherStep) => otherStep.points === scaleStepDraft.points,
       ) !== index
-    if (isDuplicatePoints) issues.push({ code: 'duplicate_points', index })
+    if (isDuplicatePoints) {
+      issues.push({ code: 'duplicate_points', index })
+    }
   })
   const sorted = [...steps]
     .map((scaleStepDraft, index) => ({ ...scaleStepDraft, index }))
     .sort((left, right) => left.points - right.points)
+
   for (let index = 1; index < sorted.length; index++) {
     const isNotIncreasing =
       sorted[index]!.maxMinutes <= sorted[index - 1]!.maxMinutes
-    if (isNotIncreasing)
+    if (isNotIncreasing) {
       issues.push({ code: 'not_increasing', index: sorted[index]!.index })
+    }
   }
+
   return issues
 }
 
@@ -108,7 +122,10 @@ export function rangeFor(steps: ReadonlyArray<ScaleStepDraft>, points: number) {
     (scaleStepDraft) => scaleStepDraft.points === points,
   )
   const isUnknownPoints = index < 0
-  if (isUnknownPoints) return null
+  if (isUnknownPoints) {
+    return null
+  }
+
   return {
     min: index === 0 ? 0 : sorted[index - 1]!.maxMinutes,
     max: sorted[index]!.maxMinutes,
@@ -137,9 +154,15 @@ export function taskBudget(
   scale: ReadonlyArray<Pick<ScaleStepDraft, 'points' | 'maxMinutes'>>,
 ): number | null {
   const hasEstimate = estimateMinutes !== null
-  if (hasEstimate) return estimateMinutes
+  if (hasEstimate) {
+    return estimateMinutes
+  }
+
   const isUnestimated = storyPoints === null
-  if (isUnestimated) return null
+  if (isUnestimated) {
+    return null
+  }
+
   return scale.find((step) => step.points === storyPoints)?.maxMinutes ?? null
 }
 
@@ -153,8 +176,12 @@ export function earnedPoints(
   budgetMinutes: number,
 ): number {
   const hasNoBudget = budgetMinutes <= 0
-  if (hasNoBudget) return 0
+  if (hasNoBudget) {
+    return 0
+  }
+
   const share = Math.min(1, workedMinutes / budgetMinutes)
+
   return Math.round(storyPoints * share * 10) / 10
 }
 
@@ -177,9 +204,14 @@ export function dayPoints(
   const total = tasks.reduce((sum, task) => {
     const { storyPoints, minutes } = task
     const isCounted = storyPoints !== null && minutes > 0
-    if (!isCounted) return sum
+    if (!isCounted) {
+      return sum
+    }
+
     const byTime = suggestPoints(scale, minutes) ?? storyPoints
+
     return sum + Math.min(byTime, storyPoints)
   }, 0)
+
   return Math.round(total * 10) / 10
 }

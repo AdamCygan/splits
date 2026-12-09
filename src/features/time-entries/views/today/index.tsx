@@ -24,6 +24,7 @@ export type { TodayRequest } from '../../controllers/use-today'
 export function TodayPage(props: TodayProps) {
   const viewModel = useTodayViewModel(props)
   const { t: messages, isToday, workDate } = viewModel
+
   return (
     <div className="mx-auto max-w-6xl">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">

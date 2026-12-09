@@ -13,9 +13,13 @@ export function UserDialogs({ viewModel }: SectionProps) {
   const messages = useMessages(adminMessages)
   const app = useMessages(appMessages)
   const user = viewModel.user
-  if (!user) return null
+  if (!user) {
+    return null
+  }
+
   const name = user.displayName
   const close = (open: boolean) => !open && viewModel.closeDialog()
+
   return (
     <>
       <ConfirmDialog

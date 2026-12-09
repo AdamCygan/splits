@@ -8,6 +8,7 @@ import { site } from '#/config/site'
 export const Route = createFileRoute('/_marketing/cookies')({
   head: () => {
     const legalDocument = legalDocs.cookies[getLocale()]
+
     return seo({
       title: `${legalDocument.title} | ${site.name}`,
       description: fillLegal(legalDocument.summary, ''),

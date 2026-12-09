@@ -8,6 +8,7 @@ export const actionRoutes = new Hono<AppEnv>().get(
   '/actions',
   async (context) => {
     const input = parse(actionsInput, context.req.query())
+
     return context.json(await listActions(input))
   },
 )

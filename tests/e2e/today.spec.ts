@@ -22,6 +22,7 @@ test.describe('today: log time with notes', () => {
 
   test('Should log a code review with notes', async ({ page }) => {
     const form = page.getByRole('region', { name: 'Log time' })
+
     await form.getByText('Code review', { exact: true }).click()
     await form.getByLabel('Title').fill('CR !486 Webhook retries')
     await form.getByRole('button', { name: 'Save entry' }).click()
@@ -38,6 +39,7 @@ test.describe('today: log time with notes', () => {
     const item = list
       .getByRole('listitem')
       .filter({ hasText: 'CR !486 Webhook retries' })
+
     await expect(item.getByText('Suggested exponential backoff.')).toBeVisible()
     await expect(form.getByLabel('Title')).toBeFocused()
   })
@@ -48,6 +50,7 @@ test.describe('today: log time with notes', () => {
     await page.goto('/app/settings/work-types')
     await page.getByRole('button', { name: /Edit\s*: Code review/ }).click()
     const dialog = page.getByRole('dialog')
+
     await dialog.getByLabel('Default title').fill('Code review')
     await dialog.getByRole('button', { name: /^Save/ }).click()
     await expect(dialog).toBeHidden()
@@ -55,6 +58,7 @@ test.describe('today: log time with notes', () => {
 
     await page.goto('/app')
     const form = page.getByRole('region', { name: 'Log time' })
+
     await form.getByText('Code review', { exact: true }).click()
     await expect(form.getByLabel('Title')).toHaveValue('Code review')
     await form
@@ -64,6 +68,7 @@ test.describe('today: log time with notes', () => {
     await form.getByRole('button', { name: '30m', exact: true }).click()
     await form.getByRole('button', { name: 'Save entry' }).click()
     const list = page.getByRole('region', { name: 'Today’s entries' })
+
     await expect(
       list.getByRole('listitem').filter({ hasText: '!512' }).first(),
     ).toBeVisible()
@@ -78,6 +83,7 @@ test.describe('today: log time with notes', () => {
     page,
   }) => {
     const form = page.getByRole('region', { name: 'Log time' })
+
     await form.getByText('Meeting', { exact: true }).click()
     await form.getByLabel('Title').fill('Sprint planning')
     await form.getByRole('radio', { name: 'Duration' }).check({ force: true })
@@ -89,6 +95,7 @@ test.describe('today: log time with notes', () => {
       .getByRole('listitem')
       .filter({ hasText: 'Sprint planning' })
       .first()
+
     await expect(
       item.getByRole('list', { name: 'Sessions of Sprint planning' }),
     ).toHaveText(/^\s*1h\b/)
@@ -99,6 +106,7 @@ test.describe('today: log time with notes', () => {
     page,
   }) => {
     const form = page.getByRole('region', { name: 'Log time' })
+
     await form.getByText('Extra work', { exact: true }).click()
     await form.getByLabel('Title').fill('Checkout hotfix after release')
     await form.getByRole('radio', { name: 'Duration' }).check({ force: true })
@@ -120,6 +128,7 @@ test.describe('today: log time with notes', () => {
     const item = list
       .getByRole('listitem')
       .filter({ hasText: 'Checkout hotfix after release' })
+
     await expect(item.getByText('Overtime 1h 30m')).toBeVisible()
     await expect(
       item.getByText('Rolled back the cache change after the evening release.'),
@@ -129,6 +138,7 @@ test.describe('today: log time with notes', () => {
 
   test('Should add notes to an existing entry later', async ({ page }) => {
     const list = page.getByRole('region', { name: 'Today’s entries' })
+
     await list
       .getByRole('button', {
         name: /^More actions: Staging certificate hotfix, /,
@@ -136,6 +146,7 @@ test.describe('today: log time with notes', () => {
       .click()
     await page.getByRole('menuitem', { name: 'Add notes' }).click()
     const dialog = page.getByRole('dialog')
+
     await expect(dialog.getByLabel('Notes')).toBeFocused()
     await page.keyboard.type('Rotated the cert with certbot.')
     await dialog.getByRole('button', { name: 'Save changes' }).click()
@@ -147,6 +158,7 @@ test.describe('today: log time with notes', () => {
     page,
   }) => {
     const form = page.getByRole('region', { name: 'Log time' })
+
     await form
       .locator('label')
       .filter({ hasText: /^Timer$/ })
@@ -154,6 +166,7 @@ test.describe('today: log time with notes', () => {
     await form.getByLabel('Title').fill('PAY-151 Refund emails')
     await form.getByRole('button', { name: 'Start timer' }).click()
     const bar = page.getByRole('region', { name: 'Running' })
+
     await expect(
       bar.getByText('PAY-151 Refund emails', { exact: true }),
     ).toBeVisible()
@@ -166,6 +179,7 @@ test.describe('today: log time with notes', () => {
 
   test('Should edit the running task from the timer bar', async ({ page }) => {
     const form = page.getByRole('region', { name: 'Log time' })
+
     await form
       .locator('label')
       .filter({ hasText: /^Timer$/ })
@@ -173,9 +187,11 @@ test.describe('today: log time with notes', () => {
     await form.getByLabel('Title').fill('PAY-152 Refund mails')
     await form.getByRole('button', { name: 'Start timer' }).click()
     const bar = page.getByRole('region', { name: 'Running' })
+
     await bar.getByRole('button', { name: 'Edit PAY-152 Refund mails' }).click()
 
     const dialog = page.getByRole('dialog', { name: 'Edit entry' })
+
     await dialog.getByLabel('Title').fill('PAY-152 Refund e-mails')
     await dialog.getByLabel('Notes').fill('Template copy from support')
     await dialog.getByRole('button', { name: /^Save/ }).click()
@@ -196,12 +212,14 @@ test.describe('today: log time with notes', () => {
     page,
   }) => {
     const form = page.getByRole('region', { name: 'Log time' })
+
     await form
       .locator('label')
       .filter({ hasText: /^Start and end$/ })
       .click()
     const start = form.getByLabel('Start', { exact: true })
     const end = form.getByLabel('End', { exact: true })
+
     await start.fill('930')
     await end.fill('10:45')
     await end.press('Tab')
@@ -229,6 +247,7 @@ test.describe('today: log time with notes', () => {
     page,
   }) => {
     const form = page.getByRole('region', { name: 'Log time' })
+
     await form
       .locator('label')
       .filter({ hasText: /^Start and end$/ })
@@ -239,6 +258,7 @@ test.describe('today: log time with notes', () => {
     await form.getByLabel('Notes').fill('Original note')
     await form.getByRole('button', { name: 'Save entry' }).click()
     const list = page.getByRole('region', { name: 'Today’s entries' })
+
     await expect(list).toContainText('PAY-190 Copy source')
 
     await list
@@ -246,6 +266,7 @@ test.describe('today: log time with notes', () => {
       .click()
     await page.getByRole('menuitem', { name: 'Duplicate' }).click()
     const dialog = page.getByRole('dialog', { name: 'Duplicate entry' })
+
     // Wszystko skopiowane; kopia z godzinami dostaje kolejny przedział.
     await expect(dialog.getByLabel('Title')).toHaveValue('PAY-190 Copy source')
     await expect(dialog.getByLabel('Start', { exact: true })).toHaveValue(
@@ -270,6 +291,7 @@ test.describe('today: log time with notes', () => {
     page,
   }) => {
     const form = page.getByRole('region', { name: 'Log time' })
+
     const startTimer = async (title: string) => {
       await form
         .locator('label')
@@ -278,8 +300,10 @@ test.describe('today: log time with notes', () => {
       await form.getByLabel('Title').fill(title)
       await form.getByRole('button', { name: 'Start timer' }).click()
     }
+
     await startTimer('PAY-160 Invoice export')
     const bar = page.getByRole('region', { name: 'Running' })
+
     await expect(
       bar.getByText('PAY-160 Invoice export', { exact: true }),
     ).toBeVisible()
@@ -299,6 +323,7 @@ test.describe('today: log time with notes', () => {
     // Koniec nagłego zadania: pasek proponuje powrót.
     await bar.getByRole('button', { name: /stop/i }).click()
     const paused = page.getByRole('region', { name: 'Paused tasks' })
+
     await expect(
       paused.getByText('PAY-160 Invoice export', { exact: true }),
     ).toBeVisible()
@@ -313,6 +338,7 @@ test.describe('today: log time with notes', () => {
     const sessions = page
       .getByRole('region', { name: 'Today’s entries' })
       .getByRole('list', { name: 'Sessions of PAY-160 Invoice export' })
+
     await expect(sessions.getByRole('listitem')).toHaveCount(2)
     await expect(
       sessions.getByRole('listitem').last().getByRole('timer'),
@@ -325,10 +351,12 @@ test.describe('today: log time with notes', () => {
   }) => {
     test.skip(isMobile, 'mouse context menu')
     const form = page.getByRole('region', { name: 'Log time' })
+
     await form
       .getByText('Pair programming', { exact: true })
       .click({ button: 'right' })
     const menu = page.getByRole('menu')
+
     await expect(menu).toBeVisible()
     await menu.getByRole('menuitem', { name: 'Log 45m' }).click()
     await expect(
@@ -344,6 +372,7 @@ test.describe('today: log time with notes', () => {
       .click({ button: 'right' })
     await page.getByRole('menuitem', { name: 'Custom duration…' }).click()
     const dialog = page.getByRole('dialog')
+
     await dialog.getByLabel('Duration').fill('1h 20m')
     await dialog.getByRole('button', { name: 'Use this duration' }).click()
     await expect(form.getByRole('textbox', { name: 'Duration' })).toHaveValue(
@@ -353,10 +382,12 @@ test.describe('today: log time with notes', () => {
 
   test('Should build a task summary from all its entries', async ({ page }) => {
     const list = page.getByRole('region', { name: 'Today’s entries' })
+
     await list.getByRole('button', { name: /summary.*PAY-142/i }).click()
     const text = page
       .getByRole('dialog')
       .getByRole('textbox', { name: 'Summary text' })
+
     await expect(text).toHaveValue(
       /Total time on PAY-142 Payment gateway integration: 5h 55m \(3 sessions, 3 days, 3 SP\)/,
     )
@@ -376,6 +407,7 @@ test.describe('today: log time with notes', () => {
     const dialog = page.getByRole('dialog', {
       name: 'Code review: a few details',
     })
+
     await expect(dialog.getByLabel('Project')).toBeFocused()
     await dialog.getByLabel('Project').selectOption({ label: 'Payments' })
     await dialog.getByRole('button', { name: 'Save entry' }).click()
@@ -403,6 +435,7 @@ test.describe('today: log time with notes', () => {
     await page.goto('/app/settings/templates')
     await page.getByRole('button', { name: 'Add template' }).click()
     const form = page.getByRole('dialog', { name: 'Add template' })
+
     await form.getByLabel('Button label').fill('Sync')
     await form.getByLabel('Work type').selectOption({ label: 'Meeting' })
     await form.getByLabel('Entry title').fill('Team sync')
@@ -419,6 +452,7 @@ test.describe('today: log time with notes', () => {
     await page.goto('/app')
     await page.getByRole('button', { name: /^Sync \(Pick a project\)/ }).click()
     const dialog = page.getByRole('dialog', { name: 'Sync: which project?' })
+
     await expect(
       dialog.getByRole('button', { name: 'Mobile app' }),
     ).toBeFocused()
@@ -436,6 +470,7 @@ test.describe('today: log time with notes', () => {
     await expect(page.getByRole('button', { name: 'Next day' })).toBeEnabled()
 
     const form = page.getByRole('region', { name: 'Log time' })
+
     await expect(form.getByText(/The timer works only for today/)).toBeVisible()
     await expect(form.getByRole('radio', { name: 'Timer' })).toHaveCount(0)
     await form.getByText('Meeting', { exact: true }).click()
@@ -445,6 +480,7 @@ test.describe('today: log time with notes', () => {
     await form.getByRole('button', { name: 'Save entry' }).click()
 
     const list = page.getByRole('region', { name: /^Entries on / })
+
     await expect(
       list.getByText('Planning I forgot to log', { exact: true }),
     ).toBeVisible()
@@ -470,6 +506,7 @@ test.describe('today: log time with notes', () => {
     await page.goto('/app/settings/templates')
     await page.getByRole('button', { name: 'Add template' }).click()
     const form = page.getByRole('dialog', { name: 'Add template' })
+
     await form.getByLabel('Button label').fill('Focus')
     await form.getByLabel('Work type').selectOption({ label: 'Meeting' })
     await form.getByLabel('Entry title').fill('Focus block')
@@ -485,6 +522,7 @@ test.describe('today: log time with notes', () => {
     const dialog = page.getByRole('dialog', {
       name: 'Focus: how long did it take?',
     })
+
     await expect(dialog.getByLabel('Time')).toBeFocused()
     await dialog.getByRole('button', { name: 'Save entry' }).click()
     await expect(
@@ -505,6 +543,7 @@ test.describe('today: log time with notes', () => {
       .getByRole('listitem')
       .filter({ hasText: 'Daily stand-up' })
       .first()
+
     await item
       .getByRole('button', { name: /^More actions: / })
       .first()
@@ -513,6 +552,7 @@ test.describe('today: log time with notes', () => {
     const dialog = page.getByRole('dialog', {
       name: 'Daily stand-up ran over',
     })
+
     await expect(dialog).toContainText('Planned 15m.')
     await dialog.getByRole('button', { name: /^Save/ }).click()
     await expect(dialog.getByText('Add how much longer it took.')).toBeVisible()
@@ -535,6 +575,7 @@ test.describe('today: log time with notes', () => {
     page,
   }) => {
     const form = page.getByRole('region', { name: 'Log time' })
+
     await form.getByText('Task', { exact: true }).click()
     await form.getByLabel('Title').fill('PAY-170 Invoice numbering')
     // Zadanie ma domyślnie godziny od–do, wypełnione ostatnimi 30 minutami.
@@ -551,6 +592,7 @@ test.describe('today: log time with notes', () => {
     await expect(form.getByText(/^= 4h\./)).toBeVisible()
     await form.getByRole('button', { name: 'Save entry' }).click()
     const list = page.getByRole('region', { name: 'Today’s entries' })
+
     await expect(
       list
         .getByRole('listitem')
@@ -563,6 +605,7 @@ test.describe('today: log time with notes', () => {
   test('Should use the custom summary template', async ({ page }) => {
     await page.goto('/app/settings/summaries')
     const field = page.getByRole('textbox', { name: 'Template' })
+
     await field.fill('{key}: {total}. ')
     await page.getByRole('button', { name: /notes/i }).click()
     await expect(page.locator('pre')).toContainText('PAY-142: 4h 25m.')

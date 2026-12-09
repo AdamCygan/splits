@@ -14,6 +14,7 @@ async function confirm(token: string): Promise<ConfirmState> {
   const result = await authApi.confirmEmail(token)
   // Zalogowany użytkownik od razu widzi nowy adres i znika prośba o potwierdzenie.
   const signedIn = await refreshSession()
+
   return result.ok
     ? { status: result.value.kind, signedIn }
     : { status: 'failed', error: result.error, signedIn }
@@ -25,6 +26,8 @@ async function confirm(token: string): Promise<ConfirmState> {
  */
 export function confirmEmailOnce(token: string): Promise<ConfirmState> {
   const pending = attempts.get(token) ?? confirm(token)
+
   attempts.set(token, pending)
+
   return pending
 }

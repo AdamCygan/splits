@@ -28,7 +28,10 @@ export function ScheduledToday({ viewModel }: ScheduledTodayProps) {
     .data?.[0]
   const meetings = scheduledOn(viewModel.templates, viewModel.workDate)
   const hasNothingScheduled = meetings.length === 0 || dayOff
-  if (hasNothingScheduled) return null
+  if (hasNothingScheduled) {
+    return null
+  }
+
   const now = viewModel.isToday ? nowTimeIn(timeZone) : '24:00'
   const rows = meetings.map((scheduledMeeting) => ({
     ...scheduledMeeting,
@@ -36,6 +39,7 @@ export function ScheduledToday({ viewModel }: ScheduledTodayProps) {
     started: scheduledMeeting.start <= now,
   }))
   const open = rows.filter((row) => !row.logged && row.started)
+
   return (
     <section
       aria-labelledby="scheduled-today"
@@ -59,6 +63,7 @@ export function ScheduledToday({ viewModel }: ScheduledTodayProps) {
       <ul className="mt-2 divide-y divide-line">
         {rows.map((row) => {
           const when = format.timeRange(row.start, row.end)
+
           return (
             <li
               key={row.template.id}

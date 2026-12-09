@@ -10,9 +10,12 @@ async function openPalette(page: Page) {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page.keyboard.press('Control+k')
   const palette = page.getByRole('dialog', { name: 'Search and commands' })
+
   await expect(palette).toBeVisible()
   const input = palette.getByRole('combobox')
+
   await expect(input).toBeFocused()
+
   return { palette, input }
 }
 
@@ -25,6 +28,7 @@ test.describe('command palette', () => {
     page,
   }) => {
     const { palette, input } = await openPalette(page)
+
     await expect(
       palette.getByRole('group', { name: 'Recent tasks' }),
     ).toBeVisible()
@@ -53,10 +57,12 @@ test.describe('command palette', () => {
     page,
   }) => {
     const { palette, input } = await openPalette(page)
+
     await input.fill('idempotency')
     const option = palette.getByRole('option', {
       name: /PAY-142 Payment gateway integration/,
     })
+
     await expect(option).toBeVisible()
     await expect(option).toContainText('idempotency key')
     await expectNoA11yViolations(page)
@@ -67,6 +73,7 @@ test.describe('command palette', () => {
   }) => {
     await page.goto('/app/tasks')
     const { palette, input } = await openPalette(page)
+
     await input.fill('create task')
     await expect(
       palette.getByRole('option', { name: /^Log time/ }).first(),
@@ -74,6 +81,7 @@ test.describe('command palette', () => {
     await input.press('Enter')
     await expect(page).toHaveURL(/\/app$/)
     const form = page.getByRole('region', { name: 'Log time' })
+
     await expect(form.getByLabel('Title')).toBeFocused()
 
     await page.keyboard.press('Control+k')
@@ -91,6 +99,7 @@ test.describe('command palette', () => {
 
   test('Should run a quick template and open a typed day', async ({ page }) => {
     const { palette, input } = await openPalette(page)
+
     await input.fill('stand-up')
     await palette.getByRole('option', { name: /^Log “Daily stand-up”/ }).click()
     await expect(page.getByText(/Logged “Daily stand-up”, 15m/)).toBeVisible()
@@ -105,6 +114,7 @@ test.describe('command palette', () => {
     page,
   }) => {
     const form = page.getByRole('region', { name: 'Log time' })
+
     await form
       .locator('label')
       .filter({ hasText: /^Timer$/ })
@@ -114,6 +124,7 @@ test.describe('command palette', () => {
     await expect(page.getByRole('region', { name: 'Running' })).toBeVisible()
 
     const { palette, input } = await openPalette(page)
+
     await expect(
       palette.getByRole('group', { name: 'Running now' }),
     ).toBeVisible()
@@ -144,7 +155,9 @@ test.describe('command palette', () => {
     } else {
       await open.click()
     }
+
     const palette = page.getByRole('dialog', { name: 'Search and commands' })
+
     await palette.getByRole('combobox').fill('dark')
     await palette.getByRole('option', { name: 'Theme: Dark' }).click()
     await expect(page.locator('html')).toHaveClass(/dark/)

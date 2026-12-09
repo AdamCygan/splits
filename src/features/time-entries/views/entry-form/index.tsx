@@ -37,14 +37,17 @@ export function EntryForm(props: EntryFormProps) {
       </div>
     )
   }
+
   return <EntryFormView {...props} />
 }
 
 function EntryFormView(props: EntryFormProps) {
   const viewModel = useEntryFormViewModel(props)
   const { messages } = viewModel
-  if (!viewModel.type)
+  if (!viewModel.type) {
     return <p className="text-ink-soft">{messages.form.noTypes}</p>
+  }
+
   return (
     <>
       <form
@@ -93,8 +96,10 @@ function EntryFormView(props: EntryFormProps) {
           type={viewModel.customFor}
           onClose={viewModel.closeCustom}
           onApply={(minutes) => {
-            if (viewModel.customFor)
+            if (viewModel.customFor) {
               viewModel.quickLog(viewModel.customFor, minutes)
+            }
+
             viewModel.closeCustom()
           }}
         />

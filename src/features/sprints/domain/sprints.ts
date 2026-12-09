@@ -8,9 +8,15 @@ export function sprintPhase(
   today: string,
 ): SprintPhase {
   const isUpcoming = today < sprint.startsOn
-  if (isUpcoming) return 'upcoming'
+  if (isUpcoming) {
+    return 'upcoming'
+  }
+
   const isPast = today > sprint.endsOn
-  if (isPast) return 'past'
+  if (isPast) {
+    return 'past'
+  }
+
   return 'current'
 }
 
@@ -68,6 +74,7 @@ export function cadenceSprint(cadence: SprintCadence, number: number) {
     cadence.anchorDate,
     (number - 1) * cadence.lengthDays,
   )
+
   return {
     number,
     name: sprintName(cadence.namePattern, number),
@@ -80,7 +87,10 @@ export function cadenceSprint(cadence: SprintCadence, number: number) {
 export function cadenceNumberAt(cadence: SprintCadence, day: string): number {
   const offset = diffDays(cadence.anchorDate, day)
   const isBeforeFirst = offset < 0
-  if (isBeforeFirst) return 0
+  if (isBeforeFirst) {
+    return 0
+  }
+
   return Math.floor(offset / cadence.lengthDays) + 1
 }
 
@@ -91,6 +101,7 @@ export function previewCadence(
   count = 4,
 ) {
   const first = Math.max(1, cadenceNumberAt(cadence, today))
+
   return Array.from({ length: count }, (_unused, index) =>
     cadenceSprint(cadence, first + index),
   )
@@ -107,9 +118,13 @@ export function missingCadenceSprints(
   today: string,
   ahead = 1,
 ) {
-  if (!cadence.autoCreate) return []
+  if (!cadence.autoCreate) {
+    return []
+  }
+
   const last = Math.max(1, cadenceNumberAt(cadence, today)) + ahead
   const out: Array<ReturnType<typeof cadenceSprint>> = []
+
   for (let index = 1; index <= last; index++) {
     const candidate = cadenceSprint(cadence, index)
     const taken = existing.some(
@@ -117,8 +132,11 @@ export function missingCadenceSprints(
         existingSprint.number === index ||
         rangesOverlap(existingSprint, candidate),
     )
-    if (!taken) out.push(candidate)
+    if (!taken) {
+      out.push(candidate)
+    }
   }
+
   return out
 }
 
@@ -128,13 +146,17 @@ export function sprintWorkingDays(
 ) {
   const total = diffDays(sprint.startsOn, sprint.endsOn) + 1
   let count = 0
+
   for (let index = 0; index < total; index++) {
     const day = new Date(
       `${addDays(sprint.startsOn, index)}T00:00:00Z`,
     ).getUTCDay()
     const isWorkingDay = workingDays.includes(day)
-    if (isWorkingDay) count++
+    if (isWorkingDay) {
+      count++
+    }
   }
+
   return count
 }
 
@@ -155,6 +177,7 @@ export function sprintOverview<TSprint extends Dated>(
     .slice(0, history)
   const upcoming = upcomingSprint(sprints, today)
   const shown = current ? [current, ...past] : past
+
   return {
     current,
     past,

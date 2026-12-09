@@ -11,6 +11,7 @@ import type { Sprint, SprintInput } from '../data/dto'
 export function useSaveCadence() {
   const messages = useMessages(settingsMessages).sprints
   const app = useMessages(appMessages)
+
   return useApplyMutation('sprints', sprintsApi.setCadence, {
     invalidate: [keys.cadence, keys.sprints],
     success: (result) => (result ? messages.scheduleSaved : app.status.saved),
@@ -21,6 +22,7 @@ export function useSaveCadence() {
 /** Usunięcie sprintu z listy. */
 export function useRemoveSprint(onRemoved: () => void) {
   const messages = useMessages(settingsMessages).sprints
+
   return useApplyMutation(
     'sprints',
     (id: string, apply) => sprintsApi.remove(id, apply),
@@ -42,6 +44,7 @@ export interface SaveSprintOptions {
 export function useSaveSprint({ sprint, onSaved }: SaveSprintOptions) {
   const messages = useMessages(settingsMessages).sprints
   const app = useMessages(appMessages)
+
   return useApplyMutation(
     'sprints',
     (input: SprintInput, apply) =>

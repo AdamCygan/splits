@@ -40,6 +40,7 @@ test.describe('unconfirmed email', () => {
     page,
   }) => {
     const { email } = await signInWithSamples(page, { emailVerified: false })
+
     await expect(notices(page)).toContainText(
       `Confirm your email address: we sent a link to ${email}.`,
     )
@@ -91,13 +92,16 @@ test.describe('account email', () => {
   }) => {
     const { email } = await signInWithSamples(page)
     const next = `new-${email}`
+
     await page.goto('/app/settings/account')
     const field = page.getByRole('textbox', { name: 'Email', exact: true })
+
     await expect(field).toHaveValue(email)
     await expect(field).toHaveAttribute('readonly', '')
 
     await page.getByRole('button', { name: 'Change email address' }).click()
     const dialog = page.getByRole('dialog', { name: 'Change email address' })
+
     await dialog.getByRole('button', { name: 'Send confirmation link' }).click()
     await expect(dialog.getByText('Enter a valid email address.')).toBeVisible()
     await expectNoA11yViolations(page)
@@ -123,9 +127,11 @@ test.describe('account email', () => {
 
   test('Should let the user cancel a pending change', async ({ page }) => {
     const { email } = await signInWithSamples(page)
+
     await page.goto('/app/settings/account')
     await page.getByRole('button', { name: 'Change email address' }).click()
     const dialog = page.getByRole('dialog', { name: 'Change email address' })
+
     await dialog.getByLabel('New email address').fill(`other-${email}`)
     await dialog.getByRole('button', { name: 'Send confirmation link' }).click()
     await page.getByRole('button', { name: 'Cancel the change' }).click()
@@ -138,9 +144,11 @@ test.describe('deleting the account', () => {
     page,
   }) => {
     const { email } = await signInWithSamples(page)
+
     await page.goto('/app/settings/account')
     await page.getByRole('button', { name: 'Delete my account' }).click()
     const dialog = page.getByRole('dialog', { name: 'Delete your account?' })
+
     await expect(dialog).toContainText(`We’ll send a 6-digit code to ${email}`)
     await dialog.getByRole('button', { name: 'Send code' }).click()
     await expect(
@@ -151,6 +159,7 @@ test.describe('deleting the account', () => {
     const code = await lastCode(page, email)
     const wrong = String((Number(code) + 1) % 1_000_000).padStart(6, '0')
     const input = dialog.getByLabel('Code from the email')
+
     await input.fill(wrong)
     await dialog.getByRole('button', { name: 'Delete account' }).click()
     await expect(
@@ -226,6 +235,7 @@ test.describe('invoices', () => {
     const items = isMobile
       ? table.getByRole('listitem')
       : table.locator('tbody').getByRole('row')
+
     await expect(items).toHaveCount(2)
     await expect(items.nth(0)).toContainText('PH-0002')
     await expect(items.nth(0)).toContainText('$49.00')

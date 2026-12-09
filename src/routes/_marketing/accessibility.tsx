@@ -8,6 +8,7 @@ import { site } from '#/config/site'
 export const Route = createFileRoute('/_marketing/accessibility')({
   head: () => {
     const legalDocument = legalDocs.accessibility[getLocale()]
+
     return seo({
       title: `${legalDocument.title} | ${site.name}`,
       description: fillLegal(legalDocument.summary, ''),

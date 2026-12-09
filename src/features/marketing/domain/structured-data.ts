@@ -27,6 +27,7 @@ function pricingOffers(): Array<Record<string, unknown>> {
     },
     url: absoluteUrl(`/register?plan=pro&interval=${interval}`),
   }))
+
   return [
     {
       '@type': 'Offer',

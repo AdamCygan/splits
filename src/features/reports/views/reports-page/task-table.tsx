@@ -48,6 +48,7 @@ export function TaskTable({ viewModel }: TaskTableProps) {
     { value: 'last', label: columns.last },
     { value: 'title', label: columns.title },
   ]
+
   return (
     <section
       aria-labelledby="report-tasks"
@@ -176,6 +177,7 @@ interface TaskTableRowProps {
 function TaskTableRow({ row, viewModel }: TaskTableRowProps) {
   const { locale } = useI18n()
   const type = viewModel.typeOf(row.taskTypeId)
+
   return (
     <tr className="border-t border-line align-top">
       <th
@@ -209,6 +211,7 @@ function TaskCard({ row, viewModel }: TaskTableRowProps) {
   const messages = useMessages(reportsMessages)
   const { locale } = useI18n()
   const columns = messages.table.columns
+
   return (
     <RecordCard>
       <div className="font-medium">
@@ -241,6 +244,7 @@ function TaskHeading({ row, viewModel, showType = false }: TaskHeadingProps) {
   const type = viewModel.typeOf(row.taskTypeId)
   const project = viewModel.projectOf(row.projectId)
   const task = { title: row.title, link: row.link, taskTypeId: row.taskTypeId }
+
   return (
     <>
       <span className="inline-flex max-w-full items-start gap-1.5">
@@ -295,8 +299,10 @@ function StoryPoints({ row }: RowProps) {
   const format = useFormat()
   const { storyPoints } = row
   const isUnestimated = storyPoints === null
-  if (isUnestimated)
+  if (isUnestimated) {
     return <span className="text-ink-soft">{messages.table.noSp}</span>
+  }
+
   return <span className="font-semibold">{format.number(storyPoints)}</span>
 }
 
@@ -305,6 +311,7 @@ function TimeDetails({ row }: RowProps) {
   const messages = useMessages(reportsMessages)
   const format = useFormat()
   const estimate = row.estimateMinutes
+
   return (
     <>
       <span className="font-semibold">{format.minutes(row.minutes)}</span>
@@ -381,6 +388,7 @@ function SortHeader({
 }: SortHeaderProps) {
   const active = sort.by === column
   const Icon = !active ? ArrowUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown
+
   return (
     <th
       scope="col"

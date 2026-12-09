@@ -113,13 +113,16 @@ export function templatePlan(
       },
     }
   }
+
   const hasNoDuration = duration === null
-  if (hasNoDuration)
+  if (hasNoDuration) {
     return { kind: 'timer', input: { ...base, startTime: options.now } }
+  }
+
   const startsAt = toMinutes(options.now) - duration
   const fitsToday = startsAt >= 0
   const isJustFinished = options.endsNow === true && fitsToday
-  if (isJustFinished)
+  if (isJustFinished) {
     return {
       kind: 'entry',
       input: {
@@ -130,6 +133,8 @@ export function templatePlan(
         durationMinutes: duration,
       },
     }
+  }
+
   return {
     kind: 'entry',
     input: {

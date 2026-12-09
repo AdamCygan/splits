@@ -34,13 +34,21 @@ function DemoPage() {
 
   useEffect(() => {
     let active = true
+
     void import('#/features/auth/controllers/demo')
       .then(({ startDemo }) => startDemo(locale))
       .then((error) => {
-        if (!active) return
-        if (error) setFailure(error)
-        else void navigate({ to: '/app', replace: true })
+        if (!active) {
+          return
+        }
+
+        if (error) {
+          setFailure(error)
+        } else {
+          void navigate({ to: '/app', replace: true })
+        }
       })
+
     return () => {
       active = false
     }

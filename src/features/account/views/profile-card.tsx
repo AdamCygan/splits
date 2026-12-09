@@ -19,6 +19,7 @@ export function ProfileCard({ user }: ProfileCardProps) {
   const messages = useMessages(settingsMessages).account
   const viewModel = useProfileViewModel(user)
   const email = useEmailViewModel(user)
+
   return (
     <>
       <form noValidate onSubmit={viewModel.submit}>

@@ -86,6 +86,7 @@ export async function userTimezone(
     .select({ timezone: schema.userSettings.timezone })
     .from(schema.userSettings)
     .where(eq(schema.userSettings.userId, scope.userId))
+
   return userSetting?.timezone ?? 'UTC'
 }
 
@@ -116,21 +117,34 @@ export async function check(
   timezone: string,
 ) {
   const type = await ownTaskType(transaction, scope, input.taskTypeId)
-  if (!type)
+  if (!type) {
     throw new ApiError('type.unknown', ErrorCode.Validation, 'taskTypeId')
+  }
+
   const isForeignProject =
     input.projectId && !(await ownProject(transaction, scope, input.projectId))
-  if (isForeignProject) throw invalid('projectId')
+  if (isForeignProject) {
+    throw invalid('projectId')
+  }
+
   const issue = validateEntry(input, type)[0]
-  if (issue) throw invalid(issue.field)
+  if (issue) {
+    throw invalid(issue.field)
+  }
+
   // Wpisy dopisuje się za dziś i za dni, które minęły; przyszłość nie ma jeszcze przepracowanego czasu.
   const isFutureDate = input.workDate > todayIn(timezone)
-  if (isFutureDate) throw invalid('workDate')
+  if (isFutureDate) {
+    throw invalid('workDate')
+  }
+
   const startsInFuture =
     input.running &&
     input.startTime &&
     isFutureStart(input.startTime, nowTimeIn(timezone))
-  if (startsInFuture) throw invalid('time')
+  if (startsInFuture) {
+    throw invalid('time')
+  }
 }
 
 export const mine = (scope: Scope) => inScope(schema.timeEntries, scope)
@@ -147,22 +161,30 @@ export async function checkNewEntryDate(
 ) {
   const today = todayIn(timezone)
   const runsOnOtherDay = input.running && input.workDate !== today
-  if (runsOnOtherDay) throw invalid('workDate')
+  if (runsOnOtherDay) {
+    throw invalid('workDate')
+  }
+
   const oldest = addDays(today, -(FREE_LIMITS.historyDays - 1))
   const isWithinHistory = input.workDate >= oldest
-  if (isWithinHistory) return
+  if (isWithinHistory) {
+    return
+  }
+
   const [user] = await transaction
     .select({ plan: schema.users.plan, role: schema.users.role })
     .from(schema.users)
     .where(eq(schema.users.id, scope.userId))
   const isFreePlan = !hasProAccess(user)
-  if (isFreePlan)
+  if (isFreePlan) {
     throw new ApiError('plan.limit_history', ErrorCode.Forbidden, 'workDate')
+  }
 }
 
 /** Wpisy tego samego zadania — to samo co sameTask(): ten sam link, a bez linku typ i tytuł. */
 export function sameTaskAs(ref: TaskRef) {
   const link = ref.link?.trim()
+
   return link
     ? eq(schema.timeEntries.link, link)
     : and(
@@ -197,7 +219,10 @@ export async function stopRunning(
     )
     .for('update')
   const isFree = !running || running.id === exceptId
-  if (isFree) return null
+  if (isFree) {
+    return null
+  }
+
   return stop(transaction, running, timezone, true)
 }
 
@@ -217,6 +242,7 @@ export async function stop(
     .set({ ...values, startedAt: entry.startedAt, paused })
     .where(eq(schema.timeEntries.id, entry.id))
     .returning()
+
   return stopped!
 }
 
@@ -232,7 +258,10 @@ export async function setFinished(
     .set({ finishedAt: finished ? new Date() : null })
     .where(and(mine(scope), sameTaskAs(ref)))
     .returning({ id: schema.timeEntries.id })
-  if (finished) await clearPaused(transaction, scope, ref)
+  if (finished) {
+    await clearPaused(transaction, scope, ref)
+  }
+
   return rows.length
 }
 
@@ -254,9 +283,15 @@ export function timerStart(
 ) {
   const { startTime } = input
   const isNotTimer = !input.running || !startTime
-  if (isNotTimer) return null
+  if (isNotTimer) {
+    return null
+  }
+
   const isSameTimer = previous?.running && previous.startTime === startTime
-  if (isSameTimer) return previous.startedAt
+  if (isSameTimer) {
+    return previous.startedAt
+  }
+
   return new Date(startedAtFor(startTime, nowTimeIn(timezone)))
 }
 
@@ -266,7 +301,10 @@ export async function ownEntry(transaction: Tx, scope: Scope, id: string) {
     .from(schema.timeEntries)
     .where(and(eq(schema.timeEntries.id, id), mine(scope)))
     .for('update')
-  if (!entry) throw notFound()
+  if (!entry) {
+    throw notFound()
+  }
+
   return entry
 }
 
@@ -280,9 +318,11 @@ export async function startTimer(
   await check(transaction, scope, input, timezone)
   await checkNewEntryDate(transaction, scope, input, timezone)
   const stopped = await stopRunning(transaction, scope, timezone)
+
   // Timer włączony w trakcie przerwy kończy ją: przerwa nie liczy się dalej obok pracy.
   await endRunningBreak(transaction, scope.userId, timezone)
   const values = clean(input)
+
   await clearPaused(transaction, scope, values)
   // Nowa sesja = praca trwa dalej, więc zakończone zadanie znów jest w toku.
   await setFinished(transaction, scope, values, false)
@@ -294,6 +334,7 @@ export async function startTimer(
       startedAt: timerStart(input, null, timezone),
     })
     .returning()
+
   return { started: started!, stopped }
 }
 
@@ -330,12 +371,17 @@ export async function pausedOn(transaction: Tx, scope: Scope, date: string) {
     )
     .orderBy(desc(schema.timeEntries.updatedAt))
   const seen = new Set<string>()
+
   return rows
     .filter((row) => {
       const key = taskGroupKey(row)
       const isDuplicate = seen.has(key)
-      if (isDuplicate) return false
+      if (isDuplicate) {
+        return false
+      }
+
       seen.add(key)
+
       return true
     })
     .slice(0, 5)
@@ -356,12 +402,19 @@ export async function resumeEntry(transaction: Tx, account: Scope, id: string) {
         eq(schema.timeEntries.userId, account.userId),
       ),
     )
-  if (!found) throw notFound()
+  if (!found) {
+    throw notFound()
+  }
+
   const scope = { userId: account.userId, workspaceId: found.workspaceId }
   const entry = await ownEntry(transaction, scope, id)
-  if (entry.running) return { started: entry, stopped: null }
+  if (entry.running) {
+    return { started: entry, stopped: null }
+  }
+
   const timezone = await userTimezone(transaction, scope)
   const type = await ownTaskType(transaction, scope, entry.taskTypeId)
+
   return startTimer(
     transaction,
     scope,
@@ -394,12 +447,14 @@ export async function getRunningEntry(scope: Scope) {
     .select()
     .from(schema.timeEntries)
     .where(and(mine(scope), eq(schema.timeEntries.running, true)))
+
   return row ? toEntry(row) : null
 }
 
 /** Wstrzymane dziś zadania (jedna pozycja na zadanie, najświeższe najpierw, najwyżej 5). */
 export async function getPausedToday(scope: Scope) {
   const today = todayIn(await userTimezone(database, scope))
+
   return (await pausedOn(database, scope, today)).map(toEntry)
 }
 
@@ -413,9 +468,13 @@ export async function searchAll(scope: Scope, query: string) {
     (searchWord) => searchWord.length >= 2,
   )
   const hasNoWords = words.length === 0
-  if (hasNoWords) return []
+  if (hasNoWords) {
+    return []
+  }
+
   const anyField = (word: string) => {
     const pattern = likePattern(word)
+
     return or(
       ilike(schema.timeEntries.title, pattern),
       ilike(schema.timeEntries.link, pattern),
@@ -424,6 +483,7 @@ export async function searchAll(scope: Scope, query: string) {
       ilike(schema.timeEntries.extensionNote, pattern),
     )
   }
+
   // Sesje, w których występuje którekolwiek słowo; pełne dopasowanie (wszystkie słowa
   // w obrębie zadania, także rozłożone na kilka sesji) sprawdza domena.
   const hits = await database
@@ -437,7 +497,10 @@ export async function searchAll(scope: Scope, query: string) {
     .orderBy(desc(schema.timeEntries.workDate))
     .limit(400)
   const hasNoHits = hits.length === 0
-  if (hasNoHits) return []
+  if (hasNoHits) {
+    return []
+  }
+
   // Wszystkie sesje trafionych zadań (po tytule albo linku), żeby policzyć czas i sesje.
   const titles = [...new Set(hits.map((hit) => hit.title))].slice(0, 100)
   const links = [
@@ -462,6 +525,7 @@ export async function searchAll(scope: Scope, query: string) {
       desc(schema.timeEntries.createdAt),
     )
     .limit(2000)
+
   return rankSearchResults(rows.map(toEntry), query)
 }
 
@@ -484,6 +548,7 @@ export async function searchTasks(scope: Scope, pattern: string) {
       desc(schema.timeEntries.createdAt),
     )
     .limit(500)
+
   return groupSearchResults(rows.map(toEntry))
 }
 
@@ -506,7 +571,10 @@ export async function getUnfinishedTasks(scope: Scope) {
       ),
     )
   const hasNoRecent = recent.length === 0
-  if (hasNoRecent) return []
+  if (hasNoRecent) {
+    return []
+  }
+
   // Całe zadania (także sesje sprzed okna), żeby suma czasu i znacznik „zakończone” były pełne.
   const rows = await database
     .select()
@@ -525,6 +593,7 @@ export async function getUnfinishedTasks(scope: Scope) {
     .from(schema.taskTypes)
     .where(inScope(schema.taskTypes, scope))
   const kinds = new Map(types.map((type) => [type.id, type.kind]))
+
   return unfinishedTasks(rows.map(toEntry), today, (id) => kinds.get(id))
 }
 
@@ -537,7 +606,10 @@ export async function finishTask(
     setFinished(transaction, scope, input.ref, input.finished),
   )
   const isNotFound = updated === 0
-  if (isNotFound) throw notFound()
+  if (isNotFound) {
+    throw notFound()
+  }
+
   return { updated }
 }
 
@@ -559,6 +631,7 @@ export async function getTaskSessions(
       asc(schema.timeEntries.workDate),
       asc(schema.timeEntries.createdAt),
     )
+
   return rows.map(toEntry)
 }
 
@@ -593,11 +666,17 @@ async function pauseRunningFor(
       ),
     )
     .for('update')
-  if (!running) return null
+  if (!running) {
+    return null
+  }
+
   const isToday = input.workDate === todayIn(timezone)
   const nowTime = nowTimeIn(timezone)
   const interruption = isToday ? interruptionOf(running, input, nowTime) : null
-  if (!interruption) return null
+  if (!interruption) {
+    return null
+  }
+
   const { before, resumeAt } = interruption
   const isStillGoing = resumeAt === null
   if (isStillGoing) {
@@ -611,6 +690,7 @@ async function pauseRunningFor(
         durationMinutes: before!.durationMinutes,
       })
       .where(eq(schema.timeEntries.id, running.id))
+
     return {
       title: running.title,
       from: before!.endTime,
@@ -618,6 +698,7 @@ async function pauseRunningFor(
       resumed: false,
     }
   }
+
   const resumedAt = new Date(startedAtFor(resumeAt, nowTime))
   if (before) {
     await transaction
@@ -651,6 +732,7 @@ async function pauseRunningFor(
       .set({ startTime: resumeAt, startedAt: resumedAt })
       .where(eq(schema.timeEntries.id, running.id))
   }
+
   return {
     title: running.title,
     from: input.startTime!,
@@ -667,8 +749,10 @@ export async function createEntry(
     const timezone = await userTimezone(transaction, scope)
     if (input.running) {
       const { started } = await startTimer(transaction, scope, input, timezone)
+
       return { row: started, interrupted: null }
     }
+
     await check(transaction, scope, input, timezone)
     await checkNewEntryDate(transaction, scope, input, timezone)
     const interrupted = await pauseRunningFor(
@@ -681,8 +765,10 @@ export async function createEntry(
       .insert(schema.timeEntries)
       .values({ ...clean(input), ...owner(scope), startedAt: null })
       .returning()
+
     return { row: created!, interrupted }
   })
+
   return { ...toEntry(result.row), interrupted: result.interrupted }
 }
 
@@ -695,6 +781,7 @@ export async function startTimerFor(scope: Scope, input: TimeEntryInput) {
       await userTimezone(transaction, scope),
     ),
   )
+
   return timerResult(result)
 }
 
@@ -702,9 +789,13 @@ export async function startTimerFor(scope: Scope, input: TimeEntryInput) {
 export async function stopEntry(scope: Scope, id: string) {
   const row = await database.transaction(async (transaction) => {
     const entry = await ownEntry(transaction, scope, id)
-    if (!entry.running) return entry
+    if (!entry.running) {
+      return entry
+    }
+
     return stop(transaction, entry, await userTimezone(transaction, scope))
   })
+
   return toEntry(row)
 }
 
@@ -712,7 +803,10 @@ export async function stopEntry(scope: Scope, id: string) {
 export async function pauseEntry(scope: Scope, id: string) {
   const row = await database.transaction(async (transaction) => {
     const entry = await ownEntry(transaction, scope, id)
-    if (!entry.running) return entry
+    if (!entry.running) {
+      return entry
+    }
+
     return stop(
       transaction,
       entry,
@@ -720,6 +814,7 @@ export async function pauseEntry(scope: Scope, id: string) {
       true,
     )
   })
+
   return toEntry(row)
 }
 
@@ -731,6 +826,7 @@ export async function resumeTask(scope: Scope, id: string) {
   const result = await database.transaction((transaction) =>
     resumeEntry(transaction, scope, id),
   )
+
   return timerResult(result)
 }
 
@@ -738,8 +834,10 @@ export async function resumeTask(scope: Scope, id: string) {
 export async function dismissPaused(scope: Scope, id: string) {
   await database.transaction(async (transaction) => {
     const entry = await ownEntry(transaction, scope, id)
+
     await setFinished(transaction, scope, entry, true)
   })
+
   return
 }
 
@@ -762,7 +860,10 @@ export async function deleteTask(
     )
     .returning({ id: schema.timeEntries.id })
   const isNotFound = deleted.length === 0
-  if (isNotFound) throw notFound()
+  if (isNotFound) {
+    throw notFound()
+  }
+
   return { deleted: deleted.length }
 }
 
@@ -777,7 +878,10 @@ export async function updateTask(
       .from(schema.timeEntries)
       .where(and(mine(scope), sameTaskAs(input.ref)))
     const isNotFound = found.length === 0
-    if (isNotFound) throw notFound()
+    if (isNotFound) {
+      throw notFound()
+    }
+
     const changes = {
       title: input.title,
       link: input.link,
@@ -788,8 +892,10 @@ export async function updateTask(
         : { estimateMinutes: input.estimateMinutes }),
     }
     const updated = []
+
     for (const row of found) {
       const next: TimeEntryInput = { ...toEntry(row), ...changes }
+
       await check(transaction, scope, next, timezone)
       const cleaned = clean(next)
       const [saved] = await transaction
@@ -803,10 +909,13 @@ export async function updateTask(
         })
         .where(eq(schema.timeEntries.id, row.id))
         .returning()
+
       updated.push(saved!)
     }
+
     return updated
   })
+
   return rows
     .sort((left, right) =>
       (left.workDate + (left.startTime ?? '')).localeCompare(
@@ -830,15 +939,20 @@ export async function updateNote(
         .from(schema.taskTypes)
         .where(eq(schema.taskTypes.id, entry.taskTypeId))
       const requiresStoryPoints = type?.req === 'required'
-      if (requiresStoryPoints) throw invalid('note')
+      if (requiresStoryPoints) {
+        throw invalid('note')
+      }
     }
+
     const [updated] = await transaction
       .update(schema.timeEntries)
       .set({ note })
       .where(eq(schema.timeEntries.id, entry.id))
       .returning()
+
     return updated!
   })
+
   return toEntry(row)
 }
 
@@ -850,8 +964,13 @@ export async function updateEntry(
   const row = await database.transaction(async (transaction) => {
     const entry = await ownEntry(transaction, scope, id)
     const timezone = await userTimezone(transaction, scope)
+
     await check(transaction, scope, input, timezone)
-    if (input.running) await stopRunning(transaction, scope, timezone, id)
+
+    if (input.running) {
+      await stopRunning(transaction, scope, timezone, id)
+    }
+
     const trimmed = await trimNeighboursOf(
       transaction,
       scope,
@@ -869,8 +988,10 @@ export async function updateEntry(
       })
       .where(eq(schema.timeEntries.id, id))
       .returning()
+
     return { updated: updated!, trimmed }
   })
+
   return { ...toEntry(row.updated), trimmed: row.trimmed }
 }
 
@@ -888,7 +1009,10 @@ async function trimNeighboursOf(
   const { startTime } = input
   const endTime = input.running ? nowTimeIn(timezone) : input.endTime
   const hasSpan = startTime !== null && endTime !== null
-  if (!hasSpan) return []
+  if (!hasSpan) {
+    return []
+  }
+
   const neighbours = await transaction
     .select({
       id: schema.timeEntries.id,
@@ -901,7 +1025,8 @@ async function trimNeighboursOf(
     .where(and(mine(scope), eq(schema.timeEntries.workDate, input.workDate)))
     .for('update')
   const trimmed = trimNeighbours({ id, startTime, endTime }, neighbours)
-  for (const neighbour of trimmed)
+
+  for (const neighbour of trimmed) {
     await transaction
       .update(schema.timeEntries)
       .set({
@@ -910,6 +1035,8 @@ async function trimNeighboursOf(
         durationMinutes: neighbour.durationMinutes,
       })
       .where(eq(schema.timeEntries.id, neighbour.id))
+  }
+
   return trimmed
 }
 
@@ -918,7 +1045,10 @@ export async function deleteEntry(scope: Scope, id: string) {
     .delete(schema.timeEntries)
     .where(and(eq(schema.timeEntries.id, id), mine(scope)))
     .returning({ id: schema.timeEntries.id })
-  if (!row) throw notFound()
+  if (!row) {
+    throw notFound()
+  }
+
   return
 }
 
@@ -947,7 +1077,10 @@ export async function listEntriesInRange(
   const from =
     !hasProAccess(user) && requestedFrom < oldest ? oldest : requestedFrom
   const isReversedRange = to < from
-  if (isReversedRange) return []
+  if (isReversedRange) {
+    return []
+  }
+
   const rows = await database
     .select()
     .from(schema.timeEntries)
@@ -962,5 +1095,6 @@ export async function listEntriesInRange(
       asc(schema.timeEntries.workDate),
       asc(schema.timeEntries.createdAt),
     )
+
   return rows.map(toEntry)
 }

@@ -29,5 +29,6 @@ function DayRoute() {
   const { date } = Route.useSearch()
   const settings = useQuery(settingsQuery).data
   const day = date ?? todayIn(settings?.timezone)
+
   return <DayPage key={day} date={day} />
 }

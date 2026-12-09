@@ -117,19 +117,27 @@ export function useEntryFormViewModel({
   useEffect(() => {
     const isTimerNotAllowed =
       !timerAllowed && !editing && draft.mode === 'timer'
-    if (isTimerNotAllowed)
+    if (isTimerNotAllowed) {
       setDraft((currentDraft) => ({ ...currentDraft, mode: 'duration' }))
+    }
   }, [timerAllowed, editing, draft.mode])
 
   // Wybór z wyszukiwarki lub palety: tylko przy nowym kluczu, nie przy każdym renderze.
   const prefillKey = prefill?.key
+
   useEffect(() => {
-    if (!prefill) return
+    if (!prefill) {
+      return
+    }
+
     setDraft((currentDraft) =>
       withPrefill(currentDraft, prefill, { timerAllowed, now: nowTime() }),
     )
     focusTitle()
-    if (!prefill.entry) titleRef.current?.scrollIntoView({ block: 'center' })
+
+    if (!prefill.entry) {
+      titleRef.current?.scrollIntoView({ block: 'center' })
+    }
   }, [prefillKey])
 
   const type =
@@ -145,18 +153,23 @@ export function useEntryFormViewModel({
           const trimmed = saved.trimmed ?? []
           const [only] = trimmed
           const isSeveralTrimmed = trimmed.length > 1
-          if (isSeveralTrimmed)
+          if (isSeveralTrimmed) {
             return fmt(messages.form.updatedTrimmedMany, { n: trimmed.length })
-          if (only)
+          }
+
+          if (only) {
             return fmt(messages.form.updatedTrimmed, {
               name: only.title,
               from: format.time(only.startTime),
               to: format.time(only.endTime),
             })
+          }
+
           return messages.form.updated
         }
+
         const interrupted = saved.interrupted ?? null
-        if (interrupted)
+        if (interrupted) {
           return fmt(
             interrupted.resumed
               ? messages.form.savedPausing
@@ -167,10 +180,13 @@ export function useEntryFormViewModel({
               to: format.time(interrupted.to),
             },
           )
+        }
+
         return copyOf ? messages.form.duplicated : messages.form.saved
       },
       onSuccess: (saved) => {
         onSaved?.(saved)
+
         if (!editing) {
           setDraft((currentDraft) => afterSave(currentDraft, type))
           setSubmitted(false)
@@ -194,6 +210,7 @@ export function useEntryFormViewModel({
             }),
           )
         }
+
         onSaved?.(result.started)
         setDraft((currentDraft) => afterTimerStart(currentDraft, type))
         setSubmitted(false)
@@ -219,6 +236,7 @@ export function useEntryFormViewModel({
   if (startsInFuture) {
     issues.push({ field: 'time', code: 'future' })
   }
+
   const minutes = draftMinutes(draft)
   const chosenSp = draft.storyPoints === '' ? null : Number(draft.storyPoints)
   const startsTimer = draft.mode === 'timer' && !editing
@@ -227,15 +245,24 @@ export function useEntryFormViewModel({
     const group = messages.issues[
       issue.field as keyof typeof messages.issues
     ] as Record<string, string> | undefined
+
     return group?.[issue.code] ?? messages.issues.time.invalid
   }
+
   /** Komunikat błędu pola po pierwszej próbie zapisu (walidacja albo odpowiedź serwera). */
   const issueText = (field: EntryField) => {
-    if (!submitted) return null
+    if (!submitted) {
+      return null
+    }
+
     const issue = issues.find((entryIssue) => entryIssue.field === field)
-    if (issue) return messageFor(issue)
+    if (issue) {
+      return messageFor(issue)
+    }
+
     return mutationFieldError(save.error, field)
   }
+
   const fieldId = (field: string) => `${userId}-${field}`
   /** aria-describedby: błąd pola i (opcjonalnie) jego podpowiedź. */
   const describedBy = (field: EntryField, hint?: boolean) =>
@@ -267,14 +294,23 @@ export function useEntryFormViewModel({
   const submit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
     setSubmitted(true)
-    if (!input) return
+
+    if (!input) {
+      return
+    }
+
     const hasIssues = issues.length > 0
     if (hasIssues) {
       document.getElementById(fieldId(issues[0]!.field))?.focus()
+
       return
     }
-    if (startsTimer) startTimer.mutate(toTimerInput(input))
-    else save.mutate(input)
+
+    if (startsTimer) {
+      startTimer.mutate(toTimerInput(input))
+    } else {
+      save.mutate(input)
+    }
   }
 
   /** Ctrl/⌘+Enter zapisuje z dowolnego pola. */

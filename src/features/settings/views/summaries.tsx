@@ -25,6 +25,7 @@ import { useSaveSummaryTemplate } from '../controllers/use-save-settings'
 
 export function SummarySettings() {
   const messages = useMessages(settingsMessages).summaries
+
   return (
     <div>
       <SectionHeader title={messages.title} lead={messages.lead} />
@@ -47,11 +48,13 @@ function TemplateEditor({ settings }: TemplateEditorProps) {
   const [value, setValue] = useState(saved)
   const [submitted, setSubmitted] = useState(false)
   const ref = useRef<HTMLTextAreaElement>(null)
+
   useEffect(() => setValue(saved), [saved])
 
   const save = useSaveSummaryTemplate(settings)
 
   const dirty = value !== saved
+
   useUnsavedWarning(dirty)
   const tooLong = value.length > SUMMARY_TEMPLATE_MAX
   const unknown = unknownPlaceholders(value)
@@ -64,6 +67,7 @@ function TemplateEditor({ settings }: TemplateEditorProps) {
     const start = element?.selectionStart ?? value.length
     const end = element?.selectionEnd ?? value.length
     const next = value.slice(0, start) + token + value.slice(end)
+
     setValue(next)
     requestAnimationFrame(() => {
       element?.focus()
@@ -74,7 +78,11 @@ function TemplateEditor({ settings }: TemplateEditorProps) {
   const onSubmit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
     setSubmitted(true)
-    if (tooLong) return
+
+    if (tooLong) {
+      return
+    }
+
     // Szablon równy domyślnemu zapisujemy jako null: zmieni się razem z językiem.
     save.mutate(value.trim() === fallback ? null : value)
   }

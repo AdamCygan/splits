@@ -71,6 +71,7 @@ const entry = (patch: Partial<TimeEntry> = {}): TimeEntry => ({
 describe('entry form model', () => {
   it('Should start a new draft from the work type and the current time', () => {
     const draft = initialDraft(null, type(), 10 * 60 + 5)
+
     expect(draft).toMatchObject({
       taskTypeId: 'task',
       mode: 'range',
@@ -86,6 +87,7 @@ describe('entry form model', () => {
 
   it('Should edit an entry as it was saved', () => {
     const draft = initialDraft(entry(), undefined)
+
     expect(draft).toMatchObject({
       mode: 'range',
       start: '09:00',
@@ -100,6 +102,7 @@ describe('entry form model', () => {
 
   it('Should copy an entry into the next slot without overtime', () => {
     const draft = copyDraft(entry())
+
     expect(draft).toMatchObject({
       mode: 'range',
       start: '10:30',
@@ -120,6 +123,7 @@ describe('entry form model', () => {
       mode: 'duration' as const,
     }
     const input = toInput(draft, '2026-11-26', 'required')
+
     expect(input).toMatchObject({
       title: 'Fix',
       startTime: null,
@@ -136,6 +140,7 @@ describe('entry form model', () => {
         'required',
       ),
     )
+
     expect(timer).toMatchObject({ startTime: '08:00', title: 'Fix' })
     expect(timer).not.toHaveProperty('durationMinutes')
   })
@@ -155,10 +160,12 @@ describe('entry form model', () => {
       defaultTitle: 'Pairing',
     })
     const blank = initialDraft(null, task, 600)
+
     expect(blank.title).toBe('')
     expect(initialDraft(null, review, 600).title).toBe('Code review')
 
     const onReview = withType(blank, review, false, task)
+
     expect(onReview.title).toBe('Code review')
     // Domyślny tytuł nie blokuje trybu czasu nowego typu.
     expect(onReview.mode).toBe('range')
@@ -167,6 +174,7 @@ describe('entry form model', () => {
     expect(withType(onReview, task, false, review).title).toBe('')
     // Tytuł wpisany ręcznie zostaje, tak samo przy edycji wpisu.
     const typed = { ...onReview, title: 'CR !512 Refund flow' }
+
     expect(withType(typed, pair, false, review).title).toBe(
       'CR !512 Refund flow',
     )
@@ -175,6 +183,7 @@ describe('entry form model', () => {
 
   it('Should switch type, mode and quick logs', () => {
     const draft = initialDraft(null, type(), 600)
+
     expect(withType(draft, meeting, false)).toMatchObject({
       taskTypeId: 'meeting',
       mode: 'duration',
@@ -195,6 +204,7 @@ describe('entry form model', () => {
 
   it('Should take a task from search, or a title and mode from the palette', () => {
     const draft = initialDraft(null, type(), 600)
+
     expect(
       withPrefill(
         draft,
@@ -224,6 +234,7 @@ describe('entry form model', () => {
       start: '09:00',
       end: '10:00',
     }
+
     expect(afterSave(draft, type())).toMatchObject({
       start: '10:00',
       end: '10:30',
@@ -242,6 +253,7 @@ describe('entry form model', () => {
       { id: 'a', points: 1, maxMinutes: 60 },
       { id: 'b', points: 3, maxMinutes: 240 },
     ]
+
     expect(
       scaleWithValue(scale, 2).map((spScaleStep) => spScaleStep.points),
     ).toEqual([1, 2, 3])

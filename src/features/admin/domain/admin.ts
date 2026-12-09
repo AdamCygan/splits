@@ -65,7 +65,10 @@ export function nextAdminSort(
   sort: AdminUserSort,
 ): AdminSortState {
   const isSameSort = current.sort === sort
-  if (isSameSort) return { sort, dir: current.dir === 'asc' ? 'desc' : 'asc' }
+  if (isSameSort) {
+    return { sort, dir: current.dir === 'asc' ? 'desc' : 'asc' }
+  }
+
   return { sort, dir: sort === 'name' || sort === 'email' ? 'asc' : 'desc' }
 }
 

@@ -22,6 +22,7 @@ export const userRoutes = new Hono<AppEnv>()
   .get('/users', async (context) => {
     const input = parse(listInput, context.req.query())
     const { page, ...filter } = input
+
     return context.json(await listUsers(page, filter))
   })
 
@@ -29,12 +30,14 @@ export const userRoutes = new Hono<AppEnv>()
   .get('/users/export', async (context) => {
     const admin = context.get('admin')!
     const filter = parse(userFilterInput, context.req.query())
+
     return context.json(await exportUsers(admin, filter))
   })
 
   /** Szczegóły konta: dane, bezpieczeństwo, zalogowane urządzenia i płatności. */
   .get('/users/:id', async (context) => {
     const user = await findUser(context.req.param('id'))
+
     return context.json(await getUserDetail(user))
   })
 
@@ -46,14 +49,23 @@ export const userRoutes = new Hono<AppEnv>()
     const self = user.id === admin.id
     const changesOwnAccess =
       self && (input.role !== undefined || input.disabled !== undefined)
-    if (changesOwnAccess) throw new ApiError('admin.self', ErrorCode.Validation)
+    if (changesOwnAccess) {
+      throw new ApiError('admin.self', ErrorCode.Validation)
+    }
+
     const changesDemoAccount =
       user.isDemo && (input.plan !== undefined || input.role !== undefined)
-    if (changesDemoAccount) throw invalid()
+    if (changesDemoAccount) {
+      throw invalid()
+    }
+
     // Właściciela (ADMIN_EMAILS) nie da się zdegradować ani zablokować z panelu.
     const demotesOwner =
       isOwner(user) && (input.role === 'client' || input.disabled === true)
-    if (demotesOwner) throw new ApiError('admin.owner', ErrorCode.Validation)
+    if (demotesOwner) {
+      throw new ApiError('admin.owner', ErrorCode.Validation)
+    }
+
     return context.json(await changeUser(admin, user, input))
   })
 
@@ -61,7 +73,9 @@ export const userRoutes = new Hono<AppEnv>()
   .post('/users/:id/revoke-sessions', async (context) => {
     const admin = context.get('admin')!
     const user = await findUser(context.req.param('id'))
+
     await revokeUserSessions(admin, user)
+
     return context.body(null, 204)
   })
 
@@ -73,18 +87,27 @@ export const userRoutes = new Hono<AppEnv>()
     const admin = context.get('admin')!
     const user = await findUser(context.req.param('id'))
     const isSelf = user.id === admin.id
-    if (isSelf) throw new ApiError('admin.self', ErrorCode.Validation)
+    if (isSelf) {
+      throw new ApiError('admin.self', ErrorCode.Validation)
+    }
+
     const isOwnerAccount = isOwner(user)
-    if (isOwnerAccount) throw new ApiError('admin.owner', ErrorCode.Validation)
+    if (isOwnerAccount) {
+      throw new ApiError('admin.owner', ErrorCode.Validation)
+    }
+
     const input = await body(context, deleteInput)
     const isEmailMismatch =
       input.confirmEmail.toLowerCase() !== user.email.toLowerCase()
-    if (isEmailMismatch)
+    if (isEmailMismatch) {
       throw new ApiError(
         'admin.confirm_email',
         ErrorCode.Validation,
         'confirmEmail',
       )
+    }
+
     await deleteUser(admin, user)
+
     return context.body(null, 204)
   })

@@ -42,6 +42,7 @@ export function useUsersPageViewModel({ filter, onFilter }: UsersPageOptions) {
     onFilter(withoutEmpty({ ...filter, ...patch, page: patch.page }))
 
   const query = search.trim() || undefined
+
   useDebouncedFilter(
     query === filter.q ? null : () => update({ q: query }),
     SEARCH_DELAY,
@@ -77,11 +78,15 @@ export function useUsersPageViewModel({ filter, onFilter }: UsersPageOptions) {
     exportCsv: async () => {
       setExporting(true)
       const result = await adminApi.exportUsers(filter)
+
       setExporting(false)
+
       if (!result.ok) {
         toast.error(errorText(result.error))
+
         return
       }
+
       downloadFile(
         `timeblame-users-${new Date().toISOString().slice(0, 10)}.csv`,
         ['﻿', adminUsersCsv(result.value)],

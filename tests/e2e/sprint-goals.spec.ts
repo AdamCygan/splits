@@ -22,6 +22,7 @@ test.describe('sprints: time goals', () => {
       .getByRole('button', { name: `Edit : ${name}`, exact: true })
       .click()
     const dialog = page.getByRole('dialog')
+
     await dialog.getByRole('button', { name: 'Add a time goal' }).click()
     await dialog
       .getByRole('combobox', { name: 'Kind of work for goal 1' })
@@ -50,6 +51,7 @@ test.describe('sprints: time goals', () => {
 
     await page.goto('/app/sprints')
     const goals = page.getByRole('region', { name: 'Time goals' })
+
     await expect(
       goals.getByRole('progressbar', { name: 'Time goal for Code review' }),
     ).toBeVisible()

@@ -15,6 +15,7 @@ describe('code highlighting', () => {
       "const retries = 3 // max\nawait send('x')".split('\n')[0]!,
       'ts',
     )
+
     expect(parts).toEqual([
       { text: 'const', kind: 'keyword' },
       { text: ' retries = ' },
@@ -94,6 +95,7 @@ describe('markdown in the editor', () => {
 
   it('Should treat an unclosed code block as code until the end', () => {
     const open = markdownLines('```\nlet x\n- not a list')
+
     expect(open.map((markdownLine) => markdownLine.kind)).toEqual([
       'fence',
       'code',

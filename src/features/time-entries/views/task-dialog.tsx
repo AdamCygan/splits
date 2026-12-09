@@ -81,12 +81,13 @@ export function TaskDialog({ task, onClose }: TaskDialogProps) {
               type={type}
               onSaved={(saved) => {
                 const latest = saved.at(-1)
-                if (latest)
+                if (latest) {
                   setRef({
                     title: latest.title,
                     link: latest.link,
                     taskTypeId: latest.taskTypeId,
                   })
+                }
               }}
             />
             <Sessions entries={list} />
@@ -183,7 +184,10 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
     formEvent.preventDefault()
     setSubmitted(true)
     const hasErrors = Object.values(errors).some(Boolean)
-    if (hasErrors) return
+    if (hasErrors) {
+      return
+    }
+
     save.mutate({
       title: draft.title.trim(),
       link: draft.link.trim() || null,
@@ -349,6 +353,7 @@ export function Sessions({ entries }: SessionsProps) {
               ? format.timeRange(entry.startTime, entry.endTime)
               : null
           const day = dayLabel(entry)
+
           return (
             <li
               key={entry.id}

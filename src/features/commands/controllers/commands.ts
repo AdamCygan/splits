@@ -183,10 +183,14 @@ export const queryWords = (typed: string) =>
 /** Czy polecenie pasuje do zapytania: każde słowo w nazwie, podpowiedzi albo synonimach. */
 export function matchesWords(command: Command, words: ReadonlyArray<string>) {
   const hasNoWords = words.length === 0
-  if (hasNoWords) return !command.onlyWhenSearching
+  if (hasNoWords) {
+    return !command.onlyWhenSearching
+  }
+
   const hay = foldText(
     `${command.label} ${command.hint ?? ''} ${command.keywords ?? ''}`,
   )
+
   return words.every((word) => hay.includes(word))
 }
 
@@ -226,6 +230,7 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       },
     )
   }
+
   if (runningBreak) {
     list.push({
       id: 'break-end',
@@ -236,6 +241,7 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       run: () => actions.endBreak(runningBreak.id),
     })
   }
+
   for (const timeEntry of context.paused) {
     list.push({
       id: `resume-${timeEntry.id}`,
@@ -267,7 +273,8 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       run: go('/app', { mode: 'timer' }),
     },
   )
-  if (!runningBreak)
+
+  if (!runningBreak) {
     list.push({
       id: 'break',
       group: 'actions',
@@ -276,8 +283,11 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       keywords: KEYWORDS.breakStart,
       run: actions.startBreak,
     })
+  }
+
   for (const template of context.templates) {
     const type = context.typeOf(template.taskTypeId)
+
     list.push({
       id: `tpl-${template.id}`,
       group: 'actions',
@@ -299,6 +309,7 @@ export function buildCommands(context: PaletteContext): Array<Command> {
 
   // Dni: wczoraj (po wpisaniu); wpisana data daje swój dzień w `typedCommands`.
   const yesterday = addDays(context.today, -1)
+
   list.push(
     {
       id: 'yesterday-log',
@@ -374,6 +385,7 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       },
     )
   }
+
   pages.push({
     id: 'export',
     label: commands.export,
@@ -398,6 +410,7 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       run: go(to),
     })
   }
+
   list.push({
     id: 'day-off',
     group: 'settings',
@@ -407,11 +420,15 @@ export function buildCommands(context: PaletteContext): Array<Command> {
     onlyWhenSearching: true,
     run: go('/app/settings/days-off'),
   })
+
   // Przestrzenie: przełączenie na inną i nowa przestrzeń.
   for (const paletteWorkspace of context.workspaces.items) {
     const isCurrentWorkspace =
       paletteWorkspace.id === context.workspaces.currentId
-    if (isCurrentWorkspace) continue
+    if (isCurrentWorkspace) {
+      continue
+    }
+
     list.push({
       id: `ws-${paletteWorkspace.id}`,
       group: 'actions',
@@ -425,6 +442,7 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       run: () => actions.switchWorkspace(paletteWorkspace.id),
     })
   }
+
   list.push({
     id: 'ws-new',
     group: 'actions',
@@ -443,7 +461,8 @@ export function buildCommands(context: PaletteContext): Array<Command> {
     onlyWhenSearching: true,
     run: () => openFeedback(),
   })
-  if (!context.isPro)
+
+  if (!context.isPro) {
     list.push({
       id: 'upgrade',
       group: 'settings',
@@ -453,10 +472,12 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       onlyWhenSearching: true,
       run: go('/app/settings/plan'),
     })
+  }
 
   // Preferencje.
   const themeIcons = { dark: Moon, light: Sun, system: SunMoon } as const
-  for (const tableHeader of ['dark', 'light', 'system'] as const)
+
+  for (const tableHeader of ['dark', 'light', 'system'] as const) {
     list.push({
       id: `theme-${tableHeader}`,
       group: 'preferences',
@@ -466,7 +487,9 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       onlyWhenSearching: true,
       run: () => actions.setTheme(tableHeader),
     })
-  for (const preference of clockPrefs)
+  }
+
+  for (const preference of clockPrefs) {
     list.push({
       id: `clock-${preference}`,
       group: 'preferences',
@@ -476,9 +499,11 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       onlyWhenSearching: true,
       run: () => actions.setClock(preference),
     })
+  }
+
   for (const locale of locales.filter(
     (otherLocale) => otherLocale !== context.locale,
-  ))
+  )) {
     list.push({
       id: `lang-${locale}`,
       group: 'preferences',
@@ -488,6 +513,8 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       onlyWhenSearching: true,
       run: () => actions.setLocale(locale),
     })
+  }
+
   list.push(
     {
       id: 'shortcuts',
@@ -508,6 +535,7 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       run: actions.signOut,
     },
   )
+
   return list
 }
 
@@ -526,6 +554,7 @@ export function taskCommand(
   meta: TaskCommandMeta = {},
 ): Command {
   const commands = context.text.commands
+
   return {
     id: `t-${taskGroupKey(entry)}`,
     group,
@@ -563,7 +592,10 @@ export function typedCommands(
   context: PaletteContext,
   typed: string,
 ): Array<Command> {
-  if (!typed) return []
+  if (!typed) {
+    return []
+  }
+
   const commands = context.text.commands
   const go = (to: string, search?: Record<string, string>) => () =>
     context.actions.go(to, search)
@@ -584,7 +616,7 @@ export function typedCommands(
     },
   ]
   const date = parseDateQuery(typed, context.today)
-  if (date)
+  if (date) {
     list.push(
       {
         id: 'date-log',
@@ -601,5 +633,7 @@ export function typedCommands(
         run: go('/app/day', { date }),
       },
     )
+  }
+
   return list
 }

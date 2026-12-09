@@ -31,12 +31,17 @@ export function groupEntriesByTask(
   entries: ReadonlyArray<TimeEntry>,
 ): Map<string, Array<TimeEntry>> {
   const groups = new Map<string, Array<TimeEntry>>()
+
   for (const timeEntry of entries) {
     const key = taskGroupKey(timeEntry)
     const list = groups.get(key)
-    if (list) list.push(timeEntry)
-    else groups.set(key, [timeEntry])
+    if (list) {
+      list.push(timeEntry)
+    } else {
+      groups.set(key, [timeEntry])
+    }
   }
+
   return groups
 }
 
@@ -49,6 +54,7 @@ export function aggregateTasks(
       const latest = sessions.reduce((accumulator, timeEntry) =>
         isLaterSession(timeEntry, accumulator) ? timeEntry : accumulator,
       )
+
       return {
         key,
         latest,
@@ -98,12 +104,14 @@ export function dayTaskGroups(
         timeEntry.createdAt > max ? timeEntry.createdAt : max,
       '',
     )
+
   return [...groupEntriesByTask(entries)]
     .map(([key, list]) => {
       const sessions = [...list].sort((left, right) =>
         order(left).localeCompare(order(right)),
       )
       const running = sessions.find((timeEntry) => timeEntry.running)
+
       return {
         key,
         sessions,

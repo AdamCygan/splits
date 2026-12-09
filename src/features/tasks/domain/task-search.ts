@@ -61,9 +61,13 @@ export function noteSnippet(note: string, words: ReadonlyArray<string>) {
     .filter((word) => word >= 0)
     .sort((left, right) => left - right)[0]
   const isUnknownTask = at === undefined
-  if (isUnknownTask) return null
+  if (isUnknownTask) {
+    return null
+  }
+
   const start = Math.max(0, at - 40)
   const end = Math.min(text.length, at + 80)
+
   return `${start > 0 ? '…' : ''}${text.slice(start, end).trim()}${end < text.length ? '…' : ''}`
 }
 
@@ -84,12 +88,16 @@ export function rankSearchResults(
 ): Array<RankedSearchResult> {
   const words = searchWords(query)
   const hasNoWords = words.length === 0
-  if (hasNoWords) return []
+  if (hasNoWords) {
+    return []
+  }
+
   const notesOf = (timeEntry: TimeEntry) =>
     [timeEntry.note, timeEntry.overtimeNote, timeEntry.extensionNote]
       .filter(Boolean)
       .join('\n')
   const scored: Array<{ result: RankedSearchResult; score: number }> = []
+
   // aggregateTasks zwraca zadania od ostatnio ruszanego; sort niżej jest stabilny,
   // więc w obrębie tej samej punktacji ta kolejność zostaje.
   for (const task of aggregateTasks(entries)) {
@@ -98,7 +106,10 @@ export function rankSearchResults(
     const notes = task.sessions.map(notesOf).join('\n').toLocaleLowerCase()
     const haystack = `${title}\n${link}\n${notes}`
     const missesAnyWord = !words.every((word) => haystack.includes(word))
-    if (missesAnyWord) continue
+    if (missesAnyWord) {
+      continue
+    }
+
     const inTitle = words.every((word) => title.includes(word))
     const inHead = words.every(
       (word) => title.includes(word) || link.includes(word),
@@ -110,6 +121,7 @@ export function rankSearchResults(
       .find((text) =>
         words.some((word) => text.toLocaleLowerCase().includes(word)),
       )
+
     scored.push({
       score: inTitle ? 3 : inHead ? 2 : 1,
       result: {
@@ -118,6 +130,7 @@ export function rankSearchResults(
       },
     })
   }
+
   return scored
     .sort((left, right) => right.score - left.score)
     .slice(0, limit)

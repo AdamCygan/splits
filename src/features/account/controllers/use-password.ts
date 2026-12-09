@@ -54,8 +54,9 @@ export function usePasswordViewModel(hasPassword: boolean) {
       setSubmitted(true)
       const canSubmit =
         (draft.current || !hasPassword) && !errors.next && !errors.confirm
-      if (canSubmit)
+      if (canSubmit) {
         save.mutate({ currentPassword: draft.current, newPassword: draft.next })
+      }
     },
   }
 }

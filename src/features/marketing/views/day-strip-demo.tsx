@@ -103,6 +103,7 @@ const newId = () => `demo-${++idCounter}`
 
 const clock = (minutesFromStart: number) => {
   const total = DAY_START + minutesFromStart
+
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
@@ -122,11 +123,15 @@ export function DayStripDemo() {
   const [timerSeconds, setTimerSeconds] = useState(TIMER_START_SECONDS)
 
   useEffect(() => {
-    if (!timerRunning) return
+    if (!timerRunning) {
+      return
+    }
+
     const id = window.setInterval(
       () => setTimerSeconds((currentTimerSeconds) => currentTimerSeconds + 1),
       1000,
     )
+
     return () => window.clearInterval(id)
   }, [timerRunning])
 
@@ -141,6 +146,7 @@ export function DayStripDemo() {
     const byKind = new Map<WorkKind, number>()
     const counted = new Set<string>()
     let points = 0
+
     for (const demoEntry of entries) {
       byKind.set(
         demoEntry.kind,
@@ -153,21 +159,29 @@ export function DayStripDemo() {
         points += demoEntry.storyPoints
       }
     }
+
     if (timerRunning) {
       byKind.set('task', (byKind.get('task') ?? 0) + runningMinutes)
       const isTimerNotCounted = !counted.has(TIMER_TASK.taskKey)
-      if (isTimerNotCounted) points += TIMER_TASK.storyPoints
+      if (isTimerNotCounted) {
+        points += TIMER_TASK.storyPoints
+      }
     }
+
     const total = [...byKind.values()].reduce(
       (totalItem, minutes) => totalItem + minutes,
       0,
     )
+
     return { byKind, points, total }
   }, [entries, timerRunning, runningMinutes])
 
   const addTemplate = (template: (typeof templates)[number]) => {
     const isOutOfTime = freeMinutes < template.duration
-    if (isOutOfTime) return
+    if (isOutOfTime) {
+      return
+    }
+
     setEntries((previous) => [
       ...previous,
       {
@@ -184,6 +198,7 @@ export function DayStripDemo() {
   const toggleTimer = () => {
     if (timerRunning) {
       const minutes = Math.max(1, Math.floor(timerSeconds / 60))
+
       setEntries((previous) => [
         ...previous,
         {

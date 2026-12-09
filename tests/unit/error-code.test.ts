@@ -66,6 +66,7 @@ describe('api client failures', () => {
       schema: z.undefined(),
       retryOnUnauthorized: false,
     })
+
     expect(result).toEqual({
       ok: false,
       error: {
@@ -84,6 +85,7 @@ describe('api client failures', () => {
       schema: z.undefined(),
       retryOnUnauthorized: false,
     })
+
     expect(
       result.ok ? null : [result.error.reason, result.error.message],
     ).toEqual([null, 'Something new'])
@@ -100,6 +102,7 @@ describe('api client failures', () => {
       schema: z.undefined(),
       retryOnUnauthorized: false,
     })
+
     expect(result.ok ? null : result.error.code).toBe(ErrorCode.Network)
   })
 
@@ -109,6 +112,7 @@ describe('api client failures', () => {
       schema: z.object({ id: z.string() }),
       retryOnUnauthorized: false,
     })
+
     expect(result.ok ? null : result.error.code).toBe(ErrorCode.InvalidResponse)
   })
 })

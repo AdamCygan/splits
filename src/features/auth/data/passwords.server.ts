@@ -33,6 +33,7 @@ export async function hashPassword(password: string): Promise<string> {
     p: SCRYPT_PARALLELIZATION,
     maxmem: maxmem(SCRYPT_COST, SCRYPT_BLOCK_SIZE),
   })
+
   return [
     'scrypt',
     SCRYPT_COST,
@@ -50,7 +51,10 @@ export async function verifyPassword(
   const [algorithm, cost, blockSize, parallelization, salt, hash] =
     stored.split('$')
   const isMalformedHash = algorithm !== 'scrypt' || !salt || !hash
-  if (isMalformedHash) return false
+  if (isMalformedHash) {
+    return false
+  }
+
   const expected = Buffer.from(hash, 'base64url')
   const key = await scrypt(password, Buffer.from(salt, 'base64url'), {
     N: Number(cost),
@@ -58,11 +62,13 @@ export async function verifyPassword(
     p: Number(parallelization),
     maxmem: maxmem(Number(cost), Number(blockSize)),
   })
+
   return key.length === expected.length && timingSafeEqual(key, expected)
 }
 
 /** Hash do porównań, gdy konto nie istnieje: odpowiedź trwa tyle samo (brak wycieku, które loginy istnieją). */
 let dummy: Promise<string> | null = null
+
 export async function burnPasswordCheck(password: string) {
   dummy ??= hashPassword('not-a-real-password-0')
   await verifyPassword(password, await dummy)

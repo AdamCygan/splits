@@ -18,9 +18,11 @@ import type { BillingInterval } from '../domain/plans'
  */
 function useStripeRedirect<T>(open: (argument: T) => R<{ url: string }>) {
   const handleFailure = useFailureHandler()
+
   return useMutation({
     mutationFn: async (argument: T) => {
       const { url } = await unwrap(open(argument))
+
       window.location.assign(url)
       // Czekamy na nawigację, żeby przycisk nie odblokował się tuż przed przejściem.
       await new Promise(() => undefined)
@@ -43,6 +45,7 @@ export function useCheckout() {
   const checkout = useStripeRedirect((interval: BillingInterval) =>
     billingApi.checkout(interval),
   )
+
   return {
     status: billing.data,
     owned: ownsPro(billing.data, isAdmin),
@@ -54,6 +57,7 @@ export function useCheckout() {
 /** Stripe Customer Portal: faktury, karta, zmiana okresu i wyłączenie odnowienia. */
 export function useBillingPortal() {
   const portal = useStripeRedirect(() => billingApi.portal())
+
   return { open: () => portal.mutate(undefined), opening: portal.isPending }
 }
 
@@ -65,13 +69,18 @@ export function useCheckoutReturn(sessionId: string) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const sync = useQuery(checkoutSyncQuery(sessionId))
+
   useEffect(() => {
-    if (!sync.data) return
+    if (!sync.data) {
+      return
+    }
+
     void queryClient.invalidateQueries({ queryKey: keys.me })
     void queryClient.invalidateQueries({ queryKey: billingKeys.status })
     track('checkout_completed', { plan: sync.data.plan })
     void navigate({ to: '/app/settings/plan', search: {}, replace: true })
   }, [sync.data, queryClient, navigate])
+
   return {
     pending: sync.isPending,
     paid: sync.data?.plan === 'pro' || sync.data?.plan === 'lifetime',

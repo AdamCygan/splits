@@ -29,5 +29,6 @@ export const Route = createFileRoute('/app/settings/plan')({
 
 function PlanRoute() {
   const { session_id: sessionId } = Route.useSearch()
+
   return <PlanSettings checkoutSession={sessionId ?? null} />
 }

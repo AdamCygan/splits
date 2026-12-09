@@ -30,6 +30,7 @@ export function seo({
   jsonLd = [],
 }: SeoInput) {
   const locale = getLocale()
+
   image ??= locale === 'pl' ? site.ogImagePl : site.ogImage
   const common = commonMessages[locale]
   const pageDescription = description ?? common.seo.description

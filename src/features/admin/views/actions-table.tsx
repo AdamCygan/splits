@@ -31,6 +31,7 @@ export function ActionsTable({
       dateStyle: 'medium',
       timeStyle: 'short',
     })
+
   return (
     <>
       <RecordList label={caption}>
@@ -116,6 +117,7 @@ interface ActionLabelProps {
 /** Co się stało (nazwa akcji) i szczegóły zmiany. */
 function ActionLabel({ action }: ActionLabelProps) {
   const messages = useMessages(adminMessages).log
+
   return (
     <>
       {isKind(action.action) ? messages.actions[action.action] : action.action}
@@ -135,11 +137,16 @@ interface ActionTargetProps {
 /** Konto jako link do jego strony; usunięte konto i akcje na wielu kontach bez linku. */
 function ActionTarget({ action }: ActionTargetProps) {
   const messages = useMessages(adminMessages).log
-  if (!action.targetEmail) return <>{messages.manyAccounts}</>
+  if (!action.targetEmail) {
+    return <>{messages.manyAccounts}</>
+  }
+
   const { targetUserId } = action
   const hasNoUserLink = !targetUserId || action.action === 'user.deleted'
-  if (hasNoUserLink)
+  if (hasNoUserLink) {
     return <>{fmt(messages.deletedAccount, { email: action.targetEmail })}</>
+  }
+
   return (
     <Link
       to="/app/admin/users/$id"

@@ -34,6 +34,7 @@ export function Field({
     [error ? `${id}-error` : null, hint ? `${id}-hint` : null]
       .filter(Boolean)
       .join(' ') || undefined
+
   return (
     <div className={cn('space-y-2', className)}>
       <label htmlFor={id} className="block text-sm font-medium">
@@ -116,6 +117,7 @@ export function Switch({
   disabled,
 }: SwitchProps) {
   const id = useId()
+
   return (
     <div className="flex items-start justify-between gap-6">
       <div className="min-w-0">
@@ -165,6 +167,7 @@ export function CheckboxGroup<T extends string | number>({
   onChange,
 }: CheckboxGroupProps<T>) {
   const id = useId()
+
   return (
     <fieldset
       aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
@@ -174,6 +177,7 @@ export function CheckboxGroup<T extends string | number>({
         {options.map((option) => {
           const checked = value.includes(option.value)
           const optionId = `${id}-${option.value}`
+
           return (
             <div key={String(option.value)}>
               <input
@@ -236,6 +240,7 @@ export function ColorPicker({
   swatches,
 }: ColorPickerProps) {
   const id = useId()
+
   return (
     <fieldset>
       <legend className="mb-2 text-sm font-medium">{legend}</legend>
@@ -243,6 +248,7 @@ export function ColorPicker({
         {swatches.map((swatch) => {
           const optionId = `${id}-${swatch.value}`
           const checked = value.toLowerCase() === swatch.value.toLowerCase()
+
           return (
             <div key={swatch.value}>
               <input
@@ -292,6 +298,7 @@ export function Badge({ children, tone = 'neutral', className }: BadgeProps) {
       'bg-[color-mix(in_oklab,var(--wt-review)_20%,white)] text-[#7a4f0c]',
     muted: 'bg-transparent text-ink-soft ring-1 ring-line',
   }
+
   return (
     <span
       className={cn(

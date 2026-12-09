@@ -58,7 +58,10 @@ export function useDayViewModel(date: string) {
         (taskRow) => taskRow.key === block?.taskKey,
       )
       const isNotWorkBlock = !block || block.kind !== 'work' || !row
-      if (isNotWorkBlock) return
+      if (isNotWorkBlock) {
+        return
+      }
+
       void navigate({
         to: '/app/task',
         search: {

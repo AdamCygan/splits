@@ -39,6 +39,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
   )
   .post('/', async (context) => {
     const input = await body(context, workspaceCreateInput)
+
     return context.json(
       await createWorkspace(context.get('userId'), input),
       201,
@@ -47,8 +48,10 @@ export const workspaceRoutes = new Hono<AppEnv>()
   /** Przełączenie: następne żądania tej przeglądarki dotyczą wybranej przestrzeni. */
   .put('/current', async (context) => {
     const { id } = await body(context, currentInput)
+
     await assertOwnWorkspace(context.get('userId'), id)
     remember(context, id)
+
     return context.json(
       await getWorkspaceState({
         userId: context.get('userId'),
@@ -58,15 +61,19 @@ export const workspaceRoutes = new Hono<AppEnv>()
   })
   .put('/order', async (context) => {
     const { ids } = await body(context, idsInput)
+
     return context.json(await reorderWorkspaces(context.get('userId'), ids))
   })
   .put('/prefs', async (context) => {
     const input = await body(context, prefsInput)
+
     await updatePrefs(context.get('userId'), input)
+
     return context.json(await getWorkspaceState(scopeOf(context)))
   })
   .put('/:id', async (context) => {
     const input = await body(context, workspaceInput)
+
     return context.json(
       await updateWorkspace(
         context.get('userId'),
@@ -78,15 +85,18 @@ export const workspaceRoutes = new Hono<AppEnv>()
   /** Kopiuje wybrane rzeczy z innej przestrzeni do tej (łączy z tym, co już jest). */
   .post('/:id/copy', async (context) => {
     const input = await body(context, workspaceCopyInput)
+
     await copyToWorkspace(
       context.get('userId'),
       context.req.param('id'),
       input.from,
       input.copy,
     )
+
     return context.body(null, 204)
   })
   .delete('/:id', async (context) => {
     await deleteWorkspace(context.get('userId'), context.req.param('id'))
+
     return context.body(null, 204)
   })

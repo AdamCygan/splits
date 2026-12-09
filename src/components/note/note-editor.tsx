@@ -66,34 +66,47 @@ export function NoteEditor({
     const selection = pending.current
     const element = ref.current
     const isSelectionStale = !selection || !element || element.value !== value
-    if (isSelectionStale) return
+    if (isSelectionStale) {
+      return
+    }
+
     pending.current = null
     element.setSelectionRange(selection.start, selection.end)
   }, [value])
 
   function apply(next: TextState) {
     const element = ref.current
-    if (!element) return
+    if (!element) {
+      return
+    }
+
     const old = element.value
     let commonPrefix = 0
+
     while (
       commonPrefix < old.length &&
       commonPrefix < next.value.length &&
       old[commonPrefix] === next.value[commonPrefix]
-    )
+    ) {
       commonPrefix++
+    }
+
     let commonSuffix = 0
+
     while (
       commonSuffix < old.length - commonPrefix &&
       commonSuffix < next.value.length - commonPrefix &&
       old[old.length - 1 - commonSuffix] ===
         next.value[next.value.length - 1 - commonSuffix]
-    )
+    ) {
       commonSuffix++
+    }
+
     const insert = next.value.slice(
       commonPrefix,
       next.value.length - commonSuffix,
     )
+
     element.focus()
     element.setSelectionRange(commonPrefix, old.length - commonSuffix)
     // insertText trzyma historię cofania przeglądarki; gdy jej nie ma, ustawiamy wartość sami.
@@ -113,7 +126,10 @@ export function NoteEditor({
 
   function run(action: Action) {
     const element = ref.current
-    if (!element) return
+    if (!element) {
+      return
+    }
+
     apply(
       action.run({
         value: element.value,
@@ -193,7 +209,10 @@ export function NoteEditor({
     textarea.onKeyDown?.(keyboardEvent)
     const isHandledElsewhere =
       keyboardEvent.defaultPrevented || keyboardEvent.nativeEvent.isComposing
-    if (isHandledElsewhere) return
+    if (isHandledElsewhere) {
+      return
+    }
+
     const element = keyboardEvent.currentTarget
     const state = {
       value: element.value,
@@ -212,8 +231,10 @@ export function NoteEditor({
         keyboardEvent.preventDefault()
         apply(next)
       }
+
       return
     }
+
     const isPlainEnter =
       keyboardEvent.key === 'Enter' &&
       !keyboardEvent.shiftKey &&
@@ -226,8 +247,10 @@ export function NoteEditor({
         keyboardEvent.preventDefault()
         apply(next)
       }
+
       return
     }
+
     const isFormattingShortcut =
       (keyboardEvent.ctrlKey || keyboardEvent.metaKey) &&
       !keyboardEvent.altKey &&
@@ -247,6 +270,7 @@ export function NoteEditor({
   // Pasek narzędzi: Tab wchodzi raz, strzałki chodzą po przyciskach (wzorzec ARIA toolbar).
   const [focusIndex, setFocusIndex] = useState(0)
   const buttons = useRef<Array<HTMLButtonElement | null>>([])
+
   function onToolbarKey(keyboardEvent: KeyboardEvent<HTMLDivElement>) {
     const step =
       keyboardEvent.key === 'ArrowRight'
@@ -258,7 +282,10 @@ export function NoteEditor({
             : keyboardEvent.key === 'End'
               ? 99
               : 0
-    if (!step) return
+    if (!step) {
+      return
+    }
+
     keyboardEvent.preventDefault()
     const count = actions.length + 1
     const next =
@@ -267,6 +294,7 @@ export function NoteEditor({
           ? count - 1
           : 0
         : (focusIndex + step + count) % count
+
     setFocusIndex(next)
     buttons.current[next]?.focus()
   }
@@ -293,6 +321,7 @@ export function NoteEditor({
         {actions.map((action, index) => {
           const Icon = action.icon
           const shortcut = action.keys ? `${module}${action.keys}` : null
+
           return (
             <button
               key={action.id}
@@ -418,6 +447,7 @@ interface EditorLineProps {
 /** Jedna linia warstwy podświetlenia; pusta linia dostaje znak zerowej szerokości (wysokość). */
 function EditorLine({ line }: EditorLineProps) {
   const empty = line.parts.every((part) => part.text === '')
+
   return (
     <span
       className={cn(

@@ -33,7 +33,7 @@ export function TaskPage(props: TaskPageProps) {
     </Link>
   )
 
-  if (viewModel.pending)
+  if (viewModel.pending) {
     return (
       <div className="mx-auto max-w-6xl">
         {back}
@@ -43,9 +43,11 @@ export function TaskPage(props: TaskPageProps) {
         />
       </div>
     )
+  }
+
   const { latest } = viewModel
   const isLoading = !viewModel.insights || !latest
-  if (isLoading)
+  if (isLoading) {
     return (
       <div className="mx-auto max-w-6xl">
         {back}
@@ -53,6 +55,7 @@ export function TaskPage(props: TaskPageProps) {
         <p className="mt-4 text-ink-soft">{messages.notFound}</p>
       </div>
     )
+  }
 
   return (
     <div className="mx-auto max-w-6xl">

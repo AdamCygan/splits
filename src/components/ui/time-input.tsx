@@ -6,12 +6,13 @@ import { useI18n, useMessages } from '#/i18n/context'
 import { commonMessages } from '#/i18n/messages/common'
 import { displayTime, parseTime, useClockPref, uses12h } from '#/lib/clock'
 import { cn } from '#/lib/utils'
-import { fromMinutes, toMinutes } from '#/features/time-entries/domain/entries'
+import { fromMinutes, toMinutes } from '#/shared/domain/minutes'
 import { Input } from './input'
 
 const SLOTS = Array.from({ length: 96 }, (_unused, index) => {
   const hash = String(Math.floor(index / 4)).padStart(2, '0')
   const match = String((index % 4) * 15).padStart(2, '0')
+
   return `${hash}:${match}`
 })
 
@@ -45,7 +46,10 @@ export function TimeInput({
   const commit = (text: string) => onChange(parseTime(text) ?? text)
 
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      return
+    }
+
     // Lista przewija się do wybranej godziny (albo najbliższej).
     const id = requestAnimationFrame(() => {
       const target = parsed ?? fromMinutes(9 * 60)
@@ -55,10 +59,12 @@ export function TimeInput({
           ? slotOption
           : best,
       )
+
       listRef.current
         ?.querySelector<HTMLElement>(`[data-slot-time="${slot}"]`)
         ?.scrollIntoView({ block: 'center' })
     })
+
     return () => cancelAnimationFrame(id)
   }, [open, parsed])
 
@@ -83,7 +89,10 @@ export function TimeInput({
           }}
           onBlur={(event) => {
             const hasDraft = draft !== null
-            if (hasDraft) commit(draft)
+            if (hasDraft) {
+              commit(draft)
+            }
+
             setDraft(null)
             props.onBlur?.(event)
           }}
@@ -96,9 +105,11 @@ export function TimeInput({
                 (event.shiftKey ? 60 : 5) * (event.key === 'ArrowUp' ? 1 : -1)
               const base = parsed ? toMinutes(parsed) : 9 * 60 - step
               const next = fromMinutes(Math.round((base + step) / 5) * 5)
+
               onChange(next)
               setDraft(displayTime(next, twelve))
             }
+
             props.onKeyDown?.(event)
           }}
           className="w-full pr-10 tabular-nums"

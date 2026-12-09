@@ -17,6 +17,7 @@ export function useCopyForm({ target, onDone }: CopyFormOptions) {
   const sources = items.filter((item) => item.id !== target.id)
   const [from, setFrom] = useState(sources[0]?.id ?? '')
   const [kinds, setKinds] = useState<Array<CopyKind>>([...DEFAULT_COPY])
+
   return {
     sources,
     from,
@@ -28,7 +29,10 @@ export function useCopyForm({ target, onDone }: CopyFormOptions) {
     canSubmit: from !== '' && kinds.length > 0,
     submit: () => {
       const hasNothingToCopy = !from || kinds.length === 0
-      if (hasNothingToCopy) return
+      if (hasNothingToCopy) {
+        return
+      }
+
       copy.mutate({ to: target, from, kinds }, { onSuccess: onDone })
     },
   }

@@ -33,7 +33,7 @@ export function groupTaskList<T extends { row: TaskRow }>(
   by: TaskGrouping,
 ): Array<TaskGroup<T>> {
   const isUngrouped = by === 'none'
-  if (isUngrouped)
+  if (isUngrouped) {
     return [
       {
         key: 'all',
@@ -44,14 +44,19 @@ export function groupTaskList<T extends { row: TaskRow }>(
         ),
       },
     ]
+  }
+
   const groups = new Map<string, TaskGroup<T>>()
+
   for (const item of items) {
     const key = by === 'kind' ? item.row.taskTypeId : item.row.last
     const group = groups.get(key) ?? { key, items: [], minutes: 0 }
+
     group.items.push(item)
     group.minutes += item.row.minutes
     groups.set(key, group)
   }
+
   return [...groups.values()].sort((left, right) =>
     by === 'kind'
       ? right.minutes - left.minutes || left.key.localeCompare(right.key)
@@ -85,11 +90,13 @@ export function taskPeriodRange(options: TaskPeriodRangeOptions) {
       to: sprint.endsOn < today ? sprint.endsOn : today,
     }
   }
+
   const days =
     options.freeDays ??
     (options.choice in TASK_PERIODS
       ? TASK_PERIODS[options.choice as TaskPeriodId]
       : TASK_PERIODS.d30)
+
   return { from: addDays(today, -(days - 1)), to: today }
 }
 

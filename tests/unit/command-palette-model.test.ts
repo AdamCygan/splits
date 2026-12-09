@@ -63,6 +63,7 @@ const search = (paletteContext: PaletteContext, typed: string) =>
 describe('command palette model', () => {
   it('Should show only everyday commands without a query', () => {
     const ids = search(context(), '')
+
     expect(ids).toContain('log')
     expect(ids).toContain('p-today')
     expect(ids).not.toContain('logout')
@@ -77,6 +78,7 @@ describe('command palette model', () => {
 
   it('Should switch to another workspace by name or by the word workspace', () => {
     const paletteContext = context()
+
     expect(search(paletteContext, 'globex')).toContain('ws-w2')
     expect(search(paletteContext, 'przestrzen')).toEqual(
       expect.arrayContaining(['ws-w2', 'ws-new']),
@@ -91,12 +93,14 @@ describe('command palette model', () => {
 
   it('Should put typed-text commands last and turn dates into days', () => {
     const ids = search(context(), '20.11')
+
     expect(ids.slice(0, 2)).toEqual(['date-log', 'date-open'])
     expect(ids.slice(-2)).toEqual(['log-titled', 'timer-titled'])
   })
 
   it('Should run actions through the context', () => {
     const paletteContext = context()
+
     buildCommands(paletteContext)
       .find((command) => command.id === 'upgrade')!
       .run()

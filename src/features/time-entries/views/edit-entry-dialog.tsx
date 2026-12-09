@@ -26,6 +26,7 @@ export function EditEntryDialog({
 }: EditEntryDialogProps) {
   const messages = useMessages(entriesMessages)
   const app = useMessages(appMessages)
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent

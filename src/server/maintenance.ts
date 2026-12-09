@@ -43,6 +43,7 @@ export async function runMaintenance(now = Date.now()) {
     .delete(stripeEvents)
     .where(lt(stripeEvents.processedAt, new Date(now - 90 * DAY)))
     .returning({ id: stripeEvents.id })
+
   return {
     demoAccounts: demo.length,
     refreshTokens: sessions.length,
@@ -55,12 +56,16 @@ let timer: ReturnType<typeof setInterval> | null = null
 
 /** Co godzinę, pierwszy raz minutę po starcie. Timer nie trzyma procesu przy życiu. */
 export function startMaintenance() {
-  if (timer) return
+  if (timer) {
+    return
+  }
+
   const run = () =>
     runMaintenance().catch((error: unknown) => {
       console.error('[maintenance]', error)
       void reportError(error, { tags: { area: 'maintenance' } })
     })
+
   setTimeout(run, 60_000).unref()
   timer = setInterval(run, HOUR)
   timer.unref()
@@ -70,5 +75,6 @@ export function startMaintenance() {
       console.error('[reminders]', error)
       void reportError(error, { tags: { area: 'reminders' } })
     })
+
   setInterval(remind, 15 * 60_000).unref()
 }

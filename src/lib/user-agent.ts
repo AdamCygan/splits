@@ -2,7 +2,10 @@
 export function describeDevice(
   userAgent: string | null,
 ): { browser: string; operatingSystem: string } | null {
-  if (!userAgent) return null
+  if (!userAgent) {
+    return null
+  }
+
   const browser = /Edg\//.test(userAgent)
     ? 'Edge'
     : /OPR\/|Opera/.test(userAgent)
@@ -26,6 +29,9 @@ export function describeDevice(
             ? 'Linux'
             : null
   const isUnknown = !browser && !operatingSystem
-  if (isUnknown) return null
+  if (isUnknown) {
+    return null
+  }
+
   return { browser: browser ?? '?', operatingSystem: operatingSystem ?? '?' }
 }

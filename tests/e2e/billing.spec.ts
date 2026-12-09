@@ -12,6 +12,7 @@ test.describe('pricing and cart: Free, Pro monthly, Pro yearly', () => {
         .evaluateAll((tiles) => tiles.map((tile) => tile.dataset.plan)),
     ).toEqual(['free', 'month', 'year'])
     const tiles = page.locator('[data-plan]')
+
     await expect(
       page.locator('[data-plan="month"]').getByText('$6', { exact: true }),
     ).toBeVisible()
@@ -35,6 +36,7 @@ test.describe('pricing and cart: Free, Pro monthly, Pro yearly', () => {
     await expect(page).toHaveURL(/\/register\?plan=pro&interval=month/)
     await expect(page.getByText(/You picked Pro, billed monthly/)).toBeVisible()
     const name = `buyer${Date.now().toString(36)}`
+
     await page.getByLabel('Username').fill(name)
     await page.getByLabel('Email').fill(`${name}@example.com`)
     await page.getByLabel('Password', { exact: true }).fill('correct horse 42')
@@ -56,6 +58,7 @@ test.describe('pricing and cart: Free, Pro monthly, Pro yearly', () => {
     await expect(page).toHaveURL(/\/app\/checkout\?interval=year/)
 
     const summary = page.getByRole('region', { name: 'Order summary' })
+
     await expect(summary.getByText('Pro, 1 year')).toBeVisible()
     await expect(summary.getByText(/Renews on .* for \$60/)).toBeVisible()
 

@@ -18,6 +18,7 @@ import type { SprintsViewModel } from '../../controllers/use-sprints'
 export function SprintsPage() {
   const messages = useMessages(panelMessages).sprints
   const viewModel = useSprintsViewModel()
+
   return (
     <div className="mx-auto max-w-6xl">
       <div className="flex flex-wrap items-start justify-between gap-x-4">
@@ -60,8 +61,12 @@ function SprintTrend({ viewModel }: SprintTrendProps) {
   const charts = useMessages(reportsMessages).charts
   const format = useFormat()
   const hasTooFewSprints = viewModel.stats.length < 2
-  if (hasTooFewSprints) return null
+  if (hasTooFewSprints) {
+    return null
+  }
+
   const oldestFirst = [...viewModel.stats].reverse()
+
   return (
     <div className="mt-6 grid gap-6 lg:grid-cols-2">
       <ColumnChart

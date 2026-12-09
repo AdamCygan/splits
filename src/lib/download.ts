@@ -6,6 +6,7 @@ export function downloadFile(
 ) {
   const url = URL.createObjectURL(new Blob(parts, { type }))
   const element = document.createElement('a')
+
   element.href = url
   element.download = name
   element.click()

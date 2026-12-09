@@ -42,7 +42,9 @@ export interface GoogleSignInProps {
 export function GoogleSignIn({ redirectTo, className }: GoogleSignInProps) {
   const messages = useMessages(authMessages)
   const enabled = useGoogleAvailable()
-  if (!enabled) return null
+  if (!enabled) {
+    return null
+  }
 
   return (
     <div className={className}>

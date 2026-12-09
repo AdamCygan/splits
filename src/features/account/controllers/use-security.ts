@@ -39,6 +39,7 @@ export function useTwoFactorActions({
       },
     },
   )
+
   return { disable, regenerate }
 }
 
@@ -83,16 +84,21 @@ export function useTwoFactorSetup({
       onSuccess: (result) => onEnabled(result.recoveryCodes),
     },
   )
+
   useEffect(() => {
     start.mutate(undefined)
   }, [])
   useEffect(() => {
-    if (!secret) return
+    if (!secret) {
+      return
+    }
+
     // Obrazek (data: URL) zamiast wstawiania SVG jako HTML: nic z niego nie może się wykonać.
     void import('qrcode').then((QR) =>
       QR.toDataURL(secret.otpauthUrl, { margin: 1, width: 400 }).then(setQr),
     )
   }, [secret])
+
   return { secret, qrCode, enable }
 }
 
@@ -108,5 +114,6 @@ export function useDevices() {
     invalidate: [keys.sessions],
     success: messages.othersSignedOut,
   })
+
   return { sessions, revoke, others }
 }

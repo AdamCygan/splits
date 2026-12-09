@@ -71,7 +71,10 @@ export function DayPicker({
             }}
             onChange={(event) => {
               const next = event.target.value
-              if (!next) return
+              if (!next) {
+                return
+              }
+
               onChange(
                 next > today ? today : min !== null && next < min ? min : next,
               )

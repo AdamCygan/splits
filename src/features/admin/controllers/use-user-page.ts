@@ -52,6 +52,7 @@ export function useUserPageViewModel(id: string) {
   const data = user.data
   const name = data?.displayName ?? ''
   const refresh = [adminKeys.user(id), adminKeys.all]
+
   const closeDialog = () => {
     setDialog(null)
     setReason('')
@@ -158,6 +159,7 @@ export function useUserPageViewModel(id: string) {
     canceling: cancelPending.isPending,
     sessions: (data?.sessions ?? []).map((session) => {
       const device = describeDevice(session.userAgent)
+
       return {
         ...session,
         label: device
@@ -193,7 +195,10 @@ export function useUserPageViewModel(id: string) {
     submitTwoFactor: (formEvent: FormEvent) => {
       formEvent.preventDefault()
       setSubmitted(true)
-      if (reasonValid) disable2fa.mutate(reason.trim())
+
+      if (reasonValid) {
+        disable2fa.mutate(reason.trim())
+      }
     },
     submitDelete: (formEvent: FormEvent) => {
       formEvent.preventDefault()

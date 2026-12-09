@@ -19,7 +19,10 @@ export function TaskProgress({ entry, className }: TaskProgressProps) {
   const messages = useMessages(entriesMessages).progress
   const format = useFormat()
   const taskProgress = useTaskProgress(entry)
-  if (!taskProgress) return null
+  if (!taskProgress) {
+    return null
+  }
+
   const share = Math.min(100, (taskProgress.worked / taskProgress.budget) * 100)
   const full = [
     fmt(messages.text, {
@@ -35,6 +38,7 @@ export function TaskProgress({ entry, className }: TaskProgressProps) {
         }),
     taskProgress.fromEstimate ? messages.fromEstimate : messages.fromScale,
   ].join(' · ')
+
   return (
     <div className={cn('mt-2 flex items-center gap-3', className)} title={full}>
       <div

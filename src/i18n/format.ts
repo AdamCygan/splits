@@ -32,12 +32,14 @@ export function plural(
     rules = new Intl.PluralRules(localeTags[locale])
     pluralRules.set(locale, rules)
   }
+
   const category = rules.select(count)
   const template =
     (category === 'one' && forms.one) ||
     (category === 'few' && forms.few) ||
     (category === 'many' && forms.many) ||
     forms.other
+
   return fmt(template, { n: formatNumber(locale, count), ...variables })
 }
 
@@ -59,11 +61,18 @@ export function formatMinutes(locale: Locale, total: number): string {
   const isPolish = locale === 'pl'
   if (isPolish) {
     const isUnderHour = hours === 0
-    if (isUnderHour) return `${minutes} min`
+    if (isUnderHour) {
+      return `${minutes} min`
+    }
+
     return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`
   }
+
   const isUnderHour = hours === 0
-  if (isUnderHour) return `${minutes}m`
+  if (isUnderHour) {
+    return `${minutes}m`
+  }
+
   return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`
 }
 
@@ -81,6 +90,7 @@ export function formatDate(
   },
 ) {
   const value = typeof date === 'string' ? new Date(`${date}T00:00:00`) : date
+
   return value.toLocaleDateString(localeTags[locale], options)
 }
 
@@ -91,6 +101,7 @@ export function formatDateRange(locale: Locale, from: string, to: string) {
     year: 'numeric',
     timeZone: 'UTC',
   })
+
   // Node i przeglądarka mają różne wersje ICU: jedna wstawia wąskie spacje (U+2009/U+202F)
   // wokół „–”, druga zwykłe. Normalizujemy, żeby HTML z SSR zgadzał się z hydracją.
   return formatter
@@ -104,6 +115,7 @@ export function weekdayNames(locale: Locale, style: 'long' | 'short' = 'long') {
     weekday: style,
     timeZone: 'UTC',
   })
+
   // 2023-01-01 to niedziela
   return Array.from({ length: 7 }, (_unused, index) =>
     formatter.format(new Date(Date.UTC(2023, 0, 1 + index))),
@@ -120,5 +132,6 @@ export function formatMoney(tag: string, minorUnits: number, currency: string) {
     currency: currency.toUpperCase(),
   })
   const digits = formatter.resolvedOptions().maximumFractionDigits ?? 2
+
   return formatter.format(minorUnits / 10 ** digits)
 }

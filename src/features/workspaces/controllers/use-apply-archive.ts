@@ -38,6 +38,7 @@ export function useApplyArchive<TData>(
         ),
     },
   )
+
   return {
     pending: mutation.isPending,
     archive: ({ id, name }: Named) =>

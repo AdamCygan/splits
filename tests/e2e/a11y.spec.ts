@@ -53,6 +53,7 @@ const settingsPages = appPages.filter((appPage) =>
 async function sidewaysScroll(page: Page) {
   return page.evaluate(() => {
     window.scrollTo(400, window.scrollY)
+
     return window.scrollX
   })
 }
@@ -69,6 +70,7 @@ async function violations(page: Page) {
       'best-practice',
     ])
     .analyze()
+
   return result.violations.map(
     (violation) =>
       `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`,
@@ -135,6 +137,7 @@ test.describe('accessibility sweep', () => {
     await settle(page)
     await page.keyboard.press('Tab')
     const skip = page.getByRole('link', { name: 'Skip to main content' })
+
     await expect(skip).toBeFocused()
     await expect(skip).toBeInViewport()
     await page.keyboard.press('Enter')
@@ -165,14 +168,18 @@ test.describe('high-contrast mode', () => {
     await page.keyboard.press('Tab')
     const outline = await page.evaluate(() => {
       const element = document.activeElement
+
       return element ? getComputedStyle(element).outlineStyle : 'none'
     })
+
     expect(outline).not.toBe('none')
     // Wybrana opcja (rodzaj pracy w formularzu) i bieżąca strona w menu mają tło systemowe.
     const selectedBackground = await page.evaluate(() => {
       const active = document.querySelector('[data-status="active"]')
+
       return active ? getComputedStyle(active).backgroundColor : ''
     })
+
     expect(selectedBackground).not.toMatch(
       /^(rgba\(0, 0, 0, 0\)|transparent)?$/,
     )
@@ -189,6 +196,7 @@ test.describe('focus is not hidden under sticky bars', () => {
     await signInWithSamples(page)
     // Działający timer = pasek na górze; na telefonie jest też dolna nawigacja.
     const form = page.getByRole('region', { name: 'Log time' })
+
     await form
       .locator('label')
       .filter({ hasText: /^Timer$/ })
@@ -199,11 +207,15 @@ test.describe('focus is not hidden under sticky bars', () => {
     await settle(page)
     const stops = await inSequence(numbered(45), async () => {
       await page.keyboard.press('Tab')
+
       return page.evaluate(() => {
         const element = document.activeElement
         const isNotFocusable =
           !(element instanceof HTMLElement) || element === document.body
-        if (isNotFocusable) return null
+        if (isNotFocusable) {
+          return null
+        }
+
         // Ukryte pole (np. checkbox w etykiecie) sprawdzamy po widocznej etykiecie.
         const label =
           element.closest('label') ??
@@ -217,7 +229,10 @@ test.describe('focus is not hidden under sticky bars', () => {
         const boundingClientRect = target.getBoundingClientRect()
         const isHidden =
           boundingClientRect.width === 0 || boundingClientRect.height === 0
-        if (isHidden) return null
+        if (isHidden) {
+          return null
+        }
+
         const centerX = boundingClientRect.left + boundingClientRect.width / 2
         const centerY = boundingClientRect.top + boundingClientRect.height / 2
         const top = document.elementFromPoint(centerX, centerY)
@@ -227,12 +242,14 @@ test.describe('focus is not hidden under sticky bars', () => {
                 'header, nav, [role="region"], [data-sonner-toaster]',
               )
             : false
+
         return covered
           ? `${element.tagName} "${(element.getAttribute('aria-label') ?? element.textContent).trim().slice(0, 40)}" under ${top?.closest('header, nav, [role="region"]')?.getAttribute('aria-label') ?? top?.tagName}`
           : null
       })
     })
     const hidden = stops.filter((stop) => stop !== null)
+
     expect(hidden, info.project.name).toEqual([])
   })
 })

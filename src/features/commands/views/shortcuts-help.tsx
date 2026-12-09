@@ -22,6 +22,7 @@ export function ShortcutsHelp({
     [`${module} Enter`, messages.keys.continue],
     ['Esc', messages.keys.close],
   ]
+
   return (
     <div className="overflow-y-auto p-5">
       <div className="mb-4 flex items-center gap-3">

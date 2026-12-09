@@ -23,6 +23,7 @@ import { cn } from '#/lib/utils'
 export const Route = createFileRoute('/_marketing/')({
   head: () => {
     const locale = getLocale()
+
     return seo({
       title: commonMessages[locale].seo.title,
       path: '/',
@@ -194,6 +195,7 @@ function LandingPage() {
               {messages.how.steps.map((step, index) => {
                 const Visual = visuals[index]!
                 const isMirrored = index % 2 === 1
+
                 return (
                   <div
                     key={step.title}

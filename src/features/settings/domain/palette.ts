@@ -5,6 +5,7 @@ import { settingsMessages } from '#/i18n/messages/settings'
 /** Kolory palety z nazwami w języku użytkownika (dla ColorPicker i czytników ekranu). */
 export function usePalette() {
   const names = useMessages(settingsMessages).colors
+
   return PALETTE.map((swatch) => ({
     value: swatch.value,
     label: names[swatch.name],

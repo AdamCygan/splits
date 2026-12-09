@@ -252,7 +252,8 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
   const onSubmit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
     setSubmitted(true)
-    if (!invalid)
+
+    if (!invalid) {
       save.mutate({
         ...draft,
         name: draft.name.trim(),
@@ -260,6 +261,7 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
         defaultTitle: draft.defaultTitle.trim(),
         linkLabel: draft.linkLabel.trim() || 'Link',
       })
+    }
   }
 
   return (

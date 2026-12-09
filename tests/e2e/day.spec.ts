@@ -14,6 +14,7 @@ test.describe('reports: day details', () => {
     const chart = page.getByRole('group', {
       name: /move between columns, Enter opens the details/,
     })
+
     // Fokus wybiera ostatni dzień z danymi (dziś w przykładowych danych).
     await chart.focus()
     await page.keyboard.press('Enter')
@@ -21,11 +22,13 @@ test.describe('reports: day details', () => {
 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     const stats = page.locator('dl').first()
+
     await expect(stats).toContainText('Worked')
     await expect(stats).toContainText('Focus work')
     await expect(stats).toContainText('Meetings')
 
     const tasks = page.getByRole('region', { name: 'Tasks' })
+
     await expect(
       tasks.getByRole('link', { name: 'Staging certificate hotfix' }),
     ).toBeVisible()
@@ -39,6 +42,7 @@ test.describe('reports: day details', () => {
 
     // Oś dnia: strzałki wybierają sesję, Enter otwiera jej zadanie.
     const timeline = page.getByRole('group', { name: /Day timeline/ })
+
     await timeline.focus()
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/\/app\/task\?/)

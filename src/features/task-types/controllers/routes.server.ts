@@ -27,12 +27,14 @@ export const taskTypeRoutes = new Hono<AppEnv>()
       () => createTaskType(scope, input),
       (taskType) => taskType.id,
     )
+
     return context.json(created, 201)
   })
   .put('/:id', async (context) => {
     const input = cleanType(await body(context, taskTypeInput))
     const scope = scopeOf(context)
     const id = context.req.param('id')
+
     return context.json(
       await mirrored(scope, applyOf(context), 'workTypes', id, () =>
         updateTaskType(scope, id, input),
@@ -43,6 +45,7 @@ export const taskTypeRoutes = new Hono<AppEnv>()
     const archived = context.req.param('action') === 'archive'
     const scope = scopeOf(context)
     const id = context.req.param('id')
+
     return context.json(
       await mirrored(scope, applyOf(context), 'workTypes', id, () =>
         setTaskTypeArchived(scope, id, archived),

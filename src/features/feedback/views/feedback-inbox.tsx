@@ -29,6 +29,7 @@ export type FeedbackInboxProps = FeedbackInboxOptions
 export function FeedbackInbox(props: FeedbackInboxProps) {
   const messages = useMessages(feedbackMessages)
   const viewModel = useFeedbackInbox(props)
+
   return (
     <>
       <SectionHeader title={messages.admin.title} lead={messages.admin.lead} />
@@ -155,6 +156,7 @@ function ReportCard({ report }: ReportCardProps) {
             const label = fmt(messages.dialog.screenshots.preview, {
               n: index + 1,
             })
+
             return (
               <li key={screenshot.id}>
                 <a

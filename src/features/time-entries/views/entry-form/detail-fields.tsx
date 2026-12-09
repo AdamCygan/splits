@@ -18,12 +18,16 @@ export interface DetailFieldsProps {
 /** Projekt, estymata zadania (nie dla spotkań) i notatki. */
 export function DetailFields({ viewModel, focusNotes }: DetailFieldsProps) {
   const { messages, format, type, draft } = viewModel
-  if (!type) return null
+  if (!type) {
+    return null
+  }
+
   const estimateMinutes = draft.estimate.trim()
     ? parseDuration(draft.estimate)
     : null
   const noteLength = draft.note.length
   const nearLimit = noteLength > ENTRY_LIMITS.note * 0.9
+
   return (
     <>
       {viewModel.projects.length > 0 && (

@@ -18,9 +18,10 @@ export async function reorder(
   scope: Scope,
   ids: Array<string>,
 ) {
-  for (const [key, id] of ids.entries())
+  for (const [key, id] of ids.entries()) {
     await transaction
       .update(table)
       .set({ sortOrder: key })
       .where(and(eq(table.id, id), inScope(table, scope)))
+  }
 }

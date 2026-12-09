@@ -59,6 +59,7 @@ describe('recurring meetings', () => {
       scheduledOn([{ ...daily, defaultDurationMinutes: null }], '2026-11-23'),
     ).toEqual([])
     const late = { ...retro, schedule: [{ day: 5, time: '23:30' }] }
+
     expect(scheduledOn([late], '2026-11-27')[0]!.end).toBe('23:59')
   })
 

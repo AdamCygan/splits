@@ -46,10 +46,12 @@ const chunkName = (bytes: Uint8Array, at: number) =>
 function concat(parts: ReadonlyArray<Uint8Array>) {
   const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0))
   let offset = 0
+
   for (const part of parts) {
     out.set(part, offset)
     offset += part.length
   }
+
   return out
 }
 
@@ -78,33 +80,51 @@ interface JpegSegment {
 function jpegSegments(bytes: Uint8Array) {
   const segments: Array<JpegSegment> = []
   let at = 2
+
   while (at + 4 <= bytes.length) {
     const isMarker = bytes[at] === 0xff
-    if (!isMarker) return null
+    if (!isMarker) {
+      return null
+    }
+
     const marker = bytes[at + 1]!
     const isStandalone = hasNoLength(marker)
     if (isStandalone) {
       at += 2
       continue
     }
+
     const end = at + 2 + uint16(bytes, at + 2)
     const isTruncated = end > bytes.length
-    if (isTruncated) return null
+    if (isTruncated) {
+      return null
+    }
+
     segments.push({ marker, start: at, end })
     const isScanStart = marker === 0xda
-    if (isScanStart) return { segments, imageDataAt: end }
+    if (isScanStart) {
+      return { segments, imageDataAt: end }
+    }
+
     at = end
   }
+
   return null
 }
 
 function inspectJpeg(bytes: Uint8Array): ScreenshotInfo | null {
   const parsed = jpegSegments(bytes)
-  if (!parsed) return null
+  if (!parsed) {
+    return null
+  }
+
   const frame = parsed.segments.find((segment) =>
     isStartOfFrame(segment.marker),
   )
-  if (!frame) return null
+  if (!frame) {
+    return null
+  }
+
   return {
     type: 'image/jpeg',
     height: uint16(bytes, frame.start + 5),
@@ -114,7 +134,10 @@ function inspectJpeg(bytes: Uint8Array): ScreenshotInfo | null {
 
 function inspectPng(bytes: Uint8Array): ScreenshotInfo | null {
   const isHeaderFirst = chunkName(bytes, 12) === 'IHDR'
-  if (!isHeaderFirst) return null
+  if (!isHeaderFirst) {
+    return null
+  }
+
   return {
     type: 'image/png',
     width: uint32(bytes, 16),
@@ -125,9 +148,15 @@ function inspectPng(bytes: Uint8Array): ScreenshotInfo | null {
 /** Typ i wymiary obrazu z jego bajtów; null = to nie jest PNG ani JPEG (bez względu na nazwę). */
 export function inspectScreenshot(bytes: Uint8Array): ScreenshotInfo | null {
   const isPng = startsWith(bytes, PNG_SIGNATURE)
-  if (isPng) return inspectPng(bytes)
+  if (isPng) {
+    return inspectPng(bytes)
+  }
+
   const isJpeg = startsWith(bytes, [0xff, 0xd8, 0xff])
-  if (isJpeg) return inspectJpeg(bytes)
+  if (isJpeg) {
+    return inspectJpeg(bytes)
+  }
+
   return null
 }
 
@@ -139,9 +168,15 @@ export function screenshotProblem(
 ): { problem: ScreenshotProblem } | { info: ScreenshotInfo } {
   const isWrongSize =
     bytes.length === 0 || bytes.length > SCREENSHOT_LIMITS.maxBytes
-  if (isWrongSize) return { problem: 'size' }
+  if (isWrongSize) {
+    return { problem: 'size' }
+  }
+
   const info = inspectScreenshot(bytes)
-  if (!info) return { problem: 'type' }
+  if (!info) {
+    return { problem: 'type' }
+  }
+
   const { width, height } = info
   const isWrongDimensions =
     width < 1 ||
@@ -149,7 +184,10 @@ export function screenshotProblem(
     width > SCREENSHOT_LIMITS.maxSide ||
     height > SCREENSHOT_LIMITS.maxSide ||
     width * height > SCREENSHOT_LIMITS.maxPixels
-  if (isWrongDimensions) return { problem: 'dimensions' }
+  if (isWrongDimensions) {
+    return { problem: 'dimensions' }
+  }
+
   return { info }
 }
 
@@ -158,13 +196,20 @@ const KEPT_JPEG_APPS = new Set([0xe0, 0xe2, 0xee])
 
 function stripJpeg(bytes: Uint8Array) {
   const parsed = jpegSegments(bytes)
-  if (!parsed) return bytes
+  if (!parsed) {
+    return bytes
+  }
+
   const kept = parsed.segments.filter((segment) => {
     const isApp = segment.marker >= 0xe0 && segment.marker <= 0xef
     const isComment = segment.marker === 0xfe
-    if (isComment) return false
+    if (isComment) {
+      return false
+    }
+
     return !isApp || KEPT_JPEG_APPS.has(segment.marker)
   })
+
   return concat([
     bytes.subarray(0, 2),
     ...kept.map((segment) => bytes.subarray(segment.start, segment.end)),
@@ -178,17 +223,28 @@ const DROPPED_PNG_CHUNKS = new Set(['tEXt', 'zTXt', 'iTXt', 'eXIf', 'tIME'])
 function stripPng(bytes: Uint8Array) {
   const parts: Array<Uint8Array> = [bytes.subarray(0, 8)]
   let at = 8
+
   while (at + 12 <= bytes.length) {
     const end = at + 12 + uint32(bytes, at)
     const isTruncated = end > bytes.length
-    if (isTruncated) return bytes
+    if (isTruncated) {
+      return bytes
+    }
+
     const name = chunkName(bytes, at + 4)
     const isDropped = DROPPED_PNG_CHUNKS.has(name)
-    if (!isDropped) parts.push(bytes.subarray(at, end))
+    if (!isDropped) {
+      parts.push(bytes.subarray(at, end))
+    }
+
     const isLast = name === 'IEND'
-    if (isLast) break
+    if (isLast) {
+      break
+    }
+
     at = end
   }
+
   return concat(parts)
 }
 
@@ -207,6 +263,7 @@ export function fittedSize(
   maxSide = 1600,
 ): { width: number; height: number } {
   const scale = Math.min(1, maxSide / Math.max(width, height))
+
   return {
     width: Math.max(1, Math.round(width * scale)),
     height: Math.max(1, Math.round(height * scale)),

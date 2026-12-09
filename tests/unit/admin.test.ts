@@ -94,6 +94,7 @@ describe('csv', () => {
       entries: 12,
     }
     const [head, row] = adminUsersCsv([user]).trim().split('\r\n')
+
     expect(head).toBe(
       'id,username,email,display_name,role,plan,status,email_verified,two_factor,subscription_status,created_at,last_login_at,last_entry_at,entries',
     )

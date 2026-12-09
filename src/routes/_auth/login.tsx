@@ -29,6 +29,7 @@ const validateSearch = (search: Record<string, unknown>): LoginSearch => {
     search.error === 'disabled'
       ? search.error
       : undefined
+
   return {
     ...(typeof value === 'string' && /^\/app(\/|$|\?)/.test(value)
       ? { redirect: value }

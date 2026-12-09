@@ -20,6 +20,7 @@ export interface SaveDaysOffOptions {
 export function useSaveDaysOff({ replacing, onSaved }: SaveDaysOffOptions) {
   const messages = useMessages(daysOffMessages)
   const format = useFormat()
+
   return useApplyMutation(
     'daysOff',
     async (input: DayOffInput, apply) => {
@@ -29,8 +30,11 @@ export function useSaveDaysOff({ replacing, onSaved }: SaveDaysOffOptions) {
           replacing.to,
           apply,
         )
-        if (!removed.ok) return removed
+        if (!removed.ok) {
+          return removed
+        }
       }
+
       return daysOffApi.set(input, apply)
     },
     {

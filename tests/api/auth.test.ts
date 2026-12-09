@@ -13,15 +13,19 @@ describe('auth', () => {
   it('Should rotate the refresh token and detect reuse of an old one', async () => {
     const { apiClient } = await registered()
     const first = apiClient.cookies.get('refresh_token')!
+
     expect(first).toBeTruthy()
 
     const refreshed = await apiClient.post<Session>('/auth/refresh')
+
     expect(refreshed.status).toBe(200)
     const second = apiClient.cookies.get('refresh_token')!
+
     expect(second).not.toBe(first)
 
     // Tuż po wymianie stary token jeszcze działa (druga karta, zgubiona odpowiedź).
     const tab = client()
+
     tab.cookies.set('refresh_token', first)
     expect((await tab.post('/auth/refresh')).status).toBe(200)
 
@@ -31,6 +35,7 @@ describe('auth', () => {
       .set({ revokedAt: new Date(Date.now() - 60_000) })
       .where(eq(refreshTokens.tokenHash, sha256(first)))
     const thief = client()
+
     thief.cookies.set('refresh_token', first)
     expect((await thief.post('/auth/refresh')).status).toBe(401)
     expect((await apiClient.post('/auth/refresh')).status).toBe(401)
@@ -53,6 +58,7 @@ describe('auth', () => {
         .getSetCookie()
         .find((line) => line.startsWith(`${name}=`)),
     )
+
     expect(access).toMatch(/HttpOnly/)
     expect(access).toMatch(/Path=\/api\/v1;/)
     expect(access).toMatch(/SameSite=Strict/)
@@ -78,11 +84,13 @@ describe('auth', () => {
     const response = await stranger.call('GET', '/task-types', undefined, {
       Authorization: `Bearer ${token}`,
     })
+
     expect(response.status).toBe(401)
   })
 
   it('Should keep you signed in with a fresh access cookie after a refresh', async () => {
     const { apiClient } = await registered()
+
     // Access token wygasł (przeglądarka usuwa ciasteczko po Max-Age).
     apiClient.cookies.delete('access_token')
     expect((await apiClient.get('/task-types')).status).toBe(401)
@@ -98,6 +106,7 @@ describe('auth', () => {
       { message: 'hello' },
       { Origin: 'https://evil.example' },
     )
+
     expect(response.status).toBe(403)
     const crossSite = await apiClient.call(
       'DELETE',
@@ -105,12 +114,14 @@ describe('auth', () => {
       undefined,
       { 'Sec-Fetch-Site': 'cross-site' },
     )
+
     expect(crossSite.status).toBe(403)
   })
 
   it('Should know the current device without the refresh cookie', async () => {
     const { apiClient, email } = await registered()
     const laptop = client()
+
     expect(
       (
         await laptop.post('/auth/login', {
@@ -122,6 +133,7 @@ describe('auth', () => {
     // Refresh token ma Path=/api/v1/auth, więc trasy konta go nie dostają; bieżącą sesję zna access token.
     const sessions =
       await apiClient.get<Array<{ current: boolean }>>('/account/sessions')
+
     expect(sessions.body.map((session) => session.current)).toEqual([
       true,
       false,
@@ -136,8 +148,10 @@ describe('auth', () => {
   it('Should log out and block the old session', async () => {
     const { apiClient } = await registered()
     const token = apiClient.cookies.get('refresh_token')!
+
     expect((await apiClient.post('/auth/logout')).status).toBe(204)
     const again = client()
+
     again.cookies.set('refresh_token', token)
     expect((await again.post('/auth/refresh')).status).toBe(401)
   })
@@ -147,14 +161,17 @@ describe('auth', () => {
     const response = await apiClient.post('/auth/refresh', undefined, {
       Origin: 'https://evil.example',
     })
+
     expect(response.status).toBe(403)
   })
 
   it('Should require a valid access token for app data', async () => {
     const apiClient = client()
+
     expect((await apiClient.get('/task-types')).status).toBe(401)
     apiClient.cookies.set('access_token', 'not-a-jwt')
     const response = await apiClient.get<{ code: string }>('/task-types')
+
     expect(response.status).toBe(401)
     expect(response.body.code).toBe('auth.no_session')
   })
@@ -170,6 +187,7 @@ describe('auth', () => {
       { username: 'x', email: 'nope', password: 'short', locale: 'pl' },
       { 'Accept-Language': 'pl-PL,pl;q=0.9' },
     )
+
     expect(response.status).toBe(400)
     expect(response.body.code).toBe('validation.invalid')
     expect(response.body.detail).toBe('Popraw zaznaczone pola.')
@@ -180,7 +198,9 @@ describe('auth', () => {
     const { apiClient, email } = await registered()
     const logs: Array<string> = []
     const original = console.info
+
     console.info = (message: string) => logs.push(message)
+
     try {
       expect(
         (await apiClient.post('/auth/forgot-password', { email })).status,
@@ -196,6 +216,7 @@ describe('auth', () => {
     } finally {
       console.info = original
     }
+
     expect(logs).toHaveLength(1)
     const token = /reset-password\?token=([\w-]+)/.exec(logs[0]!)![1]!
 
@@ -203,6 +224,7 @@ describe('auth', () => {
       token,
       password: 'brand new pass 7',
     })
+
     expect(reset.status).toBe(204)
     const reused = await client().post<{ code: string }>(
       '/auth/reset-password',
@@ -211,6 +233,7 @@ describe('auth', () => {
         password: 'brand new pass 8',
       },
     )
+
     expect(reused.body.code).toBe('auth.reset_invalid')
 
     // Stare sesje wygasły, nowe hasło działa.
@@ -219,6 +242,7 @@ describe('auth', () => {
       login: email,
       password: 'brand new pass 7',
     })
+
     expect(login.status).toBe(200)
   })
 
@@ -232,6 +256,7 @@ describe('auth', () => {
         { 'X-Forwarded-For': `10.0.0.${index}` },
       ),
     )
+
     expect(attempts.at(-1)?.status).toBe(429)
   })
 
@@ -240,6 +265,7 @@ describe('auth', () => {
     const entries = await sampleUser.get<Array<{ title: string }>>(
       '/time-entries?from=2000-01-01&to=2100-01-01',
     )
+
     expect(entries.body.length).toBeGreaterThan(5)
     expect(
       (await sampleUser.get<Array<unknown>>('/projects')).body,
@@ -248,6 +274,7 @@ describe('auth', () => {
 
   it('Should report health and app info', async () => {
     const apiClient = client()
+
     expect(
       (await apiClient.get<{ status: string }>('/health')).body.status,
     ).toBe('ok')
@@ -257,6 +284,7 @@ describe('auth', () => {
     // Gość nie odróżni zmyślonego adresu od prawdziwego endpointu.
     expect((await apiClient.get('/nope')).status).toBe(401)
     const { apiClient: signedIn } = await registered()
+
     expect((await signedIn.get('/nope')).status).toBe(404)
   })
 })

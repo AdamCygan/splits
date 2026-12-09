@@ -10,10 +10,8 @@ import { database } from '#/server/db/client'
 
 import { users } from '#/server/db/schema'
 
-import {
-  cancelSubscriptionsFor,
-  stripeCustomerUrl,
-} from '#/features/billing/data/repository.server'
+import { cancelSubscriptionsFor } from '#/features/billing/data/cancel.server'
+import { stripeCustomerUrl } from '#/features/billing/data/repository.server'
 
 import {
   securityStatus,
@@ -56,6 +54,7 @@ export async function listUsers(
   filter: Omit<z.infer<typeof listInput>, 'page'>,
 ) {
   const result = await findUsers(filter, { size: PAGE_SIZE, number: page })
+
   return { ...result, page, pageSize: PAGE_SIZE }
 }
 
@@ -65,6 +64,7 @@ export async function exportUsers(
   filter: z.infer<typeof userFilterInput>,
 ) {
   const result = await findUsers(filter, null)
+
   await database.transaction((transaction) =>
     log(
       transaction,
@@ -74,6 +74,7 @@ export async function exportUsers(
       `${result.items.length}; ${describeFilter(filter)}`,
     ),
   )
+
   return result.items
 }
 
@@ -86,6 +87,7 @@ export async function getUserDetail(
     securityStatus(user),
     sessionsOf(user.id, null),
   ])
+
   return {
     ...row,
     security,
@@ -117,6 +119,7 @@ export async function changeUser(
         `${user.plan} → ${input.plan}`,
       )
     }
+
     const changesRole = input.role !== undefined && input.role !== user.role
     if (changesRole) {
       set.role = input.role
@@ -128,11 +131,16 @@ export async function changeUser(
         `${user.role} → ${input.role}`,
       )
     }
+
     const changesDisabled =
       input.disabled !== undefined && input.disabled !== !!user.disabledAt
     if (changesDisabled) {
       set.disabledAt = input.disabled ? new Date() : null
-      if (input.disabled) await revokeAllSessions(transaction, user.id)
+
+      if (input.disabled) {
+        await revokeAllSessions(transaction, user.id)
+      }
+
       await log(
         transaction,
         admin,
@@ -140,19 +148,30 @@ export async function changeUser(
         input.disabled ? 'user.blocked' : 'user.unblocked',
       )
     }
+
     const hasNoChanges = Object.keys(set).length === 0
-    if (hasNoChanges) return user
+    if (hasNoChanges) {
+      return user
+    }
+
     const [row] = await transaction
       .update(users)
       .set(set)
       .where(eq(users.id, user.id))
       .returning()
+
     return row!
   })
   const isDisabling = input.disabled === true
-  if (isDisabling) cutAccess(user.id)
+  if (isDisabling) {
+    cutAccess(user.id)
+  }
+
   const isEnabling = input.disabled === false
-  if (isEnabling) restoreAccess(user.id)
+  if (isEnabling) {
+    restoreAccess(user.id)
+  }
+
   return await describeOne(updated)
 }
 
@@ -165,6 +184,7 @@ export async function revokeUserSessions(
     await revokeAllSessions(transaction, user.id)
     await log(transaction, admin, user, 'sessions.revoked')
   })
+
   return
 }
 
@@ -177,11 +197,15 @@ export async function deleteUser(
   user: Awaited<ReturnType<typeof findUser>>,
 ) {
   const isBillingEnabled = billingEnabled()
-  if (isBillingEnabled) await cancelSubscriptionsFor(user.id)
+  if (isBillingEnabled) {
+    await cancelSubscriptionsFor(user.id)
+  }
+
   await database.transaction(async (transaction) => {
     await log(transaction, admin, user, 'user.deleted', `plan ${user.plan}`)
     await transaction.delete(users).where(eq(users.id, user.id))
   })
   cutAccess(user.id)
+
   return
 }

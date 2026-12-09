@@ -28,6 +28,7 @@ async function setup() {
     note: null,
     running: false,
   }
+
   return {
     apiClient,
     task: types.body.find((taskType) => taskType.kind === 'task')!.id,
@@ -48,6 +49,7 @@ describe('meeting that ran over', () => {
       durationMinutes: 60,
     }
     const created = await apiClient.post<Entry>('/time-entries', planned)
+
     expect(created.body).toMatchObject({
       extensionMinutes: null,
       extensionNote: null,
@@ -63,6 +65,7 @@ describe('meeting that ran over', () => {
         extensionNote: '  Scope of the refund epic was unclear.  ',
       },
     )
+
     expect(extended.status).toBe(200)
     expect(extended.body).toMatchObject({
       durationMinutes: 80,
@@ -80,6 +83,7 @@ describe('meeting that ran over', () => {
         extensionNote: ' ',
       },
     )
+
     expect(noReason.status).toBe(400)
     expect(Object.keys(noReason.body.errors ?? {})).toContain('extensionNote')
 
@@ -91,6 +95,7 @@ describe('meeting that ran over', () => {
         extensionNote: 'x',
       },
     )
+
     expect(tooLong.status).toBe(400)
     expect(Object.keys(tooLong.body.errors ?? {})).toContain('extension')
   })
@@ -111,12 +116,14 @@ describe('task estimate', () => {
     }
     // Starszy klient bez pola: brak estymaty.
     const legacy = await apiClient.post<Entry>('/time-entries', entry)
+
     expect(legacy.body.estimateMinutes).toBeNull()
     const second = await apiClient.post<Entry>('/time-entries', {
       ...entry,
       durationMinutes: 30,
       estimateMinutes: 240,
     })
+
     expect(second.body.estimateMinutes).toBe(240)
 
     const updated = await apiClient.put<Array<Entry>>('/time-entries/task', {
@@ -127,6 +134,7 @@ describe('task estimate', () => {
       storyPoints: 3,
       estimateMinutes: 180,
     })
+
     expect(
       updated.body.map((listedEntry) => listedEntry.estimateMinutes),
     ).toEqual([180, 180])
@@ -139,6 +147,7 @@ describe('task estimate', () => {
       projectId: null,
       storyPoints: 3,
     })
+
     expect(kept.body.map((listedEntry) => listedEntry.estimateMinutes)).toEqual(
       [180, 180],
     )
@@ -146,12 +155,14 @@ describe('task estimate', () => {
     const resumed = await apiClient.post<{ started: Entry }>(
       `/time-entries/${second.body.id}/resume`,
     )
+
     expect(resumed.body.started.estimateMinutes).toBe(180)
 
     const bad = await apiClient.post<Problem>('/time-entries', {
       ...entry,
       estimateMinutes: 0,
     })
+
     expect(bad.status).toBe(400)
   })
 })

@@ -1,5 +1,6 @@
 //  @ts-check
 
+import stylistic from '@stylistic/eslint-plugin'
 import { tanstackConfig } from '@tanstack/eslint-config'
 import security from 'eslint-plugin-security'
 
@@ -192,11 +193,37 @@ const descriptiveIfCondition = {
   },
 }
 
+/**
+ * Czytelność bloków: każdy if, else i pętla ma klamry, a instrukcje są pogrupowane
+ * pustymi liniami — deklaracje osobno, bloki (if, pętle, try, switch) oddzielone od reszty,
+ * pusta linia przed return. Stała z nazwanym warunkiem zostaje przyklejona do swojego ifa.
+ */
+const declarations = ['const', 'let', 'var']
+const blockRules = {
+  curly: ['error', 'all'],
+  '@stylistic/padding-line-between-statements': [
+    'error',
+    { blankLine: 'always', prev: '*', next: 'return' },
+    { blankLine: 'always', prev: declarations, next: '*' },
+    { blankLine: 'any', prev: declarations, next: declarations },
+    { blankLine: 'always', prev: '*', next: 'block-like' },
+    { blankLine: 'always', prev: 'block-like', next: '*' },
+    { blankLine: 'any', prev: declarations, next: 'if' },
+    { blankLine: 'always', prev: 'directive', next: '*' },
+    { blankLine: 'any', prev: 'directive', next: 'directive' },
+    { blankLine: 'any', prev: '*', next: ['case', 'default'] },
+  ],
+}
+
 export default [
   ...tanstackConfig,
   {
     plugins: { security },
     rules: securityRules,
+  },
+  {
+    plugins: { '@stylistic': stylistic },
+    rules: blockRules,
   },
   {
     plugins: {
@@ -275,6 +302,7 @@ export default [
   {
     ignores: [
       'eslint.config.js',
+      '.dependency-cruiser.cjs',
       'prettier.config.js',
       '.output/**',
       'drizzle/**',

@@ -10,5 +10,6 @@ import type { AppEnv } from '#/server/http/context'
  */
 export const bootstrapRoutes = new Hono<AppEnv>().get('/', async (context) => {
   const scope = scopeOf(context)
+
   return context.json(await getBootstrap(scope))
 })

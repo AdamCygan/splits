@@ -50,8 +50,10 @@ async function task() {
       running: false,
     }),
   )
+
   expect(created.map((response) => response.status)).toEqual([201, 201])
   const ref = { taskTypeId: type.id, title: 'PAY-9 Old name', link }
+
   return { apiClient, ref, projectId: project.body.id }
 }
 
@@ -66,6 +68,7 @@ describe('task edit from the report', () => {
       projectId,
       storyPoints: 3,
     })
+
     expect(response.status).toBe(200)
     expect(response.body).toHaveLength(2)
     const renamed = expect.objectContaining({
@@ -74,6 +77,7 @@ describe('task edit from the report', () => {
       projectId,
       storyPoints: 3,
     })
+
     expect(response.body).toEqual([renamed, renamed])
     // Czas sesji się nie zmienia, a stary „adres” zadania nie ma już wpisów.
     expect(response.body.map((entry) => entry.durationMinutes)).toEqual([
@@ -82,6 +86,7 @@ describe('task edit from the report', () => {
     const old = await apiClient.get<Array<Entry>>(
       `/time-entries/by-task?${new URLSearchParams(ref).toString()}`,
     )
+
     expect(old.body).toEqual([])
   })
 
@@ -94,11 +99,13 @@ describe('task edit from the report', () => {
       projectId: null,
       storyPoints: 2,
     })
+
     expect(bad.status).toBe(400)
     expect(Object.keys(bad.body.errors ?? {})).toContain('title')
     const still = await apiClient.get<Array<Entry>>(
       `/time-entries/by-task?${new URLSearchParams(ref).toString()}`,
     )
+
     expect(still.body.map((entry) => entry.title)).toEqual([
       ref.title,
       ref.title,
@@ -115,6 +122,7 @@ describe('task edit from the report', () => {
       projectId: null,
       storyPoints: null,
     })
+
     expect(response.status).toBe(404)
   })
 })
@@ -130,13 +138,16 @@ describe('task delete', () => {
         date: today,
       },
     )
+
     expect(day.body).toEqual({ deleted: 1 })
     const left = await apiClient.get<Array<Entry>>(
       `/time-entries/by-task?${new URLSearchParams(ref).toString()}`,
     )
+
     expect(left.body).toHaveLength(1)
 
     const { apiClient: other } = await registered()
+
     expect(
       (await other.post('/time-entries/task/delete', { ref, date: null }))
         .status,
@@ -149,6 +160,7 @@ describe('task delete', () => {
         date: null,
       },
     )
+
     expect(all.body).toEqual({ deleted: 1 })
     expect(
       (await apiClient.post('/time-entries/task/delete', { ref, date: null }))

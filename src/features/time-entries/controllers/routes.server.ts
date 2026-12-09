@@ -44,11 +44,16 @@ export const entryRoutes = new Hono<AppEnv>()
     const hasDateQuery = context.req.query('date')
     if (hasDateQuery) {
       const { date } = parse(dateQuery, context.req.query())
+
       return context.json(await listEntriesOn(scope, date))
     }
+
     const range = parse(rangeQuery, context.req.query())
     const isReversedRange = range.to < range.from
-    if (isReversedRange) throw invalid('to')
+    if (isReversedRange) {
+      throw invalid('to')
+    }
+
     return context.json(await listEntriesInRange(scope, range.from, range.to))
   })
 
@@ -59,6 +64,7 @@ export const entryRoutes = new Hono<AppEnv>()
   /** Wstrzymane dziś zadania (jedna pozycja na zadanie, najświeższe najpierw, najwyżej 5). */
   .get('/paused', async (context) => {
     const scope = scopeOf(context)
+
     return context.json(await getPausedToday(scope))
   })
 
@@ -70,6 +76,7 @@ export const entryRoutes = new Hono<AppEnv>()
   .get('/search/all', async (context) => {
     const scope = scopeOf(context)
     const query = (context.req.query('q') ?? '').trim().slice(0, 200)
+
     return context.json(await searchAll(scope, query))
   })
 
@@ -78,13 +85,18 @@ export const entryRoutes = new Hono<AppEnv>()
     const scope = scopeOf(context)
     const query = (context.req.query('q') ?? '').trim().slice(0, 200)
     const isQueryTooShort = query.length < 2
-    if (isQueryTooShort) return context.json([])
+    if (isQueryTooShort) {
+      return context.json([])
+    }
+
     const pattern = likePattern(query)
+
     return context.json(await searchTasks(scope, pattern))
   })
 
   .get('/unfinished', async (context) => {
     const scope = scopeOf(context)
+
     return context.json(await getUnfinishedTasks(scope))
   })
 
@@ -92,17 +104,20 @@ export const entryRoutes = new Hono<AppEnv>()
   .post('/task/finish', async (context) => {
     const scope = scopeOf(context)
     const input = await body(context, taskFinishInput)
+
     return context.json(await finishTask(scope, input))
   })
 
   .get('/by-task', async (context) => {
     const ref = parse(taskRefInput, context.req.query())
+
     return context.json(await getTaskSessions(scopeOf(context), ref))
   })
 
   .post('/', async (context) => {
     const scope = scopeOf(context)
     const input = await body(context, entryInput)
+
     return context.json(await createEntry(scope, input), 201)
   })
 
@@ -119,18 +134,21 @@ export const entryRoutes = new Hono<AppEnv>()
       extensionNote: null,
       running: true,
     }
+
     return context.json(await startTimerFor(scope, input), 201)
   })
 
   /** Koniec pracy nad zadaniem: zatrzymany wpis nie trafia do wstrzymanych. */
   .post('/:id/stop', async (context) => {
     const scope = scopeOf(context)
+
     return context.json(await stopEntry(scope, context.req.param('id')))
   })
 
   /** Przerwa: sesja się kończy, a zadanie czeka na pasku z przyciskiem „Wznów”. */
   .post('/:id/pause', async (context) => {
     const scope = scopeOf(context)
+
     return context.json(await pauseEntry(scope, context.req.param('id')))
   })
 
@@ -140,13 +158,16 @@ export const entryRoutes = new Hono<AppEnv>()
    */
   .post('/:id/resume', async (context) => {
     const scope = scopeOf(context)
+
     return context.json(await resumeTask(scope, context.req.param('id')), 201)
   })
 
   /** Zadanie skończone: znika z paska wstrzymanych (zalogowany czas zostaje). */
   .post('/:id/dismiss', async (context) => {
     const scope = scopeOf(context)
+
     await dismissPaused(scope, context.req.param('id'))
+
     return context.body(null, 204)
   })
 
@@ -158,12 +179,14 @@ export const entryRoutes = new Hono<AppEnv>()
   .post('/task/delete', async (context) => {
     const scope = scopeOf(context)
     const input = await body(context, taskDeleteInput)
+
     return context.json(await deleteTask(scope, input))
   })
 
   .put('/task', async (context) => {
     const scope = scopeOf(context)
     const input = await body(context, taskUpdateInput)
+
     return context.json(await updateTask(scope, input))
   })
 
@@ -173,7 +196,10 @@ export const entryRoutes = new Hono<AppEnv>()
     const input = await body(context, noteInput)
     const note = input.note?.trim() ? input.note : null
     const isNoteTooLong = (note?.length ?? 0) > ENTRY_LIMITS.note
-    if (isNoteTooLong) throw invalid('note')
+    if (isNoteTooLong) {
+      throw invalid('note')
+    }
+
     return context.json(await updateNote(scope, context.req.param('id'), note))
   })
 
@@ -181,10 +207,12 @@ export const entryRoutes = new Hono<AppEnv>()
     const scope = scopeOf(context)
     const id = context.req.param('id')
     const input = await body(context, entryInput)
+
     return context.json(await updateEntry(scope, id, input))
   })
 
   .delete('/:id', async (context) => {
     await deleteEntry(scopeOf(context), context.req.param('id'))
+
     return context.body(null, 204)
   })

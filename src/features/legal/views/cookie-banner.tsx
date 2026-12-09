@@ -30,7 +30,9 @@ export function CookieBanner() {
     }
   }, [settingsOpen, consent])
 
-  if (!visible) return null
+  if (!visible) {
+    return null
+  }
 
   return (
     <section
@@ -40,7 +42,9 @@ export function CookieBanner() {
       aria-describedby="cookie-text"
       onKeyDown={(event) => {
         const shouldClose = event.key === 'Escape' && consent !== null
-        if (shouldClose) closeSettings()
+        if (shouldClose) {
+          closeSettings()
+        }
       }}
       className="fixed inset-x-3 bottom-3 z-[70] max-w-md rounded-2xl border border-line bg-surface p-5 text-ink shadow-[0_24px_60px_-20px_rgba(20,22,43,0.45)] outline-none sm:inset-x-auto sm:left-4 sm:bottom-4"
     >
@@ -117,6 +121,7 @@ export interface CookieSettingsButtonProps {
 export function CookieSettingsButton({ className }: CookieSettingsButtonProps) {
   const messages = useMessages(commonMessages).legal
   const { openSettings } = useConsent()
+
   return (
     <button type="button" onClick={openSettings} className={className}>
       {messages.cookieSettings}

@@ -37,6 +37,7 @@ export const timezone = z
   .refine((timeZone) => {
     try {
       new Intl.DateTimeFormat('en', { timeZone })
+
       return true
     } catch {
       return false
@@ -68,6 +69,7 @@ export async function body<T extends z.ZodType>(
   schema: T,
 ): Promise<z.infer<T>> {
   const text = await readBody(context.req.raw)
+
   return parse(schema, parseJson(text))
 }
 
@@ -86,7 +88,9 @@ export function parse<T extends z.ZodType>(
   const result = schema.safeParse(raw)
   if (!result.success) {
     const field = result.error.issues[0]?.path[0]
+
     throw invalid(typeof field === 'string' ? field : undefined)
   }
+
   return result.data
 }

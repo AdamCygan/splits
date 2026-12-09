@@ -44,6 +44,7 @@ test.describe('settings panel', () => {
       name: 'Hours, row 1',
       exact: true,
     })
+
     await firstHours.fill('500')
     await page.getByRole('button', { name: /^save/i }).click()
     await expect(
@@ -63,6 +64,7 @@ test.describe('settings panel', () => {
     await page.goto('/app/settings/statuses')
     await page.getByRole('button', { name: /add status/i }).click()
     const dialog = page.getByRole('dialog')
+
     await expect(dialog.getByRole('textbox', { name: /name/i })).toBeFocused()
     await page.keyboard.type('Blocked')
     await dialog.getByRole('radio', { name: /in progress/i }).check()
@@ -71,6 +73,7 @@ test.describe('settings panel', () => {
     const row = page
       .getByRole('listitem')
       .filter({ has: page.getByRole('heading', { name: /blocked/i }) })
+
     await expect(row).toBeVisible()
     await row.getByRole('button', { name: /move .*up/i }).click()
     await expect(page.getByText(/moved to position/i)).toBeAttached()
@@ -85,6 +88,7 @@ test.describe('settings panel', () => {
     test.skip(isMobile, 'keyboard flow')
     await page.goto('/app/settings/projects')
     const opener = page.getByRole('button', { name: /add project/i })
+
     await opener.click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.keyboard.press('Escape')

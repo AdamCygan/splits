@@ -48,6 +48,7 @@ describe('summary notes', () => {
     const { notes } = summaryValues('en', stats, makeTimeEntry({}), {
       name: 'Task',
     })
+
     expect(notes.split('\n')).toEqual([
       expect.stringMatching(/^- Mon.*23.*, 45m: Spike$/),
       expect.stringMatching(

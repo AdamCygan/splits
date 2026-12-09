@@ -53,7 +53,9 @@ async function reported() {
     page: '/app',
     userAgent: null,
   })
+
   expect(sent.status).toBe(201)
+
   return { ...account, reportId: sent.body.id }
 }
 
@@ -64,6 +66,7 @@ describe('screenshots in bug reports', () => {
       `/feedback/${reportId}/screenshots`,
       png(),
     )
+
     expect(added.status).toBe(201)
     expect(added.body).toMatchObject({
       contentType: 'image/png',
@@ -71,12 +74,14 @@ describe('screenshots in bug reports', () => {
       height: 800,
     })
     const mine = await apiClient.get<Array<Report>>('/feedback')
+
     expect(mine.body.at(0)!.screenshots.map((shot) => shot.id)).toEqual([
       added.body.id,
     ])
 
     const path = `/feedback/${reportId}/screenshots/${added.body.id}`
     const image = await apiClient.get<Uint8Array>(path)
+
     expect(image.status).toBe(200)
     expect(image.headers.get('content-type')).toBe('image/png')
     expect(image.headers.get('content-security-policy')).toContain('sandbox')
@@ -84,6 +89,7 @@ describe('screenshots in bug reports', () => {
     expect(String.fromCharCode(...image.body)).not.toContain('Kowalski')
 
     const stranger = await registered()
+
     expect((await stranger.apiClient.get(path)).status).toBe(404)
     expect(
       (
@@ -96,6 +102,7 @@ describe('screenshots in bug reports', () => {
 
     const admin = await registeredAdmin()
     const seen = await admin.apiClient.get<Uint8Array>(`/admin${path}`)
+
     expect(seen.status).toBe(200)
   })
 
@@ -120,6 +127,7 @@ describe('screenshots in bug reports', () => {
       `/feedback/${reportId}/screenshots`,
       bytes,
     )
+
     expect(refused.status).toBe(400)
     expect(refused.body.code).toBe(reason)
   })
@@ -127,16 +135,20 @@ describe('screenshots in bug reports', () => {
   it('Should take at most three screenshots per report', async () => {
     const { apiClient, reportId } = await reported()
     const statuses = []
-    for (const _attempt of [1, 2, 3])
+
+    for (const _attempt of [1, 2, 3]) {
       statuses.push(
         (await apiClient.post(`/feedback/${reportId}/screenshots`, png()))
           .status,
       )
+    }
+
     expect(statuses).toEqual([201, 201, 201])
     const fourth = await apiClient.post<{ code: string }>(
       `/feedback/${reportId}/screenshots`,
       png(),
     )
+
     expect(fourth.status).toBe(409)
     expect(fourth.body.code).toBe('feedback.screenshot_limit')
   })

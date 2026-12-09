@@ -15,12 +15,18 @@ interface Dsn {
 }
 
 export function parseDsn(dsn: string | null): Dsn | null {
-  if (!dsn) return null
+  if (!dsn) {
+    return null
+  }
+
   try {
     const url = new URL(dsn)
     const projectId = url.pathname.replace(/^\/|\/$/g, '')
     const isInvalidDsn = !url.username || !projectId
-    if (isInvalidDsn) return null
+    if (isInvalidDsn) {
+      return null
+    }
+
     return {
       endpoint: `${url.protocol}//${url.host}/api/${projectId}/envelope/`,
       publicKey: url.username,
@@ -49,13 +55,20 @@ const POSITION_RE = /:(\d+):(\d+)$/
 function parseFrame(line: string): Frame | null {
   const text = line.trim()
   const isNotFrame = !text.startsWith('at ')
-  if (isNotFrame) return null
+  if (isNotFrame) {
+    return null
+  }
+
   const rest = text.slice(3)
   const open = rest.endsWith(')') ? rest.lastIndexOf(' (') : -1
   const location = open >= 0 ? rest.slice(open + 2, -1) : rest
   const position = POSITION_RE.exec(location)
-  if (!position) return { function: rest, in_app: false }
+  if (!position) {
+    return { function: rest, in_app: false }
+  }
+
   const file = location.slice(0, position.index)
+
   return {
     function: open >= 0 ? rest.slice(0, open) : undefined,
     filename: file,
@@ -67,7 +80,10 @@ function parseFrame(line: string): Frame | null {
 
 /** Ramki stosu V8 („at fn (plik:linia:kolumna)”), od najstarszej, jak oczekuje Sentry. */
 export function stackFrames(stack: string | undefined): Array<Frame> {
-  if (!stack) return []
+  if (!stack) {
+    return []
+  }
+
   return stack
     .split('\n')
     .slice(1)
@@ -96,13 +112,17 @@ export interface MonitoringTestOptions {
 
 /** Tylko testy: własny fetch i DSN. */
 export function setMonitoringForTests(options: MonitoringTestOptions) {
-  if (options.fetch) fetcher = options.fetch
+  if (options.fetch) {
+    fetcher = options.fetch
+  }
+
   dsnOverride = options.dsn
 }
 
 export function buildEvent(error: unknown, context: ErrorContext = {}) {
   const caughtError =
     error instanceof Error ? error : new Error(String(error ?? 'Unknown error'))
+
   return {
     event_id: randomUUID().replace(/-/g, ''),
     timestamp: Date.now() / 1000,
@@ -142,7 +162,10 @@ export async function reportError(
   const target = parseDsn(
     dsnOverride === undefined ? serverEnv.sentryDsn : dsnOverride,
   )
-  if (!target) return
+  if (!target) {
+    return
+  }
+
   const event = buildEvent(error, context)
   const body = [
     JSON.stringify({
@@ -153,6 +176,7 @@ export async function reportError(
     JSON.stringify({ type: 'event' }),
     JSON.stringify(event),
   ].join('\n')
+
   try {
     const response = await fetcher(target.endpoint, {
       method: 'POST',
@@ -163,10 +187,11 @@ export async function reportError(
       body,
       signal: AbortSignal.timeout(3000),
     })
-    if (!response.ok)
+    if (!response.ok) {
       console.error(
         `[monitoring] Sentry odrzucił zgłoszenie: ${response.status}`,
       )
+    }
   } catch (sendError) {
     console.error('[monitoring] nie udało się wysłać zgłoszenia', sendError)
   }
@@ -176,7 +201,10 @@ let processHooks = false
 
 /** Błędy poza żądaniami (np. nieobsłużone obietnice) też trafiają do Sentry. */
 export function installProcessHandlers() {
-  if (processHooks) return
+  if (processHooks) {
+    return
+  }
+
   processHooks = true
   process.on('unhandledRejection', (reason) => {
     console.error('[process] unhandledRejection', reason)

@@ -10,6 +10,7 @@ interface HandlerContext {
  */
 const handle = async ({ request }: HandlerContext) => {
   const { api } = await import('#/server/app')
+
   return api.fetch(request)
 }
 

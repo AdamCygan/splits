@@ -19,6 +19,7 @@ test.describe('progress, quick delete, sprint tasks and charts', () => {
       .getByRole('listitem')
       .filter({ hasText: 'PAY-142 Payment gateway integration' })
       .first()
+
     // 3 SP, estymata 5h, przepracowane 5h 55m we wszystkich dniach.
     // Na widoku krótko (czas z budżetu i przekroczenie), pełny opis w aria.
     await expect(task.getByText('5h 55m / 5h')).toBeVisible()
@@ -26,6 +27,7 @@ test.describe('progress, quick delete, sprint tasks and charts', () => {
     const bar = task.getByRole('progressbar', {
       name: 'Story points done so far',
     })
+
     await expect(bar).toHaveAttribute(
       'aria-valuetext',
       '≈ 3 of 3 SP done (5h 55m of 5h) · 55m over budget · from your estimate',
@@ -44,6 +46,7 @@ test.describe('progress, quick delete, sprint tasks and charts', () => {
       .click()
     await page.getByRole('menuitem', { name: 'Delete from this day' }).click()
     const dialog = page.getByRole('alertdialog')
+
     await expect(dialog).toContainText(
       'Delete “PAY-142 Payment gateway integration” from this day?',
     )
@@ -90,6 +93,7 @@ test.describe('progress, quick delete, sprint tasks and charts', () => {
       .click()
     await page.getByRole('menuitem', { name: 'Delete task' }).click()
     const dialog = page.getByRole('alertdialog')
+
     await expect(dialog).toContainText('All 2 sessions from every day')
     await dialog.getByRole('button', { name: 'Delete' }).click()
     await expect(
@@ -106,6 +110,7 @@ test.describe('progress, quick delete, sprint tasks and charts', () => {
   test('Should show the report charts with a table view', async ({ page }) => {
     await page.goto('/app/analytics')
     const charts = page.getByRole('region', { name: 'Analysis' })
+
     await expect(
       charts.getByRole('heading', { name: 'Time day by day' }),
     ).toBeVisible()
@@ -123,10 +128,12 @@ test.describe('progress, quick delete, sprint tasks and charts', () => {
     await page.keyboard.press('Home')
     // Pierwszy dzień zakresu (z danymi albo pusty, zależnie od dnia tygodnia uruchomienia).
     const announced = charts.locator('[aria-live="polite"]')
+
     await expect(announced).toHaveText(
       /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}: /,
     )
     const first = await announced.textContent()
+
     await page.keyboard.press('ArrowRight')
     await expect(announced).not.toHaveText(first ?? '')
     await charts.getByText('Show as a table').click()
@@ -153,6 +160,7 @@ test.describe('tasks list', () => {
     await expect(page).toHaveURL(/\/app\/tasks\?sprint=/)
 
     const taskGroup = page.getByRole('region', { name: 'Task', exact: true })
+
     await expect(taskGroup).toContainText(/3 tasks/)
     await expect(
       taskGroup.getByRole('link', {

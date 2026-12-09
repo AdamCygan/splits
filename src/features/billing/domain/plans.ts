@@ -64,11 +64,14 @@ export function renewalDate(interval: BillingInterval, from = new Date()) {
   const months = interval === 'year' ? 12 : 1
   const date = new Date(from)
   const day = date.getDate()
+
   date.setDate(1)
   date.setMonth(date.getMonth() + months)
   // Jak Stripe: 31 stycznia + miesiąc to ostatni dzień lutego, nie 3 marca.
   const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
+
   date.setDate(Math.min(day, lastDay))
+
   return date
 }
 

@@ -58,19 +58,29 @@ export async function syncSubscription(
       .select({ id: users.id })
       .from(users)
       .where(eq(users.stripeCustomerId, customerId))
+
     userId = owner?.id ?? null
   }
-  if (!userId) return null
+
+  if (!userId) {
+    return null
+  }
+
   const [owner] = await transaction
     .select({ id: users.id })
     .from(users)
     .where(eq(users.id, userId))
-  if (!owner) return null
+  if (!owner) {
+    return null
+  }
 
   const item = subscription.items.data[0]
   const plan = item ? planForPrice(item.price) : null
   const isUnknownItem = !item || !plan
-  if (isUnknownItem) return null
+  if (isUnknownItem) {
+    return null
+  }
+
   const values = {
     userId,
     stripeCustomerId: customerId,
@@ -85,6 +95,7 @@ export async function syncSubscription(
     cancelAtPeriodEnd:
       subscription.cancel_at_period_end || subscription.cancel_at !== null,
   }
+
   await transaction
     .insert(subscriptions)
     .values({ id: subscription.id, ...values })
@@ -94,6 +105,7 @@ export async function syncSubscription(
     .set({ stripeCustomerId: customerId })
     .where(and(eq(users.id, userId), isNull(users.stripeCustomerId)))
   await recomputePlan(transaction, userId)
+
   return userId
 }
 
@@ -104,7 +116,10 @@ export async function recomputePlan(transaction: Tx, userId: string) {
     .from(users)
     .where(eq(users.id, userId))
   const isLifetimeOrMissing = !user || user.plan === 'lifetime'
-  if (isLifetimeOrMissing) return
+  if (isLifetimeOrMissing) {
+    return
+  }
+
   const active = await transaction
     .select({ plan: subscriptions.plan })
     .from(subscriptions)
@@ -118,8 +133,9 @@ export async function recomputePlan(transaction: Tx, userId: string) {
     ? 'pro'
     : 'free'
   const isPlanChange = plan !== user.plan
-  if (isPlanChange)
+  if (isPlanChange) {
     await transaction.update(users).set({ plan }).where(eq(users.id, userId))
+  }
 }
 
 export async function latestSubscription(userId: string) {
@@ -129,6 +145,7 @@ export async function latestSubscription(userId: string) {
     .where(eq(subscriptions.userId, userId))
     .orderBy(desc(subscriptions.updatedAt))
     .limit(1)
+
   return row ?? null
 }
 
@@ -137,7 +154,10 @@ export async function customerFor(user: typeof users.$inferSelect) {
   const savedCustomer = user.stripeCustomerId
     ? await existingCustomer(user.stripeCustomerId)
     : null
-  if (savedCustomer) return savedCustomer
+  if (savedCustomer) {
+    return savedCustomer
+  }
+
   const customer = await stripe()
     .customers.create({
       email: user.email,
@@ -147,10 +167,12 @@ export async function customerFor(user: typeof users.$inferSelect) {
     .catch(() => {
       throw new ApiError('billing.failed', ErrorCode.UpstreamFailed)
     })
+
   await database
     .update(users)
     .set({ stripeCustomerId: customer.id })
     .where(eq(users.id, user.id))
+
   return customer.id
 }
 
@@ -166,10 +188,14 @@ async function existingCustomer(customerId: string) {
         typeof error === 'object' &&
         error !== null &&
         Reflect.get(error, 'code') === 'resource_missing'
-      if (isMissing) return null
+      if (isMissing) {
+        return null
+      }
+
       throw new ApiError('billing.failed', ErrorCode.UpstreamFailed)
     })
   const isUsable = customer !== null && !customer.deleted
+
   return isUsable ? customer.id : null
 }
 
@@ -184,13 +210,17 @@ export const syncInput = z.object({ sessionId: z.string().regex(/^cs_[\w]+$/) })
 /** Faktury klienta Stripe (ostatnie 24); bez płatności albo bez klienta pusta lista. */
 export async function listInvoices(customerId: string | null) {
   const cannotListInvoices = !billingEnabled() || !customerId
-  if (cannotListInvoices) return []
+  if (cannotListInvoices) {
+    return []
+  }
+
   const list = await stripe()
     .invoices.list({ customer: customerId, limit: 24 })
     .catch((error: unknown) => {
       console.error('[billing] invoices', error)
       throw new ApiError('billing.failed', ErrorCode.UpstreamFailed)
     })
+
   return list.data.map((invoice) => ({
     id: invoice.id,
     number: invoice.number ?? null,
@@ -207,8 +237,12 @@ export async function listInvoices(customerId: string | null) {
 export function stripeCustomerUrl(customerId: string | null) {
   const key = serverEnv.stripe?.secretKey
   const isNotConfigured = !key || !customerId
-  if (isNotConfigured) return null
+  if (isNotConfigured) {
+    return null
+  }
+
   const test = /^(sk|rk)_test_/.test(key)
+
   return `https://dashboard.stripe.com/${test ? 'test/' : ''}customers/${customerId}`
 }
 
@@ -218,7 +252,10 @@ export function stripeCustomerUrl(customerId: string | null) {
  */
 export async function recordCharge(charge: Stripe.Charge) {
   const isNotSucceeded = charge.status !== 'succeeded'
-  if (isNotSucceeded) return
+  if (isNotSucceeded) {
+    return
+  }
+
   const customerId =
     typeof charge.customer === 'string'
       ? charge.customer
@@ -237,6 +274,7 @@ export async function recordCharge(charge: Stripe.Charge) {
     currency: charge.currency,
     paidAt: new Date(charge.created * 1000),
   }
+
   await database
     .insert(payments)
     .values({ id: charge.id, ...values })
@@ -262,7 +300,10 @@ export const SUBSCRIPTION_EVENTS = new Set([
 export async function endAfterRefund(charge: Stripe.Charge) {
   const { customer } = charge
   const isNotRefunded = !charge.refunded || !customer
-  if (isNotRefunded) return
+  if (isNotRefunded) {
+    return
+  }
+
   const customerId = typeof customer === 'string' ? customer : customer.id
   const rows = await database
     .select({ id: subscriptions.id })
@@ -273,6 +314,7 @@ export async function endAfterRefund(charge: Stripe.Charge) {
         inArray(subscriptions.status, [...ACTIVE]),
       ),
     )
+
   for (const { id } of rows) {
     const current = await stripe().subscriptions.retrieve(id)
     const ended =
@@ -281,26 +323,11 @@ export async function endAfterRefund(charge: Stripe.Charge) {
         : await stripe().subscriptions.cancel(id, {
             cancellation_details: { comment: `Refund ${charge.id}` },
           })
+
     await database.transaction((transaction) =>
       syncSubscription(transaction, ended),
     )
   }
-}
-
-/** Przy usuwaniu konta: aktywne subskrypcje kończą się od razu (bez dalszych obciążeń). */
-export async function cancelSubscriptionsFor(userId: string) {
-  const rows = await database
-    .select({ id: subscriptions.id, status: subscriptions.status })
-    .from(subscriptions)
-    .where(eq(subscriptions.userId, userId))
-  for (const row of rows.filter(
-    (subscription) => subscription.status !== 'canceled',
-  ))
-    await stripe()
-      .subscriptions.cancel(row.id)
-      .catch((error: unknown) =>
-        console.error('[billing] cancel', row.id, error),
-      )
 }
 
 /** Stan planu i subskrypcji do strony „Plan” i koszyka. */
@@ -308,6 +335,7 @@ export async function getBillingStatus(
   user: Awaited<ReturnType<typeof currentUser>>,
 ) {
   const subscription = await latestSubscription(user.id)
+
   return {
     enabled: billingEnabled(),
     plan: user.plan,
@@ -340,18 +368,23 @@ export async function openCheckout(
 ) {
   assertNotDemo(user)
   const isBillingDisabled = !billingEnabled()
-  if (isBillingDisabled)
+  if (isBillingDisabled) {
     throw new ApiError('billing.unavailable', ErrorCode.Unavailable)
+  }
+
   // Administrator ma Pro bez opłat, a Lifetime na zawsze: kupowanie nie ma sensu.
   const alreadyHasPlan =
     user.plan === 'lifetime' || user.plan === plan || user.role === 'admin'
-  if (alreadyHasPlan)
+  if (alreadyHasPlan) {
     throw new ApiError('billing.already_subscribed', ErrorCode.Conflict)
+  }
+
   const subscription = await latestSubscription(user.id)
   const isAlreadySubscribed =
     subscription && isActive(subscription.status) && subscription.plan === plan
-  if (isAlreadySubscribed)
+  if (isAlreadySubscribed) {
     throw new ApiError('billing.already_subscribed', ErrorCode.Conflict)
+  }
 
   const [settings] = await database
     .select({ locale: userSettings.locale })
@@ -381,8 +414,10 @@ export async function openCheckout(
       console.error('[billing] checkout', error)
       throw new ApiError('billing.failed', ErrorCode.UpstreamFailed)
     })
-  if (!session.url)
+  if (!session.url) {
     throw new ApiError('billing.failed', ErrorCode.UpstreamFailed)
+  }
+
   return { url: session.url }
 }
 
@@ -400,18 +435,24 @@ export async function syncCheckout(
       throw new ApiError('billing.failed', ErrorCode.UpstreamFailed)
     })
   const isForeignSession = session.client_reference_id !== userId
-  if (isForeignSession) throw new ApiError('not_found', ErrorCode.NotFound)
+  if (isForeignSession) {
+    throw new ApiError('not_found', ErrorCode.NotFound)
+  }
+
   const subId =
     typeof session.subscription === 'string'
       ? session.subscription
       : session.subscription?.id
   if (subId) {
     const subscription = await stripe().subscriptions.retrieve(subId)
+
     await database.transaction((transaction) =>
       syncSubscription(transaction, subscription, userId),
     )
   }
+
   const user = await currentUser(userId)
+
   return { plan: user.plan, paid: session.payment_status === 'paid' }
 }
 
@@ -420,8 +461,11 @@ export async function openPortal(
   user: Awaited<ReturnType<typeof currentUser>>,
 ) {
   assertNotDemo(user)
-  if (!user.stripeCustomerId)
+
+  if (!user.stripeCustomerId) {
     throw new ApiError('not_found', ErrorCode.NotFound)
+  }
+
   const session = await stripe()
     .billingPortal.sessions.create({
       customer: user.stripeCustomerId,
@@ -430,6 +474,7 @@ export async function openPortal(
     .catch(() => {
       throw new ApiError('billing.failed', ErrorCode.UpstreamFailed)
     })
+
   return { url: session.url }
 }
 
@@ -445,7 +490,9 @@ export async function handleStripeEvent(event: Stripe.Event) {
     .onConflictDoNothing()
     .returning({ id: stripeEvents.id })
   const isDuplicate = fresh.length === 0
-  if (isDuplicate) return false
+  if (isDuplicate) {
+    return false
+  }
 
   try {
     switch (event.type) {
@@ -458,6 +505,7 @@ export async function handleStripeEvent(event: Stripe.Event) {
         const isSubscriptionCheckout = session.mode === 'subscription' && subId
         if (isSubscriptionCheckout) {
           const subscription = await stripe().subscriptions.retrieve(subId)
+
           await database.transaction((transaction) =>
             syncSubscription(
               transaction,
@@ -466,6 +514,7 @@ export async function handleStripeEvent(event: Stripe.Event) {
             ),
           )
         }
+
         break
       }
       case 'charge.succeeded':
@@ -480,6 +529,7 @@ export async function handleStripeEvent(event: Stripe.Event) {
         if (isSubscriptionEvent) {
           const { id } = event.data.object as Stripe.Subscription
           const subscription = await stripe().subscriptions.retrieve(id)
+
           await database.transaction((transaction) =>
             syncSubscription(transaction, subscription),
           )
@@ -491,5 +541,6 @@ export async function handleStripeEvent(event: Stripe.Event) {
     await database.delete(stripeEvents).where(eq(stripeEvents.id, event.id))
     throw error
   }
+
   return true
 }

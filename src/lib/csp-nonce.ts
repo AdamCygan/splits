@@ -18,6 +18,9 @@ export function registerNonceStore(store: NonceStore) {
 
 export function currentNonce(): string | undefined {
   const isBrowser = typeof window !== 'undefined'
-  if (isBrowser) return undefined
+  if (isBrowser) {
+    return undefined
+  }
+
   return (globalThis as WithNonceStore)[KEY]?.getStore()
 }

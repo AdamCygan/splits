@@ -25,6 +25,7 @@ export function useTemplates(onRemoved: () => void) {
     success: messages.deleted,
     onSuccess: onRemoved,
   })
+
   return {
     reorder,
     remove,
@@ -42,6 +43,7 @@ export interface SaveTemplateOptions {
 export function useSaveTemplate({ template, onSaved }: SaveTemplateOptions) {
   const messages = useMessages(settingsMessages).templates
   const app = useMessages(appMessages)
+
   return useDataMutation(
     (input: QuickTemplateInput) =>
       template

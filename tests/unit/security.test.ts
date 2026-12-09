@@ -13,6 +13,7 @@ const directives = (policy: string) =>
   Object.fromEntries(
     policy.split('; ').map((part) => {
       const [name, ...values] = part.split(' ')
+
       return [name, values]
     }),
   )
@@ -20,6 +21,7 @@ const directives = (policy: string) =>
 describe('Content-Security-Policy', () => {
   it('Should allow only our own scripts and the request nonce', () => {
     const policy = directives(contentSecurityPolicy({ nonce: 'abc123' }))
+
     expect(policy['script-src']).toEqual(["'self'", "'nonce-abc123'"])
     expect(policy['script-src']).not.toContain("'unsafe-inline'")
     expect(policy['script-src']).not.toContain("'unsafe-eval'")
@@ -27,6 +29,7 @@ describe('Content-Security-Policy', () => {
 
   it('Should forbid plugins, framing, foreign forms and base changes', () => {
     const policy = directives(contentSecurityPolicy({ nonce: 'n' }))
+
     expect(policy).toMatchObject({
       'default-src': ["'self'"],
       'object-src': ["'none'"],
@@ -44,6 +47,7 @@ describe('Content-Security-Policy', () => {
         posthogHost: 'https://eu.i.posthog.com',
       }),
     )
+
     expect(policy['connect-src']).toEqual([
       "'self'",
       'https://api.example.com',
@@ -92,6 +96,7 @@ describe('client IP', () => {
       'fly-client-ip': '198.51.100.1',
       'x-forwarded-for': '198.51.100.2',
     })
+
     expect(clientIp(spoofed, 'x-real-ip')).toBeNull()
   })
 })
@@ -137,8 +142,10 @@ describe('security.txt', () => {
   it('Should list a contact and an expiry within a year', () => {
     const now = new Date('2026-11-27T12:00:00Z')
     const text = securityTxt(now, 'security@example.com')
+
     expect(text).toContain('Contact: mailto:security@example.com')
     const expires = /^Expires: (.+)$/m.exec(text)?.[1]
+
     expect(expires).toBe('2027-05-26T12:00:00Z')
     expect(text).toMatch(
       /^Canonical: https?:\/\/.+\/\.well-known\/security\.txt$/m,

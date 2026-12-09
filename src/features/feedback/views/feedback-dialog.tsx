@@ -21,8 +21,13 @@ const KIND_ICONS = { bug: Bug, idea: Lightbulb, question: HelpCircle } as const
 /** Okno zgłoszenia, otwierane z menu, palety poleceń albo strony Pomoc (openFeedback). */
 export function FeedbackDialogHost() {
   const [kind, setKind] = useState<FeedbackKind | null>(null)
+
   useFeedbackRequests(useCallback((next) => setKind(next), []))
-  if (!kind) return null
+
+  if (!kind) {
+    return null
+  }
+
   return <FeedbackDialog initialKind={kind} onClose={() => setKind(null)} />
 }
 
@@ -41,13 +46,17 @@ function FeedbackDialog({ initialKind, onClose }: FeedbackDialogProps) {
     formEvent.preventDefault()
     form.submit()
   }
+
   // Zrzut wklejony ze schowka (Ctrl+V / Cmd+V) w dowolnym miejscu formularza.
   const paste = (clipboardEvent: ClipboardEvent) => {
     const images = [...clipboardEvent.clipboardData.files].filter((file) =>
       file.type.startsWith('image/'),
     )
     const hasImages = images.length > 0
-    if (!hasImages) return
+    if (!hasImages) {
+      return
+    }
+
     clipboardEvent.preventDefault()
     form.addScreenshots(images)
   }
@@ -90,6 +99,7 @@ function FeedbackDialog({ initialKind, onClose }: FeedbackDialogProps) {
               {FEEDBACK_KINDS.map((kind) => {
                 const Icon = KIND_ICONS[kind]
                 const checked = form.kind === kind
+
                 return (
                   <label
                     key={kind}

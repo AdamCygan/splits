@@ -3,6 +3,7 @@ import { parseDateQuery } from '../../src/shared/domain/date-query'
 
 describe('parseDateQuery', () => {
   const today = '2026-11-26'
+
   it('Should understand words in both languages', () => {
     expect(parseDateQuery('yesterday', today)).toBe('2026-11-25')
     expect(parseDateQuery('Wczoraj', today)).toBe('2026-11-25')

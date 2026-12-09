@@ -30,7 +30,10 @@ export async function readSettings(transaction: Tx, scope: Scope) {
       ),
     )
     .where(eq(schema.userSettings.userId, scope.userId))
-  if (!row) throw notFound()
+  if (!row) {
+    throw notFound()
+  }
+
   return toSettings(row.account, row.workspace)
 }
 
@@ -58,13 +61,15 @@ export async function updateSettings(
       const needsProForReminder =
         current?.at !== input.dailyReminderAt &&
         !hasProAccess(await currentUser(scope.userId))
-      if (needsProForReminder)
+      if (needsProForReminder) {
         throw new ApiError(
           'plan.pro_feature',
           ErrorCode.Forbidden,
           'dailyReminderAt',
         )
+      }
     }
+
     await transaction
       .update(schema.userSettings)
       .set({
@@ -85,8 +90,10 @@ export async function updateSettings(
         ? input.summaryTemplate
         : null,
     }
+
     for (const workspaceId of workspaceIds) {
       const target = { userId: scope.userId, workspaceId }
+
       await transaction
         .update(schema.workspaceSettings)
         .set(day)
@@ -98,6 +105,7 @@ export async function updateSettings(
         )
       await syncCadenceSprints(transaction, target)
     }
+
     return readSettings(transaction, scope)
   })
 }

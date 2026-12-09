@@ -21,6 +21,7 @@ export function useProjects() {
     invalidate: keys.projects,
     messages,
   })
+
   return { archive, atLimit: isFree && active.length >= FREE_LIMITS.projects }
 }
 
@@ -34,6 +35,7 @@ export interface SaveProjectOptions {
 export function useSaveProject({ project, onSaved }: SaveProjectOptions) {
   const messages = useMessages(settingsMessages).projects
   const app = useMessages(appMessages)
+
   return useDataMutation(
     (input: ProjectInput) =>
       project

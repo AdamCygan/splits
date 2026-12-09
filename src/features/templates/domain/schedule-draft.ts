@@ -14,6 +14,7 @@ const DEFAULT_TIME = '09:30'
 
 export function scheduleDraft(schedule: TemplateSchedule): ScheduleDraft {
   const shared = schedule.length > 0 ? sameTime(schedule) : DEFAULT_TIME
+
   return {
     enabled: schedule.length > 0,
     days:
@@ -25,7 +26,10 @@ export function scheduleDraft(schedule: TemplateSchedule): ScheduleDraft {
 }
 
 export function scheduleFromDraft(draft: ScheduleDraft): TemplateSchedule {
-  if (!draft.enabled) return []
+  if (!draft.enabled) {
+    return []
+  }
+
   return [...draft.days]
     .sort((left, right) => left - right)
     .map((day) => ({
@@ -44,7 +48,10 @@ export function scheduleErrors(
   draft: ScheduleDraft,
   scheduleErrorMessages: ScheduleErrorMessages,
 ) {
-  if (!draft.enabled) return { days: null, time: null, dayTimes: {} }
+  if (!draft.enabled) {
+    return { days: null, time: null, dayTimes: {} }
+  }
+
   const ok = (time: string | undefined) => !!time && /^\d{2}:\d{2}$/.test(time)
   const dayTimes: Partial<Record<number, string>> =
     draft.mode === 'each'
@@ -54,6 +61,7 @@ export function scheduleErrors(
             .map((day) => [day, scheduleErrorMessages.timeError]),
         )
       : {}
+
   return {
     days: draft.days.length === 0 ? scheduleErrorMessages.daysError : null,
     time:

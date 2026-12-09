@@ -27,6 +27,7 @@ import { WorkspaceMark } from './workspace-switcher'
 export function WorkspaceHosts() {
   useWorkspaceShortcuts()
   useWorkspaceTabsSync()
+
   return (
     <>
       <DailyPicker />
@@ -38,8 +39,13 @@ export function WorkspaceHosts() {
 
 function NewWorkspaceHost() {
   const [open, setOpen] = useState(false)
+
   useNewWorkspaceRequests(useCallback(() => setOpen(true), []))
-  if (!open) return null
+
+  if (!open) {
+    return null
+  }
+
   return <WorkspaceDialog workspace={null} onClose={() => setOpen(false)} />
 }
 
@@ -48,7 +54,10 @@ function DailyPicker() {
   const messages = useMessages(workspacesMessages).picker
   const app = useMessages(appMessages)
   const picker = useDailyPicker()
-  if (!picker.open) return null
+  if (!picker.open) {
+    return null
+  }
+
   return (
     <Dialog open onOpenChange={(open) => !open && picker.close()}>
       <DialogContent
@@ -61,6 +70,7 @@ function DailyPicker() {
           {picker.items.map((workspace, index) => {
             const current = workspace.id === picker.current?.id
             const shortcut = workspaceShortcut(index)
+
             return (
               <li key={workspace.id}>
                 <button
@@ -113,7 +123,10 @@ function ApplyDialog() {
   const dialog = useApplyDialog()
   const { kind } = dialog
   const isClosed = !dialog.open || !kind
-  if (isClosed) return null
+  if (isClosed) {
+    return null
+  }
+
   const thing = messages.kinds[kind]
   const options = [
     {
@@ -127,6 +140,7 @@ function ApplyDialog() {
       hint: messages.apply.everywhereHint,
     },
   ]
+
   return (
     <Dialog open onOpenChange={(open) => !open && dialog.cancel()}>
       <DialogContent
@@ -205,8 +219,12 @@ function ApplyDialog() {
 export function RunningElsewhere() {
   const messages = useMessages(workspacesMessages).elsewhere
   const elsewhere = useRunningElsewhere()
-  if (!elsewhere) return null
+  if (!elsewhere) {
+    return null
+  }
+
   const { workspace, entry, go } = elsewhere
+
   return (
     <div
       role="status"

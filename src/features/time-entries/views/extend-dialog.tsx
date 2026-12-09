@@ -54,7 +54,10 @@ export function ExtendDialog({ entry, onClose }: ExtendDialogProps) {
     formEvent.preventDefault()
     setSubmitted(true)
     const isInvalid = amountError || reasonError || minutes === null
-    if (isInvalid) return
+    if (isInvalid) {
+      return
+    }
+
     save.mutate(withExtension(entry, minutes, reason.trim()))
   }
 

@@ -21,6 +21,7 @@ export function CurrentSprint({ viewModel }: CurrentSprintProps) {
   const messages = useMessages(panelMessages).sprints
   const { locale } = useI18n()
   const { current } = viewModel
+
   return (
     <section
       aria-labelledby="current-sprint"
@@ -76,9 +77,13 @@ function CurrentSprintBody({ viewModel }: CurrentSprintBodyProps) {
   const { locale } = useI18n()
   const { current, currentStats: stats, day, upcoming } = viewModel
   const isMissingData = !current || !stats || !day
-  if (isMissingData) return null
+  if (isMissingData) {
+    return null
+  }
+
   const available = viewModel.availability(current)
   const dayOf = fmt(messages.dayOf, day)
+
   return (
     <div className="px-5 py-5 sm:px-6">
       <div className="mb-5">
@@ -170,6 +175,7 @@ function CurrentSprintBody({ viewModel }: CurrentSprintBodyProps) {
           <ul className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
             {stats.types.map((typeRow) => {
               const type = viewModel.typeOf(typeRow.taskTypeId)
+
               return (
                 <li
                   key={typeRow.taskTypeId}

@@ -53,9 +53,14 @@ export function TimerBar() {
     startBreak.isPending
 
   useEffect(() => {
-    if (!running) return
+    if (!running) {
+      return
+    }
+
     const base = document.title.replace(/^● [\d:]+ · /, '')
+
     document.title = `● ${formatClock(seconds)} · ${base}`
+
     return () => {
       document.title = document.title.replace(/^● [\d:]+ · /, '')
     }
@@ -64,19 +69,27 @@ export function TimerBar() {
   // Nowy timer (z formularza, szablonu, palety…) kończy przerwę na serwerze: odśwież ją,
   // żeby pasek przerwy nie wisiał nad działającym zadaniem.
   const runningId = running?.id
+
   useEffect(() => {
     const isWorkDuringBreak = Boolean(runningId && runningBreak)
-    if (isWorkDuringBreak)
+    if (isWorkDuringBreak) {
       void queryClient.invalidateQueries({ queryKey: breakKeys.all })
+    }
   }, [runningId])
 
   // Trwająca przerwa ma pierwszeństwo: timer zadania jest na jej czas wstrzymany.
-  if (runningBreak) return <BreakBar running={runningBreak} />
-  if (!running) return paused.length > 0 ? <PausedBar paused={paused} /> : null
+  if (runningBreak) {
+    return <BreakBar running={runningBreak} />
+  }
+
+  if (!running) {
+    return paused.length > 0 ? <PausedBar paused={paused} /> : null
+  }
 
   const waiting = paused.filter(
     (pausedEntry) => taskGroupKey(pausedEntry) !== taskGroupKey(running),
   )
+
   return (
     <section
       aria-label={messages.timer.running}
@@ -215,6 +228,7 @@ function PausedBar({ paused }: PausedBarProps) {
           const minutes = today
             .filter((entry) => taskGroupKey(entry) === taskGroupKey(timeEntry))
             .reduce((sum, entry) => sum + entry.durationMinutes, 0)
+
           return (
             <li
               key={timeEntry.id}
@@ -275,7 +289,10 @@ function RunningProgress({ entry }: RunningProgressProps) {
   const messages = useMessages(entriesMessages).progress
   const format = useFormat()
   const taskProgress = useTaskProgress(entry)
-  if (!taskProgress) return null
+  if (!taskProgress) {
+    return null
+  }
+
   return (
     <>
       {' · '}

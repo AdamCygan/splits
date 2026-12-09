@@ -13,7 +13,7 @@ export function SiteAccount() {
   const messages = useMessages(commonMessages)
   const { user, signOut } = useSiteSession()
 
-  if (user)
+  if (user) {
     return (
       <div className="ml-auto flex items-center gap-1.5 md:ml-0">
         <Button
@@ -31,6 +31,7 @@ export function SiteAccount() {
         />
       </div>
     )
+  }
 
   return (
     // Przy 320 px (WCAG 1.4.10) przyciski mieszczą się obok logo bez przewijania w bok.

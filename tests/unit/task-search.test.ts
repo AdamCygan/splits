@@ -45,6 +45,7 @@ describe('task search', () => {
         running: true,
       }),
     ])
+
     expect(
       results.map((result) => [
         result.entry.title,

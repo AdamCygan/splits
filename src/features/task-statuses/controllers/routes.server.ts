@@ -28,16 +28,19 @@ export const statusRoutes = new Hono<AppEnv>()
       () => createStatus(scope, input),
       (taskStatus) => taskStatus.id,
     )
+
     return context.json(created, 201)
   })
   .put('/order', async (context) => {
     const { ids } = await body(context, idsInput)
+
     return context.json(await reorderStatuses(scopeOf(context), ids))
   })
   .put('/:id', async (context) => {
     const input = await body(context, statusInput)
     const scope = scopeOf(context)
     const id = context.req.param('id')
+
     return context.json(
       await mirrored(scope, applyOf(context), 'statuses', id, () =>
         updateStatus(scope, id, input),
@@ -47,6 +50,7 @@ export const statusRoutes = new Hono<AppEnv>()
   .post('/:id/default', async (context) => {
     const scope = scopeOf(context)
     const id = context.req.param('id')
+
     return context.json(
       await mirrored(scope, applyOf(context), 'statuses', id, () =>
         setDefaultStatus(scope, id),
@@ -57,6 +61,7 @@ export const statusRoutes = new Hono<AppEnv>()
     const archived = context.req.param('action') === 'archive'
     const scope = scopeOf(context)
     const id = context.req.param('id')
+
     return context.json(
       await mirrored(scope, applyOf(context), 'statuses', id, () =>
         setStatusArchived(scope, id, archived),

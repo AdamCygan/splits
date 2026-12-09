@@ -22,6 +22,7 @@ export async function listDaysOff(scope: Scope, from: string, to: string) {
     .from(schema.daysOff)
     .where(inRange(scope, from, to))
     .orderBy(asc(schema.daysOff.date))
+
   return rows.map(toDayOff)
 }
 
@@ -50,7 +51,10 @@ export async function setDaysOff(
         ? dates
         : dates.filter((date) => working.includes(weekday(date)))
     const hasNoDays = picked.length === 0
-    if (hasNoDays) return []
+    if (hasNoDays) {
+      return []
+    }
+
     return transaction
       .insert(schema.daysOff)
       .values(
@@ -67,6 +71,7 @@ export async function setDaysOff(
       })
       .returning()
   })
+
   return rows
     .sort((left, right) => left.date.localeCompare(right.date))
     .map(toDayOff)

@@ -34,6 +34,7 @@ export const Route = createFileRoute('/app/checkout')({
 function CheckoutRoute() {
   const { interval, canceled } = Route.useSearch()
   const navigate = Route.useNavigate()
+
   return (
     <CheckoutPage
       interval={interval}

@@ -12,6 +12,7 @@ import type { Locale } from './config'
 export const getLocale = createIsomorphicFn()
   .server((): Locale => {
     const value = getCookie(LOCALE_COOKIE)
+
     return isLocale(value) ? value : defaultLocale
   })
   .client((): Locale => {
@@ -19,6 +20,7 @@ export const getLocale = createIsomorphicFn()
       new RegExp(`(?:^|; )${LOCALE_COOKIE}=([^;]*)`),
     )
     const value = match ? decodeURIComponent(match[1] ?? '') : undefined
+
     return isLocale(value) ? value : defaultLocale
   })
 

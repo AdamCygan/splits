@@ -13,11 +13,17 @@ import { toast } from 'sonner'
 export function useElapsed(entry: TimeEntry | null | undefined) {
   const [now, setNow] = useState(() => Date.now())
   const active = Boolean(entry?.running)
+
   useEffect(() => {
-    if (!active) return
+    if (!active) {
+      return
+    }
+
     const id = window.setInterval(() => setNow(Date.now()), 1000)
+
     return () => window.clearInterval(id)
   }, [active])
+
   return entry?.running ? elapsedSeconds(entry.startedAt, now) : 0
 }
 
@@ -25,6 +31,7 @@ export function useElapsed(entry: TimeEntry | null | undefined) {
 export function useStopTimer() {
   const messages = useMessages(entriesMessages)
   const format = useFormat()
+
   return useDataMutation((id: string) => entriesApi.stop(id), {
     invalidate: [entryKeys.all],
     success: (stopped) =>
@@ -38,6 +45,7 @@ export function useStopTimer() {
 export function usePauseTimer() {
   const messages = useMessages(entriesMessages)
   const format = useFormat()
+
   return useDataMutation((id: string) => entriesApi.pause(id), {
     invalidate: [entryKeys.all],
     success: (paused) =>
@@ -52,18 +60,20 @@ export function usePauseTimer() {
 export function useResumeTask() {
   const messages = useMessages(entriesMessages)
   const format = useFormat()
+
   return useDataMutation((id: string) => entriesApi.resume(id), {
     invalidate: [entryKeys.all],
     success: (result) =>
       fmt(messages.timer.resumed, { name: result.started.title }),
     onSuccess: (result) => {
-      if (result.stopped)
+      if (result.stopped) {
         toast(
           fmt(messages.form.previousStopped, {
             name: result.stopped.title,
             time: format.minutes(result.stopped.durationMinutes),
           }),
         )
+      }
     },
   })
 }
@@ -71,6 +81,7 @@ export function useResumeTask() {
 /** Zadanie skończone: znika z listy wstrzymanych. */
 export function useDismissPaused() {
   const messages = useMessages(entriesMessages)
+
   return useDataMutation((entry: TimeEntry) => entriesApi.dismiss(entry.id), {
     invalidate: [entryKeys.all],
     success: (_unused, entry) =>

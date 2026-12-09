@@ -25,19 +25,28 @@ export function activeSessions(
   now = new Date(),
 ): Array<ActiveSession> {
   const families = new Map<string, Array<Row>>()
+
   for (const row of rows) {
     const list = families.get(row.familyId)
-    if (list) list.push(row)
-    else families.set(row.familyId, [row])
+    if (list) {
+      list.push(row)
+    } else {
+      families.set(row.familyId, [row])
+    }
   }
+
   const result: Array<ActiveSession> = []
+
   for (const [id, list] of families) {
     const sorted = [...list].sort(
       (left, right) => left.createdAt.getTime() - right.createdAt.getTime(),
     )
     const latest = sorted.at(-1)!
     const isEnded = latest.revokedAt || latest.expiresAt <= now
-    if (isEnded) continue
+    if (isEnded) {
+      continue
+    }
+
     result.push({
       id,
       userAgent: latest.userAgent,
@@ -47,6 +56,7 @@ export function activeSessions(
       current: id === currentFamily,
     })
   }
+
   return result.sort(
     (left, right) =>
       Number(right.current) - Number(left.current) ||

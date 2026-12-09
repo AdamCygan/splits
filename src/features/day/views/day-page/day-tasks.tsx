@@ -19,6 +19,7 @@ export function DayTasks({ viewModel }: DayTasksProps) {
     timeEntry.startTime && timeEntry.endTime
       ? format.timeRange(timeEntry.startTime, timeEntry.endTime)
       : null
+
   return (
     <Panel title={messages.title} lead={messages.lead}>
       <ul className="divide-y divide-line">
@@ -26,6 +27,7 @@ export function DayTasks({ viewModel }: DayTasksProps) {
           const type = viewModel.typeOf(row.taskTypeId)
           const project = viewModel.projectOf(row.projectId)
           const sessions = viewModel.sessionsOf(row.key)
+
           return (
             <li key={row.key} className="py-4 first:pt-0 last:pb-0">
               <div className="flex items-start gap-3">

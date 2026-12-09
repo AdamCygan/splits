@@ -17,6 +17,7 @@ describe('days off', () => {
       kind: 'vacation',
       note: '  Long weekend  ',
     })
+
     expect(set.status).toBe(200)
     expect(set.body.map((dayOff) => dayOff.date)).toEqual([
       '2026-11-13',
@@ -39,6 +40,7 @@ describe('days off', () => {
     const list = await apiClient.get<Array<DayOff>>(
       '/days-off?from=2026-11-01&to=2026-11-30',
     )
+
     expect(list.body.map((dayOff) => `${dayOff.date}:${dayOff.kind}`)).toEqual([
       '2026-11-13:vacation',
       '2026-11-16:vacation',
@@ -53,6 +55,7 @@ describe('days off', () => {
       kind: 'other',
       note: null,
     })
+
     expect(saturday.body).toHaveLength(1)
 
     expect(
@@ -61,6 +64,7 @@ describe('days off', () => {
     const after = await apiClient.get<Array<DayOff>>(
       '/days-off?from=2026-11-01&to=2026-11-30',
     )
+
     expect(after.body.map((dayOff) => dayOff.date)).toEqual([
       '2026-11-17',
       '2026-11-18',
@@ -75,6 +79,7 @@ describe('days off', () => {
       kind: 'vacation',
       note: null,
     })
+
     expect(backwards.status).toBe(400)
     const tooLong = await apiClient.put('/days-off', {
       from: '2026-01-01',
@@ -82,6 +87,7 @@ describe('days off', () => {
       kind: 'vacation',
       note: null,
     })
+
     expect(tooLong.status).toBe(400)
     const badKind = await apiClient.put('/days-off', {
       from: '2026-11-13',
@@ -89,6 +95,7 @@ describe('days off', () => {
       kind: 'party',
       note: null,
     })
+
     expect(badKind.status).toBe(400)
 
     await apiClient.put('/days-off', {
@@ -101,6 +108,7 @@ describe('days off', () => {
     const theirs = await other.get<Array<DayOff>>(
       '/days-off?from=2026-12-01&to=2026-12-31',
     )
+
     expect(theirs.body).toEqual([])
     expect(
       (await client().get('/days-off?from=2026-12-01&to=2026-12-31')).status,

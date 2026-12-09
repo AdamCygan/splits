@@ -67,7 +67,10 @@ export function taskInsights(
   sameDays: ReadonlyArray<TimeEntry>,
 ): TaskInsights | null {
   const hasNoSessions = sessions.length === 0
-  if (hasNoSessions) return null
+  if (hasNoSessions) {
+    return null
+  }
+
   const ids = new Set(sessions.map((timeEntry) => timeEntry.id))
   const sorted = [...sessions].sort((left, right) =>
     (left.workDate + (left.startTime ?? '99:99')).localeCompare(
@@ -81,11 +84,14 @@ export function taskInsights(
   )
 
   const byDate = new Map<string, Array<TimeEntry>>()
-  for (const timeEntry of sorted)
+
+  for (const timeEntry of sorted) {
     byDate.set(timeEntry.workDate, [
       ...(byDate.get(timeEntry.workDate) ?? []),
       timeEntry,
     ])
+  }
+
   const days = [...byDate.entries()].map(([date, list]) => ({
     date,
     minutes: list.reduce(
@@ -96,25 +102,34 @@ export function taskInsights(
   }))
 
   const gaps: Array<TaskGap> = []
+
   for (const [date, list] of byDate) {
     const timed = list
       .map((timeEntry) => ({ s: timeEntry, at: interval(timeEntry) }))
       .filter((point) => point.at !== null)
       .sort((left, right) => left.at!.start - right.at!.start)
+
     for (let index = 1; index < timed.length; index++) {
       const previous = timed[index - 1]!.at!
       const next = timed[index]!.at!
       const overlapsPrevious = next.start <= previous.end
-      if (overlapsPrevious) continue
+      if (overlapsPrevious) {
+        continue
+      }
+
       const between = sameDays
         .filter(
           (timeEntry) => timeEntry.workDate === date && !ids.has(timeEntry.id),
         )
         .flatMap((timeEntry) => {
           const at = interval(timeEntry)
-          if (!at) return []
+          if (!at) {
+            return []
+          }
+
           const overlap =
             Math.min(at.end, next.start) - Math.max(at.start, previous.end)
+
           return overlap > 0
             ? [
                 {
@@ -126,6 +141,7 @@ export function taskInsights(
               ]
             : []
         })
+
       gaps.push({
         date,
         from: timed[index - 1]!.s.endTime!,
@@ -137,24 +153,28 @@ export function taskInsights(
   }
 
   const interrupters = new Map<string, Interrupter>()
-  for (const gap of gaps)
+
+  for (const gap of gaps) {
     for (const interruption of gap.between) {
       const key = `${interruption.taskTypeId}|${interruption.title}`
       const known = interrupters.get(key)
       if (known) {
         known.minutes += interruption.minutes
         known.times++
-      } else
+      } else {
         interrupters.set(key, {
           title: interruption.title,
           taskTypeId: interruption.taskTypeId,
           minutes: interruption.minutes,
           times: 1,
         })
+      }
     }
+  }
 
   const firstDate = sorted[0]!.workDate
   const lastDate = sorted.at(-1)!.workDate
+
   return {
     minutes,
     sessions: sorted.length,
@@ -229,6 +249,7 @@ export function taskDayTimeline<
     0,
   )
   const span = Math.max(60, to - from)
+
   return {
     segments,
     from,

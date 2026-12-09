@@ -54,8 +54,10 @@ export const authRoutes = new Hono<AppEnv>()
 
   .post('/register', async (context) => {
     const meta = requestMeta(context)
+
     rateLimit(`register:${meta.ip}`, 10, 60 * 60_000)
     const input = await body(context, registerInput)
+
     return context.json(
       respondWithSession(context, await registerAccount(meta, input)),
       201,
@@ -69,8 +71,10 @@ export const authRoutes = new Hono<AppEnv>()
    */
   .post('/demo', async (context) => {
     const meta = requestMeta(context)
+
     rateLimit(`demo:${meta.ip}`, 10, 60 * 60_000)
     const input = await body(context, demoInput)
+
     return context.json(
       respondWithSession(context, await createDemoAccount(meta, input)),
       201,
@@ -80,6 +84,7 @@ export const authRoutes = new Hono<AppEnv>()
   .post('/login', async (context) => {
     const meta = requestMeta(context)
     const input = await body(context, loginInput)
+
     rateLimit(`login-ip:${meta.ip}`, 30, 15 * 60_000)
     // Ten sam próg co blokada konta: nieistniejący login też dostaje 429 po tylu próbach,
     // więc odpowiedź 429 nie zdradza, czy konto istnieje.
@@ -89,6 +94,7 @@ export const authRoutes = new Hono<AppEnv>()
       LOCKOUT_MINUTES * 60_000,
     )
     const result = await loginWithPassword(meta, input)
+
     // 2FA: hasło się zgadza, ale sesja dopiero po kodzie z aplikacji.
     return context.json(
       'mfaRequired' in result ? result : respondWithSession(context, result),
@@ -99,7 +105,9 @@ export const authRoutes = new Hono<AppEnv>()
   .post('/login/2fa', async (context) => {
     const meta = requestMeta(context)
     const input = await body(context, mfaLoginInput)
+
     rateLimit(`mfa-ip:${meta.ip}`, 30, 15 * 60_000)
+
     return context.json(
       respondWithSession(context, await loginWithSecondFactor(meta, input)),
     )
@@ -108,51 +116,70 @@ export const authRoutes = new Hono<AppEnv>()
   /** Link z e-maila: potwierdzenie adresu po rejestracji albo nowego adresu po zmianie. */
   .post('/email/confirm', async (context) => {
     const meta = requestMeta(context)
+
     rateLimit(`email-confirm:${meta.ip}`, 30, 60 * 60_000)
     const { token } = await body(context, tokenInput)
+
     return context.json(await confirmEmail(token))
   })
 
   .post('/refresh', async (context) => {
     const token = getCookie(context, REFRESH_COOKIE)
-    if (!token) throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
+    if (!token) {
+      throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
+    }
+
     const opened = await refreshSession(token, requestMeta(context))
     if (!opened) {
       clearSessionCookies(context)
       throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
     }
+
     return context.json(respondWithSession(context, opened))
   })
 
   .post('/logout', async (context) => {
     const token = getCookie(context, REFRESH_COOKIE)
-    if (token) await endSession(token)
+    if (token) {
+      await endSession(token)
+    }
+
     clearSessionCookies(context)
+
     return context.body(null, 204)
   })
 
   .post('/forgot-password', async (context) => {
     const meta = requestMeta(context)
+
     rateLimit(`forgot:${meta.ip}`, 10, 60 * 60_000)
     const { email } = await body(context, emailInput)
     const locale = context.get('locale')
+
     rateLimit(`forgot:${lower(email)}`, 3, 60 * 60_000)
     await requestPasswordReset(email, locale)
+
     return context.body(null, 204)
   })
 
   .post('/reset-password', async (context) => {
     const meta = requestMeta(context)
+
     rateLimit(`reset:${meta.ip}`, 20, 60 * 60_000)
     const input = await body(context, resetInput)
+
     await resetPassword(input)
+
     return context.body(null, 204)
   })
 
   .get('/google', (context) => {
     const google = serverEnv.google
     const redirectTo = safeRedirect(context.req.query('redirect'))
-    if (!google) return context.redirect('/login?error=google_unavailable')
+    if (!google) {
+      return context.redirect('/login?error=google_unavailable')
+    }
+
     const state = randomToken()
     const verifier = randomToken()
     const challenge = createHash('sha256').update(verifier).digest('base64url')
@@ -164,11 +191,13 @@ export const authRoutes = new Hono<AppEnv>()
       path: GOOGLE_COOKIE_PATH,
       maxAge: 600,
     }
+
     setCookie(context, 'g_state', state, cookie)
     setCookie(context, 'g_verifier', verifier, cookie)
     setCookie(context, 'g_redirect', redirectTo, cookie)
     setCookie(context, 'g_tz', timeZone.success ? timeZone.data : 'UTC', cookie)
     const url = new URL('https://accounts.google.com/o/oauth2/v2/auth')
+
     url.search = new URLSearchParams({
       client_id: google.clientId,
       redirect_uri: googleCallback(),
@@ -179,6 +208,7 @@ export const authRoutes = new Hono<AppEnv>()
       code_challenge_method: 'S256',
       prompt: 'select_account',
     }).toString()
+
     return context.redirect(url.toString())
   })
 
@@ -189,8 +219,11 @@ export const authRoutes = new Hono<AppEnv>()
     const verifier = getCookie(context, 'g_verifier')
     const redirectTo = safeRedirect(getCookie(context, 'g_redirect'))
     const timeZone = getCookie(context, 'g_tz') ?? 'UTC'
-    for (const name of ['g_state', 'g_verifier', 'g_redirect', 'g_tz'])
+
+    for (const name of ['g_state', 'g_verifier', 'g_redirect', 'g_tz']) {
       deleteCookie(context, name, { path: GOOGLE_COOKIE_PATH, secure })
+    }
+
     const code = context.req.query('code')
     const isInvalidCallback =
       !google ||
@@ -198,7 +231,9 @@ export const authRoutes = new Hono<AppEnv>()
       !state ||
       !verifier ||
       context.req.query('state') !== state
-    if (isInvalidCallback) return fail()
+    if (isInvalidCallback) {
+      return fail()
+    }
 
     const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
@@ -212,25 +247,36 @@ export const authRoutes = new Hono<AppEnv>()
         code_verifier: verifier,
       }),
     }).catch(() => null)
-    if (!tokenResponse?.ok) return fail()
+    if (!tokenResponse?.ok) {
+      return fail()
+    }
+
     const { id_token: idToken } = (await tokenResponse.json()) as {
       id_token?: string
     }
-    if (!idToken) return fail()
+    if (!idToken) {
+      return fail()
+    }
 
     let claims: GoogleClaims
+
     try {
       const { payload } = await jwtVerify(idToken, googleJwks, {
         issuer: ['https://accounts.google.com', 'accounts.google.com'],
         audience: google.clientId,
       })
+
       claims = payload as typeof claims
     } catch {
       return fail()
     }
+
     const { email } = claims
     const isUnverifiedEmail = !email || claims.email_verified !== true
-    if (isUnverifiedEmail) return fail()
+    if (isUnverifiedEmail) {
+      return fail()
+    }
+
     const localeCookie = getCookie(context, 'app_locale')
     const locale: Locale = isLocale(localeCookie)
       ? localeCookie
@@ -243,11 +289,19 @@ export const authRoutes = new Hono<AppEnv>()
       timeZone,
       requestMeta(context),
     )
-    if (outcome.opened) respondWithSession(context, outcome.opened)
-    if (outcome.blocked) return context.redirect('/login?error=disabled')
-    if (outcome.mfaToken)
+    if (outcome.opened) {
+      respondWithSession(context, outcome.opened)
+    }
+
+    if (outcome.blocked) {
+      return context.redirect('/login?error=disabled')
+    }
+
+    if (outcome.mfaToken) {
       return context.redirect(
         `/login?${new URLSearchParams({ mfa: outcome.mfaToken, redirect: redirectTo }).toString()}`,
       )
+    }
+
     return context.redirect(redirectTo)
   })

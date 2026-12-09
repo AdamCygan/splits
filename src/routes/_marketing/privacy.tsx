@@ -8,6 +8,7 @@ import { site } from '#/config/site'
 export const Route = createFileRoute('/_marketing/privacy')({
   head: () => {
     const legalDocument = legalDocs.privacy[getLocale()]
+
     return seo({
       title: `${legalDocument.title} | ${site.name}`,
       description: fillLegal(legalDocument.summary, ''),

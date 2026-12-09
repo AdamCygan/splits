@@ -64,7 +64,10 @@ export function nowRounded(at: Date = new Date()) {
 /** SP zaznaczone na start dla typu pracy; '' = bez SP. */
 export function spDefault(type: TaskType | undefined) {
   const ignoresStoryPoints = !type || type.storyPointsRequirement === 'hidden'
-  if (ignoresStoryPoints) return ''
+  if (ignoresStoryPoints) {
+    return ''
+  }
+
   return type.defaultStoryPoints === null ? '' : String(type.defaultStoryPoints)
 }
 
@@ -96,7 +99,9 @@ export function initialDraft(
       extensionNote: entry.extensionNote,
     }
   }
+
   const end = Math.max(30, now)
+
   return {
     taskTypeId: type?.id ?? '',
     title: type?.defaultTitle ?? '',
@@ -126,6 +131,7 @@ export function copyDraft(source: TimeEntry): Draft {
   const timed = source.startTime !== null && source.endTime !== null
   const start = timed ? toMinutes(source.endTime!) : 0
   const end = Math.min(start + source.durationMinutes, LAST_MINUTE)
+
   return {
     ...base,
     mode: timed && end > start ? 'range' : 'duration',
@@ -142,7 +148,10 @@ export function copyDraft(source: TimeEntry): Draft {
 /** Minuty z bieżącego trybu czasu (null = jeszcze nie da się policzyć). */
 export function draftMinutes(draft: Draft) {
   const isTimerMode = draft.mode === 'timer'
-  if (isTimerMode) return null
+  if (isTimerMode) {
+    return null
+  }
+
   return draft.mode === 'range'
     ? minutesBetween(draft.start, draft.end)
     : parseDuration(draft.duration)
@@ -156,10 +165,14 @@ export function overtimeOf(
   draft: Draft,
 ): Pick<TimeEntryInput, 'overtimeMinutes' | 'overtimeNote'> {
   const skipsOvertime = !draft.overtime || draft.mode === 'timer'
-  if (skipsOvertime) return { overtimeMinutes: null, overtimeNote: null }
+  if (skipsOvertime) {
+    return { overtimeMinutes: null, overtimeNote: null }
+  }
+
   const minutes = draft.overtimeDuration.trim()
     ? (parseDuration(draft.overtimeDuration) ?? -1)
     : (draftMinutes(draft) ?? -1)
+
   return { overtimeMinutes: minutes, overtimeNote: draft.overtimeNote }
 }
 
@@ -170,6 +183,7 @@ export function toInput(
   spRequirement: TaskType['storyPointsRequirement'],
 ): TimeEntryInput {
   const minutes = draftMinutes(draft) ?? 0
+
   return {
     taskTypeId: draft.taskTypeId,
     projectId: draft.projectId || null,
@@ -206,6 +220,7 @@ export function toTimerInput(input: TimeEntryInput): TimerStartInput {
     extensionNote: _extensionNote,
     ...rest
   } = input
+
   return { ...rest, startTime: input.startTime ?? '' }
 }
 
@@ -220,6 +235,7 @@ export function withType(
   const isTitleTyped =
     draft.title.trim() !== '' && draft.title !== previous?.defaultTitle
   const keepsTitle = editing || isTitleTyped
+
   return {
     ...draft,
     taskTypeId: next.id,
@@ -244,6 +260,7 @@ export function withMode(
   options: WithModeOptions,
 ): Draft {
   const minutes = draftMinutes(draft)
+
   return {
     ...draft,
     mode,
@@ -273,6 +290,7 @@ export function withQuickLog(
   options: WithQuickLogOptions,
 ): Draft {
   const typed = withType(draft, type, options.editing, options.previous)
+
   return minutes === 'timer'
     ? { ...typed, mode: 'timer', start: options.now }
     : { ...typed, mode: 'duration', duration: String(minutes) }
@@ -298,6 +316,7 @@ export function withPrefill(
       prefill.mode === 'timer' && !options.timerAllowed
         ? 'duration'
         : prefill.mode
+
     return {
       ...draft,
       ...(prefill.title !== undefined ? { title: prefill.title } : {}),
@@ -305,6 +324,7 @@ export function withPrefill(
       ...(mode === 'timer' ? { start: options.now } : {}),
     }
   }
+
   return {
     ...draft,
     taskTypeId: entry.taskTypeId,
@@ -324,6 +344,7 @@ export function withPrefill(
 export function afterSave(draft: Draft, type: TaskType | undefined): Draft {
   const fresh = initialDraft(null, type)
   const continues = draft.mode === 'range' && draft.end !== ''
+
   return {
     ...fresh,
     taskTypeId: draft.taskTypeId,
@@ -354,7 +375,10 @@ export function timeModesFor(
   entry: TimeEntry | null,
   timerAllowed: boolean,
 ): ReadonlyArray<DraftMode> {
-  if (entry) return entry.running ? ['timer', 'range'] : ['range', 'duration']
+  if (entry) {
+    return entry.running ? ['timer', 'range'] : ['range', 'duration']
+  }
+
   return timerAllowed ? ['range', 'duration', 'timer'] : ['range', 'duration']
 }
 
@@ -366,7 +390,10 @@ export function scaleWithValue(
   const isKnownPoints =
     points === null ||
     scale.some((spScaleStep) => spScaleStep.points === points)
-  if (isKnownPoints) return [...scale]
+  if (isKnownPoints) {
+    return [...scale]
+  }
+
   return [...scale, { id: 'current', points, maxMinutes: 0 }].sort(
     (left, right) => left.points - right.points,
   )

@@ -83,12 +83,13 @@ export function useTaskViewModel({ task, onRename }: TaskPageProps) {
     /** Zapis szczegółów zmienia tytuł albo link, więc i adres strony. */
     saved: (entries: ReadonlyArray<TimeEntry>) => {
       const next = entries.at(-1)
-      if (next)
+      if (next) {
         onRename({
           title: next.title,
           link: next.link,
           taskTypeId: next.taskTypeId,
         })
+      }
     },
   }
 }

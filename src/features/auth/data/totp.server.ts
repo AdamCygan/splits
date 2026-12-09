@@ -20,16 +20,22 @@ export function base32Encode(bytes: Buffer): string {
   let bits = 0
   let value = 0
   let out = ''
+
   for (const byte of bytes) {
     value = (value << 8) | byte
     bits += 8
+
     while (bits >= 5) {
       out += ALPHABET[(value >>> (bits - 5)) & 31]
       bits -= 5
     }
   }
+
   const hasRemainingBits = bits > 0
-  if (hasRemainingBits) out += ALPHABET[(value << (5 - bits)) & 31]
+  if (hasRemainingBits) {
+    out += ALPHABET[(value << (5 - bits)) & 31]
+  }
+
   return out
 }
 
@@ -38,10 +44,14 @@ export function base32Decode(text: string): Buffer {
   let bits = 0
   let value = 0
   const out: Array<number> = []
+
   for (const char of clean) {
     const index = ALPHABET.indexOf(char)
     const isUnknownCharacter = index === -1
-    if (isUnknownCharacter) throw new Error('invalid base32')
+    if (isUnknownCharacter) {
+      throw new Error('invalid base32')
+    }
+
     value = (value << 5) | index
     bits += 5
     const hasFullByte = bits >= 8
@@ -50,6 +60,7 @@ export function base32Decode(text: string): Buffer {
       bits -= 8
     }
   }
+
   return Buffer.from(out)
 }
 
@@ -58,10 +69,12 @@ export const newTotpSecret = () => base32Encode(randomBytes(20))
 
 export function totpAt(secret: string, step: number): string {
   const counter = Buffer.alloc(8)
+
   counter.writeBigUInt64BE(BigInt(step))
   const hmac = createHmac('sha1', base32Decode(secret)).update(counter).digest()
   const offset = hmac[hmac.length - 1]! & 15
   const code = (hmac.readUInt32BE(offset) & 0x7fffffff) % 10 ** DIGITS
+
   return String(code).padStart(DIGITS, '0')
 }
 
@@ -80,20 +93,31 @@ export function verifyTotp(
 ): number | null {
   const clean = code.replace(/\s/g, '')
   const isMalformedCode = !/^\d{6}$/.test(clean)
-  if (isMalformedCode) return null
+  if (isMalformedCode) {
+    return null
+  }
+
   const step = currentStep(now)
+
   for (const candidate of [step - 1, step, step + 1]) {
     const isReusedStep = lastStep !== null && candidate <= lastStep
-    if (isReusedStep) continue
+    if (isReusedStep) {
+      continue
+    }
+
     const expected = Buffer.from(totpAt(secret, candidate))
     const isMatch = timingSafeEqual(expected, Buffer.from(clean))
-    if (isMatch) return candidate
+    if (isMatch) {
+      return candidate
+    }
   }
+
   return null
 }
 
 export function otpauthUrl(secret: string, account: string) {
   const label = encodeURIComponent(`Timeblame:${account}`)
+
   return `otpauth://totp/${label}?secret=${secret}&issuer=Timeblame&algorithm=SHA1&digits=${DIGITS}&period=${STEP_SECONDS}`
 }
 
@@ -109,6 +133,7 @@ export function encryptSecret(secret: string): string {
     authTagLength: GCM_TAG_LENGTH,
   })
   const data = Buffer.concat([cipher.update(secret, 'utf8'), cipher.final()])
+
   return [initializationVector, cipher.getAuthTag(), data]
     .map((nonSharedBuffer) => nonSharedBuffer.toString('base64url'))
     .join('.')
@@ -126,7 +151,9 @@ export function decryptSecret(stored: string): string {
       authTagLength: GCM_TAG_LENGTH,
     },
   )
+
   decipher.setAuthTag(tag!)
+
   return Buffer.concat([decipher.update(data!), decipher.final()]).toString(
     'utf8',
   )
@@ -136,6 +163,7 @@ export function decryptSecret(stored: string): string {
 export function newRecoveryCodes(): Array<string> {
   return Array.from({ length: 10 }, () => {
     const raw = randomBytes(5).toString('hex')
+
     return `${raw.slice(0, 5)}-${raw.slice(5)}`
   })
 }

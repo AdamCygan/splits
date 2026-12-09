@@ -21,6 +21,7 @@ export interface DeleteAccountCardProps {
 export function DeleteAccountCard({ user }: DeleteAccountCardProps) {
   const messages = useMessages(settingsMessages).account
   const viewModel = useDeleteAccountViewModel(user)
+
   return (
     <SettingsCard
       title={messages.dangerTitle}
@@ -44,6 +45,7 @@ interface DeleteAccountDialogProps {
 function DeleteAccountDialog({ viewModel }: DeleteAccountDialogProps) {
   const messages = useMessages(settingsMessages).account
   const app = useMessages(appMessages)
+
   return (
     <Dialog open onOpenChange={(open) => !open && viewModel.close()}>
       <DialogContent

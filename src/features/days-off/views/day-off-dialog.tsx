@@ -72,7 +72,11 @@ export function DayOffDialog({
   const submit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
     setSubmitted(true)
-    if (rangeError) return
+
+    if (rangeError) {
+      return
+    }
+
     save.mutate({
       from: draft.from,
       to: draft.to,
@@ -118,6 +122,7 @@ export function DayOffDialog({
               {DAY_OFF_KINDS.map((kind) => {
                 const Icon = DAY_OFF_ICONS[kind]
                 const checked = draft.kind === kind
+
                 return (
                   <label
                     key={kind}

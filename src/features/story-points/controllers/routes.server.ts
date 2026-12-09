@@ -14,8 +14,10 @@ export const scaleRoutes = new Hono<AppEnv>()
   .put('/', async (context) => {
     const { steps } = await body(context, scaleInput)
     const hasScaleErrors = validateScale(steps).length > 0
-    if (hasScaleErrors)
+    if (hasScaleErrors) {
       throw new ApiError('scale.invalid', ErrorCode.Validation)
+    }
+
     return context.json(
       await inTargets(scopeOf(context), applyOf(context), (scope) =>
         replaceScale(scope, steps),

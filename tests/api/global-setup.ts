@@ -6,6 +6,7 @@ export default async function setup() {
     process.env.TEST_DATABASE_URL ??
     'postgresql://postgres@localhost:5432/splits_test'
   const client = new pg.Client({ connectionString: url })
+
   await client.connect()
   await client.query(
     'drop schema if exists public cascade; drop schema if exists drizzle cascade; create schema public;',

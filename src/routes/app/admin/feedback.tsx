@@ -30,6 +30,7 @@ export const Route = createFileRoute('/app/admin/feedback')({
 function AdminFeedbackRoute() {
   const filter = Route.useSearch()
   const navigate = Route.useNavigate()
+
   return (
     <FeedbackInbox
       filter={filter}

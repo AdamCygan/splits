@@ -15,6 +15,7 @@ export function TypeShare({ viewModel }: TypeShareProps) {
   const format = useFormat()
   const { summary } = viewModel
   const top = summary.byType[0]?.minutes ?? 1
+
   return (
     <Panel title={messages.title} lead={messages.lead}>
       <ul className="space-y-3">

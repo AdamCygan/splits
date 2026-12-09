@@ -17,7 +17,10 @@ export interface InvoicesCardProps {
 export function InvoicesCard({ isDemo }: InvoicesCardProps) {
   const messages = useMessages(billingMessages).plan.invoices
   const viewModel = useInvoicesViewModel(isDemo)
-  if (!viewModel.visible) return null
+  if (!viewModel.visible) {
+    return null
+  }
+
   return (
     <SettingsCard title={messages.title} lead={messages.lead}>
       {viewModel.pending ? (
@@ -41,6 +44,7 @@ export interface InvoicesTableProps {
 export function InvoicesTable({ invoices, caption }: InvoicesTableProps) {
   const messages = useMessages(billingMessages).plan.invoices
   const label = caption ?? messages.caption
+
   return (
     <>
       <RecordList label={label} className="-mx-5 border-y border-line">
@@ -94,6 +98,7 @@ function InvoiceRow({ invoice }: InvoiceRowProps) {
   const messages = useMessages(billingMessages).plan.invoices
   const format = useFormat()
   const number = invoice.number ?? messages.noNumber
+
   return (
     <tr className="border-b border-line last:border-0">
       <td className="py-3 pr-3 whitespace-nowrap">
@@ -121,6 +126,7 @@ function InvoiceCard({ invoice }: InvoiceRowProps) {
   const format = useFormat()
   const number = invoice.number ?? messages.noNumber
   const isPaid = invoice.status === 'paid'
+
   return (
     <RecordCard>
       <p className="flex items-center justify-between gap-3">
@@ -149,6 +155,7 @@ interface InvoiceLinksProps {
 function InvoiceLinks({ invoice, className }: InvoiceLinksProps) {
   const messages = useMessages(billingMessages).plan.invoices
   const number = invoice.number ?? messages.noNumber
+
   return (
     <span className={cn('flex flex-wrap gap-x-4 gap-y-2', className)}>
       {invoice.pdfUrl && (

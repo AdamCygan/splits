@@ -95,9 +95,12 @@ export function useCommandPaletteViewModel() {
         setOpen((currentOpen) => !currentOpen)
       }
     }
+
     const onOpen = () => setOpen(true)
+
     window.addEventListener('keydown', onKey)
     window.addEventListener(OPEN_EVENT, onOpen)
+
     return () => {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener(OPEN_EVENT, onOpen)
@@ -106,6 +109,7 @@ export function useCommandPaletteViewModel() {
 
   useEffect(() => {
     const id = setTimeout(() => setDebounced(query.trim()), 150)
+
     return () => clearTimeout(id)
   }, [query])
 
@@ -182,7 +186,9 @@ export function useCommandPaletteViewModel() {
       showShortcuts: () => setHelp(true),
       switchWorkspace: (id) => {
         const target = workspaces.items.find((item) => item.id === id)
-        if (target) void switchWorkspace(target)
+        if (target) {
+          void switchWorkspace(target)
+        }
       },
       newWorkspace: () =>
         workspaces.canCreate
@@ -224,6 +230,7 @@ export function useCommandPaletteViewModel() {
       key: resultKey,
       index: typeof next === 'function' ? next(active) : next,
     })
+
   useEffect(() => {
     listRef.current
       ?.querySelector(`[data-index="${active}"]`)
@@ -236,18 +243,27 @@ export function useCommandPaletteViewModel() {
     setDebounced('')
     setHelp(false)
   }
+
   const run = (command: Command | undefined, alternative = false) => {
-    if (!command) return
+    if (!command) {
+      return
+    }
+
     const isShortcutsCommand = command.id === 'shortcuts'
     if (isShortcutsCommand) {
       setHelp(true)
+
       return
     }
+
     ranRef.current = true
     close()
     const alternativeRun = alternative ? command.alt : undefined
-    if (alternativeRun) alternativeRun()
-    else command.run()
+    if (alternativeRun) {
+      alternativeRun()
+    } else {
+      command.run()
+    }
   }
 
   /** Strzałki przesuwają aktywną opcję, Enter ją uruchamia (Ctrl/⌘+Enter: druga akcja). */

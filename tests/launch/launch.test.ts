@@ -25,6 +25,7 @@ describe('launch check', () => {
   it('Should use one production domain for the site and e-mails', () => {
     expect(site.url).toMatch(/^https:\/\//)
     const host = new URL(site.url).hostname
+
     expect(emailFrom).toContain(`@${host}>`)
     expect(site.supportEmail).toMatch(new RegExp(`@${host}$`))
   })

@@ -19,6 +19,7 @@ export interface UpdateTaskOptions {
 /** Zmiana tytułu, linku, projektu i SP we wszystkich sesjach zadania. */
 export function useUpdateTask({ task, onSaved }: UpdateTaskOptions) {
   const messages = useMessages(entriesMessages).task
+
   return useDataMutation(
     (input: TaskUpdateInput) => entriesApi.updateTask(task, input),
     {
@@ -32,6 +33,7 @@ export function useUpdateTask({ task, onSaved }: UpdateTaskOptions) {
 /** Usunięcie jednej sesji zadania. */
 export function useRemoveSession(onRemoved: () => void) {
   const messages = useMessages(entriesMessages).task
+
   return useDataMutation((id: string) => entriesApi.remove(id), {
     invalidate: [entryKeys.all],
     success: messages.deleted,
@@ -48,6 +50,7 @@ export interface SaveExtensionOptions {
 export function useSaveExtension({ entryId, onSaved }: SaveExtensionOptions) {
   const messages = useMessages(entriesMessages)
   const format = useFormat()
+
   return useDataMutation(
     (input: TimeEntryInput) => entriesApi.update(entryId, input),
     {

@@ -55,6 +55,7 @@ const entry = (over: Partial<TimeEntry>): TimeEntry => ({
 describe('extension (a meeting that ran over)', () => {
   it('Should be part of the entry time and always come with a reason', () => {
     const ok = { ...meeting, durationMinutes: 80, endTime: '11:20' }
+
     expect(
       fields({ ...ok, extensionMinutes: 20, extensionNote: 'Scope talk' }),
     ).toEqual([])
@@ -79,6 +80,7 @@ describe('extension (a meeting that ran over)', () => {
   it('Should move the end time by the extra time and keep the plan', () => {
     const planned = entry({})
     const extended = withExtension(planned, 20, 'Scope talk')
+
     expect(extended).toMatchObject({
       startTime: '10:00',
       endTime: '11:20',
@@ -92,6 +94,7 @@ describe('extension (a meeting that ran over)', () => {
       45,
       'Longer',
     )
+
     expect(again).toMatchObject({ endTime: '11:45', durationMinutes: 105 })
     expect(
       withExtension(entry({ ...extended, endTime: '11:20' }), null, null),
@@ -109,6 +112,7 @@ describe('extension (a meeting that ran over)', () => {
       endTime: '23:50',
       durationMinutes: 20,
     })
+
     expect(withExtension(late, 30, 'Late incident')).toMatchObject({
       startTime: null,
       endTime: null,
@@ -149,6 +153,7 @@ describe('task estimate', () => {
       [{ id: 'm', storyPointsRequirement: 'optional' }],
     )
     const pay = rows.find((taskRow) => taskRow.title === 'PAY-1')!
+
     expect(pay).toMatchObject({ minutes: 290, estimateMinutes: 240 })
     expect(estimateOf(pay, [])).toMatchObject({
       status: 'over',
@@ -167,6 +172,7 @@ describe('task estimate', () => {
       typeName: () => '',
       projectName: () => '',
     }).split('\r\n')
+
     expect(csv.find((line) => line.startsWith('PAY-1'))).toMatch(/,240,50,0,$/)
     expect(csv.find((line) => line.startsWith('Planning'))).toMatch(
       /,,,20,Scope talk$/,

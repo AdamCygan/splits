@@ -106,6 +106,7 @@ describe('task groups', () => {
       }),
       entry({ title: 'A', workDate: '2026-11-26', startTime: '09:00' }),
     ])
+
     expect(
       tasks.map((taskAggregate) => [
         taskAggregate.latest.title,
@@ -130,11 +131,13 @@ describe('task groups', () => {
       entry({ title: 'A', startTime: '08:00', storyPoints: 5 }),
       entry({ title: 'B', running: true, startTime: '11:00' }),
     ])
+
     expect(groups.map((dayTaskGroup) => dayTaskGroup.latest.title)).toEqual([
       'B',
       'A',
     ])
     const group = groups[1]!
+
     expect(group.sessions.map((timeEntry) => timeEntry.startTime)).toEqual([
       '08:00',
       '10:00',
@@ -150,6 +153,7 @@ describe('task groups', () => {
 describe('workday', () => {
   it('Should keep the shown day within today and the plan history', () => {
     const min = historyStart('2026-11-26', 30)
+
     expect(min).toBe('2026-10-28')
     expect(clampWorkDate(undefined, '2026-11-26', min)).toBe('2026-11-26')
     expect(clampWorkDate('2026-12-01', '2026-11-26', min)).toBe('2026-11-26')
@@ -167,6 +171,7 @@ describe('workday', () => {
       [type()],
       240,
     )
+
     expect(totals).toMatchObject({
       minutes: 180,
       storyPoints: 5,
@@ -190,6 +195,7 @@ describe('templates', () => {
       [],
       false,
     )
+
     expect(needs.duration).toBe(true)
     expect(templateNeedsDialog(needs, false)).toBe(true)
     // Spotkanie z harmonogramu ma godziny, więc czasu nie trzeba podawać.
@@ -198,6 +204,7 @@ describe('templates', () => {
 
   it('Should plan an entry, a scheduled meeting and a timer', () => {
     const options = { workDate: '2026-11-26', now: '09:31' }
+
     expect(
       templatePlan(template(), meeting, defaultChoice(template()), options),
     ).toMatchObject({
@@ -214,6 +221,7 @@ describe('templates', () => {
       input: { startTime: '09:30', endTime: '09:45', durationMinutes: 15 },
     })
     const timer = template({ defaultDurationMinutes: null })
+
     expect(
       templatePlan(timer, meeting, defaultChoice(timer), options),
     ).toMatchObject({
@@ -224,6 +232,7 @@ describe('templates', () => {
 
   it('Should place a quick meeting right before now while a timer runs', () => {
     const options = { workDate: '2026-11-26', now: '10:45', endsNow: true }
+
     expect(
       templatePlan(template(), meeting, defaultChoice(template()), options),
     ).toMatchObject({
@@ -303,6 +312,7 @@ describe('report period', () => {
       period: 'custom',
       oldest: '2026-11-05',
     })
+
     expect(result).toEqual({
       range: { from: '2026-11-05', to: '2026-11-10' },
       clamped: true,
@@ -357,6 +367,7 @@ describe('day and task timelines', () => {
 
   it('Should build an hour-aligned day axis with ticks', () => {
     const axis = timelineAxis({ start: 9 * 60 + 20, end: 17 * 60 + 10 })
+
     expect(axis.from).toBe(540)
     expect(axis.to).toBe(1080)
     expect(axis.ticks).toEqual([540, 660, 780, 900, 1020])
@@ -366,6 +377,7 @@ describe('day and task timelines', () => {
       { start: 540, end: 600 },
       { start: 660, end: 720 },
     ]
+
     expect(blockIndexAt(blocks, 690)).toBe(1)
     expect(blockIndexAt(blocks, 630)).toBe(-1)
   })
@@ -377,6 +389,7 @@ describe('day and task timelines', () => {
     ]
     const all = [...own, session('c', '10:00', '10:30', 30)]
     const line = taskDayTimeline('2026-11-20', own, all)
+
     expect(
       line.segments.map((taskDaySegment) => [
         taskDaySegment.entry.id,
@@ -398,6 +411,7 @@ describe('day and task timelines', () => {
       }),
       session('b', null, null, 15, { extensionNote: 'Tests' }),
     ])
+
     expect(notes.map((note) => [note.entryId, note.kind])).toEqual([
       ['a', 'note'],
       ['a', 'overtime'],

@@ -18,6 +18,7 @@ const shares = [38, 17, 11, 9, 5]
 export function SprintSplit() {
   const messages = useMessages(homeMessages).split
   const types = useMessages(commonMessages).workTypes
+
   return (
     <div
       role="img"
@@ -96,6 +97,7 @@ export function IntervalsVisual() {
     { width: 30, color: task },
   ]
   const ticks = [0, 20, 65, 70, 100]
+
   return (
     <div
       role="img"
@@ -179,6 +181,7 @@ export function IntervalsVisual() {
 /** Raport per ticket z eksportem CSV: to, co dostaje klient albo review sprintu. */
 export function TimesheetVisual() {
   const messages = useMessages(homeMessages).timesheet
+
   return (
     <div
       role="img"

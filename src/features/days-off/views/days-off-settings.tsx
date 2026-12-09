@@ -73,6 +73,7 @@ export function DaysOffSettings() {
     <ul className="divide-y divide-line">
       {items.map((dayOffRange) => {
         const Icon = DAY_OFF_ICONS[dayOffRange.kind]
+
         return (
           <li
             key={`${dayOffRange.from}-${dayOffRange.to}`}

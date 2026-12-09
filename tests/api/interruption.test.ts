@@ -50,6 +50,7 @@ async function withTaskTimer() {
       running: true,
     },
   )
+
   expect(timer.status).toBe(201)
   const meeting = (startTime: string, endTime: string) =>
     account.apiClient.post<Entry>('/time-entries', {
@@ -68,6 +69,7 @@ async function withTaskTimer() {
         `/time-entries?date=${base.workDate}`,
       )
     ).body
+
   return { ...account, timer: timer.body.started, meeting, day }
 }
 
@@ -75,6 +77,7 @@ describe.skipIf(!hasRoom)('entry logged during a running timer', () => {
   it('Should pause the running task for the meeting and keep it running after', async () => {
     const { meeting, day, timer } = await withTaskTimer()
     const saved = await meeting(ago(30), ago(20))
+
     expect(saved.status).toBe(201)
     expect(saved.body.interrupted).toEqual({
       title: 'PAY-7 Checkout',
@@ -85,6 +88,7 @@ describe.skipIf(!hasRoom)('entry logged during a running timer', () => {
     const task = (await day())
       .filter((entry) => entry.title === 'PAY-7 Checkout')
       .sort((left, right) => left.startTime!.localeCompare(right.startTime!))
+
     expect(
       task.map((entry) => [
         entry.startTime,
@@ -106,6 +110,7 @@ describe.skipIf(!hasRoom)('entry logged during a running timer', () => {
       ago(5),
       fromMinutes(Math.min(now + 10, 24 * 60 - 1)),
     )
+
     expect(saved.status).toBe(201)
     expect(saved.body.interrupted).toMatchObject({
       title: 'PAY-7 Checkout',
@@ -115,6 +120,7 @@ describe.skipIf(!hasRoom)('entry logged during a running timer', () => {
     const task = (await day()).filter(
       (entry) => entry.title === 'PAY-7 Checkout',
     )
+
     expect(
       task.map((entry) => [
         entry.id,
@@ -125,6 +131,7 @@ describe.skipIf(!hasRoom)('entry logged during a running timer', () => {
       ]),
     ).toEqual([[timer.id, ago(5), 55, false, true]])
     const paused = await apiClient.get<Array<Entry>>('/time-entries/paused')
+
     expect(paused.body.map((entry) => entry.title)).toContain('PAY-7 Checkout')
   })
 
@@ -132,20 +139,24 @@ describe.skipIf(!hasRoom)('entry logged during a running timer', () => {
     const { meeting, day } = await withTaskTimer()
     const later = Math.min(now + 120, 24 * 60 - 31)
     const saved = await meeting(fromMinutes(later), fromMinutes(later + 30))
+
     expect(saved.body.interrupted).toBeNull()
     const task = (await day()).filter(
       (entry) => entry.title === 'PAY-7 Checkout',
     )
+
     expect(task.map((entry) => entry.running)).toEqual([true])
   })
 
   it('Should only move the timer start when the meeting began with it', async () => {
     const { meeting, day, timer } = await withTaskTimer()
     const saved = await meeting(ago(60), ago(50))
+
     expect(saved.body.interrupted).not.toBeNull()
     const task = (await day()).filter(
       (entry) => entry.title === 'PAY-7 Checkout',
     )
+
     expect(
       task.map((entry) => [entry.id, entry.startTime, entry.running]),
     ).toEqual([[timer.id, ago(50), true]])
@@ -154,10 +165,12 @@ describe.skipIf(!hasRoom)('entry logged during a running timer', () => {
   it('Should leave the timer alone for an entry outside its time', async () => {
     const { meeting, day } = await withTaskTimer()
     const saved = await meeting(ago(70), ago(65))
+
     expect(saved.body.interrupted).toBeNull()
     const task = (await day()).filter(
       (entry) => entry.title === 'PAY-7 Checkout',
     )
+
     expect(task.map((entry) => [entry.startTime, entry.running])).toEqual([
       [ago(60), true],
     ])
@@ -179,6 +192,7 @@ describe('editing entry times', () => {
         durationMinutes: 30,
         running: false,
       })
+
       expect(previous.status).toBe(201)
       const timer = await account.apiClient.post<{ started: Entry }>(
         '/time-entries/timer',
@@ -206,6 +220,7 @@ describe('editing entry times', () => {
         durationMinutes: 0,
         running: true,
       })
+
       expect(moved.status).toBe(200)
       expect(moved.body.trimmed).toEqual([
         expect.objectContaining({ id: previous.body.id, endTime: ago(45) }),
@@ -214,6 +229,7 @@ describe('editing entry times', () => {
         `/time-entries?date=${base.workDate}`,
       )
       const shortened = day.body.find((item) => item.id === previous.body.id)!
+
       expect(shortened).toMatchObject({
         startTime: ago(60),
         endTime: ago(45),
@@ -237,5 +253,6 @@ async function withTwoTasks() {
     workDate: todayIn(zone),
     note: null,
   }
+
   return { account, base, typeId }
 }

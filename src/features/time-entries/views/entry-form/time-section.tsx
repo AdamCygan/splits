@@ -17,6 +17,7 @@ export interface TimeSectionProps {
 export function TimeSection({ viewModel }: TimeSectionProps) {
   const { messages, format, draft, minutes } = viewModel
   const timeId = viewModel.fieldId('time')
+
   return (
     <div className="sm:col-span-2">
       <Segmented<DraftMode>

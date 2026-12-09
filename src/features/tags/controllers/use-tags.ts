@@ -32,6 +32,7 @@ export function useTagActions({ onCreated, onRemoved }: TagActionsOptions) {
       onSuccess: onRemoved,
     },
   )
+
   return { create, remove }
 }
 
@@ -43,6 +44,7 @@ export interface SaveTagOptions {
 /** Zmiana nazwy albo koloru tagu. */
 export function useSaveTag({ tag, onSaved }: SaveTagOptions) {
   const app = useMessages(appMessages)
+
   return useApplyMutation(
     'tags',
     (input: TagInput, apply) => tagsApi.update(tag.id, input, apply),

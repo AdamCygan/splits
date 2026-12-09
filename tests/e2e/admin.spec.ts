@@ -28,6 +28,7 @@ test.describe('admin panel', () => {
   }) => {
     await signInWithSamples(page, { role: 'admin' })
     const other = await createSampleAccount({ emailVerified: false })
+
     await page.goto('/app/admin')
     await expect(
       page.getByRole('heading', { level: 1, name: 'Users' }),
@@ -42,21 +43,28 @@ test.describe('admin panel', () => {
     await page.getByLabel('Search users').fill(other.email)
     await expect(page).toHaveURL(/q=sample-/)
     const rows = userItems(page, isMobile).filter({ hasText: other.email })
+
     await expect(rows).toHaveCount(1)
     await expect(rows).toContainText('Email not confirmed')
 
-    if (isMobile)
+    if (isMobile) {
       await page
         .getByRole('combobox', { name: 'Sort by' })
         .selectOption({ label: 'Entries' })
-    else await page.getByRole('button', { name: /^Entries/ }).click()
+    } else {
+      await page.getByRole('button', { name: /^Entries/ }).click()
+    }
+
     await expect(page).toHaveURL(/sort=entries&dir=desc/)
 
     const download = page.waitForEvent('download')
+
     await page.getByRole('button', { name: 'Export CSV' }).click()
     const file = await download
+
     expect(file.suggestedFilename()).toMatch(/^timeblame-users-.+\.csv$/)
     const csv = await readFile(await file.path(), 'utf8')
+
     expect(csv).toContain(other.email)
     await expect(page.getByText('Exported 1 account')).toBeVisible()
 
@@ -75,6 +83,7 @@ test.describe('admin panel', () => {
       emailVerified: false,
       twoFactor: true,
     })
+
     await page.goto('/app/admin')
     await page.getByLabel('Search users').fill(other.email)
     // Klik od razu, zanim wyszukiwanie trafi do adresu: spóźniony filtr nie może cofnąć na listę.
@@ -84,6 +93,7 @@ test.describe('admin panel', () => {
       .click()
     await expect(page).toHaveURL(new RegExp(`/app/admin/users/${other.id}$`))
     const security = page.getByRole('region', { name: 'Security' })
+
     await expect(security).toContainText(other.email)
     await expect(security).toContainText('Not confirmed')
     await expect(page.getByRole('region', { name: 'Payments' })).toContainText(
@@ -113,6 +123,7 @@ test.describe('admin panel', () => {
     const dialog = page.getByRole('dialog', {
       name: 'Turn off two-step login for Sample account?',
     })
+
     await dialog
       .getByRole('button', { name: 'Turn off two-step login' })
       .click()
@@ -133,6 +144,7 @@ test.describe('admin panel', () => {
     const history = page.getByRole('region', {
       name: 'Activity log for this account',
     })
+
     await expect(history).toContainText('Two-step login turned off')
     await expect(history).toContainText('Device logged out')
     await expect(history).toContainText('Confirmation link sent')
@@ -150,6 +162,7 @@ test.describe('admin panel', () => {
       .click()
     const confirm = page.getByRole('dialog', { name: 'Delete Sample account?' })
     const remove = confirm.getByRole('button', { name: 'Delete account' })
+
     await expect(remove).toBeDisabled()
     await confirm.getByLabel('Account email').fill(other.email)
     await remove.click()

@@ -18,5 +18,7 @@ export async function assertFreeSlot(
 ) {
   const user = await currentUser(userId)
   const isOverFreeLimit = !hasProAccess(user) && (await count()) >= limit
-  if (isOverFreeLimit) throw new ApiError(code, ErrorCode.Forbidden)
+  if (isOverFreeLimit) {
+    throw new ApiError(code, ErrorCode.Forbidden)
+  }
 }

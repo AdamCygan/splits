@@ -5,6 +5,7 @@ import { adminMessages } from '#/i18n/messages/admin'
 /** Panel zamknięty, dopóki admin nie włączy 2FA (ADMIN_REQUIRE_2FA=true na serwerze). */
 export function TwoFactorRequired() {
   const messages = useMessages(adminMessages).twoFactorRequired
+
   return (
     <div className="mx-auto max-w-xl rounded-2xl border border-line bg-surface px-6 py-8">
       <ShieldAlert aria-hidden className="mb-3 size-8 text-warn" />

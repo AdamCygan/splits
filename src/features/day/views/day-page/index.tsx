@@ -26,6 +26,7 @@ export function DayPage({ date }: DayPageProps) {
   const { locale } = useI18n()
   const viewModel = useDayViewModel(date)
   const { span } = viewModel.summary
+
   return (
     <div className="mx-auto max-w-6xl">
       <nav className="flex flex-wrap items-center justify-between gap-3">

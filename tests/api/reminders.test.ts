@@ -15,6 +15,7 @@ const reminders = (to: string) =>
 /** Przypomnienie ustawione bezpośrednio w bazie (z pominięciem blokady planu w API). */
 async function remindAt(apiClient: ApiClient, time: string) {
   const me = await apiClient.get<{ id: string }>('/account')
+
   await database
     .update(userSettings)
     .set({ dailyReminderAt: time, timezone: 'UTC' })
@@ -23,12 +24,14 @@ async function remindAt(apiClient: ApiClient, time: string) {
     .update(workspaceSettings)
     .set({ workingDays: [0, 1, 2, 3, 4, 5, 6], workdayTargetMinutes: 480 })
     .where(eq(workspaceSettings.userId, me.body.id))
+
   return me.body.id
 }
 
 describe('daily reminder email', () => {
   it('Should come once a day after the set time when the day is not full', async () => {
     const { apiClient, email } = await registered('en', { pro: true })
+
     await remindAt(apiClient, '17:00')
 
     // Przed godziną nic, po godzinie jeden e-mail, drugi raz tego dnia już nie.
@@ -48,6 +51,7 @@ describe('daily reminder email', () => {
   it('Should not send reminders on the Free plan, even one set earlier', async () => {
     const { apiClient, email } = await registered()
     const id = await remindAt(apiClient, '17:00')
+
     await runReminders(new Date('2031-03-05T17:05:00Z'))
     expect(reminders(email)).toHaveLength(0)
 

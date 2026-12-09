@@ -19,6 +19,7 @@ export function PlaceholderPage({
   children,
 }: PlaceholderPageProps) {
   const messages = useMessages(appMessages).placeholders
+
   return (
     <section className="max-w-3xl space-y-6">
       <div>

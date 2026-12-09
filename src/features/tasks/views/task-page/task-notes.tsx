@@ -15,6 +15,7 @@ export function TaskNotes({ viewModel }: TaskNotesProps) {
   const messages = useMessages(taskViewMessages).notes
   const format = useFormat()
   const notes = taskNotes(viewModel.sessions)
+
   return (
     <Panel title={messages.title}>
       {notes.length === 0 ? (

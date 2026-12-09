@@ -25,6 +25,7 @@ export interface ReportsPageProps {
 export function ReportsPage({ initialSprintId }: ReportsPageProps) {
   const messages = useMessages(reportsMessages)
   const viewModel = useReportsViewModel({ initialSprintId })
+
   return (
     <div className="mx-auto max-w-6xl">
       <header className="mb-6">
@@ -103,7 +104,10 @@ function FreeLimitNote({ viewModel }: FreeLimitNoteProps) {
   const { locale } = useI18n()
   const { oldest } = viewModel
   const hasNoHistoryLimit = !viewModel.clamped || !oldest
-  if (hasNoHistoryLimit) return null
+  if (hasNoHistoryLimit) {
+    return null
+  }
+
   return (
     <p className="mb-6 rounded-xl border border-line bg-muted/50 px-4 py-3 text-sm">
       {fmt(messages.freeLimit, {

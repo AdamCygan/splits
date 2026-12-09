@@ -26,6 +26,7 @@ test.describe('reports: story points and time per task', () => {
     await expect(page.getByLabel('Period')).toHaveValue(/^sprint:/)
     const tasks = taskItems(page, isMobile)
     const refund = tasks.filter({ hasText: 'PAY-139 Refund API endpoint' })
+
     // Dwie sesje tego samego zadania: czas się sumuje, SP liczą się raz.
     await expect(refund.getByText('5', { exact: true })).toBeVisible()
     await expect(refund.getByText('5h 35m', { exact: true })).toBeVisible()
@@ -44,7 +45,9 @@ test.describe('reports: story points and time per task', () => {
       .getByRole('combobox', { name: 'Kind of work' })
       .selectOption({ label: 'Code review' })
     const rows = taskItems(page, isMobile)
+
     await expect(rows).toHaveCount(3)
+
     if (isMobile) {
       await page
         .getByRole('combobox', { name: 'Sort by' })
@@ -58,6 +61,7 @@ test.describe('reports: story points and time per task', () => {
         page.getByRole('columnheader', { name: /^SP/ }),
       ).toHaveAttribute('aria-sort', 'descending')
     }
+
     await expect(rows.first().getByText('0.5', { exact: true })).toBeVisible()
     await expect(rows.last()).toContainText('CR !477')
     await expect(rows.last()).toContainText('No SP')
@@ -79,9 +83,11 @@ test.describe('reports: story points and time per task', () => {
     await expect(page.getByText('Estimate vs. real time')).toBeVisible()
     const tasks = taskItems(page, isMobile)
     const row = tasks.filter({ hasText: 'PAY-142 Payment gateway integration' })
+
     await expect(row.getByText('est. 5h', { exact: true })).toBeVisible()
     await expect(row.getByText('55m over est.', { exact: true })).toBeVisible()
     const planning = tasks.filter({ hasText: 'Sprint planning' })
+
     await expect(planning.getByText('incl. 20m running over')).toBeVisible()
 
     await row
@@ -90,6 +96,7 @@ test.describe('reports: story points and time per task', () => {
       })
       .click()
     const dialog = page.getByRole('dialog', { name: 'Edit task' })
+
     await expect(dialog.getByLabel('Estimate for the task')).toHaveValue('300')
     await expect(
       dialog.getByText('Real time so far: 5h 55m of 5h.'),
@@ -109,6 +116,7 @@ test.describe('reports: story points and time per task', () => {
       .getByRole('button', { name: 'Edit task: PAY-139 Refund API endpoint' })
       .click()
     const dialog = page.getByRole('dialog', { name: 'Edit task' })
+
     await expect(dialog).toContainText('2 sessions, 5h 35m in total')
     await expectNoA11yViolations(page)
 
@@ -126,6 +134,7 @@ test.describe('reports: story points and time per task', () => {
       .first()
       .click()
     const edit = page.getByRole('dialog', { name: /^Edit session from / })
+
     await expect(edit.getByLabel('Title')).toHaveValue('PAY-139 Refund API')
     await edit.getByRole('button', { name: 'Cancel' }).click()
     await expect(edit).toBeHidden()
@@ -146,6 +155,7 @@ test.describe('reports: story points and time per task', () => {
     const row = taskItems(page, isMobile).filter({
       hasText: 'PAY-139 Refund API',
     })
+
     await expect(row.getByText(/^(2h 30m|3h 5m)$/)).toBeVisible()
   })
 })
@@ -161,6 +171,7 @@ test.describe('story points per kind of work', () => {
     await page.goto('/app')
     const form = page.getByRole('region', { name: 'Log time' })
     const storyPoints = form.getByRole('group', { name: /^Story points/ })
+
     await expect(storyPoints).toContainText('(required)')
     await form.getByText('Code review', { exact: true }).click()
     await expect(storyPoints).toContainText('(optional)')
@@ -178,6 +189,7 @@ test.describe('story points per kind of work', () => {
     await page.getByRole('button', { name: /^Edit\s*: Code review$/ }).click()
     const dialog = page.getByRole('dialog')
     const group = dialog.getByRole('group', { name: 'Story points' })
+
     await group.getByText('Required').click()
     await expect(dialog.getByLabel('Default story points')).toHaveValue('0.5')
     await dialog.getByRole('button', { name: 'Save' }).click()
@@ -188,6 +200,7 @@ test.describe('story points per kind of work', () => {
 
     await page.goto('/app')
     const form = page.getByRole('region', { name: 'Log time' })
+
     await form.getByText('Code review', { exact: true }).click()
     await expect(
       form.getByRole('group', { name: /^Story points/ }),
@@ -204,6 +217,7 @@ test('Should show real numbers on the Tasks and Sprints pages with links to repo
     page.getByRole('heading', { level: 1, name: 'Tasks' }),
   ).toBeVisible()
   const tasks = page.getByRole('main')
+
   await expect(
     tasks.getByRole('link', {
       name: 'PAY-142 Payment gateway integration',

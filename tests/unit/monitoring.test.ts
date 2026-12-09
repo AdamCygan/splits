@@ -30,6 +30,7 @@ describe('monitoring (Sentry envelope)', () => {
         '    at async run (/app/node_modules/hono/dist/x.js:3:1)',
       ].join('\n'),
     )
+
     expect(frames).toEqual([
       {
         function: 'async run',
@@ -72,16 +73,19 @@ describe('monitoring (Sentry envelope)', () => {
   it('Should parse a crafted long line in linear time', () => {
     const line = `at )${' (:'.repeat(200_000)}\u0000`
     const started = performance.now()
+
     stackFrames(`Error\n${line}`)
     expect(performance.now() - started).toBeLessThan(200)
   })
 
   it('Should send one envelope with the error and no personal request data', async () => {
     const calls: Array<{ url: string; init: RequestInit }> = []
+
     setMonitoringForTests({
       dsn: DSN,
       fetch: (async (url: string, init: RequestInit) => {
         calls.push({ url, init })
+
         return new Response(null, { status: 200 })
       }) as unknown as typeof fetch,
     })
@@ -95,14 +99,17 @@ describe('monitoring (Sentry envelope)', () => {
 
     expect(calls).toHaveLength(1)
     const { url, init } = calls[0]!
+
     expect(url).toBe('https://o42.ingest.de.sentry.io/api/7/envelope/')
     expect((init.headers as Record<string, string>)['X-Sentry-Auth']).toContain(
       'sentry_key=abc123',
     )
     const [header, item, raw] = String(init.body).split('\n')
+
     expect(JSON.parse(header!)).toMatchObject({ dsn: DSN })
     expect(JSON.parse(item!)).toEqual({ type: 'event' })
     const event = JSON.parse(raw!)
+
     expect(event.exception.values[0]).toMatchObject({
       type: 'TypeError',
       value: 'price missing',
@@ -118,10 +125,12 @@ describe('monitoring (Sentry envelope)', () => {
 
   it('Should do nothing without a DSN and never throw when Sentry is down', async () => {
     let called = 0
+
     setMonitoringForTests({
       dsn: null,
       fetch: async () => {
         called++
+
         return new Response(null)
       },
     })

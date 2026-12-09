@@ -35,6 +35,7 @@ import { WorkspaceMark } from './workspace-switcher'
 export function WorkspacesSettings() {
   const messages = useMessages(workspacesMessages).settings
   const sections = useMessages(settingsMessages).sections
+
   return (
     <div className="space-y-6">
       <SectionHeader title={sections.workspaces.title} lead={messages.lead} />
@@ -74,6 +75,7 @@ function WorkspaceList() {
         {items.map((workspace, index) => {
           const isCurrent = workspace.id === current?.id
           const shortcut = shortcutOf(workspace.id)
+
           return (
             <li
               key={workspace.id}
@@ -193,6 +195,7 @@ function DeleteWorkspace({ workspace, onClose }: DeleteWorkspaceProps) {
   const { remove } = useWorkspaceActions()
   const [typed, setTyped] = useState('')
   const matches = typed.trim() === workspace.name
+
   return (
     <ConfirmDialog
       open
@@ -205,7 +208,9 @@ function DeleteWorkspace({ workspace, onClose }: DeleteWorkspaceProps) {
       busy={remove.isPending}
       disabled={!matches}
       onConfirm={() => {
-        if (matches) remove.mutate(workspace, { onSuccess: onClose })
+        if (matches) {
+          remove.mutate(workspace, { onSuccess: onClose })
+        }
       }}
     >
       <Field label={messages.deleteConfirm} className="mt-4">
@@ -227,6 +232,7 @@ function DeleteWorkspace({ workspace, onClose }: DeleteWorkspaceProps) {
 function ApplyPreferences() {
   const messages = useMessages(workspacesMessages)
   const prefs = useApplyPreferences()
+
   return (
     <SettingsCard
       title={messages.settings.applyTitle}

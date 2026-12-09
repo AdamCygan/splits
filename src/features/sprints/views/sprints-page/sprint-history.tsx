@@ -21,6 +21,7 @@ export interface SprintHistoryProps {
 export function SprintHistory({ viewModel }: SprintHistoryProps) {
   const messages = useMessages(panelMessages).sprints
   const format = useFormat()
+
   return (
     <section
       aria-labelledby="sprint-history"
@@ -167,6 +168,7 @@ function SprintName({ sprintStats, viewModel }: SprintRowProps) {
   const format = useFormat()
   const { locale } = useI18n()
   const daysOff = viewModel.availability(sprintStats.sprint).off
+
   return (
     <>
       <Link
@@ -196,12 +198,14 @@ function PerStoryPoint({ sprintStats }: SprintStatsProps) {
   const format = useFormat()
   const perStoryPoint = sprintStats.minutesPerSp
   const hasNoPoints = perStoryPoint === null
+
   return <>{hasNoPoints ? '–' : format.minutes(perStoryPoint)}</>
 }
 
 /** Podział czasu na rodzaje pracy: pasek i ten sam podział tekstem dla czytników ekranu. */
 function TypeSplit({ sprintStats, viewModel }: SprintRowProps) {
   const format = useFormat()
+
   return (
     <>
       <TypeBar

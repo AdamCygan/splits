@@ -10,6 +10,7 @@ export type Theme = 'system' | 'light' | 'dark'
 export const themes: readonly Theme[] = ['system', 'light', 'dark']
 
 const store = createLocalStore<Theme>('ph-theme', themes, 'system')
+
 export const readTheme = store.read
 
 function systemDark() {
@@ -27,6 +28,7 @@ export function resolvedDark(theme: Theme = readTheme()) {
 export function applyTheme(on = true) {
   const root = document.documentElement
   const dark = on && resolvedDark()
+
   root.classList.toggle('dark', dark)
   root.style.colorScheme = on ? (dark ? 'dark' : 'light') : ''
 }
@@ -40,12 +42,18 @@ export function setTheme(theme: Theme) {
 function subscribe(listener: () => void) {
   const off = store.subscribe(listener)
   const media = window.matchMedia('(prefers-color-scheme: dark)')
+
   const onSystem = () => {
     const followsSystem = readTheme() === 'system'
-    if (followsSystem) applyTheme()
+    if (followsSystem) {
+      applyTheme()
+    }
+
     listener()
   }
+
   media.addEventListener('change', onSystem)
+
   return () => {
     off()
     media.removeEventListener('change', onSystem)

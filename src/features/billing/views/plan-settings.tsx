@@ -34,6 +34,7 @@ export interface PlanSettingsProps {
 
 export function PlanSettings({ checkoutSession }: PlanSettingsProps) {
   const messages = useMessages(settingsMessages)
+
   return (
     <div className="space-y-6">
       <SectionHeader
@@ -68,7 +69,10 @@ interface CheckoutReturnProps {
 function CheckoutReturn({ sessionId }: CheckoutReturnProps) {
   const messages = useMessages(billingMessages).plan
   const { pending, paid } = useCheckoutReturn(sessionId)
-  if (pending) return null
+  if (pending) {
+    return null
+  }
+
   return (
     <section
       role="status"
@@ -229,6 +233,7 @@ function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
 function FreeUsageCard() {
   const messages = useMessages(billingMessages).usage
   const rows = useFreeUsage()
+
   return (
     <SettingsCard title={messages.title} lead={messages.lead}>
       <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">

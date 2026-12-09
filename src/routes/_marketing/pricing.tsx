@@ -9,6 +9,7 @@ import { seo } from '#/lib/seo'
 export const Route = createFileRoute('/_marketing/pricing')({
   head: () => {
     const messages = marketingMessages[getLocale()].pricing
+
     return seo({
       title: messages.pageSeoTitle,
       description: messages.pageSeoDescription,
@@ -20,6 +21,7 @@ export const Route = createFileRoute('/_marketing/pricing')({
 
 function PricingPage() {
   const messages = useMessages(marketingMessages)
+
   return (
     <>
       <section className="mx-auto max-w-6xl px-4 pt-16 pb-20 sm:px-6">

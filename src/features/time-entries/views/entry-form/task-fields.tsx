@@ -12,8 +12,12 @@ export interface TaskFieldsProps {
 /** Tytuł zadania i link (link wg ustawień typu: ukryty, opcjonalny albo wymagany). */
 export function TaskFields({ viewModel }: TaskFieldsProps) {
   const { messages, type, draft } = viewModel
-  if (!type) return null
+  if (!type) {
+    return null
+  }
+
   const linkHint = Boolean(viewModel.taskKey) && !viewModel.issueText('link')
+
   return (
     <>
       <div className="sm:col-span-2">

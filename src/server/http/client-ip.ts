@@ -11,5 +11,6 @@ interface HeaderSource {
  */
 export function clientIp(request: HeaderSource, headerName: string) {
   const raw = request.header(headerName)?.split(',')[0]?.trim()
+
   return raw && isIP(raw) ? raw : null
 }

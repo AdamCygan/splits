@@ -18,12 +18,21 @@ import { toast } from 'sonner'
 /** Sekundy trwającej przerwy, odświeżane co sekundę. */
 function useBreakSeconds(running: WorkBreak | null | undefined) {
   const [now, setNow] = useState(() => Date.now())
+
   useEffect(() => {
-    if (!running) return
+    if (!running) {
+      return
+    }
+
     const id = window.setInterval(() => setNow(Date.now()), 1000)
+
     return () => window.clearInterval(id)
   }, [running])
-  if (!running?.startedAt) return 0
+
+  if (!running?.startedAt) {
+    return 0
+  }
+
   return Math.max(0, Math.floor((now - Date.parse(running.startedAt)) / 1000))
 }
 
@@ -38,11 +47,13 @@ export function useBreakDay(date: string) {
     .reduce((sum, workBreak) => sum + workBreak.durationMinutes, 0)
   const live =
     running && running.workDate === date ? Math.floor(seconds / 60) : 0
+
   return { list, running, limit, used: finished + live, seconds }
 }
 
 export function useStartBreak() {
   const messages = useMessages(entriesMessages).breaks
+
   return useDataMutation(() => breaksApi.start(), {
     invalidate: [breakKeys.all, entryKeys.all],
     success: (result) =>
@@ -61,6 +72,7 @@ interface EndBreakInput {
 export function useEndBreak() {
   const messages = useMessages(entriesMessages)
   const format = useFormat()
+
   return useDataMutation(
     ({ id, resume }: EndBreakInput) => breaksApi.end(id, resume),
     {
@@ -70,8 +82,9 @@ export function useEndBreak() {
           time: format.minutes(result.break.durationMinutes),
         }),
       onSuccess: (result) => {
-        if (result.resumed)
+        if (result.resumed) {
           toast(fmt(messages.timer.resumed, { name: result.resumed.title }))
+        }
       },
     },
   )
@@ -112,5 +125,6 @@ export function useBreakListActions({ onAdded }: BreakListActionsOptions) {
     invalidate: [breakKeys.all],
     success: messages.removed,
   })
+
   return { add, update, remove }
 }

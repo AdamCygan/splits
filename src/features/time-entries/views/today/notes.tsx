@@ -13,6 +13,7 @@ export function Notes({ text, moreLabel, onSave }: NotesProps) {
   // Krótka lista kontrolna mieści się bez zwijania, żeby dało się ją odhaczać od razu.
   const long = text.length > 500 || text.split('\n').length > 8
   const folded = long && !open
+
   return (
     <>
       <div

@@ -21,17 +21,25 @@ export const supportRoutes = new Hono<AppEnv>()
   .post('/users/:id/email/verify', async (context) => {
     const admin = context.get('admin')!
     const user = await findUser(context.req.param('id'))
-    if (user.isDemo) throw invalid()
-    if (user.emailVerifiedAt)
+    if (user.isDemo) {
+      throw invalid()
+    }
+
+    if (user.emailVerifiedAt) {
       throw new ApiError('auth.already_verified', ErrorCode.Conflict)
+    }
+
     await resendUserVerification(admin, user)
+
     return context.body(null, 204)
   })
 
   .delete('/users/:id/email/pending', async (context) => {
     const admin = context.get('admin')!
     const user = await findUser(context.req.param('id'))
+
     await cancelUserEmailChange(admin, user)
+
     return context.body(null, 204)
   })
 
@@ -40,7 +48,9 @@ export const supportRoutes = new Hono<AppEnv>()
     const admin = context.get('admin')!
     const user = await findUser(context.req.param('id'))
     const sessionId = context.req.param('sessionId')
+
     await revokeUserSession(admin, user, sessionId)
+
     return context.body(null, 204)
   })
 
@@ -53,9 +63,16 @@ export const supportRoutes = new Hono<AppEnv>()
     const user = await findUser(context.req.param('id'))
     const input = await body(context, twoFactorInput)
     const isSelf = user.id === admin.id
-    if (isSelf) throw new ApiError('admin.self', ErrorCode.Validation)
-    if (!user.totpEnabledAt) throw notFound()
+    if (isSelf) {
+      throw new ApiError('admin.self', ErrorCode.Validation)
+    }
+
+    if (!user.totpEnabledAt) {
+      throw notFound()
+    }
+
     await disableUserTwoFactor(admin, user, input)
+
     return context.body(null, 204)
   })
 
@@ -63,5 +80,6 @@ export const supportRoutes = new Hono<AppEnv>()
   .get('/users/:id/invoices', async (context) => {
     const admin = context.get('admin')!
     const user = await findUser(context.req.param('id'))
+
     return context.json(await listUserInvoices(admin, user))
   })

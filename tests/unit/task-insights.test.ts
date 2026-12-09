@@ -81,6 +81,7 @@ describe('task insights', () => {
       [fourth, third, timeEntry, second],
       [timeEntry, second, third, fourth, hotfix, standup, hotfix2, later],
     )!
+
     expect(insights).toMatchObject({
       minutes: 220,
       sessions: 4,
@@ -116,6 +117,7 @@ describe('task insights', () => {
   it('Should have no interruptions for one session and nothing for no sessions', () => {
     expect(taskInsights([], [])).toBeNull()
     const one = taskInsights([makeTimeEntry({ durationMinutes: 45 })], [])!
+
     expect(one).toMatchObject({
       sessions: 1,
       gaps: [],

@@ -25,6 +25,7 @@ export const sprintRoutes = new Hono<AppEnv>()
   )
   .put('/cadence', async (context) => {
     const input = await body(context, cadenceInput)
+
     return context.json(
       await inTargets(scopeOf(context), applyOf(context), (scope) =>
         saveCadence(scope, input),
@@ -33,6 +34,7 @@ export const sprintRoutes = new Hono<AppEnv>()
   })
   .delete('/cadence', async (context) => {
     await inTargets(scopeOf(context), applyOf(context), removeCadence)
+
     return context.json(null)
   })
   .get('/', async (context) => context.json(await getSprints(scopeOf(context))))
@@ -47,12 +49,14 @@ export const sprintRoutes = new Hono<AppEnv>()
       () => createSprint(scope, input),
       (sprint) => sprint.id,
     )
+
     return context.json(created, 201)
   })
   .put('/:id', async (context) => {
     const input = await body(context, sprintInput)
     const scope = scopeOf(context)
     const id = context.req.param('id')
+
     return context.json(
       await mirrored(scope, applyOf(context), 'sprints', id, () =>
         updateSprint(scope, id, input),
@@ -67,5 +71,6 @@ export const sprintRoutes = new Hono<AppEnv>()
       context.req.param('id'),
       removeSprint,
     )
+
     return context.body(null, 204)
   })

@@ -14,6 +14,7 @@ test.describe('notes: formatting', () => {
     page,
   }) => {
     const form = page.getByRole('region', { name: 'Log time' })
+
     await form.getByText('Task', { exact: true }).click()
     await form.getByLabel('Title').fill('PAY-180 Notes editor')
     await form
@@ -23,6 +24,7 @@ test.describe('notes: formatting', () => {
 
     const notes = form.getByLabel('Notes')
     const toolbar = form.getByRole('toolbar', { name: 'Formatting' })
+
     await notes.click()
     await page.keyboard.type('Plan')
     await toolbar.getByRole('button', { name: 'Heading' }).click()
@@ -48,6 +50,7 @@ test.describe('notes: formatting', () => {
 
     await toolbar.getByRole('button', { name: 'Preview' }).click()
     const preview = form.getByRole('region', { name: 'Note preview' })
+
     await expect(preview.getByRole('heading', { name: 'Plan' })).toBeVisible()
     await expect(preview.getByRole('checkbox')).toHaveCount(2)
     await expect(preview.locator('strong', { hasText: 'all' })).toBeVisible()
@@ -61,10 +64,12 @@ test.describe('notes: formatting', () => {
       .getByRole('listitem')
       .filter({ hasText: 'PAY-180 Notes editor' })
       .first()
+
     await expect(
       item.getByRole('heading', { level: 4, name: 'Plan' }),
     ).toBeVisible()
     const box = item.getByRole('checkbox', { name: 'write tests' })
+
     await expect(box).not.toBeChecked()
     await box.check()
     await expect(box).toBeChecked()
@@ -83,6 +88,7 @@ test.describe('notes: formatting', () => {
     page,
   }) => {
     const form = page.getByRole('region', { name: 'Log time' })
+
     await form.getByText('Task', { exact: true }).click()
     await form.getByLabel('Title').fill('PAY-181 Nested notes')
     await form
@@ -90,6 +96,7 @@ test.describe('notes: formatting', () => {
       .filter({ hasText: /^2 SP$/ })
       .click()
     const notes = form.getByLabel('Notes')
+
     await notes.click()
     await page.keyboard.type('- Backend')
     await notes.press('Enter')
@@ -122,6 +129,7 @@ test.describe('notes: formatting', () => {
       .getByRole('listitem')
       .filter({ hasText: 'PAY-181 Nested notes' })
       .first()
+
     await expect(item.getByRole('checkbox', { name: 'rollback' })).toBeVisible()
     // Pozycje z checkboxami siedzą w liście zagnieżdżonej pod „Backend”.
     const parentText = await item
@@ -131,6 +139,7 @@ test.describe('notes: formatting', () => {
           box.closest('ul')?.parentElement?.closest('li')?.firstChild
             ?.textContent ?? '',
       )
+
     expect(parentText.trim()).toBe('Backend')
     await expect(item.locator('pre .tok-keyword')).toHaveText('SELECT')
     await expectNoA11yViolations(page)
@@ -145,6 +154,7 @@ test.describe('notes: formatting', () => {
       .first()
       .click()
     const notes = page.getByRole('region', { name: 'Notes' })
+
     await expect(
       notes.getByText(
         'Endpoint and validation done. Partial refunds need their own ledger entry.',

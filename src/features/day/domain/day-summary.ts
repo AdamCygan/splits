@@ -116,6 +116,7 @@ export function daySummary(
   let run: { start: number; end: number } | null = null
   let switches = 0
   let previousTask: string | null = null
+
   for (const dayBlock of blocks) {
     const focus =
       dayBlock.kind === 'work' &&
@@ -129,21 +130,28 @@ export function daySummary(
     } else {
       run = null
     }
+
     const isWorkBlock = dayBlock.kind === 'work'
     if (isWorkBlock) {
       const isTaskSwitch =
         previousTask !== null && dayBlock.taskKey !== previousTask
-      if (isTaskSwitch) switches += 1
+      if (isTaskSwitch) {
+        switches += 1
+      }
+
       previousTask = dayBlock.taskKey
     }
   }
 
   const perType = new Map<string, number>()
-  for (const timeEntry of entries)
+
+  for (const timeEntry of entries) {
     perType.set(
       timeEntry.taskTypeId,
       (perType.get(timeEntry.taskTypeId) ?? 0) + timeEntry.durationMinutes,
     )
+  }
+
   const byType = [...perType]
     .map(([taskTypeId, minutes]) => ({ taskTypeId, minutes }))
     .sort((left, right) => right.minutes - left.minutes)
@@ -200,6 +208,7 @@ export function timelineAxis(span: MinuteRange) {
   const to = Math.max(from + 60, Math.ceil(span.end / 60) * 60)
   const hours = (to - from) / 60
   const step = hours > 12 ? 3 : hours > 8 ? 2 : 1
+
   return {
     from,
     to,
@@ -225,8 +234,11 @@ export function blockIndexAt(
   for (let index = blocks.length - 1; index >= 0; index -= 1) {
     const { start, end } = blocks.at(index)!
     const isInside = minute >= start && minute <= end
-    if (isInside) return index
+    if (isInside) {
+      return index
+    }
   }
+
   return -1
 }
 

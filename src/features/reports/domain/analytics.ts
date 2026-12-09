@@ -23,8 +23,10 @@ export function stackOrder<T extends Pick<TaskType, 'kind' | 'sortOrder'>>(
 ): Array<T> {
   const rank = (key: string) => {
     const index = KIND_ORDER.indexOf(key as (typeof KIND_ORDER)[number])
+
     return index === -1 ? KIND_ORDER.indexOf('custom') : index
   }
+
   return [...types].sort(
     (left, right) =>
       rank(left.kind) - rank(right.kind) || left.sortOrder - right.sortOrder,
@@ -57,12 +59,14 @@ export function timeBuckets(
   const unit = days > 31 ? 'week' : 'day'
   const buckets: Array<TimeBucket> = []
   const start = unit === 'week' ? mondayOf(from) : from
+
   for (
     let index = start;
     index <= to;
     index = addDays(index, unit === 'week' ? 7 : 1)
   ) {
     const end = unit === 'week' ? addDays(index, 6) : index
+
     buckets.push({
       from: index,
       to: end > to ? to : end,
@@ -70,14 +74,19 @@ export function timeBuckets(
       byType: {},
     })
   }
+
   for (const part of entries) {
     const key = unit === 'week' ? mondayOf(part.workDate) : part.workDate
     const bucket = buckets.find((timeBucket) => timeBucket.from === key)
-    if (!bucket) continue
+    if (!bucket) {
+      continue
+    }
+
     bucket.minutes += part.durationMinutes
     bucket.byType[part.taskTypeId] =
       (bucket.byType[part.taskTypeId] ?? 0) + part.durationMinutes
   }
+
   return { unit, buckets }
 }
 
@@ -94,13 +103,18 @@ export function hourHeatmap(
   lastHour: number
 } {
   const cells = Array.from({ length: 7 }, () => Array<number>(24).fill(0))
+
   for (const part of entries) {
     const { startTime, endTime } = part
     const hasNoTimes = !startTime || !endTime
-    if (hasNoTimes) continue
+    if (hasNoTimes) {
+      continue
+    }
+
     const day = (weekday(part.workDate) + 6) % 7
     const start = toMinutes(startTime)
     const end = toMinutes(endTime)
+
     for (
       let index = Math.floor(start / 60);
       index * 60 < end && index < 24;
@@ -109,12 +123,16 @@ export function hourHeatmap(
       const overlap =
         Math.min(end, (index + 1) * 60) - Math.max(start, index * 60)
       const overlaps = overlap > 0
-      if (overlaps) cells[day]![index]! += overlap
+      if (overlaps) {
+        cells[day]![index]! += overlap
+      }
     }
   }
+
   const used = cells.flatMap((row) =>
     row.flatMap((minutes, hour) => (minutes > 0 ? [hour] : [])),
   )
+
   return {
     cells,
     max: Math.max(0, ...cells.flat()),
@@ -165,6 +183,7 @@ export function hourTicks(maxMinutes: number): Array<number> {
       (seconds) => hours / seconds <= 4,
     ) ?? Math.ceil(hours / 4)
   const top = Math.ceil(hours / step) * step
+
   return Array.from(
     { length: top / step + 1 },
     (_unused, index) => index * step * 60,

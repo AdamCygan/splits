@@ -21,6 +21,7 @@ export function toDraft(
 ): ScheduleDraft {
   const today = todayIn()
   const days = cadence?.lengthDays ?? 14
+
   return {
     length: (PRESETS as ReadonlyArray<number>).includes(days)
       ? (String(days) as LengthChoice)

@@ -13,6 +13,7 @@ export function breakEndValues(row: BreakRow, timezone: string) {
     Math.max(1, Math.round((Date.now() - startedAt) / 60_000)),
   )
   const isSameDay = row.workDate === todayIn(timezone)
+
   return {
     running: false,
     durationMinutes: minutes,
@@ -38,11 +39,15 @@ export async function endRunningBreak(
       and(eq(schema.breaks.userId, userId), eq(schema.breaks.running, true)),
     )
     .for('update')
-  if (!running) return null
+  if (!running) {
+    return null
+  }
+
   const [ended] = await transaction
     .update(schema.breaks)
     .set(breakEndValues(running, timezone))
     .where(eq(schema.breaks.id, running.id))
     .returning()
+
   return ended ?? null
 }

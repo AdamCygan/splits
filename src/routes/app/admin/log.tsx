@@ -12,6 +12,7 @@ export const Route = createFileRoute('/app/admin/log')({
 function AdminLogRoute() {
   const filter = Route.useSearch()
   const navigate = Route.useNavigate()
+
   return (
     <AdminLogPage
       filter={filter}

@@ -13,6 +13,7 @@ export type AdminUsersPageProps = UsersPageOptions
 export function AdminUsersPage(props: AdminUsersPageProps) {
   const messages = useMessages(adminMessages)
   const viewModel = useUsersPageViewModel(props)
+
   return (
     <>
       <SectionHeader title={messages.title} lead={messages.lead} />

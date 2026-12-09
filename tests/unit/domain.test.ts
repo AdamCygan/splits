@@ -85,6 +85,7 @@ describe('sprints', () => {
   })
   it('Should preview upcoming sprints starting with the current one', () => {
     const preview = previewCadence(cadence, '2026-11-02', 3)
+
     expect(preview.map((sprint) => sprint.number)).toEqual([3, 4, 5])
   })
   it('Should create missing cadence sprints without overlapping manual ones', () => {
@@ -92,6 +93,7 @@ describe('sprints', () => {
       { number: null, startsOn: '2026-10-19', endsOn: '2026-10-25' },
     ]
     const missing = missingCadenceSprints(cadence, manual, '2026-11-02')
+
     expect(missing.map((sprint) => sprint.number)).toEqual([1, 3, 4])
     expect(
       missingCadenceSprints(
@@ -117,6 +119,7 @@ describe('sprints', () => {
   })
   it('Should tell the sprint phase and working days', () => {
     const sprint = { startsOn: '2026-11-02', endsOn: '2026-11-15' }
+
     expect(sprintPhase(sprint, '2026-11-01')).toBe('upcoming')
     expect(sprintPhase(sprint, '2026-11-15')).toBe('current')
     expect(sprintPhase(sprint, '2026-11-16')).toBe('past')

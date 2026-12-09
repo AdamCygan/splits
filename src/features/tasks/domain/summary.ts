@@ -32,9 +32,15 @@ export function sameTask(
   const { link } = entry
   const otherLink = otherEntry.link
   const bothHaveLinks = link && otherLink
-  if (bothHaveLinks) return link.trim() === otherLink.trim()
+  if (bothHaveLinks) {
+    return link.trim() === otherLink.trim()
+  }
+
   const onlyOneHasLink = link || otherLink
-  if (onlyOneHasLink) return false
+  if (onlyOneHasLink) {
+    return false
+  }
+
   return (
     entry.taskTypeId === otherEntry.taskTypeId &&
     entry.title.trim().toLocaleLowerCase() ===
@@ -91,11 +97,14 @@ export function taskStats(entries: ReadonlyArray<TimeEntry>): TaskStats {
     ),
   )
   const byDay = new Map<string, number>()
-  for (const timeEntry of sorted)
+
+  for (const timeEntry of sorted) {
     byDay.set(
       timeEntry.workDate,
       (byDay.get(timeEntry.workDate) ?? 0) + timeEntry.durationMinutes,
     )
+  }
+
   return {
     totalMinutes: sorted.reduce(
       (sum, timeEntry) => sum + timeEntry.durationMinutes,
@@ -149,6 +158,7 @@ export function unknownPlaceholders(template: string): Array<string> {
   const names = [...template.matchAll(/\{(\w+)\}/g)].map(
     (regExpExecArray) => regExpExecArray[1]!,
   )
+
   return [
     ...new Set(
       names.filter(

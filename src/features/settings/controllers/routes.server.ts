@@ -14,6 +14,7 @@ export const settingsRoutes = new Hono<AppEnv>()
   .put('/', async (context) => {
     const input = await body(context, settingsInput)
     const scope = scopeOf(context)
+
     // Dzień pracy (cel, dni robocze…) może trafić do wszystkich przestrzeni naraz.
     return context.json(
       await updateSettings(

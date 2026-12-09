@@ -9,6 +9,7 @@ import { billingQuery } from '../data/queries'
 export function useInvoicesViewModel(isDemo: boolean) {
   const enabled = useQuery({ ...billingQuery, enabled: !isDemo }).data?.enabled
   const invoices = useQuery({ ...invoicesQuery, enabled: enabled === true })
+
   return {
     visible: enabled === true && !isDemo,
     pending: invoices.isPending,

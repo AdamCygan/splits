@@ -56,6 +56,7 @@ describe('unfinished tasks', () => {
       today,
       kindOf,
     )
+
     expect(list.map((unfinishedTask) => unfinishedTask.entry.title)).toEqual([
       'PAY-142 Gateway',
       'Older',
@@ -83,6 +84,7 @@ describe('unfinished tasks', () => {
       today,
       kindOf,
     )
+
     expect(list.map((unfinishedTask) => unfinishedTask.entry.title)).toEqual([
       'Keep',
     ])
@@ -102,6 +104,7 @@ describe('unfinished tasks', () => {
       today,
       kindOf,
     )
+
     expect(list).toHaveLength(1)
     expect(list[0]!.entry.title).toBe('PAY-9 New name')
   })
@@ -110,6 +113,7 @@ describe('unfinished tasks', () => {
     const many = Array.from({ length: 10 }, (_unused, index) =>
       makeTimeEntry({ title: `T${index}` }),
     )
+
     expect(unfinishedTasks(many, today, kindOf)).toHaveLength(UNFINISHED_LIMIT)
   })
 })

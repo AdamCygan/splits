@@ -18,6 +18,7 @@ test.describe('report a problem or idea', () => {
     const dialog = page.getByRole('dialog', {
       name: 'Report a problem or idea',
     })
+
     await expect(
       dialog.getByText(/Sent: \/app\/settings\/help and/),
     ).toBeVisible()
@@ -32,6 +33,7 @@ test.describe('report a problem or idea', () => {
     await expect(dialog).toBeHidden()
 
     const reports = page.getByRole('region', { name: 'Your reports' })
+
     await expect(reports.getByText(message)).toBeVisible()
     await expect(reports.getByText('Received')).toBeVisible()
     await expectNoA11yViolations(page)
@@ -39,12 +41,14 @@ test.describe('report a problem or idea', () => {
     // Administrator w osobnej przeglądarce odpowiada na zgłoszenie.
     const adminContext = await browser.newContext()
     const admin = await adminContext.newPage()
+
     await signInWithSamples(admin, { role: 'admin' })
     await admin.goto('/app/admin/feedback')
     await expect(
       admin.getByRole('link', { name: /^Feedback/ }),
     ).toHaveAttribute('aria-current', 'page')
     const card = admin.getByRole('listitem').filter({ hasText: message })
+
     await expect(card.getByRole('link', { name: user.email })).toBeVisible()
     await card.getByLabel('Status').selectOption('done')
     await card
@@ -56,6 +60,7 @@ test.describe('report a problem or idea', () => {
     await adminContext.close()
 
     const mails = await mailsTo(page, user.email)
+
     expect(mails.at(-1)?.text).toContain('Fixed in today’s release')
 
     await page.reload()
@@ -73,6 +78,7 @@ test.describe('report a problem or idea', () => {
     const message = `The chart is cut off (${Date.now()})`
     // Prawdziwy obraz PNG: zrzut bieżącej strony.
     const screenshot = await page.screenshot()
+
     await page.goto('/app/settings/help')
     await page
       .getByRole('region', { name: 'Your reports' })
@@ -81,6 +87,7 @@ test.describe('report a problem or idea', () => {
     const dialog = page.getByRole('dialog', {
       name: 'Report a problem or idea',
     })
+
     await dialog.getByLabel('Your message').fill(message)
     await dialog.locator('input[type="file"]').setInputFiles([
       { name: 'one.png', mimeType: 'image/png', buffer: screenshot },
@@ -102,10 +109,12 @@ test.describe('report a problem or idea', () => {
 
     const adminContext = await browser.newContext()
     const admin = await adminContext.newPage()
+
     await signInWithSamples(admin, { role: 'admin' })
     await admin.goto('/app/admin/feedback')
     const card = admin.getByRole('listitem').filter({ hasText: message })
     const image = card.getByRole('img', { name: /^Screenshot 1, \d+×\d+$/ })
+
     await expect(image).toBeVisible()
     // Obraz naprawdę się wczytał (a nie tylko ma znacznik <img>).
     await expect

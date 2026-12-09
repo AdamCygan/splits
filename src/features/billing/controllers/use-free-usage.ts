@@ -13,7 +13,10 @@ export function useFreeUsage() {
   const statuses = useQuery(statusesQuery).data
   const types = useQuery(taskTypesQuery).data
   const isLoading = !projects || !templates || !statuses || !types
-  if (isLoading) return null
+  if (isLoading) {
+    return null
+  }
+
   return freeUsage({
     projects: splitArchived(projects).active.length,
     quickTemplates: templates.length,

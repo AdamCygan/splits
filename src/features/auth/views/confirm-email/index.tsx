@@ -22,15 +22,16 @@ export function ConfirmEmailPage({ token }: ConfirmEmailPageProps) {
   const { state } = viewModel
 
   const isChecking = state.status === 'checking'
-  if (isChecking)
+  if (isChecking) {
     return (
       <div role="status" aria-live="polite">
         <h1 className="type-display text-5xl">{messages.checking}</h1>
       </div>
     )
+  }
 
   const isConfirmed = state.status === 'verified' || state.status === 'changed'
-  if (isConfirmed)
+  if (isConfirmed) {
     return (
       <div role="status">
         <CircleCheck aria-hidden className="mb-4 size-10 text-ok" />
@@ -47,6 +48,7 @@ export function ConfirmEmailPage({ token }: ConfirmEmailPageProps) {
         <NextStep viewModel={viewModel} />
       </div>
     )
+  }
 
   return (
     <div>
@@ -68,12 +70,14 @@ interface NextStepProps {
 function NextStep({ viewModel, failed = false }: NextStepProps) {
   const messages = useMessages(authMessages).confirmEmail
   const className = cn(buttonVariants({ size: 'lg' }), 'mt-8 h-11 text-base')
-  if (!viewModel.signedIn)
+  if (!viewModel.signedIn) {
     return (
       <Link to="/login" className={className}>
         {messages.logIn}
       </Link>
     )
+  }
+
   return failed ? (
     <Link to="/app/settings/account" className={className}>
       {messages.toAccount}

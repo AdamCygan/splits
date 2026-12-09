@@ -53,7 +53,9 @@ export function WorkspaceSwitcher({ compact = false }: WorkspaceSwitcherProps) {
   const messages = useMessages(workspacesMessages)
   const { items, current, canCreate, shortcutOf } = useWorkspaces()
   const switchTo = useSwitchWorkspace()
-  if (!current) return null
+  if (!current) {
+    return null
+  }
 
   return (
     <DropdownMenu>
@@ -94,6 +96,7 @@ export function WorkspaceSwitcher({ compact = false }: WorkspaceSwitcherProps) {
         {items.map((workspace) => {
           const active = workspace.id === current.id
           const shortcut = shortcutOf(workspace.id)
+
           return (
             <DropdownMenuItem
               key={workspace.id}

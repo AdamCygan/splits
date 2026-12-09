@@ -6,6 +6,7 @@ import { useSavePrefs, useWorkspaces } from './use-workspaces'
 export function useApplyPreferences() {
   const { prefs } = useWorkspaces()
   const save = useSavePrefs()
+
   return {
     rows: APPLY_KINDS.map((kind) => ({
       kind,

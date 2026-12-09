@@ -38,6 +38,7 @@ export function problem(
   traceId?: string,
 ) {
   const message = errorMessages[locale][reason]
+
   return {
     type: 'about:blank',
     title: message,
@@ -58,23 +59,45 @@ export function fromDatabaseError(error: unknown): ApiError | null {
   if (isUniqueViolation) {
     const character = postgres.constraint ?? ''
     const isUsernameTaken = character.includes('username')
-    if (isUsernameTaken) return conflict('auth.username_taken', 'username')
+    if (isUsernameTaken) {
+      return conflict('auth.username_taken', 'username')
+    }
+
     const isEmailTaken = character.includes('email')
-    if (isEmailTaken) return conflict('auth.email_taken', 'email')
+    if (isEmailTaken) {
+      return conflict('auth.email_taken', 'email')
+    }
+
     const isHotkeyTaken = character.includes('hotkey')
-    if (isHotkeyTaken) return conflict('hotkey_taken', 'hotkey')
+    if (isHotkeyTaken) {
+      return conflict('hotkey_taken', 'hotkey')
+    }
+
     const isProjectKeyTaken = character === 'projects_key_key'
-    if (isProjectKeyTaken) return conflict('key_taken', 'key')
+    if (isProjectKeyTaken) {
+      return conflict('key_taken', 'key')
+    }
+
     const isNameTaken = character.includes('name')
-    if (isNameTaken) return conflict('name_taken', 'name')
+    if (isNameTaken) {
+      return conflict('name_taken', 'name')
+    }
+
     return conflict('validation.invalid')
   }
+
   const isInvalidValue =
     postgres.code === '23514' ||
     postgres.code === '22P02' ||
     postgres.code === '22007'
-  if (isInvalidValue) return invalid()
+  if (isInvalidValue) {
+    return invalid()
+  }
+
   const isMissingReference = postgres.code === '23503'
-  if (isMissingReference) return invalid()
+  if (isMissingReference) {
+    return invalid()
+  }
+
   return null
 }

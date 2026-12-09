@@ -71,7 +71,10 @@ export function useDeleteAccountViewModel(user: User) {
     submit: (formEvent: FormEvent) => {
       formEvent.preventDefault()
       setSubmitted(true)
-      if (valid) remove.mutate(code)
+
+      if (valid) {
+        remove.mutate(code)
+      }
     },
   }
 }

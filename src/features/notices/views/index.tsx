@@ -16,7 +16,10 @@ export function AccountNotices({ user }: AccountNoticesProps) {
   const messages = useMessages(panelMessages).notices
   const viewModel = useAccountNoticesViewModel(user)
   const hasNoNotices = viewModel.notices.length === 0
-  if (hasNoNotices) return null
+  if (hasNoNotices) {
+    return null
+  }
+
   return (
     <section aria-label={messages.label}>
       {viewModel.notices.map((notice) =>

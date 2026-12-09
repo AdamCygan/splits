@@ -32,6 +32,7 @@ interface TaskTotalProps {
 function TaskTotal({ done, running }: TaskTotalProps) {
   const format = useFormat()
   const seconds = useElapsed(running)
+
   return <span>{format.minutes(done + Math.floor(seconds / 60))}</span>
 }
 
@@ -45,6 +46,7 @@ export function TaskCard({ task, viewModel }: TaskCardProps) {
   const messages = useMessages(entriesMessages)
   const format = useFormat()
   const { latest, running, paused, type, project } = task
+
   return (
     <li className="px-5 py-4 sm:px-6">
       <div className="flex items-start gap-3">

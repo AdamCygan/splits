@@ -18,6 +18,7 @@ const MAX_RANGE_DAYS = 366
 export const dayOffRoutes = new Hono<AppEnv>()
   .get('/', async (context) => {
     const { from, to } = parse(rangeQuery, context.req.query())
+
     return context.json(await listDaysOff(scopeOf(context), from, to))
   })
 
@@ -28,10 +29,16 @@ export const dayOffRoutes = new Hono<AppEnv>()
   .put('/', async (context) => {
     const input = await body(context, dayOffInput)
     const isReversedRange = input.to < input.from
-    if (isReversedRange) throw invalid('to')
+    if (isReversedRange) {
+      throw invalid('to')
+    }
+
     const length = diffDays(input.from, input.to) + 1
     const isTooLong = length > MAX_RANGE_DAYS
-    if (isTooLong) throw invalid('to')
+    if (isTooLong) {
+      throw invalid('to')
+    }
+
     return context.json(
       await inTargets(scopeOf(context), applyOf(context), (scope) =>
         setDaysOff(scope, input, length),
@@ -43,9 +50,13 @@ export const dayOffRoutes = new Hono<AppEnv>()
   .delete('/', async (context) => {
     const { from, to } = parse(rangeQuery, context.req.query())
     const isReversedRange = to < from
-    if (isReversedRange) throw invalid('to')
+    if (isReversedRange) {
+      throw invalid('to')
+    }
+
     await inTargets(scopeOf(context), applyOf(context), (scope) =>
       removeDaysOff(scope, from, to),
     )
+
     return context.body(null, 204)
   })

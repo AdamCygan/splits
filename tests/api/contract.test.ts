@@ -13,28 +13,37 @@ import { inSequence, lastDeleteCode, numbered, otherCode } from './helpers'
  * fetch przeglądarki zastępujemy wywołaniem aplikacji Hono, z ciasteczkami jak w przeglądarce.
  */
 const jar = new Map<string, { value: string; path: string }>()
+
 globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(String(input), 'http://localhost:3000')
   const headers = new Headers(init?.headers)
+
   headers.set('Origin', 'http://localhost:3000')
   // Tokeny są tylko w ciasteczkach: frontend nie może dokleić własnego nagłówka z tokenem.
   expect(headers.has('Authorization')).toBe(false)
   const sent = [...jar].filter(([, cookie]) =>
     url.pathname.startsWith(cookie.path),
   )
-  if (sent.length)
+  if (sent.length) {
     headers.set(
       'Cookie',
       sent.map(([key, cookie]) => `${key}=${cookie.value}`).join('; '),
     )
+  }
+
   const response = await api.request(url.toString(), { ...init, headers })
+
   for (const line of response.headers.getSetCookie()) {
     const [name, cookie = ''] = line.split(';')[0]!.split('=')
     const isCleared = /Max-Age=0/i.test(line) || !cookie
     const path = /;\s*Path=([^;]+)/i.exec(line)?.[1] ?? '/'
-    if (isCleared) jar.delete(name!)
-    else jar.set(name!, { value: cookie, path })
+    if (isCleared) {
+      jar.delete(name!)
+    } else {
+      jar.set(name!, { value: cookie, path })
+    }
   }
+
   return response
 }
 
@@ -44,8 +53,10 @@ async function value<T>(
   promise: Promise<{ ok: true; value: T } | { ok: false; error: unknown }>,
 ): Promise<T> {
   const result = await promise
-  if (!result.ok)
+  if (!result.ok) {
     throw new Error(`Expected success, got ${JSON.stringify(result.error)}`)
+  }
+
   return result.value
 }
 
@@ -54,7 +65,9 @@ async function errorCode(
   promise: Promise<{ ok: boolean; error?: { reason: string | null } }>,
 ) {
   const result = await promise
+
   expect(result.ok).toBe(false)
+
   return result.error?.reason
 }
 
@@ -111,6 +124,7 @@ const extraWorkTypeId = async () =>
 
 let count = 0
 const stamp = Date.now().toString(36)
+
 beforeAll(() => {
   jar.clear()
 })
@@ -125,6 +139,7 @@ beforeEach(async () => {
       locale: 'en',
     }),
   )
+
   // Odpowiedź niesie konto, ale żadnego tokenu (BFF).
   expect(Object.keys(session).sort()).toEqual([
     'expiresAt',
@@ -164,11 +179,13 @@ describe('API contract (frontend adapter against the real server)', () => {
         password: 'correct horse 1',
       }),
     )
+
     expect(session).toMatchObject({ user: { hasPassword: true } })
   })
 
   it('Should create the default workspace on sign-up', async () => {
     const types = await value(data.taskTypes.list())
+
     expect(
       types.map((taskType) => [taskType.kind, taskType.storyPointsRequirement]),
     ).toEqual([
@@ -194,6 +211,7 @@ describe('API contract (frontend adapter against the real server)', () => {
 
   it('Should keep custom work types unique and valid', async () => {
     const base = (await value(data.taskTypes.list()))[1]!
+
     await inSequence(numbered(3), (index) =>
       value(data.taskTypes.create({ ...base, name: `Custom ${index}` })),
     )
@@ -214,6 +232,7 @@ describe('API contract (frontend adapter against the real server)', () => {
   it('Should hold a Free account to its limits', async () => {
     await setPlan('free')
     const base = (await value(data.taskTypes.list()))[1]!
+
     expect(
       await errorCode(data.taskTypes.create({ ...base, name: 'Custom' })),
     ).toBe('plan.limit_custom_types')
@@ -229,6 +248,7 @@ describe('API contract (frontend adapter against the real server)', () => {
 
     const type = (await value(data.taskTypes.list()))[0]!
     const existing = (await value(data.templates.list())).length
+
     await inSequence(numbered(Math.max(0, 2 - existing)), (index) =>
       value(
         data.templates.create({
@@ -254,6 +274,7 @@ describe('API contract (frontend adapter against the real server)', () => {
     ).toBe('plan.limit_statuses')
 
     const settings = await value(data.settings.get())
+
     expect(
       await errorCode(
         data.settings.update({ ...settings, dailyReminderAt: '17:00' }),
@@ -264,6 +285,7 @@ describe('API contract (frontend adapter against the real server)', () => {
   it('Should protect default and system statuses', async () => {
     const statuses = await value(data.statuses.list())
     const definition = statuses.find((taskStatus) => taskStatus.isDefault)!
+
     expect(
       await errorCode(data.statuses.setArchived(definition.id, true)),
     ).toMatch(/^status\./)
@@ -274,8 +296,10 @@ describe('API contract (frontend adapter against the real server)', () => {
         color: '#E5603B',
       }),
     )
+
     await value(data.statuses.setDefault(created.id))
     const after = await value(data.statuses.list())
+
     expect(
       after
         .filter((taskStatus) => taskStatus.isDefault)
@@ -286,6 +310,7 @@ describe('API contract (frontend adapter against the real server)', () => {
         [...after].reverse().map((taskStatus) => taskStatus.id),
       ),
     )
+
     expect(reordered[0]!.id).toBe(after.at(-1)!.id)
   })
 
@@ -299,6 +324,7 @@ describe('API contract (frontend adapter against the real server)', () => {
       capacityStoryPoints: null,
       timeGoals: [],
     }
+
     await value(data.sprints.create(input))
     expect(
       await errorCode(
@@ -325,10 +351,12 @@ describe('API contract (frontend adapter against the real server)', () => {
     const [type] = await value(data.taskTypes.list())
     const input = goalsSprint([{ taskTypeId: type!.id, minutes: 360 }])
     const created = await value(data.sprints.create(input))
+
     expect(created.timeGoals).toEqual([{ taskTypeId: type!.id, minutes: 360 }])
     const updated = await value(
       data.sprints.update(created.id, { ...input, timeGoals: [] }),
     )
+
     expect(updated.timeGoals).toEqual([])
   })
 
@@ -350,6 +378,7 @@ describe('API contract (frontend adapter against the real server)', () => {
     const [type] = await value(data.taskTypes.list())
     const input = goalsSprint([])
     const created = await value(data.sprints.create(input))
+
     expect(
       await errorCode(
         data.sprints.update(created.id, {
@@ -371,6 +400,7 @@ describe('API contract (frontend adapter against the real server)', () => {
     )
     const sprints = await value(data.sprints.list())
     const fromCadence = sprints.find((sprint) => sprint.fromCadence)!
+
     expect(fromCadence.name).toBe('Sprint 1')
     expect(await errorCode(data.sprints.remove(fromCadence.id))).toBe(
       'sprint.cadence_delete',
@@ -390,6 +420,7 @@ describe('API contract (frontend adapter against the real server)', () => {
       hotkey: 1,
       schedule: [],
     }
+
     await value(data.templates.create(input))
     expect(
       await errorCode(data.templates.create({ ...input, label: 'Other' })),
@@ -407,12 +438,14 @@ describe('API contract (frontend adapter against the real server)', () => {
   it('Should store a recurring template with its own time per day', async () => {
     const type = (await value(data.taskTypes.list()))[0]!
     const created = await value(data.templates.create(dailyTemplate(type.id)))
+
     // Zapisane w kolejności dni tygodnia.
     expect(created.schedule).toEqual([
       { day: 1, time: '10:00' },
       { day: 2, time: '09:30' },
     ])
     const listed = await value(data.templates.list())
+
     expect(
       listed.find((quickTemplate) => quickTemplate.id === created.id)!.schedule,
     ).toHaveLength(2)
@@ -433,6 +466,7 @@ describe('API contract (frontend adapter against the real server)', () => {
     ['with a wrong hour', { schedule: [{ day: 1, time: '25:00' }] }],
   ])('Should reject a recurring template %s', async (_case, bad) => {
     const type = (await value(data.taskTypes.list()))[0]!
+
     expect(
       await errorCode(
         data.templates.create({ ...dailyTemplate(type.id), ...bad }),
@@ -458,6 +492,7 @@ describe('API contract (frontend adapter against the real server)', () => {
         schedule: [],
       }),
     )
+
     expect(created.askProject).toBe(true)
     expect(created.projectId).toBeNull()
     const fixed = await value(
@@ -467,6 +502,7 @@ describe('API contract (frontend adapter against the real server)', () => {
         askProject: false,
       }),
     )
+
     expect(fixed).toMatchObject({ askProject: false, projectId: project.id })
   })
 
@@ -485,12 +521,14 @@ describe('API contract (frontend adapter against the real server)', () => {
         { points: 3, maxMinutes: 240 },
       ]),
     )
+
     expect(saved.map((spScaleStep) => spScaleStep.points)).toEqual([2, 3])
   })
 
   it('Should store overtime with its description', async () => {
     const input = overtimeEntry(await extraWorkTypeId())
     const created = await value(data.entries.create(input))
+
     expect(created).toMatchObject({
       durationMinutes: 150,
       overtimeMinutes: 90,
@@ -504,6 +542,7 @@ describe('API contract (frontend adapter against the real server)', () => {
         overtimeNote: null,
       }),
     )
+
     expect(cleared).toMatchObject({ overtimeMinutes: null, overtimeNote: null })
   })
 
@@ -529,6 +568,7 @@ describe('API contract (frontend adapter against the real server)', () => {
     ],
   ])('Should reject overtime %s', async (_case, bad) => {
     const input = overtimeEntry(await extraWorkTypeId())
+
     expect(await errorCode(data.entries.create({ ...input, ...bad }))).toBe(
       'validation.invalid',
     )
@@ -557,6 +597,7 @@ describe('API contract (frontend adapter against the real server)', () => {
       running: false,
     }
     const created = await value(data.entries.create(input))
+
     expect(created.note).toBeNull()
     expect(created.storyPoints).toBeNull()
     const updated = await value(
@@ -566,6 +607,7 @@ describe('API contract (frontend adapter against the real server)', () => {
         note: 'Asked for a test.',
       }),
     )
+
     expect(updated).toMatchObject({
       note: 'Asked for a test.',
       storyPoints: 0.5,
@@ -598,11 +640,13 @@ describe('API contract (frontend adapter against the real server)', () => {
       }),
     )
     const range = await value(data.entries.range('2026-11-01', '2026-11-30'))
+
     expect(range.map((timeEntry) => timeEntry.title)).toEqual([
       'CR !481',
       'Planning',
     ])
     const task = await value(data.entries.forTask(created))
+
     expect(task.map((timeEntry) => timeEntry.id)).toEqual([created.id])
     await value(data.entries.remove(created.id))
     expect(await errorCode(data.entries.remove(created.id))).toBe('not_found')
@@ -623,13 +667,16 @@ describe('API contract (frontend adapter against the real server)', () => {
       startTime: '00:00',
     }
     const first = await value(data.entries.start({ ...base, title: 'First' }))
+
     expect(first.started.running).toBe(true)
     expect(first.stopped).toBeNull()
     const second = await value(data.entries.start({ ...base, title: 'Second' }))
+
     expect(second.stopped?.title).toBe('First')
     expect(second.stopped?.running).toBe(false)
     expect((await value(data.entries.running()))?.title).toBe('Second')
     const stopped = await value(data.entries.stop(second.started.id))
+
     expect(stopped.running).toBe(false)
     expect(stopped.durationMinutes).toBeGreaterThan(0)
     expect(await value(data.entries.running())).toBeNull()
@@ -659,6 +706,7 @@ describe('API contract (frontend adapter against the real server)', () => {
     const started = await value(
       data.entries.start({ ...base, title: 'Hotfix', link: null }),
     )
+
     expect(started.stopped).toMatchObject({
       id: entryValue.started.id,
       running: false,
@@ -670,6 +718,7 @@ describe('API contract (frontend adapter against the real server)', () => {
 
     // Koniec B: zwykły stop, B nie trafia do wstrzymanych.
     const doneB = await value(data.entries.stop(started.started.id))
+
     expect(doneB.paused).toBe(false)
     expect(
       (await value(data.entries.paused())).map((timeEntry) => timeEntry.title),
@@ -677,6 +726,7 @@ describe('API contract (frontend adapter against the real server)', () => {
 
     // Powrót do A: nowa sesja (nowy odcinek), A znika z wstrzymanych.
     const resumed = await value(data.entries.resume(entryValue.started.id))
+
     expect(resumed.stopped).toBeNull()
     expect(resumed.started).toMatchObject({
       title: 'PAY-142 Gateway',
@@ -687,12 +737,14 @@ describe('API contract (frontend adapter against the real server)', () => {
     expect(resumed.started.id).not.toBe(entryValue.started.id)
     expect(await value(data.entries.paused())).toEqual([])
     const day = await value(data.entries.list(today))
+
     expect(
       day.filter((timeEntry) => timeEntry.title === 'PAY-142 Gateway'),
     ).toHaveLength(2)
 
     // Ręczna przerwa i „Gotowe”.
     const pausedA = await value(data.entries.pause(resumed.started.id))
+
     expect(pausedA).toMatchObject({ running: false, paused: true })
     expect(await value(data.entries.running())).toBeNull()
     await value(data.entries.dismiss(pausedA.id))
@@ -701,6 +753,7 @@ describe('API contract (frontend adapter against the real server)', () => {
 
   it('Should keep every account’s data private', async () => {
     const mine = (await value(data.taskTypes.list()))[0]!
+
     // Drugie konto nie widzi ani nie zmienia cudzych danych.
     jar.clear()
     await value(
@@ -749,6 +802,7 @@ describe('API contract (frontend adapter against the real server)', () => {
   it('Should update profile, change the password and delete the account', async () => {
     const me = await value(data.account.me())
     const user = await value(data.account.updateProfile({ displayName: 'Ada' }))
+
     expect(user.displayName).toBe('Ada')
     expect(
       await errorCode(
@@ -766,6 +820,7 @@ describe('API contract (frontend adapter against the real server)', () => {
     )
     await value(data.account.sendDeleteCode())
     const code = lastDeleteCode(me.email)
+
     expect(await errorCode(data.account.deleteAccount(otherCode(code)))).toBe(
       'auth.invalid_delete_code',
     )

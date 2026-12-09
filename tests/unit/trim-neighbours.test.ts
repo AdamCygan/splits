@@ -15,6 +15,7 @@ describe('trim neighbours after editing entry times', () => {
       { id: 'current', startTime: '09:30', endTime: '11:00' },
       [entry('previous', '09:00', '10:00'), entry('current', '10:00', '11:00')],
     )
+
     expect(trimmed).toEqual([
       {
         id: 'previous',
@@ -31,6 +32,7 @@ describe('trim neighbours after editing entry times', () => {
       { id: 'current', startTime: '09:00', endTime: '10:20' },
       [entry('next', '10:00', '11:00')],
     )
+
     expect(trimmed).toEqual([
       {
         id: 'next',
@@ -53,6 +55,7 @@ describe('trim neighbours after editing entry times', () => {
         entry('timer', '11:00', null, true),
       ],
     )
+
     expect(trimmed).toEqual([])
   })
 })

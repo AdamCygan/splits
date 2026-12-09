@@ -26,6 +26,7 @@ export interface TaskFiltersProps {
 export function TaskFilters({ viewModel }: TaskFiltersProps) {
   const messages = useMessages(panelMessages).tasks
   const hidden = !viewModel.filtersOpen && 'max-sm:hidden'
+
   return (
     <>
       <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]">

@@ -57,6 +57,7 @@ export function TimeGoalsField({
             const typeError =
               showErrors && !row.taskTypeId ? messages.typeError : null
             const name = type?.name ?? fmt(messages.row, { n: index + 1 })
+
             return (
               <li key={row.key} className="flex flex-wrap items-start gap-2">
                 <div className="min-w-40 flex-1">

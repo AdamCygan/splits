@@ -47,11 +47,16 @@ export async function checkTemplate(
     scope,
     input.taskTypeId,
   ))
-  if (isForeignType)
+  if (isForeignType) {
     throw new ApiError('type.unknown', ErrorCode.Validation, 'taskTypeId')
+  }
+
   const isForeignProject =
     input.projectId && !(await ownProject(transaction, scope, input.projectId))
-  if (isForeignProject) throw invalid('projectId')
+  if (isForeignProject) {
+    throw invalid('projectId')
+  }
+
   const hasHotkey = input.hotkey !== null
   if (hasHotkey) {
     const all = await listTemplates(transaction, scope)
@@ -59,7 +64,9 @@ export async function checkTemplate(
       (otherTemplate) =>
         otherTemplate.id !== exceptId && otherTemplate.hotkey === input.hotkey,
     )
-    if (isHotkeyTaken) throw conflict('hotkey_taken', 'hotkey')
+    if (isHotkeyTaken) {
+      throw conflict('hotkey_taken', 'hotkey')
+    }
   }
 }
 
@@ -88,8 +95,10 @@ export async function createTemplate(scope: Scope, input: TemplateInput) {
       .insert(schema.quickTemplates)
       .values({ ...input, ...owner(scope), sortOrder: all.length })
       .returning()
+
     return created!
   })
+
   return toTemplate(row)
 }
 
@@ -97,8 +106,10 @@ export async function createTemplate(scope: Scope, input: TemplateInput) {
 export async function reorderTemplates(scope: Scope, ids: Array<string>) {
   const rows = await database.transaction(async (transaction) => {
     await reorder(transaction, schema.quickTemplates, scope, ids)
+
     return listTemplates(transaction, scope)
   })
+
   return rows.map(toTemplate)
 }
 
@@ -114,9 +125,13 @@ export async function updateTemplate(
       .set(input)
       .where(ownTemplate(scope, id))
       .returning()
-    if (!updated) throw notFound()
+    if (!updated) {
+      throw notFound()
+    }
+
     return updated
   })
+
   return toTemplate(row)
 }
 

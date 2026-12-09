@@ -32,6 +32,7 @@ export function sprintStats(
   )
   const rows = groupTasks(own, types)
   const totals = totalsOf(rows)
+
   return {
     sprint,
     minutes: totals.minutes,
@@ -58,7 +59,10 @@ export function averageMinutesPerSp(
   )
   const points = withSp.reduce((sum, sprint) => sum + sprint.storyPoints, 0)
   const hasNoPoints = points === 0
-  if (hasNoPoints) return null
+  if (hasNoPoints) {
+    return null
+  }
+
   return Math.round(
     withSp.reduce(
       (sum, sprint) => sum + sprint.minutesPerSp! * sprint.storyPoints,
@@ -74,6 +78,7 @@ export function sprintDay(
 ) {
   const total = diffDays(sprint.startsOn, sprint.endsOn) + 1
   const day = Math.min(total, Math.max(1, diffDays(sprint.startsOn, today) + 1))
+
   return { day, total }
 }
 
@@ -101,6 +106,7 @@ export function estimateOf(
     const min = Math.floor(own * 0.8)
     const status: EstimateStatus =
       row.minutes > own ? 'over' : row.minutes < min ? 'under' : 'within'
+
     return {
       status,
       min,
@@ -109,17 +115,25 @@ export function estimateOf(
       source: 'estimate',
     }
   }
+
   const { storyPoints } = row
   const isUnestimated = storyPoints === null
-  if (isUnestimated) return null
+  if (isUnestimated) {
+    return null
+  }
+
   const range = rangeFor(scale, storyPoints)
-  if (!range) return null
+  if (!range) {
+    return null
+  }
+
   const status: EstimateStatus =
     row.minutes > range.max
       ? 'over'
       : row.minutes <= range.min
         ? 'under'
         : 'within'
+
   return {
     status,
     ...range,
@@ -155,6 +169,7 @@ export function timeGoalProgress(
     const expected = Math.round(
       (sprintTimeGoal.minutes * day) / Math.max(1, total),
     )
+
     return {
       taskTypeId: sprintTimeGoal.taskTypeId,
       goal: sprintTimeGoal.minutes,

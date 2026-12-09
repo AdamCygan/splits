@@ -12,10 +12,12 @@ test.describe('recurring meetings', () => {
   }) => {
     await page.goto('/app/settings/templates')
     const daily = page.getByRole('listitem').filter({ hasText: 'Stand-up' })
+
     await expect(daily).toContainText('Repeats Mon 10:00 AM, Tue–Fri 9:30 AM')
 
     await daily.getByRole('button', { name: /^Edit/ }).click()
     const dialog = page.getByRole('dialog')
+
     await expect(
       dialog.getByRole('switch', { name: /Repeats on a schedule/ }),
     ).toBeChecked()
@@ -37,6 +39,7 @@ test.describe('recurring meetings', () => {
     await page.goto('/app/settings/templates')
     await page.getByRole('button', { name: 'Add template' }).first().click()
     const dialog = page.getByRole('dialog')
+
     await dialog.getByLabel('Button label').fill('Sync')
     await dialog.getByLabel('Work type').selectOption({ label: 'Meeting' })
     await dialog.getByLabel('Entry title').fill('Team sync')
@@ -63,6 +66,7 @@ test.describe('recurring meetings', () => {
     const planned = page.getByRole('region', {
       name: 'Planned meetings today',
     })
+
     await expect(planned).toContainText('Sync')
     await planned
       .getByRole('button', { name: 'Log Sync, 12:00 AM–12:20 AM' })

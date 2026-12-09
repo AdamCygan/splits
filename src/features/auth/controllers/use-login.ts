@@ -26,17 +26,22 @@ export function useLogin(redirectTo?: string) {
       const result = await authApi.login(value)
       if (!result.ok) {
         setFormError(errorText(result.error))
+
         return
       }
+
       // Drugi krok (kod 2FA) dojdzie razem z ustawieniami bezpieczeństwa.
       const needsSecondFactor = 'mfaRequired' in result.value
       if (needsSecondFactor) {
         setFormError(messages.login.twoFactorUnavailable)
+
         return
       }
+
       startSession(result.value)
       await navigate({ to: redirectTo ?? '/app' })
     },
   })
+
   return { form, formError }
 }

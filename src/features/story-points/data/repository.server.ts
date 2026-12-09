@@ -17,6 +17,7 @@ export async function getScale(scope: Scope) {
     .from(schema.storyPointScale)
     .where(inScope(schema.storyPointScale, scope))
     .orderBy(asc(schema.storyPointScale.points))
+
   return rows.map(toScaleStep)
 }
 
@@ -29,6 +30,7 @@ export async function replaceScale(
     await transaction
       .delete(schema.storyPointScale)
       .where(inScope(schema.storyPointScale, scope))
+
     return transaction
       .insert(schema.storyPointScale)
       .values(
@@ -36,5 +38,6 @@ export async function replaceScale(
       )
       .returning()
   })
+
   return rows.sort((left, right) => left.points - right.points).map(toScaleStep)
 }

@@ -4,15 +4,21 @@ import { authApi } from '../data/api'
 /** Czy serwer ma skonfigurowane logowanie Google (GOOGLE_CLIENT_ID i GOOGLE_CLIENT_SECRET). */
 export function useGoogleAvailable() {
   const [enabled, setEnabled] = useState(false)
+
   useEffect(() => {
     let active = true
+
     void authApi.providers().then((result) => {
-      if (active) setEnabled(result.ok && result.value.google)
+      if (active) {
+        setEnabled(result.ok && result.value.google)
+      }
     })
+
     return () => {
       active = false
     }
   }, [])
+
   return enabled
 }
 

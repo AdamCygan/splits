@@ -28,6 +28,7 @@ describe('analytics', () => {
       '2026-11-16',
       '2026-11-18',
     )
+
     expect(unit).toBe('day')
     expect(
       buckets.map((timeBucket) => [
@@ -52,6 +53,7 @@ describe('analytics', () => {
       '2026-09-01',
       '2026-11-17',
     )
+
     expect(unit).toBe('week')
     expect(buckets[0]).toMatchObject({ from: '2026-08-31', minutes: 90 })
     expect(buckets.at(-1)).toMatchObject({
@@ -67,6 +69,7 @@ describe('analytics', () => {
       { workDate: '2026-11-21', startTime: '22:15', endTime: '22:45' }, // sobota
       { workDate: '2026-11-17', startTime: null, endTime: null },
     ])
+
     expect(map.cells[0]!.slice(9, 11)).toEqual([30, 60])
     expect(map.cells[5]![22]).toBe(30)
     expect(map).toMatchObject({ max: 60, firstHour: 9, lastHour: 22 })
@@ -78,6 +81,7 @@ describe('analytics', () => {
       { key: 'b', title: 'B', minutes: 60, estimateMinutes: 180 },
       { key: 'c', title: 'C', minutes: 90, estimateMinutes: null },
     ]
+
     expect(
       estimateMisses(rows).map((estimateMiss) => [
         estimateMiss.key,
@@ -96,6 +100,7 @@ describe('analytics', () => {
       { kind: 'code_review', sortOrder: 2 },
       { kind: 'custom', sortOrder: 3 },
     ])
+
     expect(order.map((row) => row.kind)).toEqual([
       'task',
       'custom',
@@ -120,6 +125,7 @@ describe('story points earned by time worked', () => {
       { points: 3, maxMinutes: 240 },
       { points: 5, maxMinutes: 480 },
     ]
+
     expect(taskBudget(5, null, scale)).toBe(480)
     expect(taskBudget(5, 300, scale)).toBe(300)
     expect(taskBudget(8, null, scale)).toBeNull()

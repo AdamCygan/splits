@@ -30,6 +30,7 @@ async function account() {
     running: false,
     ...extra,
   })
+
   return { ...registeredAccount, today, entry }
 }
 
@@ -41,11 +42,13 @@ describe('entry dates', () => {
       '/time-entries',
       entry(day),
     )
+
     expect(created.status).toBe(201)
     expect(created.body.workDate).toBe(day)
     const list = await apiClient.get<Array<{ title: string }>>(
       `/time-entries?date=${day}`,
     )
+
     expect(list.body.map((listedEntry) => listedEntry.title)).toEqual([
       `Task ${day}`,
     ])
@@ -60,6 +63,7 @@ describe('entry dates', () => {
       '/time-entries',
       entry(addDays(today, 1)),
     )
+
     expect(response.status).toBe(400)
     expect(Object.keys(response.body.errors ?? {})).toContain('workDate')
   })
@@ -71,6 +75,7 @@ describe('entry dates', () => {
       // Północ nigdy nie jest „w przyszłości”, więc test nie zależy od pory dnia.
       startTime: '00:00',
     })
+
     expect(past.status).toBe(400)
     expect(Object.keys(past.body.errors ?? {})).toContain('workDate')
   })
@@ -79,10 +84,12 @@ describe('entry dates', () => {
     const { apiClient, email, today, entry } = await account()
     const edge = addDays(today, -(FREE_LIMITS.historyDays - 1))
     const older = addDays(today, -FREE_LIMITS.historyDays)
+
     expect((await apiClient.post('/time-entries', entry(edge))).status).toBe(
       201,
     )
     const blocked = await apiClient.post<Problem>('/time-entries', entry(older))
+
     expect(blocked.status).toBe(403)
     expect(blocked.body.code).toBe('plan.limit_history')
 

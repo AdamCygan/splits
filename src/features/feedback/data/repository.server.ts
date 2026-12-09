@@ -36,33 +36,43 @@ export async function createFeedback(userId: string, input: FeedbackBody) {
       userAgent: input.userAgent ? feedbackUserAgent(input.userAgent) : null,
     })
     .returning()
+
   await notifyOwners(userId, row!).catch((error: unknown) =>
     console.error('[feedback] owner notification failed', error),
   )
+
   return toFeedback(row!)
 }
 
 async function notifyOwners(userId: string, row: typeof feedback.$inferSelect) {
   const owners = [...serverEnv.adminEmails]
   const hasNoOwners = owners.length === 0
-  if (hasNoOwners) return
+  if (hasNoOwners) {
+    return
+  }
+
   const [author] = await database
     .select({ email: users.email, plan: users.plan, isDemo: users.isDemo })
     .from(users)
     .where(eq(users.id, userId))
   // Konta demo to anonimowi goście: ich zgłoszenia widać w panelu, ale bez maili.
   const isAnonymousOrDemo = !author || author.isDemo
-  if (isAnonymousOrDemo) return
+  if (isAnonymousOrDemo) {
+    return
+  }
+
   const ownerLocales = await database
     .select({ id: users.id, email: users.email })
     .from(users)
     .where(inArray(sql`lower(${users.email})`, owners))
+
   await Promise.all(
     owners.map(async (to) => {
       const owner = ownerLocales.find(
         (candidate) => candidate.email.toLowerCase() === to,
       )
       const locale = owner ? await localeOf(owner.id) : 'en'
+
       await sendEmail(
         accountEmail('feedbackNew', locale, to, {
           email: author.email,
@@ -86,6 +96,7 @@ export async function listMyFeedback(userId: string) {
     .orderBy(desc(feedback.createdAt))
     .limit(100)
   const screenshots = await screenshotsOf(rows.map((row) => row.id))
+
   return rows.map((row) => toFeedback(row, screenshots.get(row.id)))
 }
 
@@ -120,6 +131,7 @@ export async function listFeedback(filter: AdminFeedbackFilterBody) {
       .from(feedback),
   ])
   const screenshots = await screenshotsOf(rows.map(({ row }) => row.id))
+
   return {
     items: rows.map(({ row, user }) =>
       toAdminFeedback(row, user, screenshots.get(row.id)),
@@ -147,7 +159,10 @@ export async function updateFeedback(
         .from(feedback)
         .innerJoin(users, eq(users.id, feedback.userId))
         .where(eq(feedback.id, id))
-      if (!found) throw notFound()
+      if (!found) {
+        throw notFound()
+      }
+
       const replyChanged =
         change.reply !== undefined && change.reply !== found.row.reply
       const [updated] = await transaction
@@ -165,7 +180,7 @@ export async function updateFeedback(
         .where(eq(feedback.id, id))
         .returning()
       const changesStatus = change.status && change.status !== found.row.status
-      if (changesStatus)
+      if (changesStatus) {
         await log(
           transaction,
           admin,
@@ -173,9 +188,13 @@ export async function updateFeedback(
           'feedback.updated',
           change.status,
         )
+      }
+
       const sendsReply = replyChanged && change.reply
-      if (sendsReply)
+      if (sendsReply) {
         await log(transaction, admin, found.user, 'feedback.replied')
+      }
+
       return {
         row: updated!,
         user: found.user,
@@ -183,7 +202,7 @@ export async function updateFeedback(
       }
     },
   )
-  if (replied)
+  if (replied) {
     await notify(user, 'feedbackReply', {
       message: row.message.slice(0, 500),
       reply: row.reply ?? '',
@@ -191,6 +210,9 @@ export async function updateFeedback(
     }).catch((error: unknown) =>
       console.error('[feedback] reply e-mail failed', error),
     )
+  }
+
   const screenshots = await screenshotsOf([row.id])
+
   return toAdminFeedback(row, user, screenshots.get(row.id))
 }

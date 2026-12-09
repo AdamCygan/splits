@@ -9,21 +9,28 @@ import { ErrorCode } from '#/shared/domain/error-code'
 const hits = new Map<string, Array<number>>()
 
 export function rateLimit(key: string, max: number, windowMs: number) {
-  if (!serverEnv.rateLimits) return
+  if (!serverEnv.rateLimits) {
+    return
+  }
+
   const now = Date.now()
   const recent = (hits.get(key) ?? []).filter(
     (timestamp) => now - timestamp < windowMs,
   )
   const isOverLimit = recent.length >= max
-  if (isOverLimit)
+  if (isOverLimit) {
     throw new ApiError('auth.too_many_attempts', ErrorCode.RateLimited)
+  }
+
   recent.push(now)
   hits.set(key, recent)
   const isStoreFull = hits.size > 10_000
   if (isStoreFull) {
     for (const [entryKey, list] of hits) {
       const isExpired = list.every((timestamp) => now - timestamp >= windowMs)
-      if (isExpired) hits.delete(entryKey)
+      if (isExpired) {
+        hits.delete(entryKey)
+      }
     }
   }
 }

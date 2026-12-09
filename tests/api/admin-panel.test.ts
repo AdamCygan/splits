@@ -83,6 +83,7 @@ async function logTime(apiClient: ApiClient) {
   const types =
     await apiClient.get<Array<{ id: string; kind: string }>>('/task-types')
   const meeting = types.body.find((taskType) => taskType.kind === 'meeting')!
+
   await apiClient.post('/time-entries', {
     taskTypeId: meeting.id,
     projectId: null,
@@ -152,6 +153,7 @@ describe('admin user list', () => {
     const boss = await registeredAdmin()
     const match = await registered('en', { verify: setup.verifyMatch ?? true })
     const other = await registered()
+
     await setup.prepare(match.apiClient, other.apiClient)
     const emails = async (email: string) =>
       (
@@ -159,6 +161,7 @@ describe('admin user list', () => {
           `/admin/users?${query}&q=${encodeURIComponent(email)}`,
         )
       ).body.items.map((row) => row.email)
+
     expect(await emails(match.email)).toEqual([match.email])
     expect(await emails(other.email)).toEqual([])
   })
@@ -189,6 +192,7 @@ describe('admin user list', () => {
         ? left - right
         : String(left).localeCompare(String(right)),
     )
+
     expect(values).toEqual(query.includes('desc') ? sorted.reverse() : sorted)
   })
 
@@ -198,10 +202,12 @@ describe('admin user list', () => {
     const exported = await boss.apiClient.get<Array<Row>>(
       `/admin/users/export?q=${encodeURIComponent(other.email)}`,
     )
+
     expect(exported.body.map((row) => row.email)).toEqual([other.email])
     const log = await boss.apiClient.get<ActionPage>(
       `/admin/actions?action=users.exported&admin=${encodeURIComponent(boss.email)}`,
     )
+
     expect(log.body.items[0]).toMatchObject({
       action: 'users.exported',
       targetEmail: null,
@@ -217,6 +223,7 @@ describe('admin account page', () => {
     const response = await boss.apiClient.get<Detail>(
       `/admin/users/${await idOf(other.apiClient)}`,
     )
+
     expect(response.body).toMatchObject({
       email: other.email,
       emailVerified: false,
@@ -232,6 +239,7 @@ describe('admin account page', () => {
     const other = await registered('en', { verify: false })
     const id = await idOf(other.apiClient)
     const before = outbox.filter((email) => email.to === other.email).length
+
     expect(
       (await boss.apiClient.post(`/admin/users/${id}/email/verify`)).status,
     ).toBe(204)
@@ -243,6 +251,7 @@ describe('admin account page', () => {
     const again = await boss.apiClient.post<{ code: string }>(
       `/admin/users/${await idOf(verified.apiClient)}/email/verify`,
     )
+
     expect([again.status, again.body.code]).toEqual([
       409,
       'auth.already_verified',
@@ -254,6 +263,7 @@ describe('admin account page', () => {
     const other = await registered()
     const id = await idOf(other.apiClient)
     const next = `next-${other.email}`
+
     await other.apiClient.post('/account/email', {
       email: next,
       password: 'correct horse 42',
@@ -274,6 +284,7 @@ describe('admin account page', () => {
     const log = await boss.apiClient.get<ActionPage>(
       `/admin/actions?targetId=${id}`,
     )
+
     expect(log.body.items[0]).toMatchObject({
       action: 'email.change_canceled',
       detail: next,
@@ -285,6 +296,7 @@ describe('admin account page', () => {
     const other = await registered()
     const id = await idOf(other.apiClient)
     const laptop = client()
+
     await laptop.post('/auth/login', {
       login: other.username,
       password: 'correct horse 42',
@@ -292,6 +304,7 @@ describe('admin account page', () => {
     const before = await boss.apiClient.get<Detail>(`/admin/users/${id}`)
     // Najnowsza sesja jest pierwsza: to ta z drugiego logowania.
     const newest = before.body.sessions[0]!
+
     expect(
       (await boss.apiClient.del(`/admin/users/${id}/sessions/${newest.id}`))
         .status,
@@ -300,6 +313,7 @@ describe('admin account page', () => {
       laptop.post('/auth/refresh'),
       other.apiClient.post('/auth/refresh'),
     ])
+
     expect([laptopRefresh.status, firstRefresh.status]).toEqual([401, 200])
     expect(
       (await boss.apiClient.del(`/admin/users/${id}/sessions/${newest.id}`))
@@ -311,17 +325,21 @@ describe('admin account page', () => {
     const boss = await registeredAdmin()
     const other = await registered()
     const id = await idOf(other.apiClient)
+
     await turnOnTwoFactor(id)
     const short = await boss.apiClient.post(`/admin/users/${id}/2fa/disable`, {
       reason: 'ok',
     })
+
     expect(short.status).toBe(400)
     const reason = 'Replied from the account email with the last invoice number'
+
     expect(
       (await boss.apiClient.post(`/admin/users/${id}/2fa/disable`, { reason }))
         .status,
     ).toBe(204)
     const detail = await boss.apiClient.get<Detail>(`/admin/users/${id}`)
+
     expect(detail.body.security.twoFactor).toBe(false)
     expect(detail.body.sessions).toEqual([])
     expect(
@@ -330,6 +348,7 @@ describe('admin account page', () => {
     const log = await boss.apiClient.get<ActionPage>(
       `/admin/actions?targetId=${id}`,
     )
+
     expect(log.body.items[0]).toMatchObject({
       action: 'two_factor.disabled',
       detail: reason,
@@ -339,11 +358,13 @@ describe('admin account page', () => {
   it('Should not let an admin turn off their own two-step login here', async () => {
     const boss = await registeredAdmin()
     const id = await idOf(boss.apiClient)
+
     await turnOnTwoFactor(id)
     const response = await boss.apiClient.post<{ code: string }>(
       `/admin/users/${id}/2fa/disable`,
       { reason: 'Lost my phone, honestly' },
     )
+
     expect([response.status, response.body.code]).toEqual([400, 'admin.self'])
   })
 
@@ -351,6 +372,7 @@ describe('admin account page', () => {
     const boss = await registeredAdmin()
     const other = await registered()
     const id = await idOf(other.apiClient)
+
     await database
       .update(users)
       .set({ stripeCustomerId: `cus_invoices_${id}` })
@@ -360,10 +382,12 @@ describe('admin account page', () => {
       invoices: { list: async () => ({ data: [] }) },
     } as unknown as Stripe)
     const invoices = await boss.apiClient.get(`/admin/users/${id}/invoices`)
+
     expect([invoices.status, invoices.body]).toEqual([200, []])
     const log = await boss.apiClient.get<ActionPage>(
       `/admin/actions?targetId=${id}`,
     )
+
     expect(log.body.items.map((action) => action.action)).toEqual([
       'invoices.viewed',
     ])
@@ -375,11 +399,13 @@ describe('admin activity log', () => {
     const boss = await registeredAdmin()
     const other = await registered()
     const id = await idOf(other.apiClient)
+
     await boss.apiClient.patch(`/admin/users/${id}`, { plan: 'lifetime' })
     await boss.apiClient.patch(`/admin/users/${id}`, { disabled: true })
     const response = await boss.apiClient.get<ActionPage>(
       `/admin/actions?action=user.blocked&target=${encodeURIComponent(other.email)}`,
     )
+
     expect(response.body).toMatchObject({ total: 1, pageSize: 25 })
     expect(response.body.items[0]).toMatchObject({
       action: 'user.blocked',
@@ -403,6 +429,7 @@ describe('admin numbers', () => {
       currency: 'xts',
       paidAt: new Date(Date.now() - days * DAY),
     })
+
     await database
       .insert(payments)
       .values([paid(10, 0), paid(100, 1000), paid(400, 0)])
@@ -416,6 +443,7 @@ describe('admin numbers', () => {
       active7: number
       active30: number
     }>('/admin/stats')
+
     expect(
       stats.body.revenue.find((revenue) => revenue.currency === 'xts'),
     ).toEqual({
@@ -433,26 +461,31 @@ describe('admin numbers', () => {
       await boss.apiClient.get<{ active7: number }>('/admin/stats')
     ).body
     const worker = await registered()
+
     // Samo logowanie (rejestracja) nie robi z konta aktywnego.
     await registered()
     await logTime(worker.apiClient)
     const after = (
       await boss.apiClient.get<{ active7: number }>('/admin/stats')
     ).body
+
     expect(after.active7 - before.active7).toBe(1)
   })
 })
 
 describe('two-step login required for admins', () => {
   const environment = serverEnv as { adminRequire2fa: boolean }
+
   afterEach(() => {
     environment.adminRequire2fa = false
   })
 
   it('Should close the panel to admins without two-step login while it is required', async () => {
     const boss = await registeredAdmin()
+
     environment.adminRequire2fa = true
     const closed = await boss.apiClient.get<{ code: string }>('/admin/stats')
+
     expect([closed.status, closed.body.code]).toEqual([
       403,
       'admin.two_factor_required',

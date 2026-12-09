@@ -30,6 +30,7 @@ afterEach(() => serverEnv.adminEmails.clear())
 describe('email confirmation', () => {
   it('Should send a link on sign-up and confirm the address with it', async () => {
     const { apiClient, email } = await registered('en', { verify: false })
+
     expect(mailsTo(email).at(-1)?.subject).toBe(
       'Confirm your email for Timeblame',
     )
@@ -43,6 +44,7 @@ describe('email confirmation', () => {
         plan: 'pro',
       },
     )
+
     expect([403, 503]).toContain(checkout.status)
 
     const confirmed = await apiClient.post<{ kind: string }>(
@@ -51,6 +53,7 @@ describe('email confirmation', () => {
         token: lastToken(email),
       },
     )
+
     expect(confirmed.body.kind).toBe('verified')
     expect(
       (await apiClient.get<Security>('/account/security')).body.emailVerified,
@@ -68,6 +71,7 @@ describe('changing the email address', () => {
   it('Should need the password and a click on the link sent to the new address', async () => {
     const { apiClient, email, username } = await registered()
     const next = `new-${email}`
+
     expect(
       (
         await apiClient.post('/account/email', {
@@ -86,6 +90,7 @@ describe('changing the email address', () => {
     ).toBe(204)
     // Do potwierdzenia adres się nie zmienia, a stary dostaje ostrzeżenie.
     const pending = await apiClient.get<Security>('/account/security')
+
     expect(pending.body.pendingEmail).toBe(next)
     expect(
       (await apiClient.get<{ email: string }>('/account')).body.email,
@@ -97,6 +102,7 @@ describe('changing the email address', () => {
     const done = await client().post<{ kind: string }>('/auth/email/confirm', {
       token: lastToken(next),
     })
+
     expect(done.body.kind).toBe('changed')
     expect(
       (await apiClient.get<{ email: string }>('/account')).body.email,
@@ -108,6 +114,7 @@ describe('changing the email address', () => {
       login: next,
       password: PASSWORD,
     })
+
     expect(relogin.body.user.email).toBe(next)
     expect(username).toBeTruthy()
   })
@@ -115,6 +122,7 @@ describe('changing the email address', () => {
   it('Should not let an email change take over the owner’s admin role', async () => {
     const { apiClient } = await registered()
     const ownerEmail = `owner-${Date.now()}@example.com`
+
     serverEnv.adminEmails.add(ownerEmail)
     await apiClient.post('/account/email', {
       email: ownerEmail,
@@ -122,6 +130,7 @@ describe('changing the email address', () => {
     })
     // Bez dostępu do skrzynki właściciela adres się nie zmienia i roli admina nie ma.
     const refreshed = await apiClient.post<Session>('/auth/refresh')
+
     expect(refreshed.body.user.role).toBe('client')
     expect(refreshed.body.user.email).not.toBe(ownerEmail)
     expect((await apiClient.get('/admin/stats')).status).toBe(404)
@@ -135,6 +144,7 @@ describe('two-step login', () => {
       secret: string
       otpauthUrl: string
     }>('/account/2fa/setup')
+
     expect(setup.body.otpauthUrl).toMatch(/^otpauth:\/\/totp\/Timeblame/)
     const enabled = await account.apiClient.post<{
       recoveryCodes: Array<string>
@@ -143,8 +153,10 @@ describe('two-step login', () => {
       code: totpAt(setup.body.secret, currentStep()),
       password: PASSWORD,
     })
+
     expect(enabled.status).toBe(200)
     expect(enabled.body.recoveryCodes).toHaveLength(10)
+
     return {
       ...account,
       secret: setup.body.secret,
@@ -159,6 +171,7 @@ describe('two-step login', () => {
       mfaRequired: boolean
       mfaToken: string
     }>('/auth/login', { login: username, password: PASSWORD })
+
     expect(first.body.mfaRequired).toBe(true)
     // Sam bilet nie daje dostępu do API.
     expect((await apiClient.get('/account')).status).toBe(401)
@@ -167,11 +180,13 @@ describe('two-step login', () => {
       mfaToken: first.body.mfaToken,
       code: '000000',
     })
+
     expect(wrong.status).toBe(400)
     const ok = await apiClient.post<Session>('/auth/login/2fa', {
       mfaToken: first.body.mfaToken,
       code: codes[0],
     })
+
     expect(ok.status).toBe(200)
     expect((await apiClient.get('/account')).status).toBe(200)
 
@@ -183,6 +198,7 @@ describe('two-step login', () => {
       mfaToken: again.body.mfaToken,
       code: codes[0],
     })
+
     expect(reused.status).toBe(400)
   })
 
@@ -197,9 +213,11 @@ describe('two-step login', () => {
       mfaToken: first.body.mfaToken,
       code: totpAt(secret, currentStep() + 1),
     })
+
     expect(login.status).toBe(200)
 
     const security = await apiClient.get<Security>('/account/security')
+
     expect(security.body).toMatchObject({
       twoFactor: true,
       recoveryCodesLeft: 10,
@@ -217,6 +235,7 @@ describe('two-step login', () => {
       password: PASSWORD,
       code: codes[1],
     })
+
     expect(off.status).toBe(204)
     expect(
       (await apiClient.get<Security>('/account/security')).body.twoFactor,
@@ -228,12 +247,14 @@ describe('devices', () => {
   it('Should list signed-in devices and sign out the others', async () => {
     const { apiClient, username } = await registered()
     const phone = client()
+
     await phone.post('/auth/login', { login: username, password: PASSWORD })
 
     const list =
       await apiClient.get<Array<{ id: string; current: boolean }>>(
         '/account/sessions',
       )
+
     expect(list.body).toHaveLength(2)
     expect(list.body[0]!.current).toBe(true)
 
@@ -250,6 +271,7 @@ describe('devices', () => {
 describe('deleting the account', () => {
   it('Should send a 6-digit code to the account email and delete the account with it', async () => {
     const { apiClient, email, username } = await registered()
+
     expect((await apiClient.post('/account/delete-code')).status).toBe(204)
     expect(mailsTo(email).at(-1)?.subject).toBe(
       'Your code to delete your Timeblame account',
@@ -261,15 +283,18 @@ describe('deleting the account', () => {
       login: username,
       password: PASSWORD,
     })
+
     expect(login.status).toBe(401)
   })
 
   it('Should reject a wrong code and keep the account', async () => {
     const { apiClient, email } = await registered()
+
     await apiClient.post('/account/delete-code')
     const response = await apiClient.del<{ code: string }>('/account', {
       code: otherCode(lastDeleteCode(email)),
     })
+
     expect([response.status, response.body.code]).toEqual([
       400,
       'auth.invalid_delete_code',
@@ -279,12 +304,15 @@ describe('deleting the account', () => {
 
   it('Should accept only the newest code', async () => {
     const { apiClient, email } = await registered()
+
     await apiClient.post('/account/delete-code')
     const first = lastDeleteCode(email)
+
     await apiClient.post('/account/delete-code')
     const response = await apiClient.del<{ code: string }>('/account', {
       code: first,
     })
+
     // Szansa, że nowy kod jest taki sam jak stary, to 1 na milion.
     expect(response.status).toBe(400)
   })
@@ -293,6 +321,7 @@ describe('deleting the account', () => {
     'Should reject "%s" as a delete code',
     async (code) => {
       const { apiClient } = await registered()
+
       await apiClient.post('/account/delete-code')
       expect((await apiClient.del('/account', { code })).status).toBe(400)
     },
@@ -300,6 +329,7 @@ describe('deleting the account', () => {
 
   it('Should not send a delete code to a demo account', async () => {
     const apiClient = client()
+
     await apiClient.post('/auth/demo', {})
     expect((await apiClient.post('/account/delete-code')).status).toBe(403)
   })

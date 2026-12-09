@@ -57,6 +57,7 @@ export interface SessionGuard {
 }
 
 let sessionGuard: SessionGuard | null = null
+
 export function setSessionGuard(guard: SessionGuard) {
   sessionGuard = guard
 }
@@ -77,14 +78,19 @@ export async function apiRequest<T>(
   const headers: Record<string, string> = {}
   const isBlob = typeof Blob !== 'undefined' && body instanceof Blob
   const hasBody = body !== undefined
-  if (hasBody)
+  if (hasBody) {
     headers['Content-Type'] = isBlob
       ? body.type || 'application/octet-stream'
       : 'application/json'
+  }
+
   const guard = retryOnUnauthorized ? sessionGuard : null
-  if (guard) await guard.beforeRequest()
+  if (guard) {
+    await guard.beforeRequest()
+  }
 
   let response: Response
+
   try {
     response = await fetch(`${environment.VITE_API_URL}${path}`, {
       method,
@@ -117,6 +123,7 @@ export async function apiRequest<T>(
     const problem = problemDetailsSchema.safeParse(payload)
     const data = problem.success ? problem.data : {}
     const reason = data.code ?? ''
+
     return failure({
       code: errorCode,
       reason: isKnownReason(reason) ? reason : null,
@@ -161,6 +168,9 @@ export async function unwrap<T>(
   promise: Promise<Result<ApiFailure, T>>,
 ): Promise<T> {
   const result = await promise
-  if (!result.ok) throw new ApiError(result.error)
+  if (!result.ok) {
+    throw new ApiError(result.error)
+  }
+
   return result.value
 }

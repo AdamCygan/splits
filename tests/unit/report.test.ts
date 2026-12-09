@@ -73,8 +73,10 @@ describe('report', () => {
 
   it('Should group sessions of a task and count its SP once', () => {
     const rows = groupTasks(entries, types)
+
     expect(rows).toHaveLength(4)
     const pay = rows.find((taskRow) => taskRow.taskKey === 'PAY-142')!
+
     expect(pay).toMatchObject({
       minutes: 225,
       sessions: 2,
@@ -93,6 +95,7 @@ describe('report', () => {
 
   it('Should total time and SP, with time per SP from tasks that have SP', () => {
     const totals = totalsOf(groupTasks(entries, types))
+
     expect(totals).toEqual({
       minutes: 330,
       overtimeMinutes: 0,
@@ -108,6 +111,7 @@ describe('report', () => {
 
   it('Should split by kind of work in the order of work types', () => {
     const rows = byType(groupTasks(entries, types), ['task', 'cr', 'meeting'])
+
     expect(
       rows.map((typeRow) => [
         typeRow.taskTypeId,
@@ -124,6 +128,7 @@ describe('report', () => {
 
   it('Should sort tasks without SP below the ones with SP', () => {
     const rows = sortRows(groupTasks(entries, types), 'storyPoints', 'desc')
+
     expect(rows.map((taskRow) => taskRow.storyPoints)).toEqual([
       5,
       0.5,
@@ -137,6 +142,7 @@ describe('report', () => {
       storyPointsRequirement: 'optional',
       defaultStoryPoints: null,
     } as const
+
     expect(spForType(review, null)).toBeNull()
     expect(spForType(review, 2)).toBe(2)
     expect(
@@ -188,6 +194,7 @@ describe('report', () => {
       { head: ['Task'], typeName: () => 'Task', projectName: () => '' },
     )
     const line = csv.split('\r\n')[1]!
+
     expect(line.startsWith(`"'=HYPERLINK(""x""), ""quoted"""`)).toBe(true)
     expect(line).toContain(',3,60,1.00,1,1,2026-11-02,2026-11-02')
   })
@@ -198,6 +205,7 @@ describe('task summary intervals', () => {
     const { sampleValues } =
       await import('../../src/features/time-entries/domain/summary')
     const english = sampleValues('en').intervals
+
     expect(english).toContain('9:15 AM–11:25 AM (2h 10m)')
     expect(english).toContain('6:40 AM–7:20 AM (40m)')
     expect(english.split('\n')).toHaveLength(3)

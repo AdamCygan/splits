@@ -25,7 +25,10 @@ export function TaskHeader({ viewModel }: TaskHeaderProps) {
   const format = useFormat()
   const { locale } = useI18n()
   const { latest, type, project, sp: storyPoints, finishedAt } = viewModel
-  if (!latest) return null
+  if (!latest) {
+    return null
+  }
+
   return (
     <header className="mt-2 mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">

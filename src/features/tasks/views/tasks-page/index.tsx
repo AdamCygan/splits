@@ -23,6 +23,7 @@ import type { TasksProps, TasksViewModel } from '../../controllers/use-tasks'
 export function TasksPage(props: TasksProps = {}) {
   const messages = useMessages(panelMessages).tasks
   const viewModel = useTasksViewModel(props)
+
   return (
     <div className="mx-auto max-w-6xl">
       <SectionHeader title={messages.title} lead={messages.lead} />
@@ -71,8 +72,12 @@ function SprintBanner({ viewModel }: SprintBannerProps) {
   const messages = useMessages(panelMessages).tasks
   const { locale } = useI18n()
   const { sprint, today } = viewModel
-  if (!sprint) return null
+  if (!sprint) {
+    return null
+  }
+
   const day = sprintDay(sprint, today)
+
   return (
     <div className="mb-4 rounded-2xl border border-line bg-surface px-5 py-4 sm:px-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -100,6 +105,7 @@ function TaskStats({ viewModel }: TaskStatsProps) {
   const messages = useMessages(panelMessages).tasks
   const format = useFormat()
   const { totals, sprint } = viewModel
+
   return (
     <StatGrid className="mb-6">
       <StatTile
@@ -151,7 +157,7 @@ function TaskList({ viewModel }: TaskListProps) {
   const messages = useMessages(panelMessages).tasks
   const format = useFormat()
   const { locale } = useI18n()
-  if (viewModel.pending)
+  if (viewModel.pending) {
     return (
       <div
         role="status"
@@ -166,8 +172,10 @@ function TaskList({ viewModel }: TaskListProps) {
         ))}
       </div>
     )
+  }
+
   const hasNoVisibleTasks = viewModel.visible.length === 0
-  if (hasNoVisibleTasks)
+  if (hasNoVisibleTasks) {
     return (
       <div className="rounded-2xl border border-line bg-surface px-5 py-8 sm:px-6">
         <p className="text-ink-soft">
@@ -188,6 +196,8 @@ function TaskList({ viewModel }: TaskListProps) {
         )}
       </div>
     )
+  }
+
   const groupTitle = (key: string) =>
     viewModel.grouping === 'kind'
       ? (viewModel.typeOf(key)?.name ?? '?')
@@ -198,6 +208,7 @@ function TaskList({ viewModel }: TaskListProps) {
             month: 'long',
           })
         : messages.title
+
   return (
     <>
       <p role="status" className="mb-3 text-sm text-ink-soft">
@@ -210,6 +221,7 @@ function TaskList({ viewModel }: TaskListProps) {
               ? viewModel.typeOf(group.key)
               : undefined
           const percent = percentOf(group.minutes, viewModel.totals.minutes)
+
           return (
             <section
               key={group.key}

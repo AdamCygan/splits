@@ -51,6 +51,7 @@ describe('workspace shortcuts', () => {
 
   it('Should find the workspace for a digit', () => {
     const list = ['a', 'b']
+
     expect(workspaceForDigit(list, 2)).toBe('b')
     expect(workspaceForDigit(list, 3)).toBeNull()
     expect(workspaceForDigit(list, 0)).toBeNull()
@@ -73,6 +74,7 @@ describe('copying between workspaces', () => {
     expect(uniqueName('Acme', ['Acme', 'Acme (2)'])).toBe('Acme (3)')
     const long = 'x'.repeat(40)
     const copy = uniqueName(long, [long])
+
     expect(copy).toHaveLength(40)
     expect(copy.endsWith(' (2)')).toBe(true)
   })

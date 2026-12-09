@@ -73,6 +73,7 @@ export async function getBootstrap(scope: Scope) {
         ),
     ])
   const here = running?.workspaceId === scope.workspaceId
+
   return {
     user: toUser(user),
     settings,

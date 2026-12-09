@@ -48,6 +48,7 @@ export function useApplyMutation<TVars, TData>(
               typeof success === 'function'
                 ? success(data, applied.variables)
                 : success
+
             return applied.apply === 'all' ? `${text} ${messages.suffix}` : text
           }
         : undefined,
@@ -65,7 +66,10 @@ export function useApplyMutation<TVars, TData>(
   const mutate = useCallback(
     (variables: TVars, call?: MutateCallbacks<TVars, TData>) => {
       void resolve(variables).then((apply) => {
-        if (!apply) return
+        if (!apply) {
+          return
+        }
+
         run(
           { variables, apply },
           call?.onSuccess
@@ -79,10 +83,12 @@ export function useApplyMutation<TVars, TData>(
   const mutateAsync = useCallback(
     async (variables: TVars) => {
       const apply = await resolve(variables)
+
       return apply ? runAsync({ variables, apply }) : undefined
     },
     [resolve, runAsync],
   )
+
   return {
     isPending: inner.isPending,
     isSuccess: inner.isSuccess,

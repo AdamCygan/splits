@@ -9,12 +9,19 @@ let starting: Promise<ApiFailure | null> | null = null
 /** Zakłada konto demo, chyba że ktoś już jest zalogowany. Zwraca błąd albo null. */
 async function openDemo(locale: Locale): Promise<ApiFailure | null> {
   const hasSession = getCurrentUser() ?? (await ensureSession())
-  if (hasSession) return null
+  if (hasSession) {
+    return null
+  }
+
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const result = await authApi.demo({ locale, timezone })
-  if (!result.ok) return result.error
+  if (!result.ok) {
+    return result.error
+  }
+
   startSession(result.value)
   track('demo_started', { locale })
+
   return null
 }
 
@@ -27,5 +34,6 @@ export function startDemo(locale: Locale): Promise<ApiFailure | null> {
   starting ??= openDemo(locale).finally(() => {
     starting = null
   })
+
   return starting
 }

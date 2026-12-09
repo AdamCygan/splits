@@ -44,8 +44,10 @@ export const feedbackRoutes = new Hono<AppEnv>()
   )
   .post('/', async (context) => {
     const userId = context.get('userId')
+
     rateLimit(`feedback:${userId}`, 10, 60 * 60_000)
     const input = await body(context, feedbackInput)
+
     return context.json(await createFeedback(userId, input), 201)
   })
   /** Zrzut ekranu do własnego zgłoszenia: surowe bajty PNG albo JPEG w ciele żądania. */
@@ -57,6 +59,7 @@ export const feedbackRoutes = new Hono<AppEnv>()
       context.req.param('id'),
       bytes,
     )
+
     return context.json(screenshot, 201)
   })
   .get('/:id/screenshots/:screenshotId', async (context) =>
@@ -74,6 +77,7 @@ export const feedbackRoutes = new Hono<AppEnv>()
 export const adminFeedbackRoutes = new Hono<AppEnv>()
   .get('/feedback', async (context) => {
     const filter = parse(adminFeedbackFilterInput, context.req.query())
+
     return context.json(await listFeedback(filter))
   })
   .get('/feedback/:id/screenshots/:screenshotId', async (context) =>
@@ -88,6 +92,7 @@ export const adminFeedbackRoutes = new Hono<AppEnv>()
   )
   .patch('/feedback/:id', async (context) => {
     const change = await body(context, adminFeedbackChangeInput)
+
     return context.json(
       await updateFeedback(
         context.get('admin')!,

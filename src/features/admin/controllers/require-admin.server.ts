@@ -16,15 +16,23 @@ export const requireAdmin: MiddlewareHandler<AppEnv> = async (
 ) => {
   const user = await findUser(context.get('userId')).catch((error: unknown) => {
     const isApiError = error instanceof ApiError
-    if (isApiError) return null
+    if (isApiError) {
+      return null
+    }
+
     throw error
   })
   const isNotActiveAdmin = !user || user.role !== 'admin' || user.disabledAt
-  if (isNotActiveAdmin) throw notFound()
+  if (isNotActiveAdmin) {
+    throw notFound()
+  }
+
   const isMissingRequiredTwoFactor =
     serverEnv.adminRequire2fa && !user.totpEnabledAt
-  if (isMissingRequiredTwoFactor)
+  if (isMissingRequiredTwoFactor) {
     throw new ApiError('admin.two_factor_required', ErrorCode.Forbidden)
+  }
+
   context.set('admin', user)
   await next()
 }

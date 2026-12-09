@@ -94,6 +94,7 @@ export function useTasksViewModel({
     const list = entries.data ?? []
     // Ostatnia sesja zadania: z niej startuje „Kontynuuj” i podsumowanie.
     const tasks = aggregateTasks(list)
+
     return {
       rows: sortRows(
         groupTasks(list, types),

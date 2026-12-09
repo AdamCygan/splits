@@ -33,16 +33,23 @@ export function useTaskProgress(entry: TimeEntry | undefined) {
     enabled: !!ref,
   }).data
   const isLoading = !entry || !sessions
-  if (isLoading) return null
+  if (isLoading) {
+    return null
+  }
+
   const all = [...sessions, ...(entry.running ? [entry] : [])]
   const storyPoints = maxPoints(all)
   const estimate = maxEstimate(all)
   const budget = taskBudget(storyPoints, estimate, scale)
   const hasNoBudget = storyPoints === null || budget === null
-  if (hasNoBudget) return null
+  if (hasNoBudget) {
+    return null
+  }
+
   const worked =
     sessions.reduce((sum, session) => sum + session.durationMinutes, 0) +
     runningMinutes(entry)
+
   return {
     sp: storyPoints,
     budget,

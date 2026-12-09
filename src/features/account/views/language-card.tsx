@@ -10,6 +10,7 @@ import { settingsMessages } from '#/i18n/messages/settings'
 export function LanguageCard() {
   const messages = useMessages(settingsMessages).account
   const { locale, change } = useLanguage()
+
   return (
     <SettingsCard title={messages.languageTitle} lead={messages.languageLead}>
       <Segmented<Locale>

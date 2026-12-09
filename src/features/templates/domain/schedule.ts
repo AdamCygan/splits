@@ -21,6 +21,7 @@ export function scheduledOn(
   date: string,
 ): Array<ScheduledMeeting> {
   const day = weekday(date)
+
   return templates
     .flatMap((template) => {
       const slot = template.schedule.find(
@@ -28,8 +29,12 @@ export function scheduledOn(
       )
       const duration = template.defaultDurationMinutes
       const cannotSchedule = !slot || duration === null
-      if (cannotSchedule) return []
+      if (cannotSchedule) {
+        return []
+      }
+
       const end = Math.min(toMinutes(slot.time) + duration, 23 * 60 + 59)
+
       return [{ template, start: slot.time, end: fromMinutes(end) }]
     })
     .sort((left, right) => left.start.localeCompare(right.start))
@@ -41,6 +46,7 @@ export function isLogged(
   template: Pick<QuickTemplate, 'taskTypeId' | 'title'>,
 ) {
   const title = template.title.trim().toLocaleLowerCase()
+
   return entries.some(
     (part) =>
       part.taskTypeId === template.taskTypeId &&
@@ -51,6 +57,7 @@ export function isLogged(
 /** Godzina wspólna dla wszystkich dni harmonogramu; null = dni mają różne godziny. */
 export function sameTime(schedule: TemplateSchedule): string | null {
   const times = new Set(schedule.map((slot) => slot.time))
+
   return times.size === 1 ? schedule[0]!.time : null
 }
 
@@ -69,6 +76,7 @@ export function scheduleRuns(
   const byDay = new Map(schedule.map((slot) => [slot.day, slot.time]))
   const runs: Array<{ from: number; to: number; time: string }> = []
   let previous: number | null = null
+
   for (const day of order) {
     const time = byDay.get(day)
     const last = runs.at(-1)
@@ -77,10 +85,16 @@ export function scheduleRuns(
       previous = null
       continue
     }
+
     const extendsLastRun = last && previous === last.to && last.time === time
-    if (extendsLastRun) last.to = day
-    else runs.push({ from: day, to: day, time })
+    if (extendsLastRun) {
+      last.to = day
+    } else {
+      runs.push({ from: day, to: day, time })
+    }
+
     previous = day
   }
+
   return runs
 }

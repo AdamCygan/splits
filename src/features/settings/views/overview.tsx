@@ -131,6 +131,7 @@ export function SettingsOverview() {
       <ol className="space-y-3">
         {steps.map((step) => {
           const copy = messages.overview.steps[step.id]
+
           return (
             <li key={step.id}>
               <Link

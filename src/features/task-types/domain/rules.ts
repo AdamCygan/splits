@@ -49,10 +49,19 @@ export const sameName = (name: string, otherName: string) =>
 /** Klucz zadania z linku: PAY-142 (Jira) albo !481 (GitLab MR) albo #123 (GitHub). */
 export function extractTaskKey(url: string): string | null {
   const jira = url.match(/\b([A-Z][A-Z0-9]{1,9}-\d+)\b/)
-  if (jira) return jira[1]!
+  if (jira) {
+    return jira[1]!
+  }
+
   const mergeRequest = url.match(/merge_requests\/(\d+)/)
-  if (mergeRequest) return `!${mergeRequest[1]}`
+  if (mergeRequest) {
+    return `!${mergeRequest[1]}`
+  }
+
   const github = url.match(/\/(?:pull|issues)\/(\d+)/)
-  if (github) return `#${github[1]}`
+  if (github) {
+    return `#${github[1]}`
+  }
+
   return null
 }

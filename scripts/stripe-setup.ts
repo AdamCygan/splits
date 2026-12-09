@@ -20,6 +20,7 @@ if (!key) {
   console.error('Ustaw STRIPE_SECRET_KEY (sk_test_… albo sk_live_…).')
   process.exit(1)
 }
+
 const appUrl = (process.env.APP_URL ?? '').replace(/\/$/, '')
 const stripe = new Stripe(key)
 
@@ -49,6 +50,7 @@ const productOf = (price: Stripe.Price) =>
 
 async function findPrice(lookupKey: string) {
   const list = await stripe.prices.list({ lookup_keys: [lookupKey], limit: 1 })
+
   return list.data[0] ?? null
 }
 
@@ -56,6 +58,7 @@ async function findPrice(lookupKey: string) {
 async function ensureProduct() {
   const known = [...Object.values(LOOKUP_KEYS), ...LEGACY_LOOKUP_KEYS]
   let productId: string | null = null
+
   for (const lookupKey of known) {
     const price = await findPrice(lookupKey)
     if (price) {
@@ -63,6 +66,7 @@ async function ensureProduct() {
       break
     }
   }
+
   const details = {
     name: PRODUCT.name,
     description: PRODUCT.description,
@@ -77,10 +81,14 @@ async function ensureProduct() {
   if (productId) {
     await stripe.products.update(productId, details)
     console.log(`✓ Zaktualizowano produkt ${productId} (${PRODUCT.name})`)
+
     return productId
   }
+
   const created = await stripe.products.create(details)
+
   console.log(`✓ Utworzono produkt ${created.id} (${PRODUCT.name})`)
+
   return created.id
 }
 
@@ -100,8 +108,10 @@ async function ensurePrice(productId: string, interval: BillingInterval) {
     console.log(
       `✓ Cena ${lookupKey} już jest: ${current.id} (${amountUsd(amount, interval)})`,
     )
+
     return current
   }
+
   const price = await stripe.prices.create({
     product: productId,
     currency: 'usd',
@@ -127,6 +137,7 @@ async function ensurePrice(productId: string, interval: BillingInterval) {
   } else {
     console.log(`✓ Utworzono cenę ${price.id} (${amountUsd(amount, interval)})`)
   }
+
   return price
 }
 
@@ -134,7 +145,10 @@ async function ensurePrice(productId: string, interval: BillingInterval) {
 async function retireLegacyPrices() {
   for (const lookupKey of LEGACY_LOOKUP_KEYS) {
     const price = await findPrice(lookupKey)
-    if (!price?.active) continue
+    if (!price?.active) {
+      continue
+    }
+
     await stripe.prices.update(price.id, {
       active: false,
       metadata: { ...price.metadata, plan: 'pro' },
@@ -213,6 +227,7 @@ async function ensurePortal(
       ...params,
       // Domyślna konfiguracja konta jest używana, gdy sesja nie wskazuje innej.
     })
+
     console.log(`✓ Utworzono Customer Portal ${created.id}`)
     console.log(
       '  Ustaw go jako domyślny: Stripe Dashboard → Settings → Billing → Customer portal.',
@@ -227,8 +242,10 @@ async function ensureWebhook() {
       '• Webhook pominięty (APP_URL nie jest https). Lokalnie użyj Stripe CLI:\n' +
         '  stripe listen --forward-to localhost:3000/api/v1/stripe/webhook',
     )
+
     return
   }
+
   const url = `${appUrl}/api/v1/stripe/webhook`
   const endpoints = await stripe.webhookEndpoints.list({ limit: 100 })
   const existing = endpoints.data.find(
@@ -241,13 +258,16 @@ async function ensureWebhook() {
     console.log(
       `✓ Webhook ${url} już jest (${existing.id}). Sekret: Dashboard → Developers → Webhooks.`,
     )
+
     return
   }
+
   const created = await stripe.webhookEndpoints.create({
     url,
     enabled_events: WEBHOOK_EVENTS,
     description: 'Timeblame: subscriptions',
   })
+
   console.log(`✓ Utworzono webhook ${url}`)
   console.log(`  STRIPE_WEBHOOK_SECRET=${created.secret}`)
   console.log(
@@ -260,6 +280,7 @@ const prices = [
   await ensurePrice(productId, 'month'),
   await ensurePrice(productId, 'year'),
 ]
+
 await retireLegacyPrices()
 await ensurePortal(productId, prices)
 await ensureWebhook()

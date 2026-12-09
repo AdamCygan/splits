@@ -8,6 +8,7 @@ import { spScaleApi } from '../data/api'
 /** Zapis całej skali story pointów (limity czasu dla każdej wartości). */
 export function useSaveScale() {
   const messages = useMessages(settingsMessages).storyPoints
+
   return useApplyMutation('storyPoints', spScaleApi.replace, {
     invalidate: [keys.scale],
     success: messages.saved,

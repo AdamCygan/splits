@@ -26,6 +26,7 @@ export const Route = createFileRoute('/_auth/register')({
   validateSearch,
   head: () => {
     const messages = authMessages[getLocale()].register
+
     return seo({
       title: messages.seoTitle,
       description: messages.seoDescription,

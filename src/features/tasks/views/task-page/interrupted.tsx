@@ -15,7 +15,10 @@ export function Interrupted({ viewModel }: InterruptedProps) {
   const format = useFormat()
   const { locale } = useI18n()
   const { insights } = viewModel
-  if (!insights) return null
+  if (!insights) {
+    return null
+  }
+
   return (
     <Panel title={messages.title} lead={messages.lead}>
       {insights.interruptedBy.length === 0 ? (
@@ -24,6 +27,7 @@ export function Interrupted({ viewModel }: InterruptedProps) {
         <ul className="divide-y divide-line">
           {insights.interruptedBy.map((interrupter) => {
             const kind = viewModel.typeOf(interrupter.taskTypeId)
+
             return (
               <li
                 key={`${interrupter.taskTypeId}|${interrupter.title}`}

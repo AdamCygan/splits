@@ -23,6 +23,7 @@ interface RunningClockProps {
 /** Czas działającego odcinka (role="timer", bez ogłaszania co sekundę). */
 function RunningClock({ entry }: RunningClockProps) {
   const seconds = useElapsed(entry)
+
   return <span role="timer">{formatClock(seconds)}</span>
 }
 
@@ -50,6 +51,7 @@ export function SessionRow({ entry, task, viewModel }: SessionRowProps) {
     name: entry.title,
     interval: interval ?? format.minutes(entry.durationMinutes),
   })
+
   return (
     <li>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

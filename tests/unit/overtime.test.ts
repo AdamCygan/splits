@@ -126,6 +126,7 @@ describe('overtime in reports and summaries', () => {
   it('Should sum overtime per task and in totals, as part of the time', () => {
     const rows = groupTasks(entries, types)
     const hotfix = rows.find((taskRow) => taskRow.title === 'Checkout hotfix')!
+
     expect(hotfix).toMatchObject({
       minutes: 270,
       overtimeMinutes: 90,
@@ -143,6 +144,7 @@ describe('overtime in reports and summaries', () => {
       typeName: () => 'Extra work',
       projectName: () => '',
     })
+
     expect(csv.split('\r\n')[1]!).toContain(
       ',90,1.50,Rolled back the cache change.,',
     )
@@ -153,6 +155,7 @@ describe('overtime in reports and summaries', () => {
     const values = summaryValues('en', taskStats(own), own[0]!, {
       name: 'Extra work',
     })
+
     expect(renderSummary('{overtime}', values)).toMatch(
       /^Overtime: 1h 30m\n- .+, 1h 30m: Rolled back the cache change\.$/,
     )
@@ -162,6 +165,7 @@ describe('overtime in reports and summaries', () => {
       own[0]!,
       undefined,
     )
+
     expect(none.overtime).toBe('Bez nadgodzin')
   })
 })

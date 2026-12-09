@@ -24,6 +24,7 @@ export const STATUS_TONES = {
 export function HelpSettings() {
   const messages = useMessages(feedbackMessages)
   const reports = useMyFeedback()
+
   return (
     <div>
       <SectionHeader title={messages.help.title} lead={messages.help.lead} />
@@ -67,6 +68,7 @@ function ReportItem({ report }: ReportItemProps) {
   const messages = useMessages(feedbackMessages)
   const format = useFormat()
   const Icon = KIND_ICONS[report.kind]
+
   return (
     <li className="py-4 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-2 text-sm">

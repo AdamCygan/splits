@@ -14,6 +14,7 @@ import { markSetupStep } from './setup-progress'
 export function useSaveWorkday() {
   const app = useMessages(appMessages)
   const { data: current } = useQuery(settingsQuery)
+
   return useApplyMutation('workday', settingsApi.update, {
     invalidate: [keys.settings, keys.sprints],
     success: app.status.saved,
@@ -26,6 +27,7 @@ export function useSaveWorkday() {
 /** Zapis szablonu podsumowania zadania (null = domyślny szablon dla języka). */
 export function useSaveSummaryTemplate(settings: UserSettings) {
   const messages = useMessages(settingsMessages).summaries
+
   return useApplyMutation(
     'workday',
     (template: string | null, apply) =>

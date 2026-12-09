@@ -13,7 +13,10 @@ interface Env {
 function url(name: string, value: unknown, fallback?: string): string {
   const raw = typeof value === 'string' && value !== '' ? value : fallback
   const isMissing = raw === undefined
-  if (isMissing) throw new Error(`Brak zmiennej środowiskowej ${name}.`)
+  if (isMissing) {
+    throw new Error(`Brak zmiennej środowiskowej ${name}.`)
+  }
+
   try {
     return new URL(raw).toString().replace(/\/$/, '')
   } catch {

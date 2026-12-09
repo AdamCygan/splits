@@ -28,6 +28,7 @@ export function useLogPageViewModel({ filter, onFilter }: LogPageOptions) {
   }
   const unchanged =
     typed.admin === filter.admin && typed.target === filter.target
+
   useDebouncedFilter(unchanged ? null : () => update(typed), TYPE_DELAY, [
     admin,
     target,

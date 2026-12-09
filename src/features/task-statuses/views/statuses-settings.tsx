@@ -39,6 +39,7 @@ const categoryTone = {
 
 export function StatusSettings() {
   const messages = useMessages(settingsMessages).statuses
+
   return (
     <div>
       <SectionHeader title={messages.title} lead={messages.lead} />
@@ -65,6 +66,7 @@ function StatusList({ statuses }: StatusListProps) {
 
   const onMove = (from: number, to: number) => {
     const next = move(active, from, to)
+
     reorder.mutate([
       ...next.map((taskStatus) => taskStatus.id),
       ...archived.map((taskStatus) => taskStatus.id),
@@ -244,7 +246,10 @@ function StatusDialog({ status, onClose }: StatusDialogProps) {
   const onSubmit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
     setSubmitted(true)
-    if (nameOk) save.mutate({ ...draft, name: draft.name.trim() })
+
+    if (nameOk) {
+      save.mutate({ ...draft, name: draft.name.trim() })
+    }
   }
 
   return (

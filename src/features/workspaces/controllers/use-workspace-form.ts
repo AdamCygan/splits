@@ -51,14 +51,20 @@ export function useWorkspaceForm({ workspace, onDone }: WorkspaceFormOptions) {
 
   const submit = () => {
     setSubmitted(true)
-    if (!nameOk) return
+
+    if (!nameOk) {
+      return
+    }
+
     if (workspace) {
       actions.update.mutate(
         { id: workspace.id, input: { name: trimmed, color } },
         { onSuccess: onDone },
       )
+
       return
     }
+
     actions.create.mutate(
       {
         name: trimmed,

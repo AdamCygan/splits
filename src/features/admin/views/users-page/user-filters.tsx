@@ -26,6 +26,7 @@ export function UserFilters({ viewModel }: UserFiltersProps) {
     viewModel.setFilter({
       [key]: value === '' ? undefined : value,
     })
+
   return (
     <section aria-label={messages.label} className="mb-4 space-y-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">

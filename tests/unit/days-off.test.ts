@@ -24,6 +24,7 @@ describe('days off', () => {
       ],
       WEEK,
     )
+
     expect(ranges).toEqual([
       {
         from: '2026-11-13',
@@ -46,6 +47,7 @@ describe('days off', () => {
 
   it('Should not join days with a working day between them', () => {
     const ranges = groupDaysOff([off('2026-11-16'), off('2026-11-18')], WEEK)
+
     expect(
       ranges.map((dayOffRange) => [dayOffRange.from, dayOffRange.to]),
     ).toEqual([
@@ -56,6 +58,7 @@ describe('days off', () => {
 
   it('Should count the working days a sprint really had', () => {
     const sprint = { startsOn: '2026-11-09', endsOn: '2026-11-20' }
+
     expect(
       sprintAvailability(sprint, WEEK, [
         off('2026-11-11', 'holiday'),

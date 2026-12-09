@@ -34,7 +34,7 @@ export function AdminUserPage({ id }: AdminUserPageProps) {
       {messages.user.back}
     </Link>
   )
-  if (viewModel.pending)
+  if (viewModel.pending) {
     return (
       <>
         {back}
@@ -44,13 +44,17 @@ export function AdminUserPage({ id }: AdminUserPageProps) {
         />
       </>
     )
-  if (!user)
+  }
+
+  if (!user) {
     return (
       <>
         {back}
         <p className="mt-6 text-ink-soft">{messages.user.notFound}</p>
       </>
     )
+  }
+
   return (
     <>
       {back}

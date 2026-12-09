@@ -16,21 +16,30 @@ function state(marked: string): TextState {
   const hasCaret = caret !== -1
   if (hasCaret) {
     const value = marked.replace('|', '')
+
     return { value, start: caret, end: caret }
   }
+
   const start = marked.indexOf('«')
   const end = marked.indexOf('»') - 1
+
   return { value: marked.replace('«', '').replace('»', ''), start, end }
 }
+
 function show(textState: TextState | null): string | null {
-  if (!textState) return null
+  if (!textState) {
+    return null
+  }
+
   const isCollapsed = textState.start === textState.end
-  if (isCollapsed)
+  if (isCollapsed) {
     return (
       textState.value.slice(0, textState.start) +
       '|' +
       textState.value.slice(textState.start)
     )
+  }
+
   return `${textState.value.slice(0, textState.start)}«${textState.value.slice(textState.start, textState.end)}»${textState.value.slice(textState.end)}`
 }
 
@@ -116,6 +125,7 @@ describe('note editor operations', () => {
 
   it('Should tick the checkbox of the list item at an offset', () => {
     const text = 'Todo:\n- [ ] tests\n- [x] review'
+
     expect(toggleTaskAt(text, text.indexOf('- [ ]'))).toBe(
       'Todo:\n- [x] tests\n- [x] review',
     )

@@ -82,7 +82,10 @@ export function useEmailViewModel(user: User) {
     submit: (formEvent: FormEvent) => {
       formEvent.preventDefault()
       setSubmitted(true)
-      if (emailValid) change.mutate(draft)
+
+      if (emailValid) {
+        change.mutate(draft)
+      }
     },
     resend: () => resend.mutate(undefined),
     cancelPending: () => cancel.mutate(undefined),

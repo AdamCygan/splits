@@ -11,6 +11,7 @@ export function openNewWorkspace() {
 export function useNewWorkspaceRequests(onOpen: () => void) {
   useEffect(() => {
     window.addEventListener(OPEN_EVENT, onOpen)
+
     return () => window.removeEventListener(OPEN_EVENT, onOpen)
   }, [onOpen])
 }

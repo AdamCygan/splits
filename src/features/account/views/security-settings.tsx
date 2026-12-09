@@ -44,6 +44,7 @@ import {
 export function SecuritySettings() {
   const messages = useMessages(settingsMessages)
   const me = useQuery(meQuery).data
+
   return (
     <div className="space-y-6">
       <SectionHeader
@@ -84,11 +85,13 @@ function TwoFactorCard({ security }: TwoFactorCardProps) {
   const [confirm, setConfirm] = useState<'disable' | 'codes' | null>(null)
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
+
   const reset = () => {
     setConfirm(null)
     setPassword('')
     setCode('')
   }
+
   const { disable, regenerate } = useTwoFactorActions({
     onDone: reset,
     onNewCodes: setCodes,
@@ -289,6 +292,7 @@ function CodesDialog({ codes, onClose }: CodesDialogProps) {
   const messages = useMessages(settingsMessages).security
   const app = useMessages(appMessages)
   const text = codes.join('\n')
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
@@ -323,6 +327,7 @@ function CodesDialog({ codes, onClose }: CodesDialogProps) {
                 new Blob([text], { type: 'text/plain' }),
               )
               const element = document.createElement('a')
+
               element.href = url
               element.download = 'timeblame-backup-codes.txt'
               element.click()
@@ -358,6 +363,7 @@ function DevicesCard() {
           const name = device
             ? fmt(messages.deviceOn, device)
             : messages.unknownDevice
+
           return (
             <li
               key={session.id}
@@ -417,6 +423,7 @@ interface GoogleCardProps {
 
 function GoogleCard({ user, security }: GoogleCardProps) {
   const messages = useMessages(settingsMessages).security
+
   return (
     <SettingsCard title={messages.googleTitle}>
       <p className="text-[0.9375rem]">
@@ -435,6 +442,7 @@ interface HelpCardProps {
 function HelpCard({ user }: HelpCardProps) {
   const messages = useMessages(settingsMessages).security
   const subject = encodeURIComponent(`Timeblame: ${user.id}`)
+
   return (
     <SettingsCard title={messages.helpTitle}>
       <p className="text-[0.9375rem]">

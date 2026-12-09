@@ -22,6 +22,7 @@ export { PasswordCard } from './password-card'
  */
 export function AccountSettings() {
   const messages = useMessages(settingsMessages)
+
   return (
     <div className="space-y-6">
       <SectionHeader

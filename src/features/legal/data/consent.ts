@@ -16,10 +16,12 @@ export const getConsent = createIsomorphicFn()
     const match = document.cookie.match(
       new RegExp(`(?:^|; )${CONSENT_COOKIE}=([^;]*)`),
     )
+
     return parse(match ? decodeURIComponent(match[1] ?? '') : undefined)
   })
 
 export function persistConsent(value: Consent) {
   const secure = location.protocol === 'https:' ? '; Secure' : ''
+
   document.cookie = `${CONSENT_COOKIE}=${VERSION}:${value}; Path=/; Max-Age=${MAX_AGE}; SameSite=Lax${secure}`
 }

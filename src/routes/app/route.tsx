@@ -74,6 +74,7 @@ export const Route = createFileRoute('/app')({
 
 function AppPending() {
   const messages = useMessages(commonMessages)
+
   return (
     <div
       role="status"
@@ -118,6 +119,7 @@ interface DemoBannerProps {
 /** Pasek konta demo: jasno mówi, że dane są przykładowe, i prowadzi do rejestracji. */
 function DemoBanner({ onRegister }: DemoBannerProps) {
   const messages = useMessages(panelMessages).demo
+
   // Kolor marki zamiast granatu: baner demo nie może wyglądać jak pasek timera pod nim.
   return (
     <div
@@ -154,6 +156,7 @@ function AppShell() {
   const boot = useBootstrap()
 
   const queryClient = useQueryClient()
+
   // Sesja wygasła w trakcie pracy: czyścimy dane z pamięci i wracamy na logowanie,
   // a po zalogowaniu na tę samą stronę.
   useEffect(
@@ -161,6 +164,7 @@ function AppShell() {
       onSessionExpired(() => {
         queryClient.clear()
         const here = `${window.location.pathname}${window.location.search}`
+
         void navigate({
           to: '/login',
           search: {
@@ -177,6 +181,7 @@ function AppShell() {
     await signOut()
     await navigate({ to: '/login' })
   }
+
   const leaveDemo = async () => {
     await signOut()
     await navigate({ to: '/register' })
@@ -185,6 +190,7 @@ function AppShell() {
   // Ciemny motyw dotyczy tylko panelu: zdejmujemy go po wyjściu na stronę główną.
   useEffect(() => {
     applyTheme()
+
     return () => applyTheme(false)
   }, [])
 
@@ -194,7 +200,9 @@ function AppShell() {
   // Zmiana przestrzeni przerysowuje ekrany od zera (dane innej przestrzeni, inny stan formularzy).
   const workspaceId = useWorkspaces().current?.id ?? ''
 
-  if (boot.isPending) return <AppPending />
+  if (boot.isPending) {
+    return <AppPending />
+  }
 
   return (
     <>

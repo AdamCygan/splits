@@ -60,6 +60,7 @@ function whereOf(filter: UserFilter): SQL | undefined {
   const since = filter.inactiveDays
     ? new Date(Date.now() - filter.inactiveDays * DAY)
     : null
+
   return and(
     // Konta demo tylko po wybraniu filtra „demo”, żeby nie zaśmiecały listy klientów.
     eq(users.isDemo, filter.status === 'demo'),
@@ -110,6 +111,7 @@ function orderOf({ sort, dir }: UserFilter): Array<SQL> {
     lastActive: sql`${entryStats.lastActiveAt}`,
     entries: sql`coalesce(${entryStats.entries}, 0)`,
   }[sort]
+
   // Puste wartości (nigdy) zawsze na końcu; remis rozstrzyga data założenia.
   return [
     dir === 'asc'
@@ -146,6 +148,7 @@ export async function findUsers(
       ? base.limit(page.size).offset((page.number - 1) * page.size)
       : base.limit(10_000),
   ])
+
   return {
     total: total?.count ?? 0,
     items: await describe(rows.map(({ user, ...stats }) => ({ user, stats }))),
@@ -171,10 +174,12 @@ export async function describe(rows: ReadonlyArray<StatsRow>) {
         .where(inArray(subscriptions.userId, ids))
         .orderBy(desc(subscriptions.updatedAt))
     : []
+
   return rows.map(({ user, stats }) => {
     const subscription = subscriptionRows.find(
       (userSubscription) => userSubscription.userId === user.id,
     )
+
     return {
       id: user.id,
       username: user.username,
@@ -219,5 +224,6 @@ export async function describeOne(user: UserRow) {
     .from(timeEntries)
     .where(eq(timeEntries.userId, user.id))
   const [row] = await describe([{ user, stats: stats ?? null }])
+
   return row!
 }

@@ -16,6 +16,7 @@ export async function ownProject(transaction: Tx, scope: Scope, id: string) {
     .select({ id: schema.projects.id })
     .from(schema.projects)
     .where(and(eq(schema.projects.id, id), inScope(schema.projects, scope)))
+
   return row
 }
 
@@ -55,10 +56,15 @@ export async function assertProjectUnique(
   const isNameTaken = others.some(
     (other) => lowerName(other.name) === lowerName(input.name),
   )
-  if (isNameTaken) throw conflict('name_taken', 'name')
+  if (isNameTaken) {
+    throw conflict('name_taken', 'name')
+  }
+
   const isKeyTaken =
     input.key && others.some((other) => other.key === input.key)
-  if (isKeyTaken) throw conflict('key_taken', 'key')
+  if (isKeyTaken) {
+    throw conflict('key_taken', 'key')
+  }
 }
 
 const freeProjectSlot = (transaction: Tx, scope: Scope) =>
@@ -76,6 +82,7 @@ export async function listProjects(scope: Scope) {
     .from(schema.projects)
     .where(inScope(schema.projects, scope))
     .orderBy(asc(schema.projects.name))
+
   return rows.map(toProject)
 }
 
@@ -88,8 +95,10 @@ export async function createProject(scope: Scope, input: ProjectInput) {
       .insert(schema.projects)
       .values({ ...input, ...owner(scope) })
       .returning()
+
     return created!
   })
+
   return toProject(row)
 }
 
@@ -100,15 +109,20 @@ export async function updateProject(
 ) {
   const row = await database.transaction(async (transaction) => {
     const isForeignProject = !(await ownProject(transaction, scope, id))
-    if (isForeignProject) throw notFound()
+    if (isForeignProject) {
+      throw notFound()
+    }
+
     await assertProjectUnique(transaction, scope, input, id)
     const [updated] = await transaction
       .update(schema.projects)
       .set(input)
       .where(eq(schema.projects.id, id))
       .returning()
+
     return updated!
   })
+
   return toProject(row)
 }
 
@@ -124,15 +138,23 @@ export async function setProjectArchived(
       .select({ archivedAt: schema.projects.archivedAt })
       .from(schema.projects)
       .where(mine)
-    if (!project) throw notFound()
+    if (!project) {
+      throw notFound()
+    }
+
     const isRestoring = !archived && project.archivedAt
-    if (isRestoring) await freeProjectSlot(transaction, scope)
+    if (isRestoring) {
+      await freeProjectSlot(transaction, scope)
+    }
+
     const [updated] = await transaction
       .update(schema.projects)
       .set({ archivedAt: archived ? new Date() : null })
       .where(mine)
       .returning()
+
     return updated!
   })
+
   return toProject(row)
 }

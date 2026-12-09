@@ -28,6 +28,7 @@ export function IdentityFields({
   codeError,
 }: IdentityFieldsProps) {
   const messages = useMessages(settingsMessages).security
+
   return (
     <>
       {needsPassword && (

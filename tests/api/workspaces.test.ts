@@ -53,7 +53,9 @@ async function twoWorkspaces(copy: Array<string> = []) {
     copyFrom: copy.length ? first.id : null,
     copy,
   })
+
   expect(created.status).toBe(201)
+
   return { ...account, first, second: created.body }
 }
 
@@ -75,7 +77,9 @@ async function startTimer(apiClient: ApiClient, title: string) {
     startTime: '00:00',
     note: null,
   })
+
   expect(response.status).toBe(201)
+
   return response.body
 }
 
@@ -85,6 +89,7 @@ describe('workspaces', () => {
     const polish = await registered('pl')
     const state = (await english.apiClient.get<WorkspaceState>('/workspaces'))
       .body
+
     expect(state.items).toHaveLength(1)
     expect(state.items[0]!.name).toBe('My workspace')
     expect(state.current).toBe(state.items[0]!.id)
@@ -97,6 +102,7 @@ describe('workspaces', () => {
     const boot = await english.apiClient.get<{ workspaces: WorkspaceState }>(
       '/bootstrap',
     )
+
     expect(boot.body.workspaces.items).toHaveLength(1)
   })
 
@@ -106,10 +112,12 @@ describe('workspaces', () => {
       name: 'Side gig',
       color: '#3D3BF3',
     })
+
     expect(extra.status).toBe(403)
     expect(extra.body.code).toBe('plan.limit_workspaces')
 
     const { apiClient: pro } = await registered('en', { pro: true })
+
     expect(
       (await pro.post('/workspaces', { name: 'Side gig', color: '#3D3BF3' }))
         .status,
@@ -118,6 +126,7 @@ describe('workspaces', () => {
       name: 'side GIG',
       color: '#3D3BF3',
     })
+
     expect(taken.status).toBe(409)
   })
 
@@ -129,10 +138,12 @@ describe('workspaces', () => {
       key: 'ACME',
       color: '#3D3BF3',
     })
+
     expect(project.status).toBe(201)
     await startTimer(apiClient, 'Acme standup')
 
     const switched = await use(apiClient, second.id)
+
     expect(switched.status).toBe(200)
     expect(switched.body.current).toBe(second.id)
     expect((await apiClient.get<Array<Named>>('/projects')).body).toEqual([])
@@ -155,6 +166,7 @@ describe('workspaces', () => {
     ).toBe(201)
 
     const settings = await apiClient.get<Record<string, unknown>>('/settings')
+
     await apiClient.put('/settings', {
       ...settings.body,
       workdayTargetMinutes: 240,
@@ -176,6 +188,7 @@ describe('workspaces', () => {
 
   it('Should ignore a workspace cookie that belongs to someone else', async () => {
     const owner = await twoWorkspaces()
+
     await use(owner.apiClient, owner.second.id)
     await owner.apiClient.post('/projects', {
       name: 'Secret',
@@ -184,12 +197,14 @@ describe('workspaces', () => {
     })
 
     const intruder = await registered()
+
     intruder.apiClient.cookies.set('app_ws', owner.second.id)
     expect(
       (await intruder.apiClient.get<Array<Named>>('/projects')).body,
     ).toEqual([])
     const state = (await intruder.apiClient.get<WorkspaceState>('/workspaces'))
       .body
+
     expect(state.current).not.toBe(owner.second.id)
     expect((await use(intruder.apiClient, owner.second.id)).status).toBe(404)
   })
@@ -197,9 +212,11 @@ describe('workspaces', () => {
   it('Should copy the chosen setup into a new workspace', async () => {
     const account = await registered('en', { pro: true })
     const { apiClient } = account
+
     expect((await apiClient.post('/task-types', customType)).status).toBe(201)
     await apiClient.post('/tags', { name: 'urgent', color: '#E5603B' })
     const settings = await apiClient.get<Record<string, unknown>>('/settings')
+
     await apiClient.put('/settings', { ...settings.body, breakMinutes: 45 })
     const first = (await apiClient.get<WorkspaceState>('/workspaces')).body
       .items[0]!
@@ -210,8 +227,10 @@ describe('workspaces', () => {
       copyFrom: first.id,
       copy: ['workTypes', 'workday'],
     })
+
     await use(apiClient, created.body.id)
     const types = (await apiClient.get<Array<TaskType>>('/task-types')).body
+
     expect(types.map((taskType) => taskType.name)).toContain('Incident')
     // Wbudowane rodzaje pracy nie dublują się (łączą się po nazwie).
     expect(
@@ -239,18 +258,21 @@ describe('workspaces', () => {
       kind: 'vacation',
       note: null,
     })
+
     expect(off.status).toBe(200)
     // Tylko tutaj.
     const tag = await apiClient.post<Named>('/tags', {
       name: 'ops',
       color: '#2C8FD6',
     })
+
     // Zmiana nazwy we wszystkich: odpowiednik w drugiej przestrzeni powstaje jako kopia.
     await apiClient.put(`/tags/${tag.body.id}?apply=all`, {
       name: 'operations',
       color: '#2C8FD6',
     })
     const settings = await apiClient.get<Record<string, unknown>>('/settings')
+
     await apiClient.put('/settings?apply=all', {
       ...settings.body,
       workdayTargetMinutes: 420,
@@ -309,12 +331,14 @@ describe('workspaces', () => {
       capacityStoryPoints: null,
       timeGoals: [{ taskTypeId: review.id, minutes: 600 }],
     })
+
     expect(sprint.status).toBe(201)
     const type = (
       await apiClient.get<Array<TaskType & Record<string, unknown>>>(
         '/task-types',
       )
     ).body.find((taskType) => taskType.kind === 'meeting')!
+
     await apiClient.put(`/task-types/${type.id}?apply=all`, {
       ...customType,
       name: 'Ceremonies',
@@ -329,6 +353,7 @@ describe('workspaces', () => {
     ).body.find((listedSprint) => listedSprint.name === 'Hardening')!
     const theirTypes = (await apiClient.get<Array<TaskType>>('/task-types'))
       .body
+
     // Cel czasowy wskazuje rodzaj pracy z tej przestrzeni.
     expect(theirs.timeGoals[0]!.taskTypeId).toBe(
       theirTypes.find((taskType) => taskType.kind === 'code_review')!.id,
@@ -346,6 +371,7 @@ describe('workspaces', () => {
       running: Entry | null
       runningElsewhere: { workspaceId: string; entry: Entry } | null
     }>('/bootstrap')
+
     expect(boot.body.running).toBeNull()
     expect(boot.body.runningElsewhere).toMatchObject({
       workspaceId: first.id,
@@ -354,6 +380,7 @@ describe('workspaces', () => {
 
     // Start w drugiej przestrzeni wstrzymuje zadanie z pierwszej.
     const globexTimer = await startTimer(apiClient, 'Globex review')
+
     expect(globexTimer.stopped).toMatchObject({
       id: acmeTimer.started.id,
       paused: true,
@@ -371,6 +398,7 @@ describe('workspaces', () => {
 
   it('Should delete a workspace with its data but never the last one', async () => {
     const { apiClient, first, second } = await twoWorkspaces()
+
     await use(apiClient, second.id)
     await apiClient.post('/projects', {
       name: 'Gone',
@@ -381,6 +409,7 @@ describe('workspaces', () => {
     expect((await apiClient.del(`/workspaces/${second.id}`)).status).toBe(204)
     // Ciasteczko wskazuje usuniętą: serwer wraca do pierwszej.
     const state = (await apiClient.get<WorkspaceState>('/workspaces')).body
+
     expect(state.current).toBe(first.id)
     expect(state.items).toHaveLength(1)
     expect((await apiClient.get<Array<Named>>('/projects')).body).toEqual([])
@@ -388,6 +417,7 @@ describe('workspaces', () => {
     const last = await apiClient.del<{ code: string }>(
       `/workspaces/${first.id}`,
     )
+
     expect(last.status).toBe(409)
     expect(last.body.code).toBe('workspace.last')
   })
@@ -398,6 +428,7 @@ describe('workspaces', () => {
       name: 'Acme',
       color: '#DB4A7C',
     })
+
     expect(renamed.body).toMatchObject({ name: 'Acme', color: '#DB4A7C' })
 
     await apiClient.put('/workspaces/order', { ids: [second.id, first.id] })
@@ -405,6 +436,7 @@ describe('workspaces', () => {
       apply: { daysOff: 'all', sprints: 'this' },
       askDaily: false,
     })
+
     expect(prefs.body.items.map((workspace) => workspace.name)).toEqual([
       'Globex',
       'Acme',
@@ -417,6 +449,7 @@ describe('workspaces', () => {
     const again = await apiClient.put<WorkspaceState>('/workspaces/prefs', {
       apply: { daysOff: 'ask' },
     })
+
     expect(again.body.prefs.apply).toEqual({ daysOff: 'ask', sprints: 'this' })
   })
 
@@ -426,6 +459,7 @@ describe('workspaces', () => {
       workspaces: Array<Named>
       workspaceSettings: Array<unknown>
     }>('/account/export')
+
     expect(exported.body.workspaces.map((named) => named.name)).toEqual([
       'My workspace',
       'Globex',

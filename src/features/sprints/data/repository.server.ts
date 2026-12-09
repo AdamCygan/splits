@@ -21,6 +21,7 @@ async function userToday(transaction: Tx, scope: Scope) {
     .select({ timezone: schema.userSettings.timezone })
     .from(schema.userSettings)
     .where(eq(schema.userSettings.userId, scope.userId))
+
   return todayIn(userSetting?.timezone ?? 'UTC')
 }
 
@@ -29,6 +30,7 @@ export async function getCadence(transaction: Tx, scope: Scope) {
     .select()
     .from(schema.sprintCadences)
     .where(inScope(schema.sprintCadences, scope))
+
   return toCadence(row)
 }
 
@@ -42,16 +44,23 @@ const listSprints = (transaction: Tx, scope: Scope) =>
 /** Dotwarza brakujące sprinty z kadencji (bieżący i następny), jak demo i job w tle. */
 export async function syncCadenceSprints(transaction: Tx, scope: Scope) {
   const cadence = await getCadence(transaction, scope)
-  if (!cadence) return
+  if (!cadence) {
+    return
+  }
+
   const existing = await listSprints(transaction, scope)
   const missing = missingCadenceSprints(
     cadence,
     existing,
     await userToday(transaction, scope),
   )
-  if (!missing.length) return
+  if (!missing.length) {
+    return
+  }
+
   // Nowe sprinty z kadencji dziedziczą cele czasowe po ostatnim sprincie (zwykle się powtarzają).
   const timeGoals = existing.at(-1)?.timeGoals ?? []
+
   await transaction.insert(schema.sprints).values(
     missing.map((missingSprint) => ({
       ...missingSprint,
@@ -70,15 +79,19 @@ async function assertOwnTypes(
   goals: ReadonlyArray<{ taskTypeId: string }>,
 ) {
   const hasNoGoals = goals.length === 0
-  if (hasNoGoals) return
+  if (hasNoGoals) {
+    return
+  }
+
   const own = await transaction
     .select({ id: schema.taskTypes.id })
     .from(schema.taskTypes)
     .where(inScope(schema.taskTypes, scope))
   const ids = new Set(own.map((ownedSprint) => ownedSprint.id))
   const hasForeignType = goals.some((goal) => !ids.has(goal.taskTypeId))
-  if (hasForeignType)
+  if (hasForeignType) {
     throw new ApiError('validation.invalid', ErrorCode.Validation, 'timeGoals')
+  }
 }
 
 async function assertNoOverlap(
@@ -88,8 +101,10 @@ async function assertNoOverlap(
   exceptId?: string,
 ) {
   const isReversedRange = range.endsOn < range.startsOn
-  if (isReversedRange)
+  if (isReversedRange) {
     throw new ApiError('sprint.dates', ErrorCode.Validation, 'endsOn')
+  }
+
   const others = await transaction
     .select()
     .from(schema.sprints)
@@ -100,7 +115,9 @@ async function assertNoOverlap(
       ),
     )
   const overlapsOther = others.some((other) => rangesOverlap(other, range))
-  if (overlapsOther) throw conflict('sprint.overlap', 'startsOn')
+  if (overlapsOther) {
+    throw conflict('sprint.overlap', 'startsOn')
+  }
 }
 
 export type CadenceInput = z.infer<typeof cadenceInput>
@@ -120,6 +137,7 @@ export async function saveCadence(scope: Scope, input: CadenceInput) {
         set: input,
       })
     const today = await userToday(transaction, scope)
+
     await transaction
       .delete(schema.sprints)
       .where(
@@ -139,6 +157,7 @@ export async function saveCadence(scope: Scope, input: CadenceInput) {
         ),
       )
     await syncCadenceSprints(transaction, scope)
+
     return getCadence(transaction, scope)
   })
 }
@@ -153,8 +172,10 @@ export async function removeCadence(scope: Scope) {
 export async function getSprints(scope: Scope) {
   const rows = await database.transaction(async (transaction) => {
     await syncCadenceSprints(transaction, scope)
+
     return listSprints(transaction, scope)
   })
+
   return rows.map(toSprint)
 }
 
@@ -167,8 +188,10 @@ export async function createSprint(scope: Scope, input: SprintBody) {
       .insert(schema.sprints)
       .values({ ...input, ...owner(scope), number: null, fromCadence: false })
       .returning()
+
     return created!
   })
+
   return toSprint(row)
 }
 
@@ -185,9 +208,13 @@ export async function updateSprint(
       .set(input)
       .where(and(eq(schema.sprints.id, id), inScope(schema.sprints, scope)))
       .returning()
-    if (!updated) throw notFound()
+    if (!updated) {
+      throw notFound()
+    }
+
     return updated
   })
+
   return toSprint(row)
 }
 
@@ -198,10 +225,16 @@ export async function removeSprint(scope: Scope, id: string) {
       .select()
       .from(schema.sprints)
       .where(and(eq(schema.sprints.id, id), inScope(schema.sprints, scope)))
-    if (!sprint) throw notFound()
+    if (!sprint) {
+      throw notFound()
+    }
+
     const isAutoCreated =
       sprint.fromCadence && (await getCadence(transaction, scope))?.autoCreate
-    if (isAutoCreated) throw conflict('sprint.cadence_delete')
+    if (isAutoCreated) {
+      throw conflict('sprint.cadence_delete')
+    }
+
     await transaction.delete(schema.sprints).where(eq(schema.sprints.id, id))
   })
 }

@@ -9,6 +9,7 @@ export type ClockPref = 'auto' | 'h24' | 'h12'
 export const clockPrefs: readonly ClockPref[] = ['auto', 'h24', 'h12']
 
 const store = createLocalStore<ClockPref>('ph-clock', clockPrefs, 'auto')
+
 export const readClock = store.read
 export const setClock = store.set
 export const useClockPref = store.use
@@ -16,7 +17,10 @@ export const useClockPref = store.use
 /** Czy pokazywać 12-godzinny zegar (AM/PM) dla danego języka. */
 export function uses12h(tag: string, preference: ClockPref = readClock()) {
   const isExplicit = preference !== 'auto'
-  if (isExplicit) return preference === 'h12'
+  if (isExplicit) {
+    return preference === 'h12'
+  }
+
   return (
     new Intl.DateTimeFormat(tag, { hour: 'numeric' }).resolvedOptions()
       .hourCycle === 'h12'
@@ -40,9 +44,15 @@ export const clockTime = (tag: string, time: string) =>
 /** "HH:MM" (24h) do wyświetlenia w polu: "14:30" albo "2:30 PM". */
 export function displayTime(value: string, twelve: boolean) {
   const match = /^(\d{2}):(\d{2})$/.exec(value)
-  if (!match) return value
+  if (!match) {
+    return value
+  }
+
   const hours = Number(match[1])
-  if (!twelve) return value
+  if (!twelve) {
+    return value
+  }
+
   return `${hours % 12 === 0 ? 12 : hours % 12}:${match[2]} ${hours < 12 ? 'AM' : 'PM'}`
 }
 
@@ -52,22 +62,41 @@ export function displayTime(value: string, twelve: boolean) {
  */
 export function parseTime(raw: string): string | null {
   const text = raw.trim().toLowerCase().replace(/\s+/g, '')
-  if (!text) return null
+  if (!text) {
+    return null
+  }
+
   const match = /^(\d{1,2})(?:[:.h]?(\d{2}))?(a|am|p|pm)?$/.exec(text)
-  if (!match) return null
+  if (!match) {
+    return null
+  }
+
   let hours = Number(match[1])
   const min = match[2] === undefined ? 0 : Number(match[2])
   const suffix = match[3]
   const isInvalidMinutes = min > 59
-  if (isInvalidMinutes) return null
+  if (isInvalidMinutes) {
+    return null
+  }
+
   if (suffix) {
     const isInvalidTwelveHour = hours < 1 || hours > 12
-    if (isInvalidTwelveHour) return null
+    if (isInvalidTwelveHour) {
+      return null
+    }
+
     const isMorning = suffix.startsWith('a')
-    if (isMorning) hours = hours === 12 ? 0 : hours
-    else hours = hours === 12 ? 12 : hours + 12
+    if (isMorning) {
+      hours = hours === 12 ? 0 : hours
+    } else {
+      hours = hours === 12 ? 12 : hours + 12
+    }
   }
+
   const isInvalidHour = hours > 23
-  if (isInvalidHour) return null
+  if (isInvalidHour) {
+    return null
+  }
+
   return `${pad(hours)}:${pad(min)}`
 }

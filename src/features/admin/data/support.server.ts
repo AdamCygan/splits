@@ -34,6 +34,7 @@ export async function resendUserVerification(
     await sendEmailConfirmation(transaction, user, null)
     await log(transaction, admin, user, 'email.verification_sent')
   })
+
   return
 }
 
@@ -43,9 +44,13 @@ export async function cancelUserEmailChange(
 ) {
   await database.transaction(async (transaction) => {
     const pending = await cancelPendingEmail(transaction, user.id)
-    if (!pending) throw notFound()
+    if (!pending) {
+      throw notFound()
+    }
+
     await log(transaction, admin, user, 'email.change_canceled', pending)
   })
+
   return
 }
 
@@ -58,8 +63,12 @@ export async function revokeUserSession(
   const session = (await sessionsOf(user.id, null)).find(
     (activeSession) => activeSession.id === sessionId,
   )
-  if (!session) throw notFound()
+  if (!session) {
+    throw notFound()
+  }
+
   const device = describeDevice(session.userAgent)
+
   await database.transaction(async (transaction) => {
     await revokeSession(transaction, user.id, sessionId)
     await log(
@@ -75,6 +84,7 @@ export async function revokeUserSession(
         .join(' · ') || null,
     )
   })
+
   return
 }
 
@@ -93,6 +103,7 @@ export async function disableUserTwoFactor(
     await log(transaction, admin, user, 'two_factor.disabled', input.reason)
   })
   await notify(user, 'twoFactorOff')
+
   return
 }
 
@@ -102,9 +113,11 @@ export async function listUserInvoices(
   user: Awaited<ReturnType<typeof findUser>>,
 ) {
   const invoices = await listInvoices(user.stripeCustomerId)
-  if (user.stripeCustomerId)
+  if (user.stripeCustomerId) {
     await database.transaction((transaction) =>
       log(transaction, admin, user, 'invoices.viewed'),
     )
+  }
+
   return invoices
 }

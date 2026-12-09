@@ -28,8 +28,11 @@ const SIGNED_IN_KEY = 'tb-signed-in'
 
 function rememberSignedIn(isSignedIn: boolean) {
   try {
-    if (isSignedIn) localStorage.setItem(SIGNED_IN_KEY, '1')
-    else localStorage.removeItem(SIGNED_IN_KEY)
+    if (isSignedIn) {
+      localStorage.setItem(SIGNED_IN_KEY, '1')
+    } else {
+      localStorage.removeItem(SIGNED_IN_KEY)
+    }
   } catch {
     // Pamięć niedostępna (tryb prywatny): strona publiczna pokaże po prostu „Zaloguj się”.
   }
@@ -53,6 +56,7 @@ const REFRESH_MARGIN_MS = 60_000
  */
 export function onSessionExpired(listener: () => void) {
   expiredListeners.add(listener)
+
   return () => {
     expiredListeners.delete(listener)
   }
@@ -93,19 +97,30 @@ export function refreshSession(): Promise<boolean> {
     .then((result) => {
       if (result.ok) {
         startSession(result.value)
+
         return true
       }
+
       // Brak sieci albo awaria serwera to nie koniec sesji: spróbujemy przy następnym żądaniu.
       const isRejected = result.error.code === ErrorCode.Unauthorized
-      if (!isRejected) return false
+      if (!isRejected) {
+        return false
+      }
+
       const wasSignedIn = currentUser !== null
+
       clearSession()
-      if (wasSignedIn) expiredListeners.forEach((listener) => listener())
+
+      if (wasSignedIn) {
+        expiredListeners.forEach((listener) => listener())
+      }
+
       return false
     })
     .finally(() => {
       refreshing = null
     })
+
   return refreshing
 }
 
@@ -114,12 +129,17 @@ async function keepSessionFresh() {
   const isSignedIn = currentUser !== null
   const isAboutToExpire = Date.now() > accessExpiresAt - REFRESH_MARGIN_MS
   const needsRefresh = isSignedIn && isAboutToExpire
-  if (needsRefresh) await refreshSession()
+  if (needsRefresh) {
+    await refreshSession()
+  }
 }
 
 /** Dla beforeLoad chronionych tras: true = użytkownik zalogowany. */
 export async function ensureSession(): Promise<boolean> {
-  if (currentUser) return true
+  if (currentUser) {
+    return true
+  }
+
   return refreshSession()
 }
 
@@ -135,6 +155,7 @@ setSessionGuard({
 
 function subscribe(listener: () => void) {
   userListeners.add(listener)
+
   return () => {
     userListeners.delete(listener)
   }

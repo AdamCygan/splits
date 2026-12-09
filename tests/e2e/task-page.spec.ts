@@ -23,6 +23,7 @@ test.describe('task page', () => {
     ).toBeVisible()
 
     const stats = page.locator('dl').first()
+
     await expect(stats).toContainText('Total time5h 55m')
     await expect(stats).toContainText('estimate 5h, 55m over')
     await expect(stats).toContainText('Sessions3')

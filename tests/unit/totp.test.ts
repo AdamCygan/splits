@@ -26,6 +26,7 @@ describe('TOTP', () => {
   it('Should accept one step of clock drift and never the same step twice', () => {
     const now = 1234567890_000
     const step = Math.floor(now / 30_000)
+
     expect(verifyTotp(SECRET, totpAt(SECRET, step - 1), null, now)).toBe(
       step - 1,
     )
@@ -36,6 +37,7 @@ describe('TOTP', () => {
 
   it('Should make ten distinct backup codes that hash the same with or without the dash', () => {
     const codes = newRecoveryCodes()
+
     expect(new Set(codes).size).toBe(10)
     expect(codes[0]).toMatch(/^[a-f0-9]{5}-[a-f0-9]{5}$/)
     expect(hashRecoveryCode(codes[0]!)).toBe(
@@ -81,6 +83,7 @@ describe('active sessions', () => {
       'phone',
       now,
     )
+
     expect(
       list.map((activeSession) => [
         activeSession.id,
@@ -98,6 +101,7 @@ describe('active sessions', () => {
 describe('TOTP secret encryption', () => {
   it('Should decrypt what it encrypted, with a fresh IV each time', () => {
     const first = encryptSecret(SECRET)
+
     expect(decryptSecret(first)).toBe(SECRET)
     expect(encryptSecret(SECRET)).not.toBe(first)
   })
@@ -106,6 +110,7 @@ describe('TOTP secret encryption', () => {
     const [initializationVector, tag, data] = encryptSecret(SECRET).split('.')
     const short = Buffer.from(tag!, 'base64url').subarray(0, 4)
     const flipped = Buffer.from(tag!, 'base64url')
+
     flipped[0] = flipped[0]! ^ 1
     expect(() =>
       decryptSecret(

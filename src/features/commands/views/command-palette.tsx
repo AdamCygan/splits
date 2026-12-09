@@ -16,6 +16,7 @@ export { openCommandPalette, shortcutLabel } from '../domain/open'
  */
 export function CommandPalette() {
   const viewModel = useCommandPaletteViewModel()
+
   return (
     <DialogPrimitive.Root
       open={viewModel.open}
@@ -33,7 +34,9 @@ export function CommandPalette() {
           }}
           onCloseAutoFocus={(event) => {
             const keepsFocus = viewModel.keepFocusAfterClose()
-            if (keepsFocus) event.preventDefault()
+            if (keepsFocus) {
+              event.preventDefault()
+            }
           }}
           className="fixed top-[10dvh] left-1/2 z-50 flex max-h-[76dvh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_24px_80px_-20px_rgba(20,22,43,0.45)] outline-none data-[state=open]:animate-[dialog-in_160ms_cubic-bezier(0.2,0.7,0.2,1)]"
         >
@@ -64,6 +67,7 @@ interface SearchFieldProps {
 
 function SearchField({ viewModel }: SearchFieldProps) {
   const commands = viewModel.messages.commands
+
   return (
     <div className="flex items-center gap-3 border-b border-line px-4">
       <Search aria-hidden className="size-4 shrink-0 text-ink-soft" />
@@ -101,6 +105,7 @@ interface ResultsProps {
 /** Wyniki w grupach (role="group"), każda opcja z id dla aria-activedescendant. */
 function Results({ viewModel }: ResultsProps) {
   const commands = viewModel.messages.commands
+
   return (
     <ul
       ref={viewModel.listRef}
@@ -115,8 +120,12 @@ function Results({ viewModel }: ResultsProps) {
           .map((command, index) => ({ command, index }))
           .filter(({ command }) => command.group === group)
         const isEmptyGroup = items.length === 0
-        if (isEmptyGroup) return null
+        if (isEmptyGroup) {
+          return null
+        }
+
         const groupId = `${viewModel.listId}-${group}`
+
         return (
           <li key={group} role="presentation">
             <ul role="group" aria-labelledby={groupId}>
@@ -201,6 +210,7 @@ interface FooterProps {
 /** Podpowiedzi klawiszy i wejście do listy skrótów. */
 function Footer({ viewModel }: FooterProps) {
   const commands = viewModel.messages.commands
+
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2 text-xs text-ink-soft">
       <p aria-hidden className="flex flex-wrap gap-x-4 gap-y-1">

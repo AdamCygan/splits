@@ -15,13 +15,15 @@ export interface EstimateCellProps {
 export function EstimateCell({ row, estimate }: EstimateCellProps) {
   const messages = useMessages(panelMessages).tasks
   const format = useFormat()
-  if (!estimate)
+  if (!estimate) {
     return (
       <p className="text-sm text-ink-faint">
         <span className="sr-only">{messages.columns.estimate}: </span>
         {messages.noEstimate}
       </p>
     )
+  }
+
   const detail =
     estimate.source === 'estimate'
       ? fmt(messages.ownEstimate, {
@@ -39,6 +41,7 @@ export function EstimateCell({ row, estimate }: EstimateCellProps) {
       : estimate.status === 'under'
         ? Zap
         : Check
+
   return (
     <p
       title={detail}

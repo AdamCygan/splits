@@ -42,6 +42,7 @@ describe('demo account', () => {
       locale: 'pl',
       timezone: 'Europe/Warsaw',
     })
+
     expect(response.status).toBe(201)
     expect(response.body.user).toMatchObject({
       isDemo: true,
@@ -56,6 +57,7 @@ describe('demo account', () => {
       entries: Array<unknown>
       today: string
     }>('/bootstrap')
+
     expect(boot.status).toBe(200)
     expect(boot.body.settings).toMatchObject({
       locale: 'pl',
@@ -68,6 +70,7 @@ describe('demo account', () => {
     const range = await apiClient.get<Array<unknown>>(
       `/time-entries?from=${from}&to=${boot.body.today}`,
     )
+
     expect(range.body.length).toBeGreaterThan(10)
   })
 
@@ -101,14 +104,17 @@ describe('demo account', () => {
     ],
   ])('Should not let a demo account %s', async (_action, request) => {
     const apiClient = client()
+
     await apiClient.post('/auth/demo', {})
     const response = await request(apiClient)
+
     expect(response.status).toBe(403)
     expect(response.body.code).toBe('demo.restricted')
   })
 
   it('Should let a demo account log time as usual', async () => {
     const apiClient = client()
+
     await apiClient.post('/auth/demo', {})
     const types =
       await apiClient.get<Array<{ id: string; kind: string }>>('/task-types')
@@ -127,6 +133,7 @@ describe('demo account', () => {
       note: null,
       running: false,
     })
+
     expect(created.status).toBe(201)
   })
 
@@ -134,6 +141,7 @@ describe('demo account', () => {
     const apiClient = client()
     const response = await apiClient.post<Session>('/auth/demo', {})
     const id = response.body.user.id
+
     expect((await runMaintenance()).demoAccounts).toBe(0)
     await database
       .update(users)
@@ -149,6 +157,7 @@ describe('maintenance', () => {
     const { apiClient } = await registered()
     const me = await apiClient.get<{ id: string }>('/account')
     const day = 86_400_000
+
     await database.insert(refreshTokens).values([
       {
         userId: me.body.id,
@@ -177,6 +186,7 @@ describe('maintenance', () => {
       .from(refreshTokens)
       .where(eq(refreshTokens.userId, me.body.id))
     const hashes = left.map((row) => row.hash)
+
     expect(hashes).toContain(`fresh-${me.body.id}`)
     expect(hashes).not.toContain(`expired-${me.body.id}`)
     expect(hashes).not.toContain(`revoked-${me.body.id}`)
@@ -196,6 +206,7 @@ describe('admin panel API', () => {
       const madeUp = await apiClient.get<{ code: string; title: string }>(
         '/no-such-thing/users',
       )
+
       expect(response.status).toBe(404)
       expect([response.body.code, response.body.title]).toEqual([
         madeUp.body.code,
@@ -214,9 +225,11 @@ describe('admin panel API', () => {
         '/wp-admin/setup',
       ].map(async (path) => {
         const response = await guest.get<{ code: string }>(path)
+
         return [response.status, response.body.code]
       }),
     )
+
     expect(new Set(answers.map((answer) => answer.join()))).toEqual(
       new Set(['401,auth.no_session']),
     )
@@ -226,10 +239,12 @@ describe('admin panel API', () => {
     const boss = await admin()
     const apiClient = boss.apiClient
     const other = await registered()
+
     await sample()
     await client().post('/auth/demo', {})
 
     const all = await apiClient.get<Page>('/admin/users')
+
     expect(all.status).toBe(200)
     expect(all.body.items.every((adminUser) => !adminUser.isDemo)).toBe(true)
     expect(all.body.total).toBeGreaterThanOrEqual(3)
@@ -237,6 +252,7 @@ describe('admin panel API', () => {
     const found = await apiClient.get<Page>(
       `/admin/users?q=${encodeURIComponent(other.email.toUpperCase())}`,
     )
+
     expect(found.body.items.map((adminUser) => adminUser.email)).toEqual([
       other.email,
     ])
@@ -248,9 +264,11 @@ describe('admin panel API', () => {
     })
 
     const samples = await apiClient.get<Page>('/admin/users?q=sample-')
+
     expect(samples.body.items[0]!.entries).toBeGreaterThan(10)
 
     const demos = await apiClient.get<Page>('/admin/users?status=demo')
+
     expect(demos.body.items.length).toBeGreaterThanOrEqual(1)
     expect(demos.body.items.every((adminUser) => adminUser.isDemo)).toBe(true)
 
@@ -266,6 +284,7 @@ describe('admin panel API', () => {
       demo: number
       signups: Array<{ day: string; count: number }>
     }>('/admin/stats')
+
     expect(stats.body.users).toBeGreaterThanOrEqual(3)
     expect(stats.body.new7).toBeGreaterThanOrEqual(3)
     expect(stats.body.new7).toBeLessThanOrEqual(stats.body.users)
@@ -284,6 +303,7 @@ describe('admin panel API', () => {
         plan: 'lifetime',
       },
     )
+
     expect(response.status).toBe(200)
     expect(response.body.plan).toBe('lifetime')
     expect(
@@ -298,6 +318,7 @@ describe('admin panel API', () => {
         adminEmail: string
       }>
     }>(`/admin/actions?targetId=${id}`)
+
     expect(log.body.items[0]).toMatchObject({
       action: 'plan.changed',
       detail: 'free → lifetime',
@@ -333,6 +354,7 @@ describe('admin panel API', () => {
     expect((await other.apiClient.get('/account')).status).toBe(401)
     expect((await other.apiClient.post('/auth/refresh')).status).toBe(401)
     const again = await login(client(), other)
+
     expect(again.status).toBe(403)
     expect((again.body as unknown as { code: string }).code).toBe(
       'auth.account_disabled',
@@ -342,10 +364,12 @@ describe('admin panel API', () => {
       login: other.username,
       password: 'wrong password 1',
     })
+
     expect(wrong.body.code).toBe('auth.invalid_credentials')
 
     await boss.apiClient.patch(`/admin/users/${id}`, { disabled: false })
     const back = client()
+
     expect((await login(back, other)).status).toBe(200)
     expect((await back.get('/account')).status).toBe(200)
   })
@@ -358,6 +382,7 @@ describe('admin panel API', () => {
         boss.apiClient.patch<{ code: string }>(`/admin/users/${id}`, change),
       ),
     )
+
     expect(
       refused.map((response) => [response.status, response.body.code]),
     ).toEqual([
@@ -374,6 +399,7 @@ describe('admin panel API', () => {
     const boss = await admin()
     const other = await registered()
     const id = (await other.apiClient.get<{ id: string }>('/account')).body.id
+
     await boss.apiClient.patch(`/admin/users/${id}`, { role: 'admin' })
     expect((await other.apiClient.get('/admin/stats')).status).toBe(200)
     await boss.apiClient.patch(`/admin/users/${id}`, { role: 'client' })
@@ -398,6 +424,7 @@ describe('admin panel API', () => {
         confirmEmail: 'someone@example.com',
       },
     )
+
     expect([wrong.status, wrong.body.code]).toEqual([
       400,
       'admin.confirm_email',
@@ -414,6 +441,7 @@ describe('admin panel API', () => {
     const log = await boss.apiClient.get<{ items: Array<{ action: string }> }>(
       `/admin/actions?targetId=${id}`,
     )
+
     expect(log.body.items.map((item) => item.action)).toEqual([
       'user.deleted',
       'sessions.revoked',
@@ -426,6 +454,7 @@ describe('account data export', () => {
     const sampleUser = await sample()
     const response =
       await sampleUser.get<Record<string, unknown>>('/account/export')
+
     expect(response.status).toBe(200)
     expect(response.headers.get('content-disposition')).toMatch(
       /attachment; filename="timeblame-export-\d{4}-\d{2}-\d{2}\.json"/,

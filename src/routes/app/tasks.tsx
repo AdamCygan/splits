@@ -25,6 +25,7 @@ export const Route = createFileRoute('/app/tasks')({
 function TasksRoute() {
   const { sprint } = Route.useSearch()
   const navigate = Route.useNavigate()
+
   return (
     <TasksPage
       sprint={sprint}

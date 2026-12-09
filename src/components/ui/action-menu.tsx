@@ -57,6 +57,7 @@ export function ActionMenu({
       {action.label}
     </DropdownMenuItem>
   )
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -73,8 +74,12 @@ export function ActionMenu({
       <DropdownMenuContent
         onCloseAutoFocus={() => {
           const run = pending.current
+
           pending.current = null
-          if (run) setTimeout(run, 0)
+
+          if (run) {
+            setTimeout(run, 0)
+          }
         }}
       >
         {plain.map(item)}

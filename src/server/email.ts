@@ -17,16 +17,20 @@ export const outbox: Array<Email> = []
 export async function sendEmail(email: Email) {
   if (!serverEnv.resendApiKey) {
     // Lokalnie treść (z linkiem) trafia do logu; w produkcji nigdy: linki to klucze do konta.
-    if (serverEnv.isProduction)
+    if (serverEnv.isProduction) {
       console.warn(`[email] RESEND_API_KEY missing, not sent: ${email.subject}`)
-    else {
+    } else {
       console.info(`[email] ${email.to}: ${email.subject}\n${email.text}`)
       outbox.push(email)
       const isOutboxFull = outbox.length > 200
-      if (isOutboxFull) outbox.shift()
+      if (isOutboxFull) {
+        outbox.shift()
+      }
     }
+
     return
   }
+
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -35,8 +39,9 @@ export async function sendEmail(email: Email) {
     },
     body: JSON.stringify({ from: serverEnv.emailFrom, ...email }),
   })
-  if (!response.ok)
+  if (!response.ok) {
     console.error(`[email] Resend ${response.status}: ${await response.text()}`)
+  }
 }
 
 const texts = {
@@ -220,6 +225,7 @@ export function accountEmail(
   variables: Record<string, string>,
 ): Email {
   const text = accountTexts[locale][kind]
+
   return {
     to,
     subject: text.subject.replace(

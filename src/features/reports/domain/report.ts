@@ -66,6 +66,7 @@ export function taskGroupKey(
   entry: Pick<TimeEntry, 'link' | 'title' | 'taskTypeId'>,
 ) {
   const link = entry.link?.trim()
+
   return link
     ? `link:${link}`
     : `title:${entry.taskTypeId}:${entry.title.trim().toLocaleLowerCase()}`
@@ -83,10 +84,16 @@ export function spForType(
   value: number | null | undefined,
 ): number | null {
   const ignoresStoryPoints = !type || type.storyPointsRequirement === 'hidden'
-  if (ignoresStoryPoints) return null
+  if (ignoresStoryPoints) {
+    return null
+  }
+
   const points = value ?? type.defaultStoryPoints
   const hasPoints = points !== null
-  if (hasPoints) return points
+  if (hasPoints) {
+    return points
+  }
+
   return type.storyPointsRequirement === 'required' ? 1 : null
 }
 
@@ -98,12 +105,17 @@ export function groupTasks(
     types.map((type) => [type.id, type.storyPointsRequirement]),
   )
   const groups = new Map<string, Array<TimeEntry>>()
+
   for (const entry of entries) {
     const key = taskGroupKey(entry)
     const list = groups.get(key)
-    if (list) list.push(entry)
-    else groups.set(key, [entry])
+    if (list) {
+      list.push(entry)
+    } else {
+      groups.set(key, [entry])
+    }
   }
+
   return [...groups].map(([key, list]) => {
     const sorted = [...list].sort((left, right) =>
       (left.workDate + (left.startTime ?? '') + left.createdAt).localeCompare(
@@ -111,6 +123,7 @@ export function groupTasks(
       ),
     )
     const latest = sorted.at(-1)!
+
     return {
       key,
       title: latest.title,
@@ -156,6 +169,7 @@ export function totalsOf(rows: ReadonlyArray<TaskRow>): ReportTotals {
     0,
   )
   const spMinutes = withSp.reduce((sum, taskRow) => sum + taskRow.minutes, 0)
+
   return {
     minutes: rows.reduce((sum, taskRow) => sum + taskRow.minutes, 0),
     overtimeMinutes: rows.reduce(
@@ -189,6 +203,7 @@ export function byType(
   typeOrder: ReadonlyArray<string>,
 ): Array<TypeRow> {
   const map = new Map<string, TypeRow>()
+
   for (const taskRow of rows) {
     const row = map.get(taskRow.taskTypeId) ?? {
       taskTypeId: taskRow.taskTypeId,
@@ -197,17 +212,24 @@ export function byType(
       tasks: 0,
       withoutSp: 0,
     }
+
     row.minutes += taskRow.minutes
     row.storyPoints += taskRow.storyPoints ?? 0
     row.tasks += 1
     const isUnestimated = taskRow.storyPoints === null
-    if (isUnestimated) row.withoutSp += 1
+    if (isUnestimated) {
+      row.withoutSp += 1
+    }
+
     map.set(taskRow.taskTypeId, row)
   }
+
   const order = (id: string) => {
     const index = typeOrder.indexOf(id)
+
     return index < 0 ? typeOrder.length : index
   }
+
   return [...map.values()].sort(
     (left, right) => order(left.taskTypeId) - order(right.taskTypeId),
   )
@@ -227,6 +249,7 @@ export function sortRows(
       : by === 'minutes'
         ? taskRow.minutes
         : 0
+
   return [...rows].sort((left, right) => {
     const diff =
       by === 'title'
@@ -234,6 +257,7 @@ export function sortRows(
         : by === 'last'
           ? left.last.localeCompare(right.last)
           : value(left) - value(right)
+
     return (
       diff * sign ||
       right.minutes - left.minutes ||
@@ -286,6 +310,7 @@ export function presetRange(
 ): ReportRange {
   const week = startOfWeek(today, weekStartsOn)
   const month = `${today.slice(0, 8)}01`
+
   switch (preset) {
     case 'this_week':
       return { from: week, to: addDays(week, 6) }
@@ -295,6 +320,7 @@ export function presetRange(
       return { from: month, to: addDays(nextMonth(month), -1) }
     case 'last_month': {
       const previous = previousMonth(month)
+
       return { from: previous, to: addDays(month, -1) }
     }
     case 'last_30':
@@ -304,6 +330,7 @@ export function presetRange(
 
 function nextMonth(first: string) {
   const [year, month] = first.split('-').map(Number)
+
   return month === 12
     ? `${year! + 1}-01-01`
     : `${year}-${String(month! + 1).padStart(2, '0')}-01`
@@ -311,6 +338,7 @@ function nextMonth(first: string) {
 
 function previousMonth(first: string) {
   const [year, month] = first.split('-').map(Number)
+
   return month === 1
     ? `${year! - 1}-12-01`
     : `${year}-${String(month! - 1).padStart(2, '0')}-01`
@@ -351,6 +379,7 @@ export function reportRange(options: ReportRangeOptions): {
       ? options.custom
       : presetRange(period as PeriodPreset, options.today, options.weekStartsOn)
   const clamped = oldest !== null && requested.from < oldest
+
   return {
     range: clamped ? { ...requested, from: oldest } : requested,
     clamped,
@@ -360,8 +389,12 @@ export function reportRange(options: ReportRangeOptions): {
 /** Zakres jest poprawny, gdy obie daty istnieją, `from` ≤ `to` i nie przekracza roku. */
 export function isValidRange(range: ReportRange) {
   const isInvalidRange = !isValidDate(range.from) || !isValidDate(range.to)
-  if (isInvalidRange) return false
+  if (isInvalidRange) {
+    return false
+  }
+
   const days = diffDays(range.from, range.to)
+
   return days >= 0 && days <= 366
 }
 

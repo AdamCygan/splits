@@ -29,6 +29,7 @@ import { useSaveTag, useTagActions } from '#/features/tags/controllers/use-tags'
 
 export function ProjectSettings() {
   const messages = useMessages(settingsMessages)
+
   return (
     <div className="space-y-6">
       <SectionHeader
@@ -66,6 +67,7 @@ function Projects() {
       <QueryView query={projectsQuery}>
         {(projects) => {
           const { active, archived } = splitArchived(projects)
+
           return (
             <>
               {active.length === 0 ? (
@@ -168,16 +170,18 @@ function ProjectDialog({ project, onClose }: ProjectDialogProps) {
   const nameOk =
     draft.name.trim().length > 0 && draft.name.length <= LIMITS.projectName
   const keyOk = draft.key === '' || PROJECT_KEY_RE.test(draft.key)
+
   const onSubmit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
     setSubmitted(true)
     const isValid = nameOk && keyOk
-    if (isValid)
+    if (isValid) {
       save.mutate({
         name: draft.name.trim(),
         key: draft.key || null,
         color: draft.color,
       })
+    }
   }
 
   return (
@@ -347,8 +351,10 @@ function Tags() {
         onSubmit={(event) => {
           event.preventDefault()
           setSubmitted(true)
-          if (nameOk)
+
+          if (nameOk) {
             create.mutate({ name: draft.name.trim(), color: draft.color })
+          }
         }}
       >
         <Field
@@ -421,6 +427,7 @@ function TagDialog({ tag, onClose }: TagDialogProps) {
   const save = useSaveTag({ tag, onSaved: onClose })
   const nameOk =
     draft.name.trim().length > 0 && draft.name.length <= LIMITS.tagName
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
@@ -445,8 +452,10 @@ function TagDialog({ tag, onClose }: TagDialogProps) {
           onSubmit={(event) => {
             event.preventDefault()
             setSubmitted(true)
-            if (nameOk)
+
+            if (nameOk) {
               save.mutate({ name: draft.name.trim(), color: draft.color })
+            }
           }}
         >
           <Field

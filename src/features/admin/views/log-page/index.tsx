@@ -17,6 +17,7 @@ export function AdminLogPage(props: AdminLogPageProps) {
   const messages = useMessages(adminMessages).log
   const format = useFormat()
   const viewModel = useLogPageViewModel(props)
+
   return (
     <>
       <SectionHeader title={messages.title} lead={messages.lead} />

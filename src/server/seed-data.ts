@@ -568,16 +568,22 @@ function sampleEntries(
       ).toISOString(),
     }))
     .reverse()
+
   const workdaysBack = (count: number) => {
     let date = workDate
+
     for (let left = count; left > 0;) {
       date = addDays(date, -1)
       const day = parseDate(date).getUTCDay()
       const isWeekday = day !== 0 && day !== 6
-      if (isWeekday) left -= 1
+      if (isWeekday) {
+        left -= 1
+      }
     }
+
     return date
   }
+
   const sprintWork: Array<TimeEntry> = past.map(
     ([kind, storyPoints, minutes, ago, title, link, note], index) => ({
       id: newId(),
@@ -613,5 +619,6 @@ function sampleEntries(
       ).toISOString(),
     }),
   )
+
   return [...today, ...earlier, ...sprintWork]
 }

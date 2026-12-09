@@ -37,6 +37,7 @@ describe('feedback from the app', () => {
   it('Should save a report without query strings and show it to its author only', async () => {
     const { apiClient } = await registered()
     const sent = await apiClient.post<Report>('/feedback', report)
+
     expect(sent.status).toBe(201)
     expect(sent.body).toMatchObject({
       kind: 'bug',
@@ -46,11 +47,13 @@ describe('feedback from the app', () => {
     })
 
     const mine = await apiClient.get<Array<Report>>('/feedback')
+
     expect(mine.body.map((listedReport) => listedReport.id)).toEqual([
       sent.body.id,
     ])
 
     const { apiClient: other } = await registered()
+
     expect((await other.get<Array<Report>>('/feedback')).body).toEqual([])
   })
 
@@ -59,6 +62,7 @@ describe('feedback from the app', () => {
     ['an unknown kind', { ...report, kind: 'rant' }],
   ])('Should reject %s', async (_unused, body) => {
     const { apiClient } = await registered()
+
     expect((await apiClient.post('/feedback', body)).status).toBe(400)
   })
 
@@ -68,12 +72,15 @@ describe('feedback from the app', () => {
 
   it('Should e-mail the app owners about a new report', async () => {
     const owner = await registered()
+
     serverEnv.adminEmails.add(owner.email)
     const { apiClient, email } = await registered()
+
     await apiClient.post('/feedback', report)
     const mail = [...outbox]
       .reverse()
       .find((sentMail) => sentMail.to === owner.email)
+
     expect(mail?.subject).toContain('bug')
     expect(mail?.text).toContain(email)
     expect(mail?.text).toContain(report.message)
@@ -92,6 +99,7 @@ describe('feedback inbox (admin)', () => {
     const row = inbox.body.items.find(
       (adminReport) => adminReport.id === sent.body.id,
     )
+
     expect(row).toMatchObject({
       user: { email, plan: 'free' },
       userAgent: report.userAgent,
@@ -106,6 +114,7 @@ describe('feedback inbox (admin)', () => {
         note: 'Visibility change handler',
       },
     )
+
     expect(updated.body).toMatchObject({
       status: 'done',
       note: expect.any(String),
@@ -114,10 +123,12 @@ describe('feedback inbox (admin)', () => {
     const reply = [...outbox]
       .reverse()
       .find((sentMail) => sentMail.to === email)
+
     expect(reply?.text).toContain('Fixed in today’s release')
 
     const mine =
       await apiClient.get<Array<Report & { note?: unknown }>>('/feedback')
+
     expect(mine.body[0]).toMatchObject({
       status: 'done',
       reply: 'Fixed in today’s release, thanks!',
@@ -128,6 +139,7 @@ describe('feedback inbox (admin)', () => {
     const log = await admin.apiClient.get<{ items: Array<{ action: string }> }>(
       `/admin/actions?targetId=${authorId}`,
     )
+
     expect(log.body.items.map((item) => item.action)).toEqual(
       expect.arrayContaining(['feedback.updated', 'feedback.replied']),
     )
@@ -135,6 +147,7 @@ describe('feedback inbox (admin)', () => {
 
   it('Should keep the inbox for admins only', async () => {
     const { apiClient } = await registered()
+
     expect((await apiClient.get('/admin/feedback')).status).toBe(404)
   })
 })

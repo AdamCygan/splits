@@ -18,6 +18,7 @@ export function OvertimeSection({ viewModel }: OvertimeSectionProps) {
   const timer = draft.mode === 'timer'
   const open = draft.overtime && !timer
   const hintId = `${viewModel.fieldId('overtime')}-hint`
+
   return (
     <div className="rounded-xl border border-line p-4 sm:col-span-2">
       <Switch

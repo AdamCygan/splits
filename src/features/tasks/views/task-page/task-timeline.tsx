@@ -17,7 +17,10 @@ export interface TaskTimelineProps {
 export function TaskTimeline({ viewModel }: TaskTimelineProps) {
   const messages = useMessages(taskViewMessages).timeline
   const format = useFormat()
-  if (!viewModel.insights) return null
+  if (!viewModel.insights) {
+    return null
+  }
+
   return (
     <Panel title={messages.title} lead={messages.lead}>
       <ol className="space-y-4">
@@ -27,6 +30,7 @@ export function TaskTimeline({ viewModel }: TaskTimelineProps) {
             viewModel.sessions,
             viewModel.sameDays,
           )
+
           return (
             <li key={day.date}>
               <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
@@ -55,6 +59,7 @@ export function TaskTimeline({ viewModel }: TaskTimelineProps) {
                             time: format.minutes(entry.durationMinutes),
                           })
                       const { left, width } = line.place(taskDaySegment)
+
                       return (
                         <span
                           key={entry.id}

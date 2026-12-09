@@ -68,10 +68,14 @@ export function useTodayViewModel({
     }))
   const requestedLog = request?.log
   const requestedMode = request?.mode
+
   useEffect(() => {
     const hasNoRequest =
       requestedLog === undefined && requestedMode === undefined
-    if (hasNoRequest) return
+    if (hasNoRequest) {
+      return
+    }
+
     nextPrefill({ title: requestedLog, mode: requestedMode })
     onRequestDone?.()
     // Tylko przy nowym poleceniu z adresu.

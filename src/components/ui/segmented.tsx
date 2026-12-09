@@ -35,6 +35,7 @@ export function Segmented<T extends string>({
 }: SegmentedProps<T>) {
   const id = useId()
   const groupName = name ?? id
+
   return (
     <fieldset className={cn('min-w-0', className)}>
       <legend
@@ -45,6 +46,7 @@ export function Segmented<T extends string>({
       <div className="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-line bg-muted/60 p-1">
         {options.map((option) => {
           const optionId = `${id}-${option.value}`
+
           return (
             <div key={option.value} className="relative">
               <input

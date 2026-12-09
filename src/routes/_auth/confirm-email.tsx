@@ -23,5 +23,6 @@ export const Route = createFileRoute('/_auth/confirm-email')({
 
 function ConfirmEmailRoute() {
   const { token } = Route.useSearch()
+
   return <ConfirmEmailPage token={token} />
 }

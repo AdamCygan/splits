@@ -16,7 +16,10 @@ export interface CspOptions {
 }
 
 const origin = (url: string | undefined) => {
-  if (!url) return null
+  if (!url) {
+    return null
+  }
+
   try {
     return new URL(url).origin
   } catch {
@@ -27,6 +30,7 @@ const origin = (url: string | undefined) => {
 /** Skrypty rozszerzeń PostHoga (ankiety, nagrania) leżą pod osobnym hostem „-assets”. */
 export function posthogAssetsOrigin(host: string) {
   const match = /^https:\/\/(eu|us)\.i\.posthog\.com$/.exec(host)
+
   return match ? `https://${match[1]}-assets.i.posthog.com` : null
 }
 
@@ -57,6 +61,7 @@ export function contentSecurityPolicy({
     'frame-ancestors': "'none'",
     'frame-src': "'none'",
   }
+
   return Object.entries(directives)
     .map(([name, value]) => `${name} ${value}`)
     .join('; ')

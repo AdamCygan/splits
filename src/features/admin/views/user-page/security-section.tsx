@@ -14,8 +14,12 @@ import type { SectionProps } from './account-section'
 export function SecuritySection({ viewModel }: SectionProps) {
   const messages = useMessages(adminMessages).user.security
   const user = viewModel.user
-  if (!user) return null
+  if (!user) {
+    return null
+  }
+
   const { security } = user
+
   return (
     <Panel title={messages.title}>
       <dl className="space-y-4 text-[0.9375rem]">
@@ -105,6 +109,7 @@ function Devices({ viewModel }: SectionProps) {
       dateStyle: 'medium',
       timeStyle: 'short',
     })
+
   return (
     <div className="mt-5 border-t border-line pt-5">
       <h3 className="font-semibold">{messages.devices}</h3>

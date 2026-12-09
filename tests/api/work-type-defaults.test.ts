@@ -23,16 +23,19 @@ describe('Work type default title', () => {
     const { apiClient } = await registered('en')
     const types = (await apiClient.get<Array<TaskType>>('/task-types')).body
     const review = types.find((type) => type.kind === 'code_review')!
+
     expect(review.defaultTitle).toBe('')
 
     const saved = await apiClient.put<TaskType>(`/task-types/${review.id}`, {
       ...editable(review),
       defaultTitle: '  Code review  ',
     })
+
     expect(saved.status).toBe(200)
     expect(saved.body.defaultTitle).toBe('Code review')
 
     const again = (await apiClient.get<Array<TaskType>>('/task-types')).body
+
     expect(again.find((type) => type.id === review.id)!.defaultTitle).toBe(
       'Code review',
     )
@@ -46,6 +49,7 @@ describe('Work type default title', () => {
       ...editable(review),
       defaultTitle: 'x'.repeat(201),
     })
+
     expect(tooLong.status).toBe(400)
   })
 })

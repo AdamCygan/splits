@@ -44,17 +44,20 @@ export const accountRoutes = new Hono<AppEnv>()
    */
   .get('/export', async (context) => {
     const userId = context.get('userId')
+
     rateLimit(`export:${userId}`, 10, 60 * 60_000)
     context.header(
       'Content-Disposition',
       `attachment; filename="timeblame-export-${new Date().toISOString().slice(0, 10)}.json"`,
     )
+
     return context.json(await exportAccount(userId))
   })
 
   .put('/profile', async (context) => {
     const userId = context.get('userId')
     const input = await body(context, profileInput)
+
     return context.json(await updateProfile(userId, input))
   })
 
@@ -64,23 +67,29 @@ export const accountRoutes = new Hono<AppEnv>()
    */
   .post('/email', async (context) => {
     const userId = context.get('userId')
+
     rateLimit(`email-change:${userId}`, 5, 60 * 60_000)
     const input = await body(context, emailChangeInput)
     const email = input.email.trim()
+
     await requestEmailChange(userId, input, email)
+
     return context.body(null, 204)
   })
 
   /** Rezygnacja ze zmiany e-maila (link przestaje działać). */
   .delete('/email/pending', async (context) => {
     await cancelEmailChange(context.get('userId'))
+
     return context.body(null, 204)
   })
 
   /** Ponowne wysłanie linku potwierdzającego adres. */
   .post('/email/verify', async (context) => {
     const userId = context.get('userId')
+
     await resendVerification(userId)
+
     return context.body(null, 204)
   })
 
@@ -94,15 +103,18 @@ export const accountRoutes = new Hono<AppEnv>()
   /** Początek włączania 2FA: nowy sekret do zeskanowania (zapisuje się dopiero po kodzie). */
   .post('/2fa/setup', async (context) => {
     const user = await currentUser(context.get('userId'))
+
     return context.json(setupTwoFactor(user))
   })
 
   /** Włączenie 2FA: kod z aplikacji dla tego sekretu (+ hasło); zwraca kody zapasowe raz. */
   .post('/2fa/enable', async (context) => {
     const userId = context.get('userId')
+
     rateLimit(`2fa:${userId}`, 10, 15 * 60_000)
     const input = await body(context, totpEnableInput)
     const codes = newRecoveryCodes()
+
     return context.json(
       await enableTwoFactorRequest(
         userId,
@@ -116,18 +128,23 @@ export const accountRoutes = new Hono<AppEnv>()
   /** Wyłączenie 2FA: hasło (jeśli jest) i aktualny kod albo kod zapasowy. */
   .post('/2fa/disable', async (context) => {
     const userId = context.get('userId')
+
     rateLimit(`2fa:${userId}`, 10, 15 * 60_000)
     const input = await body(context, identityInput)
+
     await disableTwoFactorRequest(userId, input)
+
     return context.body(null, 204)
   })
 
   /** Nowe kody zapasowe (stare przestają działać); wymaga kodu 2FA. */
   .post('/2fa/recovery-codes', async (context) => {
     const userId = context.get('userId')
+
     rateLimit(`2fa:${userId}`, 10, 15 * 60_000)
     const input = await body(context, identityInput)
     const codes = newRecoveryCodes()
+
     return context.json(await newRecoveryCodesRequest(userId, input, codes))
   })
 
@@ -141,37 +158,48 @@ export const accountRoutes = new Hono<AppEnv>()
   /** Wylogowanie jednego urządzenia. */
   .delete('/sessions/:id', async (context) => {
     await revokeOwnSession(context.get('userId'), context.req.param('id'))
+
     return context.body(null, 204)
   })
 
   /** Wylogowanie wszystkich urządzeń poza tym. */
   .post('/sessions/revoke-others', async (context) => {
     const userId = context.get('userId')
+
     await revokeOtherSessionsRequest(userId, context.get('sessionId'))
+
     return context.body(null, 204)
   })
 
   .post('/password', async (context) => {
     const userId = context.get('userId')
+
     rateLimit(`password:${userId}`, 10, 15 * 60_000)
     const input = await body(context, passwordChangeInput)
+
     await changePasswordRequest(userId, input, context.get('sessionId'))
+
     return context.body(null, 204)
   })
 
   /** Kod do usunięcia konta na adres konta (konto demo usuwa się samo po 24 h). */
   .post('/delete-code', async (context) => {
     const userId = context.get('userId')
+
     await sendDeleteCode(userId)
+
     return context.body(null, 204)
   })
 
   .delete('/', async (context) => {
     const userId = context.get('userId')
+
     // Kod ma 6 cyfr: limit prób na konto chroni przed zgadywaniem.
     rateLimit(`delete:${userId}`, 10, 15 * 60_000)
     const input = await body(context, deleteAccountInput)
+
     await deleteAccountRequest(userId, input)
     clearSessionCookies(context)
+
     return context.body(null, 204)
   })

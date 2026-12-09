@@ -66,6 +66,7 @@ describe('task list', () => {
 
   it('Should know done, running and in-progress tasks for the status filter', () => {
     const finished = new Set(['A'])
+
     expect(taskStatus(items[0]!.row, finished)).toBe('done')
     expect(taskStatus({ key: 'A', running: true }, finished)).toBe('running')
     expect(taskStatus(items[1]!.row, finished)).toBe('open')
@@ -114,6 +115,7 @@ describe('task list filters and period', () => {
 
   it('Should filter by text in title, link or ticket number', () => {
     const filters = { ...NO_TASK_FILTERS, query: 'ph-12' }
+
     expect(
       filterTaskRows(rows, filters, new Set()).map(
         (filterTaskRow) => filterTaskRow.row.key,
@@ -154,6 +156,7 @@ describe('task list filters and period', () => {
 
   it('Should build the date range for a period or a sprint', () => {
     const today = '2026-11-27'
+
     expect(
       taskPeriodRange({
         choice: 'd30',
@@ -173,6 +176,7 @@ describe('task list filters and period', () => {
       }).from,
     ).toBe('2026-10-29')
     const sprint = { startsOn: '2026-10-01', endsOn: '2026-12-10' }
+
     expect(
       taskPeriodRange({
         choice: 'sprint:s',

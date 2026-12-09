@@ -27,11 +27,15 @@ const fallbackReason = {
  */
 export function useErrorText() {
   const messages = useMessages(errorMessages)
+
   return useCallback(
     (failure: ApiFailure) => {
       const reason = failure.reason ?? fallbackReason[failure.code]
       const hasOnlyServerText = failure.reason === null && failure.message
-      if (hasOnlyServerText) return failure.message
+      if (hasOnlyServerText) {
+        return failure.message
+      }
+
       return messages[reason]
     },
     [messages],
@@ -43,8 +47,10 @@ export function fieldErrorsOf(
   failure: ApiFailure,
 ): Record<string, Array<string>> {
   const out: Record<string, Array<string>> = {}
+
   for (const [key, messages] of Object.entries(failure.fieldErrors)) {
     out[key.charAt(0).toLowerCase() + key.slice(1)] = messages
   }
+
   return out
 }

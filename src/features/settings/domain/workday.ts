@@ -17,7 +17,10 @@ export function clampWorkDate(
   minDate: string | null,
 ) {
   const isUnknownOrFuture = !date || date > today
-  if (isUnknownOrFuture) return today
+  if (isUnknownOrFuture) {
+    return today
+  }
+
   return minDate !== null && date < minDate ? minDate : date
 }
 
@@ -39,6 +42,7 @@ export function dayTotals(
     (sum, timeEntry) => sum + timeEntry.durationMinutes,
     0,
   )
+
   return {
     minutes,
     storyPoints: dayPoints(groupTasks(entries, types), scale),

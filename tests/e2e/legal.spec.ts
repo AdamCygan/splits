@@ -28,11 +28,13 @@ test.describe('cookie consent', () => {
   }) => {
     await page.goto('/')
     const banner = page.getByRole('region', { name: 'Cookies, briefly' })
+
     await expect(banner).toBeVisible()
     await expectNoA11yViolations(page)
     await banner.getByRole('button', { name: 'Necessary only' }).click()
     await expect(banner).toBeHidden()
     const cookies = await context.cookies()
+
     expect(cookies.find((cookie) => cookie.name === 'app_consent')?.value).toBe(
       'v1:necessary',
     )
@@ -43,6 +45,7 @@ test.describe('cookie consent', () => {
 
     await page.getByRole('button', { name: 'Cookie settings' }).click()
     const settings = page.getByRole('region', { name: 'Cookies, briefly' })
+
     await expect(
       settings.getByRole('switch', { name: /statistics/i }),
     ).not.toBeChecked()
@@ -58,6 +61,7 @@ test.describe('cookie consent', () => {
     request,
   }) => {
     const html = await (await request.get('/')).text()
+
     expect(html).toContain('Cookies, briefly')
   })
 })

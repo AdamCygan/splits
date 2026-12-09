@@ -19,6 +19,7 @@ export function HeroVisual() {
   const messages = useMessages(marketingMessages).heroVisual
   const types = useMessages(commonMessages).workTypes
   const format = useFormat()
+
   return (
     <div
       role="img"

@@ -19,8 +19,14 @@ export function sameOrigin({
   appUrl,
 }: RequestOrigin) {
   const isCrossSite = fetchSite === 'cross-site'
-  if (isCrossSite) return false
-  if (!origin) return true
+  if (isCrossSite) {
+    return false
+  }
+
+  if (!origin) {
+    return true
+  }
+
   return (
     origin === new URL(requestUrl).origin || origin === new URL(appUrl).origin
   )

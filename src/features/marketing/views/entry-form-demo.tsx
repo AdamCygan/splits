@@ -29,6 +29,7 @@ type FormKind = Exclude<WorkKind, 'meeting'>
 function buildForms(copy: Copy, tabLabel: (formKind: FormKind) => string) {
   const fieldLabels = copy.fields
   const values = copy.values
+
   return (
     [
       [
@@ -230,16 +231,27 @@ export function EntryFormDemo() {
     const keys: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 }
     let next: number | null = null
     const isNavigationKey = keyboardEvent.key in keys
-    if (isNavigationKey)
+    if (isNavigationKey) {
       next =
         (active + (keys[keyboardEvent.key] ?? 0) + forms.length) % forms.length
+    }
+
     const isHomeKey = keyboardEvent.key === 'Home'
-    if (isHomeKey) next = 0
+    if (isHomeKey) {
+      next = 0
+    }
+
     const isEndKey = keyboardEvent.key === 'End'
-    if (isEndKey) next = forms.length - 1
+    if (isEndKey) {
+      next = forms.length - 1
+    }
+
     const target = next
     const isUnhandledKey = target === null
-    if (isUnhandledKey) return
+    if (isUnhandledKey) {
+      return
+    }
+
     keyboardEvent.preventDefault()
     setActive(target)
     keyboardEvent.currentTarget

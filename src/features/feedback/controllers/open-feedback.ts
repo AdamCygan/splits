@@ -13,7 +13,9 @@ export function useFeedbackRequests(onOpen: (kind: FeedbackKind) => void) {
   useEffect(() => {
     const listener = (event: Event) =>
       onOpen((event as CustomEvent<FeedbackKind>).detail)
+
     window.addEventListener(OPEN_EVENT, listener)
+
     return () => window.removeEventListener(OPEN_EVENT, listener)
   }, [onOpen])
 }

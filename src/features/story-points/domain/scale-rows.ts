@@ -2,6 +2,7 @@ import type { SpScaleStep } from '#/features/story-points/data/dto'
 
 /** Klucz React dla nowego wiersza edytora (rośnie przez całą sesję). */
 let rowKey = 0
+
 export const nextRowKey = () => ++rowKey
 
 export interface Row {

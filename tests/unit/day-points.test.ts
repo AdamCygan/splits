@@ -12,6 +12,7 @@ describe('story points done in a day', () => {
       { storyPoints: 5, minutes: 90 },
       { storyPoints: 5, minutes: 90 },
     ]
+
     expect(dayPoints(tasks, fibonacci)).toBe(4)
   })
 
@@ -25,6 +26,7 @@ describe('story points done in a day', () => {
       { storyPoints: 3, minutes: 0 },
       { storyPoints: 1, minutes: 20 },
     ]
+
     expect(dayPoints(tasks, fibonacci)).toBe(0.5)
   })
 

@@ -34,9 +34,15 @@ export function log(
 
 export async function findUser(id: string) {
   const isInvalidId = !z.uuid().safeParse(id).success
-  if (isInvalidId) throw notFound()
+  if (isInvalidId) {
+    throw notFound()
+  }
+
   const [user] = await database.select().from(users).where(eq(users.id, id))
-  if (!user) throw notFound()
+  if (!user) {
+    throw notFound()
+  }
+
   return user
 }
 

@@ -23,6 +23,7 @@ export function useFeedbackInbox({ filter, onFilter }: FeedbackInboxOptions) {
   const update = (patch: Partial<AdminFeedbackFilter>) =>
     onFilter({ ...filter, ...patch, page: patch.page })
   const data = inbox.data
+
   return {
     filter,
     items: data?.items ?? [],
@@ -42,6 +43,7 @@ export type FeedbackInboxViewModel = ReturnType<typeof useFeedbackInbox>
 /** Zapis stanu, odpowiedzi i notatki jednego zgłoszenia. */
 export function useUpdateFeedback(report: AdminFeedback) {
   const messages = useMessages(feedbackMessages).admin
+
   return useDataMutation(
     (change: AdminFeedbackChange) =>
       feedbackApi.admin.update(report.id, change),

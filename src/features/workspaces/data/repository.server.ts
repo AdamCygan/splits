@@ -54,27 +54,38 @@ export async function resolveWorkspace(
     .where(eq(schema.workspaces.userId, userId))
     .orderBy(asc(schema.workspaces.sortOrder), asc(schema.workspaces.createdAt))
   const isRequestedOwn = requested && rows.some((row) => row.id === requested)
-  if (isRequestedOwn) return requested
+  if (isRequestedOwn) {
+    return requested
+  }
+
   const [firstRow] = rows
-  if (firstRow) return firstRow.id
+  if (firstRow) {
+    return firstRow.id
+  }
+
   // Konto usunięte przed chwilą (token jeszcze ważny): sesja już nie istnieje.
   const [user] = await database
     .select({ id: schema.users.id })
     .from(schema.users)
     .where(eq(schema.users.id, userId))
-  if (!user) throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
+  if (!user) {
+    throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
+  }
+
   return database.transaction(async (transaction) => {
     const { locale, timezone } = await accountLocale(transaction, userId)
     const [row] = await transaction
       .insert(schema.workspaces)
       .values({ userId, name: 'Workspace', color: '#3D3BF3' })
       .returning()
+
     await seedWorkspaceData(
       transaction,
       { userId, workspaceId: row!.id },
       locale,
       timezone,
     )
+
     return row!.id
   })
 }
@@ -87,6 +98,7 @@ async function accountLocale(transaction: Tx, userId: string) {
     })
     .from(schema.userSettings)
     .where(eq(schema.userSettings.userId, userId))
+
   return {
     locale: userSetting?.locale === 'pl' ? ('pl' as const) : ('en' as const),
     timezone: userSetting?.timezone ?? 'UTC',
@@ -104,6 +116,7 @@ export async function getWorkspaceState(scope: Scope): Promise<WorkspaceState> {
       .from(schema.userSettings)
       .where(eq(schema.userSettings.userId, scope.userId)),
   ])
+
   return {
     current: scope.workspaceId,
     items: rows.map(toWorkspace),
@@ -119,7 +132,10 @@ async function ownWorkspace(transaction: Tx, userId: string, id: string) {
     .where(
       and(eq(schema.workspaces.id, id), eq(schema.workspaces.userId, userId)),
     )
-  if (!row) throw notFound()
+  if (!row) {
+    throw notFound()
+  }
+
   return row
 }
 
@@ -139,7 +155,9 @@ async function assertNameFree(
         exceptId ? ne(schema.workspaces.id, exceptId) : undefined,
       ),
     )
-  if (taken) throw conflict('name_taken', 'name')
+  if (taken) {
+    throw conflict('name_taken', 'name')
+  }
 }
 
 /**
@@ -155,8 +173,10 @@ export async function createWorkspace(
     const existing = await workspacesOf(transaction, userId)
     const isOverFreeLimit =
       !hasProAccess(user) && existing.length >= FREE_LIMITS.workspaces
-    if (isOverFreeLimit)
+    if (isOverFreeLimit) {
       throw new ApiError('plan.limit_workspaces', ErrorCode.Forbidden)
+    }
+
     await assertNameFree(transaction, userId, input.name)
     const source = input.copyFrom
       ? await ownWorkspace(transaction, userId, input.copyFrom)
@@ -172,17 +192,21 @@ export async function createWorkspace(
       .returning()
     const { locale, timezone } = await accountLocale(transaction, userId)
     const to = { userId, workspaceId: created!.id }
+
     await seedWorkspaceData(transaction, to, locale, timezone)
     const copiesSetup = source && input.copy.length
-    if (copiesSetup)
+    if (copiesSetup) {
       await copyInto(
         transaction,
         { userId, workspaceId: source.id },
         to,
         copyNeeds(input.copy),
       )
+    }
+
     return created!
   })
+
   return toWorkspace(row)
 }
 
@@ -199,8 +223,10 @@ export async function updateWorkspace(
       .set({ name: input.name.trim(), color: input.color })
       .where(eq(schema.workspaces.id, id))
       .returning()
+
     return updated!
   })
+
   return toWorkspace(row)
 }
 
@@ -210,7 +236,7 @@ export async function reorderWorkspaces(
   ids: ReadonlyArray<string>,
 ) {
   await database.transaction(async (transaction) => {
-    for (const [key, id] of ids.entries())
+    for (const [key, id] of ids.entries()) {
       await transaction
         .update(schema.workspaces)
         .set({ sortOrder: key })
@@ -220,7 +246,9 @@ export async function reorderWorkspaces(
             eq(schema.workspaces.userId, userId),
           ),
         )
+    }
   })
+
   return (await workspacesOf(database, userId)).map(toWorkspace)
 }
 
@@ -233,8 +261,10 @@ export async function deleteWorkspace(userId: string, id: string) {
     await ownWorkspace(transaction, userId, id)
     const all = await workspacesOf(transaction, userId)
     const isLastWorkspace = all.length <= 1
-    if (isLastWorkspace)
+    if (isLastWorkspace) {
       throw new ApiError('workspace.last', ErrorCode.Conflict)
+    }
+
     await transaction
       .delete(schema.workspaces)
       .where(eq(schema.workspaces.id, id))
@@ -249,8 +279,10 @@ export async function copyToWorkspace(
   kinds: ReadonlyArray<CopyKind>,
 ) {
   const isMovedWorkspace = id === from
-  if (isMovedWorkspace)
+  if (isMovedWorkspace) {
     throw new ApiError('validation.invalid', ErrorCode.Validation, 'from')
+  }
+
   await database.transaction(async (transaction) => {
     await ownWorkspace(transaction, userId, id)
     await ownWorkspace(transaction, userId, from)
@@ -297,8 +329,12 @@ export async function applyTargets(
   applyTo: ApplyTarget | undefined,
 ): Promise<Array<Scope>> {
   const isSingleWorkspace = applyTo !== 'all'
-  if (isSingleWorkspace) return [scope]
+  if (isSingleWorkspace) {
+    return [scope]
+  }
+
   const rows = await workspacesOf(transaction, scope.userId)
+
   return [
     scope,
     ...rows

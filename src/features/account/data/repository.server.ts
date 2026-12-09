@@ -36,7 +36,7 @@ import { rateLimit } from '#/server/http/rate-limit'
 
 import { billingEnabled } from '#/features/billing/data/stripe.server'
 
-import { cancelSubscriptionsFor } from '#/features/billing/data/repository.server'
+import { cancelSubscriptionsFor } from '#/features/billing/data/cancel.server'
 
 import { toUser } from '#/features/auth/data/mappers.server'
 
@@ -59,7 +59,10 @@ import { ErrorCode } from '#/shared/domain/error-code'
 
 export async function currentUser(userId: string) {
   const [user] = await database.select().from(users).where(eq(users.id, userId))
-  if (!user) throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
+  if (!user) {
+    throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
+  }
+
   return user
 }
 
@@ -69,7 +72,9 @@ export interface DemoFlag {
 
 /** Konto demo jest tylko do oglądania aplikacji: bez zmian danych konta i bez płatności. */
 export function assertNotDemo(user: DemoFlag) {
-  if (user.isDemo) throw new ApiError('demo.restricted', ErrorCode.Forbidden)
+  if (user.isDemo) {
+    throw new ApiError('demo.restricted', ErrorCode.Forbidden)
+  }
 }
 
 export async function updateProfile(
@@ -82,6 +87,7 @@ export async function updateProfile(
     .set({ displayName: input.displayName })
     .where(eq(users.id, userId))
     .returning()
+
   return toUser(user!)
 }
 
@@ -90,6 +96,7 @@ export async function cancelEmailChange(userId: string) {
   await database.transaction((transaction) =>
     cancelPendingEmail(transaction, userId),
   )
+
   return
 }
 
@@ -97,12 +104,17 @@ export async function cancelEmailChange(userId: string) {
 export async function resendVerification(userId: string) {
   rateLimit(`verify-resend:${userId}`, 3, 60 * 60_000)
   const user = await currentUser(userId)
+
   assertNotDemo(user)
-  if (user.emailVerifiedAt)
+
+  if (user.emailVerifiedAt) {
     throw new ApiError('auth.already_verified', ErrorCode.Conflict)
+  }
+
   await database.transaction((transaction) =>
     sendEmailConfirmation(transaction, user, null),
   )
+
   return
 }
 
@@ -110,6 +122,7 @@ export async function resendVerification(userId: string) {
 export function setupTwoFactor(user: Awaited<ReturnType<typeof currentUser>>) {
   assertNotDemo(user)
   const secret = newTotpSecret()
+
   return { secret, otpauthUrl: otpauthUrl(secret, user.email) }
 }
 
@@ -123,6 +136,7 @@ export async function revokeOwnSession(userId: string, id: string) {
   await database.transaction((transaction) =>
     revokeSession(transaction, userId, id),
   )
+
   return
 }
 
@@ -130,10 +144,12 @@ export async function revokeOwnSession(userId: string, id: string) {
 export async function sendDeleteCode(userId: string) {
   rateLimit(`delete-code:${userId}`, 5, 60 * 60_000)
   const user = await currentUser(userId)
+
   assertNotDemo(user)
   await database.transaction((transaction) =>
     sendDeletionCode(transaction, user),
   )
+
   return
 }
 
@@ -237,6 +253,7 @@ export async function exportAccount(userId: string) {
       .from(schema.workspaceSettings)
       .where(eq(schema.workspaceSettings.userId, userId)),
   ])
+
   return {
     format: 'splits-export',
     version: 2,
@@ -279,11 +296,14 @@ export async function requestEmailChange(
 ) {
   await database.transaction(async (transaction) => {
     const user = await currentUser(userId)
+
     assertNotDemo(user)
     await confirmIdentity(transaction, user, input)
     const isSameEmail = email.toLowerCase() === user.email.toLowerCase()
-    if (isSameEmail)
+    if (isSameEmail) {
       throw new ApiError('auth.email_same', ErrorCode.Validation, 'email')
+    }
+
     const [taken] = await transaction
       .select({ id: users.id })
       .from(users)
@@ -293,9 +313,13 @@ export async function requestEmailChange(
           ne(users.id, userId),
         ),
       )
-    if (taken) throw conflict('auth.email_taken', 'email')
+    if (taken) {
+      throw conflict('auth.email_taken', 'email')
+    }
+
     await sendEmailConfirmation(transaction, user, email)
   })
+
   return
 }
 
@@ -306,12 +330,18 @@ export async function disableTwoFactorRequest(
 ) {
   const user = await database.transaction(async (transaction) => {
     const account = await currentUser(userId)
-    if (!account.totpEnabledAt) return account
+    if (!account.totpEnabledAt) {
+      return account
+    }
+
     await confirmIdentity(transaction, account, input)
     await disableTwoFactor(transaction, userId)
+
     return account
   })
+
   await notify(user, 'twoFactorOff')
+
   return
 }
 
@@ -323,14 +353,17 @@ export async function newRecoveryCodesRequest(
 ) {
   await database.transaction(async (transaction) => {
     const user = await currentUser(userId)
-    if (!user.totpEnabledAt)
+    if (!user.totpEnabledAt) {
       throw new ApiError('auth.invalid_code', ErrorCode.Validation, 'code')
+    }
+
     await confirmIdentity(transaction, user, input)
     await transaction
       .update(users)
       .set({ recoveryCodes: codes.map(hashRecoveryCode) })
       .where(eq(users.id, userId))
   })
+
   return { recoveryCodes: codes }
 }
 
@@ -343,20 +376,25 @@ export async function enableTwoFactorRequest(
 ) {
   const user = await database.transaction(async (transaction) => {
     const account = await currentUser(userId)
+
     assertNotDemo(account)
     const isWrongPassword =
       account.passwordHash &&
       !(await verifyPassword(input.password ?? '', account.passwordHash))
-    if (isWrongPassword)
+    if (isWrongPassword) {
       throw new ApiError(
         'auth.wrong_password',
         ErrorCode.Validation,
         'password',
       )
+    }
+
     const step = verifyTotp(input.secret, input.code, null)
     const isInvalidCode = step === null
-    if (isInvalidCode)
+    if (isInvalidCode) {
       throw new ApiError('auth.invalid_code', ErrorCode.Validation, 'code')
+    }
+
     await transaction
       .update(users)
       .set({
@@ -368,9 +406,12 @@ export async function enableTwoFactorRequest(
       .where(eq(users.id, userId))
     // Pozostałe urządzenia logują się od nowa, już z drugim krokiem.
     await revokeOtherSessions(transaction, userId, currentSession)
+
     return account
   })
+
   await notify(user, 'twoFactorOn')
+
   return { recoveryCodes: codes }
 }
 
@@ -382,6 +423,7 @@ export async function revokeOtherSessionsRequest(
   await database.transaction((transaction) =>
     revokeOtherSessions(transaction, userId, currentSession),
   )
+
   return
 }
 
@@ -391,18 +433,22 @@ export async function changePasswordRequest(
   currentSession: string | null,
 ) {
   const user = await currentUser(userId)
+
   assertNotDemo(user)
   // Konto założone przez Google nie ma hasła: pierwsze hasło ustawia się bez obecnego.
   const isWrongPassword =
     user.passwordHash &&
     !(await verifyPassword(input.currentPassword, user.passwordHash))
-  if (isWrongPassword)
+  if (isWrongPassword) {
     throw new ApiError(
       'auth.wrong_password',
       ErrorCode.Validation,
       'currentPassword',
     )
+  }
+
   const passwordHash = await hashPassword(input.newPassword)
+
   await database.transaction(async (transaction) => {
     await transaction
       .update(users)
@@ -411,6 +457,7 @@ export async function changePasswordRequest(
     await revokeOtherSessions(transaction, userId, currentSession)
   })
   await notify(user, 'passwordChanged')
+
   return
 }
 
@@ -419,14 +466,19 @@ export async function deleteAccountRequest(
   input: z.infer<typeof deleteAccountInput>,
 ) {
   const user = await currentUser(userId)
+
   await database.transaction((transaction) =>
     consumeDeletionCode(transaction, userId, input.code),
   )
   // Najpierw koniec płatności, potem ON DELETE CASCADE usuwa wszystkie dane konta.
   const isBillingEnabled = billingEnabled()
-  if (isBillingEnabled) await cancelSubscriptionsFor(userId)
+  if (isBillingEnabled) {
+    await cancelSubscriptionsFor(userId)
+  }
+
   await database.delete(users).where(eq(users.id, userId))
   await notify(user, 'accountDeleted')
   cutAccess(userId)
+
   return
 }

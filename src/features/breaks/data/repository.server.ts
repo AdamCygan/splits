@@ -53,7 +53,10 @@ export async function ownBreak(transaction: Tx, scope: Scope, id: string) {
     .from(schema.breaks)
     .where(and(mine(scope), eq(schema.breaks.id, id)))
     .for('update')
-  if (!row) throw notFound()
+  if (!row) {
+    throw notFound()
+  }
+
   return row
 }
 
@@ -67,6 +70,7 @@ export async function listBreaks(
     .from(schema.breaks)
     .where(and(mine(scope), eq(schema.breaks.workDate, date)))
     .orderBy(asc(schema.breaks.createdAt))
+
   return rows.map(toBreak)
 }
 
@@ -76,6 +80,7 @@ export async function getRunningBreak(scope: Scope) {
     .select()
     .from(schema.breaks)
     .where(and(mine(scope), eq(schema.breaks.running, true)))
+
   return row ? toBreak(row) : null
 }
 
@@ -96,7 +101,10 @@ export async function startBreak(scope: Scope) {
         ),
       )
       .for('update')
-    if (running) throw new ApiError('break.running', ErrorCode.Conflict)
+    if (running) {
+      throw new ApiError('break.running', ErrorCode.Conflict)
+    }
+
     const timezone = await userTimezone(transaction, scope)
     const paused = await stopRunning(transaction, scope, timezone)
     const [started] = await transaction
@@ -110,8 +118,10 @@ export async function startBreak(scope: Scope) {
         resumeEntryId: paused?.id ?? null,
       })
       .returning()
+
     return { started: started!, paused }
   })
+
   return {
     break: toBreak(result.started),
     paused: result.paused ? toEntry(result.paused) : null,
@@ -126,7 +136,10 @@ export async function endBreak(
 ) {
   const result = await database.transaction(async (transaction) => {
     const row = await ownBreak(transaction, scope, id)
-    if (!row.running) return { ended: row, resumed: null }
+    if (!row.running) {
+      return { ended: row, resumed: null }
+    }
+
     const timezone = await userTimezone(transaction, scope)
     const [ended] = await transaction
       .update(schema.breaks)
@@ -137,8 +150,10 @@ export async function endBreak(
       resume && row.resumeEntryId
         ? (await resumeEntry(transaction, scope, row.resumeEntryId)).started
         : null
+
     return { ended: ended!, resumed }
   })
+
   return {
     break: toBreak(result.ended),
     resumed: result.resumed ? toEntry(result.resumed) : null,
@@ -149,13 +164,19 @@ export async function endBreak(
 /** Minuty przerwy z formularza: godziny od–do mają pierwszeństwo przed czasem trwania. */
 function breakMinutes(input: z.infer<typeof breakInput>) {
   const hasTimes = input.startTime || input.endTime
-  if (!hasTimes) return input.durationMinutes
+  if (!hasTimes) {
+    return input.durationMinutes
+  }
+
   const between =
     input.startTime && input.endTime
       ? minutesBetween(input.startTime, input.endTime)
       : null
   const isInvalidSpan = between === null || between < 1
-  if (isInvalidSpan) throw invalid('endTime')
+  if (isInvalidSpan) {
+    throw invalid('endTime')
+  }
+
   return between
 }
 
@@ -166,7 +187,9 @@ async function assertNotFuture(
 ) {
   const timezone = await userTimezone(transaction, scope)
   const isFutureDate = workDate > todayIn(timezone)
-  if (isFutureDate) throw invalid('workDate')
+  if (isFutureDate) {
+    throw invalid('workDate')
+  }
 }
 
 export async function addBreak(
@@ -185,8 +208,10 @@ export async function addBreak(
         durationMinutes: breakMinutes(input),
       })
       .returning()
+
     return created!
   })
+
   return toBreak(row)
 }
 
@@ -199,7 +224,10 @@ export async function updateBreak(
   const row = await database.transaction(async (transaction) => {
     const current = await ownBreak(transaction, scope, id)
     const isRunning = current.running
-    if (isRunning) throw conflict('break.running')
+    if (isRunning) {
+      throw conflict('break.running')
+    }
+
     await assertNotFuture(transaction, scope, input.workDate)
     const [updated] = await transaction
       .update(schema.breaks)
@@ -211,15 +239,19 @@ export async function updateBreak(
       })
       .where(eq(schema.breaks.id, current.id))
       .returning()
+
     return updated!
   })
+
   return toBreak(row)
 }
 
 export async function removeBreak(scope: Scope, id: string) {
   await database.transaction(async (transaction) => {
     const row = await ownBreak(transaction, scope, id)
+
     await transaction.delete(schema.breaks).where(eq(schema.breaks.id, row.id))
   })
+
   return
 }

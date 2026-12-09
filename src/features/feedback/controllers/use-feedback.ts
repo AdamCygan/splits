@@ -40,12 +40,19 @@ interface FeedbackSubmission {
 /** Zgłoszenie, a potem jego zrzuty; nieudany zrzut nie cofa samego zgłoszenia. */
 async function sendWithScreenshots({ input, screenshots }: FeedbackSubmission) {
   const sent = await feedbackApi.send(input)
-  if (!sent.ok) return sent
+  if (!sent.ok) {
+    return sent
+  }
+
   let failed = 0
+
   for (const screenshot of screenshots) {
     const attached = await feedbackApi.attach(sent.value.id, screenshot.image)
-    if (!attached.ok) failed += 1
+    if (!attached.ok) {
+      failed += 1
+    }
   }
+
   return success({ feedback: sent.value, failed })
 }
 
@@ -68,11 +75,13 @@ export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
 
   // Podglądy to adresy blob: zwalniamy je, gdy okno znika.
   const previews = useRef(screenshots)
+
   previews.current = screenshots
   useEffect(
     () => () => {
-      for (const screenshot of previews.current)
+      for (const screenshot of previews.current) {
         URL.revokeObjectURL(screenshot.preview)
+      }
     },
     [],
   )
@@ -82,25 +91,33 @@ export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
     const room = SCREENSHOT_LIMITS.perReport - screenshots.length
     const images = files.filter((file) => file.type.startsWith('image/'))
     const isNotImage = images.length < files.length
-    if (isNotImage) setScreenshotError(messages.screenshots.notImage)
+    if (isNotImage) {
+      setScreenshotError(messages.screenshots.notImage)
+    }
+
     const isOverLimit = images.length > room
-    if (isOverLimit)
+    if (isOverLimit) {
       setScreenshotError(
         fmt(messages.screenshots.limit, { max: SCREENSHOT_LIMITS.perReport }),
       )
+    }
+
     const picked: Array<PickedScreenshot> = []
+
     for (const file of images.slice(0, Math.max(0, room))) {
       const compressed = await compressScreenshot(file)
       if (!compressed) {
         setScreenshotError(messages.screenshots.unreadable)
         continue
       }
+
       picked.push({
         ...compressed,
         key: crypto.randomUUID(),
         preview: URL.createObjectURL(compressed.image),
       })
     }
+
     setScreenshots((current) => [...current, ...picked])
   }
 
@@ -108,7 +125,10 @@ export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
     setScreenshotError(null)
     setScreenshots((current) => {
       const removed = current.find((screenshot) => screenshot.key === key)
-      if (removed) URL.revokeObjectURL(removed.preview)
+      if (removed) {
+        URL.revokeObjectURL(removed.preview)
+      }
+
       return current.filter((screenshot) => screenshot.key !== key)
     })
   }
@@ -124,7 +144,11 @@ export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
 
   const submit = () => {
     setSubmitted(true)
-    if (error) return
+
+    if (error) {
+      return
+    }
+
     send.mutate({
       input: {
         kind,

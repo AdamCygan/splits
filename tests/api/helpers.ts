@@ -28,6 +28,7 @@ export function client() {
   ): Promise<ApiResponse<T>> {
     // __raw: ciało wysyłane dosłownie (np. podpisany webhook Stripe).
     const { __raw: raw, ...extra } = headers
+
     headers = extra
     const requestPath = `/api/v1${path}`
     const sent = [...cookies].filter(([name]) =>
@@ -61,6 +62,7 @@ export function client() {
             ? undefined
             : JSON.stringify(body)),
     })
+
     for (const line of response.headers.getSetCookie()) {
       const [pair] = line.split(';')
       const [name, ...rest] = pair!.split('=')
@@ -68,24 +70,29 @@ export function client() {
       const isCleared =
         /Max-Age=0|Expires=Thu, 01 Jan 1970/i.test(line) || value === ''
       const cookiePath = /;\s*Path=([^;]+)/i.exec(line)?.[1] ?? '/'
-      if (isCleared) cookies.delete(name!)
-      else {
+      if (isCleared) {
+        cookies.delete(name!)
+      } else {
         cookies.set(name!, value)
         cookiePaths.set(name!, cookiePath)
       }
     }
+
     const isJson = (response.headers.get('content-type') ?? '').includes('json')
     const isImage = (response.headers.get('content-type') ?? '').startsWith(
       'image/',
     )
-    if (isImage)
+    if (isImage) {
       return {
         status: response.status,
         body: new Uint8Array(await response.arrayBuffer()) as T,
         headers: response.headers,
       }
+    }
+
     const text = await response.text()
     const parsed = (text && isJson ? JSON.parse(text) : text || undefined) as T
+
     return { status: response.status, body: parsed, headers: response.headers }
   }
 
@@ -110,6 +117,7 @@ export function client() {
 export type ApiClient = ReturnType<typeof client>
 
 let count = 0
+
 export interface RegisteredOptions {
   verify?: boolean
   /** Konto Pro (bez limitów planu Free), gdy test sprawdza coś innego niż limity. */
@@ -130,27 +138,36 @@ export async function registered(
     timezone: 'Europe/Warsaw',
   })
   const isNotCreated = response.status !== 201
-  if (isNotCreated) throw new Error(`register failed ${response.status}`)
+  if (isNotCreated) {
+    throw new Error(`register failed ${response.status}`)
+  }
+
   // Jak prawdziwy użytkownik: link z e-maila potwierdza adres (zakupy tego wymagają).
-  if (verify)
+  if (verify) {
     await apiClient.post('/auth/email/confirm', {
       token: lastToken(`user${id}@example.com`),
     })
-  if (pro)
+  }
+
+  if (pro) {
     await database
       .update(users)
       .set({ plan: 'pro' })
       .where(sql`lower(${users.email}) = ${`user${id}@example.com`}`)
+  }
+
   return { apiClient, username: `user${id}`, email: `user${id}@example.com` }
 }
 
 /** Konto z rolą administratora (zarejestrowane i potwierdzone jak każde inne). */
 export async function registeredAdmin() {
   const account = await registered()
+
   await database
     .update(users)
     .set({ role: 'admin' })
     .where(sql`lower(${users.email}) = ${account.email}`)
+
   return account
 }
 
@@ -159,7 +176,10 @@ export function lastToken(to: string): string {
   const mail = [...outbox]
     .reverse()
     .find((email) => email.to === to && /token=/.test(email.text))
-  if (!mail) throw new Error(`no email with a link for ${to}`)
+  if (!mail) {
+    throw new Error(`no email with a link for ${to}`)
+  }
+
   return /token=([\w-]+)/.exec(mail.text)![1]!
 }
 
@@ -169,7 +189,10 @@ export function lastDeleteCode(to: string): string {
     .reverse()
     .find((email) => email.to === to && /delete/i.test(email.subject))
   const code = mail && /^(\d{6})$/m.exec(mail.text)?.[1]
-  if (!code) throw new Error(`no delete code for ${to}`)
+  if (!code) {
+    throw new Error(`no delete code for ${to}`)
+  }
+
   return code
 }
 
@@ -183,7 +206,10 @@ export async function sample() {
     timezone: 'Europe/Warsaw',
   })
   const isNotCreated = response.status !== 201
-  if (isNotCreated) throw new Error(`sample failed ${response.status}`)
+  if (isNotCreated) {
+    throw new Error(`sample failed ${response.status}`)
+  }
+
   return apiClient
 }
 

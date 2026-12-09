@@ -36,5 +36,6 @@ export function readBreakDraft({
     : minutes === null || minutes < 1 || minutes > 1440
       ? 'duration'
       : null
+
   return { hasTimes, minutes, error }
 }

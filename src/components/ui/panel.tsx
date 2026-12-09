@@ -26,6 +26,7 @@ export function Panel({
 }: PanelProps) {
   const id = useId()
   const Heading = level === 2 ? 'h2' : 'h3'
+
   return (
     <section
       aria-labelledby={id}

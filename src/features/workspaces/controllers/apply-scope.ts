@@ -22,8 +22,12 @@ interface AskDetail extends ApplyRequest {
 export function askApply(kind: ApplyKind) {
   return new Promise<ApplyTarget | null>((resolve) => {
     const detail: AskDetail = { kind, resolve, handled: false }
+
     window.dispatchEvent(new CustomEvent(ASK_EVENT, { detail }))
-    if (!detail.handled) resolve('this')
+
+    if (!detail.handled) {
+      resolve('this')
+    }
   })
 }
 
@@ -32,10 +36,13 @@ export function useApplyRequests(onAsk: (request: ApplyRequest) => void) {
   useEffect(() => {
     const listener = (event: Event) => {
       const detail = (event as CustomEvent<AskDetail>).detail
+
       detail.handled = true
       onAsk({ kind: detail.kind, resolve: detail.resolve })
     }
+
     window.addEventListener(ASK_EVENT, listener)
+
     return () => window.removeEventListener(ASK_EVENT, listener)
   }, [onAsk])
 }
@@ -46,9 +53,13 @@ export function useApplyRequests(onAsk: (request: ApplyRequest) => void) {
  */
 export function useApplyTarget() {
   const { data } = useQuery(workspacesQuery)
+
   return useCallback(
     async (kind: ApplyKind): Promise<ApplyTarget | null> => {
-      if (!data) return 'this'
+      if (!data) {
+        return 'this'
+      }
+
       return (
         resolveApply(data.prefs.apply, kind, data.items.length) ??
         askApply(kind)

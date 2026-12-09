@@ -30,6 +30,7 @@ test('Should move focus to the main content with the skip link', async ({
   await page.goto('/')
   await page.keyboard.press('Tab')
   const skip = page.getByRole('link', { name: /skip to/i })
+
   await expect(skip).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.locator('#main')).toBeFocused()
@@ -43,10 +44,12 @@ test('Should move focus to the main content with the skip link', async ({
 async function fillScales(page: Page, selector: string) {
   return page.evaluate(async (selection) => {
     const bars = [...document.querySelectorAll<HTMLElement>(selection)]
+
     bars[0]!.scrollIntoView({ block: 'start', behavior: 'instant' })
     await new Promise((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(resolve)),
     )
+
     return bars.map((bar) => new DOMMatrix(getComputedStyle(bar).transform).a)
   }, selector)
 }
@@ -57,6 +60,7 @@ test.describe('landing motion', () => {
   }) => {
     await page.goto('/')
     const hero = page.locator('[role=img]:has(.split-cover)')
+
     await expect(hero.locator('.split-cover')).toHaveCSS('opacity', '0')
     await expect(hero.locator('.split-segment').first()).toHaveCSS(
       'opacity',
@@ -74,10 +78,12 @@ test.describe('landing motion', () => {
       (bars) =>
         bars.map((bar) => new DOMMatrix(getComputedStyle(bar).transform).a),
     )
+
     expect(new Set(below)).toEqual(new Set([0]))
     await expect
       .poll(async () => {
         const scales = await fillScales(page, '#features .fill-on-view')
+
         return scales.every((scale) => scale === 1)
       })
       .toBe(true)
@@ -91,6 +97,7 @@ test.describe('landing motion', () => {
     const scales = await page.$$eval('.fill-on-view', (bars) =>
       bars.map((bar) => getComputedStyle(bar).transform),
     )
+
     expect(new Set(scales)).toEqual(new Set(['none']))
   })
 })

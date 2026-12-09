@@ -17,6 +17,7 @@ export async function listTags(scope: Scope) {
     .from(schema.tags)
     .where(inScope(schema.tags, scope))
     .orderBy(asc(schema.tags.name))
+
   return rows.map(toTag)
 }
 
@@ -25,6 +26,7 @@ export async function createTag(scope: Scope, input: TagInput) {
     .insert(schema.tags)
     .values({ ...input, ...owner(scope) })
     .returning()
+
   return toTag(created!)
 }
 
@@ -34,7 +36,10 @@ export async function updateTag(scope: Scope, id: string, input: TagInput) {
     .set(input)
     .where(ownTag(scope, id))
     .returning()
-  if (!row) throw notFound()
+  if (!row) {
+    throw notFound()
+  }
+
   return toTag(row)
 }
 

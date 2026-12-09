@@ -17,6 +17,7 @@ export interface ReportFiltersProps {
 /** Okres (sprinty i kalendarz, własne daty), rodzaj pracy i eksport CSV. */
 export function ReportFilters({ viewModel }: ReportFiltersProps) {
   const messages = useMessages(reportsMessages)
+
   return (
     <section
       aria-label={messages.filters}

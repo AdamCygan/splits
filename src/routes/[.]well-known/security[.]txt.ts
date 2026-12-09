@@ -7,6 +7,7 @@ const DAYS_VALID = 180
 /** Treść security.txt: kontakt w sprawie podatności (adres z site.supportEmail). */
 export function securityTxt(now: Date, contactEmail: string) {
   const expires = new Date(now.getTime() + DAYS_VALID * 86_400_000)
+
   return [
     `Contact: mailto:${contactEmail}`,
     `Expires: ${expires.toISOString().replace(/\.\d{3}Z$/, 'Z')}`,

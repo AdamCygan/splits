@@ -14,9 +14,13 @@ export function TaskStats({ viewModel }: TaskStatsProps) {
   const format = useFormat()
   const { locale } = useI18n()
   const { insights, estimate, sp: storyPoints } = viewModel
-  if (!insights) return null
+  if (!insights) {
+    return null
+  }
+
   const dateShort = (isoDate: string) =>
     formatDate(locale, isoDate, { day: 'numeric', month: 'short' })
+
   return (
     <StatGrid className="mb-8">
       <StatTile

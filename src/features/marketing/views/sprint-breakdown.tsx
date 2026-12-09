@@ -117,6 +117,7 @@ export function SprintBreakdown() {
 export function SpScaleRuler() {
   const messages = useMessages(marketingMessages).sprintDemo
   const format = useFormat()
+
   return (
     <ol className="grid grid-cols-[repeat(auto-fit,minmax(6.25rem,1fr))] gap-px overflow-hidden rounded-xl border border-line bg-line">
       {defaultSpScale.map((step) => (

@@ -21,7 +21,10 @@ export interface TypePickerProps {
  */
 export function TypePicker({ viewModel }: TypePickerProps) {
   const { messages, format, userId, type } = viewModel
-  if (!type) return null
+  if (!type) {
+    return null
+  }
+
   return (
     <fieldset>
       <legend className="mb-2 text-sm font-medium">

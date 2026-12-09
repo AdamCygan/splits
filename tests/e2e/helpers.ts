@@ -42,10 +42,13 @@ export async function signInWithSamples(
       twoFactor: options.twoFactor ?? false,
     },
   })
+
   expect(response.status()).toBe(201)
   const session = (await response.json()) as { user: SampleAccount }
+
   await page.goto('/app')
   await expect(page).toHaveURL(/\/app/)
+
   return session.user
 }
 
@@ -69,9 +72,12 @@ export async function createSampleAccount(
       twoFactor: options.twoFactor ?? false,
     },
   })
+
   expect(response.status()).toBe(201)
   const session = (await response.json()) as { user: SampleAccount }
+
   await context.dispose()
+
   return session.user
 }
 
@@ -85,6 +91,7 @@ export async function mailsTo(page: Page, to: string) {
   const response = await page.request.get(
     `/api/v1/test/outbox?to=${encodeURIComponent(to)}`,
   )
+
   return (await response.json()) as Array<SentEmail>
 }
 
@@ -94,8 +101,12 @@ export async function lastLink(page: Page, to: string) {
     .reverse()
     .find((sentEmail) => /token=/.test(sentEmail.text))
   const url = mail && /https?:\/\/\S+/.exec(mail.text)?.[0]
-  if (!url) throw new Error(`no link sent to ${to}`)
+  if (!url) {
+    throw new Error(`no link sent to ${to}`)
+  }
+
   const { pathname, search } = new URL(url)
+
   return pathname + search
 }
 
@@ -103,7 +114,10 @@ export async function lastLink(page: Page, to: string) {
 export async function lastCode(page: Page, to: string) {
   const mail = (await mailsTo(page, to)).at(-1)
   const code = mail && /^(\d{6})$/m.exec(mail.text)?.[1]
-  if (!code) throw new Error(`no code sent to ${to}`)
+  if (!code) {
+    throw new Error(`no code sent to ${to}`)
+  }
+
   return code
 }
 
@@ -136,6 +150,7 @@ export async function expectNoA11yViolations(page: Page) {
     (violation) =>
       `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`,
   )
+
   expect(summary).toEqual([])
 }
 
@@ -143,16 +158,20 @@ export async function expectNoA11yViolations(page: Page) {
 export async function openTaskFilters(page: Page) {
   const toggle = page.getByRole('button', { name: /^Filters/ })
   const isToggleVisible = await toggle.isVisible()
-  if (isToggleVisible) await toggle.click()
+  if (isToggleVisible) {
+    await toggle.click()
+  }
 }
 
 /** Tytuł przypadku jak w it.each: `%s` = wartość, `$pole` = pole obiektu. */
 function caseTitle<TCase>(title: string, item: TCase) {
   const isObject = typeof item === 'object' && item !== null
-  if (isObject)
+  if (isObject) {
     return title.replace(/\$(\w+)/g, (_unused, key: string) =>
       String((item as Record<string, unknown>)[key]),
     )
+  }
+
   return title.replace('%s', String(item))
 }
 
@@ -179,7 +198,9 @@ async function openAccountMenu(page: Page) {
     .click()
   const menu = page.getByRole('menu')
   const sheet = page.getByRole('dialog')
+
   await expect(menu.or(sheet).first()).toBeVisible()
+
   return { isSheet: await sheet.isVisible(), sheet }
 }
 
@@ -189,6 +210,7 @@ export async function chooseAccountAction(page: Page, name: string | RegExp) {
   const item = isSheet
     ? sheet.getByRole('button', { name }).or(sheet.getByRole('link', { name }))
     : page.getByRole('menuitem', { name })
+
   await item.click()
 }
 
@@ -198,6 +220,10 @@ export async function chooseAccountOption(page: Page, name: string | RegExp) {
   const option = isSheet
     ? sheet.locator('label').filter({ hasText: name })
     : page.getByRole('menuitemradio', { name })
+
   await option.click()
-  if (isSheet) await page.keyboard.press('Escape')
+
+  if (isSheet) {
+    await page.keyboard.press('Escape')
+  }
 }

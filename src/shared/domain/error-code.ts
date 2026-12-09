@@ -72,8 +72,12 @@ const FIRST_SERVER_STATUS = 500
 /** Status HTTP odpowiedzi → rodzaj błędu; nieznane 5xx to błąd serwera, inne 4xx to złe dane. */
 export function errorCodeOf(status: number): ServerErrorCode {
   const known = codeByStatus.get(status)
-  if (known) return known
+  if (known) {
+    return known
+  }
+
   const isServerStatus = status >= FIRST_SERVER_STATUS
+
   return isServerStatus ? ErrorCode.Server : ErrorCode.Validation
 }
 

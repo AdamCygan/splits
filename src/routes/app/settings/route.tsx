@@ -32,8 +32,12 @@ function SettingsLayout() {
       !active ||
       !navRef.current ||
       navRef.current.scrollWidth <= navRef.current.clientWidth
-    if (fitsWithoutScroll) return
+    if (fitsWithoutScroll) {
+      return
+    }
+
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
     active.scrollIntoView({
       block: 'nearest',
       inline: 'center',

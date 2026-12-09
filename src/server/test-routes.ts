@@ -50,7 +50,7 @@ export const testRoutes = new Hono<AppEnv>()
         withSamples: true,
       })
       const needsTwoFactor = input.role === 'admin' || input.twoFactor
-      if (needsTwoFactor)
+      if (needsTwoFactor) {
         await transaction
           .update(users)
           .set({
@@ -64,6 +64,8 @@ export const testRoutes = new Hono<AppEnv>()
               : {}),
           })
           .where(eq(users.id, user.id))
+      }
+
       if (input.subscription) {
         await transaction
           .update(users)
@@ -79,6 +81,7 @@ export const testRoutes = new Hono<AppEnv>()
           currentPeriodEnd: new Date(Date.now() + 30 * 86_400_000),
         })
       }
+
       return openSession(
         transaction,
         {
@@ -89,12 +92,14 @@ export const testRoutes = new Hono<AppEnv>()
         requestMeta(context),
       )
     })
+
     return context.json(respondWithSession(context, session), 201)
   })
 
   /** E-maile wysłane na adres (od najstarszego): test „klika” link albo przepisuje kod. */
   .get('/outbox', (context) => {
     const to = context.req.query('to') ?? ''
+
     return context.json(
       outbox
         .filter((email) => email.to.toLowerCase() === to.toLowerCase())

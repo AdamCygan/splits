@@ -6,15 +6,23 @@ import { existsSync } from 'node:fs'
 
 // Lokalnie (pnpm dev) zmienne serwera czytamy z .env; istniejące zmienne środowiska mają pierwszeństwo.
 const loadsDotEnv = process.env.NODE_ENV !== 'production' && existsSync('.env')
-if (loadsDotEnv) process.loadEnvFile('.env')
+if (loadsDotEnv) {
+  process.loadEnvFile('.env')
+}
 
 const environment = process.env
 const isProduction = environment.NODE_ENV === 'production'
 
 function required(name: string, devFallback: string): string {
   const value = environment[name]
-  if (value) return value
-  if (isProduction) throw new Error(`Brak zmiennej środowiskowej ${name}.`)
+  if (value) {
+    return value
+  }
+
+  if (isProduction) {
+    throw new Error(`Brak zmiennej środowiskowej ${name}.`)
+  }
+
   return devFallback
 }
 
@@ -28,7 +36,9 @@ const jwtSecret = required(
   'dev-only-secret-change-me-0123456789abcdef',
 )
 const isWeakSecret = isProduction && jwtSecret.length < 32
-if (isWeakSecret) throw new Error('JWT_SECRET musi mieć co najmniej 32 znaki.')
+if (isWeakSecret) {
+  throw new Error('JWT_SECRET musi mieć co najmniej 32 znaki.')
+}
 
 export const serverEnv = {
   isProduction,

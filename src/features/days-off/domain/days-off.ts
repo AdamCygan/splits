@@ -23,6 +23,7 @@ export function groupDaysOff(
     left.date.localeCompare(right.date),
   )
   const out: Array<DayOffRange> = []
+
   for (const day of sorted) {
     const last = out.at(-1)
     const joins =
@@ -37,8 +38,11 @@ export function groupDaysOff(
     if (extendsLast) {
       last.to = day.date
       last.days++
-    } else out.push({ ...day, from: day.date, to: day.date, days: 1 })
+    } else {
+      out.push({ ...day, from: day.date, to: day.date, days: 1 })
+    }
   }
+
   return out
 }
 
@@ -54,7 +58,11 @@ export function sprintAvailability(
   ).filter((part) => workingDays.includes(weekday(part)))
   const off = daysOff.filter((dayOff) => dates.includes(dayOff.date))
   const byKind: Partial<Record<DayOffKind, number>> = {}
-  for (const dayOff of off) byKind[dayOff.kind] = (byKind[dayOff.kind] ?? 0) + 1
+
+  for (const dayOff of off) {
+    byKind[dayOff.kind] = (byKind[dayOff.kind] ?? 0) + 1
+  }
+
   return {
     working: dates.length,
     off: off.length,

@@ -38,6 +38,7 @@ export function DeleteTaskDialog({
       onDeleted?.()
     },
   })
+
   return (
     <ConfirmDialog
       open={task !== null}

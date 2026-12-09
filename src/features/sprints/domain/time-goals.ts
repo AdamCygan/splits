@@ -26,6 +26,7 @@ export function goalsFromDrafts(
     taskTypeId: goalDraft.taskTypeId,
     minutes: parseDuration(goalDraft.time) ?? 0,
   }))
+
   return goals.every((goal) => goal.taskTypeId && goal.minutes > 0)
     ? goals
     : null

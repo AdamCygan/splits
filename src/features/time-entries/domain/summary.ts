@@ -35,6 +35,7 @@ export function summaryValues(
   type: Pick<TaskType, 'name'> | undefined,
 ): SummaryValues {
   const messages = entriesMessages[locale].taskSummary
+
   return {
     task: entry.title,
     total: formatMinutes(locale, stats.totalMinutes),
@@ -71,6 +72,7 @@ export function summaryValues(
               ? `${clock(locale, interval.start)}–${clock(locale, interval.end)} (${formatMinutes(locale, interval.minutes)})`
               : formatMinutes(locale, interval.minutes),
           )
+
         return `- ${dayLabel(locale, date)}: ${ranges.join(', ')}`
       })
       .join('\n'),
@@ -122,6 +124,7 @@ export function sampleValues(locale: Locale): SummaryValues {
     startedAt: null,
     createdAt: '',
   }))
+
   return summaryValues(locale, taskStats(entries), entries[0]!, {
     name: commonMessages[locale].workTypes.task,
   })

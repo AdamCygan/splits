@@ -37,6 +37,7 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
       <ul className="mt-2 flex flex-wrap gap-2">
         {untimedEntries.map((untimedEntry) => {
           const name = `${viewModel.typeOf(untimedEntry.taskTypeId)?.name ?? ''}: ${untimedEntry.title}`
+
           return (
             <li key={untimedEntry.id} className="max-w-full min-w-0">
               <button
@@ -70,13 +71,14 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
     </section>
   )
 
-  if (!span)
+  if (!span) {
     return (
       <Panel title={messages.title} lead={messages.lead}>
         <p className="text-sm text-ink-soft">{messages.noTimes}</p>
         {untimed}
       </Panel>
     )
+  }
 
   const axis = timelineAxis(span)
   const used = stackOrder(
@@ -94,10 +96,13 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
       to: format.time(dayBlock.end),
       time: format.minutes(dayBlock.minutes),
     })
+
   const minuteAt = (mouseEvent: MouseEvent<HTMLElement>) => {
     const box = mouseEvent.currentTarget.getBoundingClientRect()
+
     return axis.at((mouseEvent.clientX - box.left) / box.width)
   }
+
   const current = active !== null ? blocks[active] : undefined
 
   return (
@@ -133,6 +138,7 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
           className="relative h-14 cursor-pointer rounded-md bg-muted outline-offset-4"
           onPointerMove={(event) => {
             const blockIndexAtItem = blockIndexAt(blocks, minuteAt(event))
+
             setActive(blockIndexAtItem === -1 ? null : blockIndexAtItem)
           }}
           onPointerLeave={() => setActive(null)}
@@ -152,17 +158,23 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
             const isHomeKey = event.key === 'Home'
             const isEndKey = event.key === 'End'
             const isOpenKey = event.key === 'Enter' || event.key === ' '
-            if (move)
+            if (move) {
               setActive((previousIndex) =>
                 Math.min(
                   blocks.length - 1,
                   Math.max(0, (previousIndex ?? -1) + move),
                 ),
               )
-            else if (isHomeKey) setActive(0)
-            else if (isEndKey) setActive(blocks.length - 1)
-            else if (isOpenKey) viewModel.openBlock(current)
-            else return
+            } else if (isHomeKey) {
+              setActive(0)
+            } else if (isEndKey) {
+              setActive(blocks.length - 1)
+            } else if (isOpenKey) {
+              viewModel.openBlock(current)
+            } else {
+              return
+            }
+
             event.preventDefault()
           }}
         >
@@ -223,6 +235,7 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
             const isDense = axis.ticks.length > 5
             const isSkippedOnPhone =
               isDense && !edge && (index % 2 === 1 || last - index < 2)
+
             return (
               <span
                 key={tick}

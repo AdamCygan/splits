@@ -102,6 +102,7 @@ export function TemplateSettings() {
                   const duration = template.defaultDurationMinutes
                     ? format.minutes(template.defaultDurationMinutes)
                     : '—'
+
                   return (
                     <li
                       key={template.id}
@@ -294,7 +295,11 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
   const onSubmit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
     setSubmitted(true)
-    if (invalid) return
+
+    if (invalid) {
+      return
+    }
+
     save.mutate({
       label: draft.label.trim(),
       taskTypeId: draft.taskTypeId,
@@ -492,6 +497,7 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
                       const taken = others.find(
                         (other) => other.hotkey === part,
                       )
+
                       return (
                         <option
                           key={part}

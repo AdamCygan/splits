@@ -55,6 +55,7 @@ describe('entries', () => {
       descriptionRequirement: 'required',
       storyPointsRequirement: 'required',
     } as const
+
     expect(validateEntry(base, strict)).toEqual([
       { field: 'link', code: 'required' },
       { field: 'note', code: 'required' },
@@ -93,10 +94,12 @@ describe('entries', () => {
 
   it('Should follow the story point setting of the work type', () => {
     const noSp = { ...base, storyPoints: null }
+
     expect(validateEntry(noSp, optional)).toEqual([
       { field: 'storyPoints', code: 'required' },
     ])
     const review = { ...optional, storyPointsRequirement: 'optional' } as const
+
     expect(validateEntry(noSp, review)).toEqual([])
     expect(validateEntry(base, review)).toEqual([])
     expect(validateEntry({ ...base, storyPoints: 0 }, review)).toContainEqual({
@@ -104,6 +107,7 @@ describe('entries', () => {
       code: 'invalid',
     })
     const meeting = { ...optional, storyPointsRequirement: 'hidden' } as const
+
     expect(validateEntry(noSp, meeting)).toEqual([])
     expect(validateEntry(base, meeting)).toContainEqual({
       field: 'storyPoints',
@@ -113,6 +117,7 @@ describe('entries', () => {
 
   it('Should accept a running timer without an end time', () => {
     const timer = { ...base, endTime: null, durationMinutes: 0, running: true }
+
     expect(validateEntry(timer, optional)).toEqual([])
     expect(
       validateEntry({ ...timer, startTime: null }, optional),
@@ -126,6 +131,7 @@ describe('entries', () => {
       startTime: '09:15',
       startedAt: '2026-11-02T08:15:00.000Z',
     }
+
     expect(stoppedValues(entry, '2026-11-02', '11:25')).toEqual({
       running: false,
       startTime: '09:15',
@@ -144,6 +150,7 @@ describe('entries', () => {
       '00:30',
       new Date('2026-11-02T23:30:00.000Z'),
     )
+
     expect(after).toEqual({
       running: false,
       startTime: null,

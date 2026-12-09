@@ -16,6 +16,7 @@ export interface EmailChangeDialogProps {
 export function EmailChangeDialog({ viewModel }: EmailChangeDialogProps) {
   const messages = useMessages(settingsMessages)
   const app = useMessages(appMessages)
+
   return (
     <Dialog open onOpenChange={(open) => !open && viewModel.close()}>
       <DialogContent

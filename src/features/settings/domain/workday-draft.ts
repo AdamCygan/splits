@@ -7,6 +7,7 @@ export function timeZones(current: string) {
     supportedValuesOf?: (key: string) => Array<string>
   }
   const list = formatter.supportedValuesOf?.('timeZone') ?? []
+
   return [...new Set(['UTC', current, ...list])].sort()
 }
 

@@ -28,6 +28,7 @@ export function requestMeta(context: Context) {
  */
 export function respondWithSession(context: Context, opened: OpenedSession) {
   const cookie = { httpOnly: true, secure, sameSite: 'Strict' } as const
+
   setCookie(context, ACCESS_COOKIE, opened.accessToken, {
     ...cookie,
     path: ACCESS_COOKIE_PATH,
@@ -38,6 +39,7 @@ export function respondWithSession(context: Context, opened: OpenedSession) {
     path: REFRESH_COOKIE_PATH,
     maxAge: REFRESH_TOKEN_DAYS * 86_400,
   })
+
   return opened.session
 }
 

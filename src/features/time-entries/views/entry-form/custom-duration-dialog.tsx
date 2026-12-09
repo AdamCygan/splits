@@ -33,6 +33,7 @@ export function CustomDurationDialog({
   const minutes = parseDuration(value)
   const valid =
     minutes !== null && minutes >= 1 && minutes <= ENTRY_LIMITS.maxMinutes
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
@@ -58,7 +59,10 @@ export function CustomDurationDialog({
             event.preventDefault()
             event.stopPropagation()
             setSubmitted(true)
-            if (valid) onApply(minutes)
+
+            if (valid) {
+              onApply(minutes)
+            }
           }}
         >
           <label htmlFor={`${id}-input`} className="block text-sm font-medium">

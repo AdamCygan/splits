@@ -45,12 +45,14 @@ async function setup() {
       note: null,
       running: false,
     })
+
   return { apiClient, task, meeting, log }
 }
 
 describe('unfinished tasks from previous days', () => {
   it('Should list open tasks, and “done” takes them off the list', async () => {
     const { apiClient, task, meeting, log } = await setup()
+
     expect((await log('Checkout refactor', task.id, 2, 60)).status).toBe(201)
     expect((await log('Checkout refactor', task.id, 1, 30)).status).toBe(201)
     expect((await log('Daily', meeting.id, 1, 15)).status).toBe(201)
@@ -59,6 +61,7 @@ describe('unfinished tasks from previous days', () => {
     const list = await apiClient.get<Array<Unfinished>>(
       '/time-entries/unfinished',
     )
+
     expect(list.status).toBe(200)
     expect(list.body.map((unfinished) => unfinished.entry.title)).toEqual([
       'Checkout refactor',
@@ -73,6 +76,7 @@ describe('unfinished tasks from previous days', () => {
         finished: true,
       },
     )
+
     expect(done.status).toBe(200)
     expect(done.body.updated).toBe(2)
     expect(
@@ -83,6 +87,7 @@ describe('unfinished tasks from previous days', () => {
       ref,
       finished: false,
     })
+
     expect(back.status).toBe(200)
     expect(
       (await apiClient.get<Array<Unfinished>>('/time-entries/unfinished')).body,
@@ -93,11 +98,13 @@ describe('unfinished tasks from previous days', () => {
     const { apiClient, task, log } = await setup()
     const old = await log('Payments API', task.id, 1, 45)
     const ref = { taskTypeId: task.id, title: 'Payments API', link: null }
+
     await apiClient.post('/time-entries/task/finish', { ref, finished: true })
 
     const resumed = await apiClient.post<{
       started: Entry & { running: boolean; workDate: string }
     }>(`/time-entries/${old.body.id}/resume`)
+
     expect(resumed.status).toBe(201)
     expect(resumed.body.started).toMatchObject({
       running: true,
@@ -107,6 +114,7 @@ describe('unfinished tasks from previous days', () => {
     const sessions = await apiClient.get<Array<Entry>>(
       `/time-entries/by-task?${new URLSearchParams({ taskTypeId: ref.taskTypeId, title: ref.title }).toString()}`,
     )
+
     expect(sessions.body.every((entry) => entry.finishedAt === null)).toBe(true)
     // Praca trwa dziś, więc zadanie nie czeka już na liście „do dokończenia”.
     expect(
@@ -129,6 +137,7 @@ describe('unfinished tasks from previous days', () => {
         note: null,
       },
     )
+
     expect(started.status).toBe(201)
     await apiClient.post(`/time-entries/${started.body.started.id}/pause`)
     expect(
@@ -136,10 +145,12 @@ describe('unfinished tasks from previous days', () => {
         .status,
     ).toBe(204)
     const paused = await apiClient.get<Array<Entry>>('/time-entries/paused')
+
     expect(paused.body).toEqual([])
     const sessions = await apiClient.get<Array<Entry>>(
       `/time-entries/by-task?${new URLSearchParams({ taskTypeId: task.id, title: 'Paused one' }).toString()}`,
     )
+
     expect(sessions.body[0]!.finishedAt).not.toBeNull()
   })
 
@@ -149,6 +160,7 @@ describe('unfinished tasks from previous days', () => {
       ref: { taskTypeId: task.id, title: 'Nope', link: null },
       finished: true,
     })
+
     expect(response.status).toBe(404)
   })
 })

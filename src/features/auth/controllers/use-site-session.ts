@@ -12,9 +12,13 @@ import {
  */
 export function useSiteSession() {
   const user = useCurrentUser()
+
   useEffect(() => {
     const shouldCheck = !user && wasSignedInHere()
-    if (shouldCheck) void ensureSession()
+    if (shouldCheck) {
+      void ensureSession()
+    }
   }, [user])
+
   return { user, signOut: () => void signOut() }
 }

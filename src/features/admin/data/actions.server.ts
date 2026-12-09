@@ -42,6 +42,7 @@ export async function listActions(input: z.infer<typeof actionsInput>) {
       .limit(PAGE_SIZE)
       .offset((input.page - 1) * PAGE_SIZE),
   ])
+
   return {
     items: rows.map((row) => ({
       id: row.id,

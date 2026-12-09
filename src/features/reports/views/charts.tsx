@@ -36,6 +36,7 @@ export function ChartCard({
   children,
 }: ChartCardProps) {
   const messages = useMessages(reportsMessages).charts
+
   return (
     <Panel
       title={title}
@@ -300,13 +301,16 @@ export function TimeChart({
                 const bucket =
                   buckets[Math.min(buckets.length - 1, Math.max(0, index))]
                 const canOpen = onOpen && bucket && bucket.minutes > 0
-                if (canOpen) onOpen({ from: bucket.from, to: bucket.to, unit })
+                if (canOpen) {
+                  onOpen({ from: bucket.from, to: bucket.to, unit })
+                }
               }}
               onPointerMove={(event) => {
                 const box = event.currentTarget.getBoundingClientRect()
                 const index = Math.floor(
                   ((event.clientX - box.left) / box.width) * buckets.length,
                 )
+
                 setActive(Math.min(buckets.length - 1, Math.max(0, index)))
               }}
               onPointerLeave={() => setActive(null)}
@@ -329,20 +333,27 @@ export function TimeChart({
                 if (opensBucket) {
                   event.preventDefault()
                   onOpen({ from: timeBucket.from, to: timeBucket.to, unit })
+
                   return
                 }
+
                 const isHomeKey = event.key === 'Home'
                 const isEndKey = event.key === 'End'
-                if (isHomeKey) setActive(0)
-                else if (isEndKey) setActive(buckets.length - 1)
-                else if (step)
+                if (isHomeKey) {
+                  setActive(0)
+                } else if (isEndKey) {
+                  setActive(buckets.length - 1)
+                } else if (step) {
                   setActive((previousIndex) =>
                     Math.min(
                       buckets.length - 1,
                       Math.max(0, (previousIndex ?? lastWithData) + step),
                     ),
                   )
-                else return
+                } else {
+                  return
+                }
+
                 event.preventDefault()
               }}
             >
@@ -446,7 +457,7 @@ export function HourHeatmap({ entries, className }: HourHeatmapProps) {
       : `color-mix(in oklab, var(--wt-task) ${SHADES[intensity]}, var(--surface))`
 
   const isEmpty = map.max === 0
-  if (isEmpty)
+  if (isEmpty) {
     return (
       <ChartCard
         title={messages.hours.title}
@@ -456,6 +467,7 @@ export function HourHeatmap({ entries, className }: HourHeatmapProps) {
         <p className="text-sm text-ink-soft">{messages.hours.empty}</p>
       </ChartCard>
     )
+  }
 
   return (
     <ChartCard
@@ -516,6 +528,7 @@ export function HourHeatmap({ entries, className }: HourHeatmapProps) {
                     hour: `${hour}:00–${hour + 1}:00`,
                     time: format.minutes(rowItem),
                   })
+
                   return (
                     <td
                       key={hour}
@@ -546,7 +559,7 @@ export function EstimateChart({ rows }: EstimateChartProps) {
   const format = useFormat()
   const misses = estimateMisses(rows)
   const hasNoMisses = misses.length === 0
-  if (hasNoMisses)
+  if (hasNoMisses) {
     return (
       <ChartCard
         title={messages.estimates.title}
@@ -555,10 +568,13 @@ export function EstimateChart({ rows }: EstimateChartProps) {
         <p className="text-sm text-ink-soft">{messages.estimates.empty}</p>
       </ChartCard>
     )
+  }
+
   const scale = Math.max(
     ...misses.map((estimateMiss) => Math.abs(estimateMiss.diff)),
     1,
   )
+
   return (
     <ChartCard
       title={messages.estimates.title}
@@ -586,6 +602,7 @@ export function EstimateChart({ rows }: EstimateChartProps) {
             estimateMiss.diff === 0
               ? messages.estimates.exact
               : `${estimateMiss.diff > 0 ? '+' : '−'}${format.minutes(Math.abs(estimateMiss.diff))}`
+
           return (
             <li key={estimateMiss.key}>
               <p className="flex items-baseline justify-between gap-3 text-sm">
@@ -651,12 +668,14 @@ export function ColumnChart({
   const max = Math.max(...items.map((item) => item.value), 1)
   // Same zera (np. świeże konto): zamiast pustych słupków krótka informacja.
   const isAllZero = items.every((item) => item.value === 0)
-  if (isAllZero)
+  if (isAllZero) {
     return (
       <ChartCard title={title} lead={lead}>
         <p className="text-sm text-ink-soft">{messages.noData}</p>
       </ChartCard>
     )
+  }
+
   return (
     <ChartCard title={title} lead={lead}>
       <ol className="flex h-40 items-end justify-around gap-1 border-b border-line">

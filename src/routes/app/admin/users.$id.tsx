@@ -7,6 +7,7 @@ export const Route = createFileRoute('/app/admin/users/$id')({
 
 function AdminUserRoute() {
   const { id } = Route.useParams()
+
   // key: przejście na inne konto zaczyna ze świeżym stanem okien i formularzy.
   return <AdminUserPage key={id} id={id} />
 }

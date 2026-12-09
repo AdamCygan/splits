@@ -39,6 +39,7 @@ export async function signAccessToken(userId: string, sessionId: string) {
     .setIssuedAt()
     .setExpirationTime(expiresAt)
     .sign(secret)
+
   return { token, expiresAt }
 }
 
@@ -60,7 +61,10 @@ export async function verifyAccessToken(
     })
     const { sub: userId, sid: sessionId } = payload
     const hasUser = typeof userId === 'string'
-    if (!hasUser) return null
+    if (!hasUser) {
+      return null
+    }
+
     return {
       userId,
       sessionId: typeof sessionId === 'string' ? sessionId : null,
@@ -88,6 +92,7 @@ export async function issueRefreshToken(
   familyId: string = randomUUID(),
 ) {
   const token = randomToken()
+
   await transaction.insert(refreshTokens).values({
     userId,
     familyId,
@@ -96,6 +101,7 @@ export async function issueRefreshToken(
     userAgent: meta.userAgent?.slice(0, 300) ?? null,
     ip: meta.ip,
   })
+
   return token
 }
 
@@ -116,7 +122,10 @@ export async function rotateRefreshToken(
     .from(refreshTokens)
     .where(eq(refreshTokens.tokenHash, sha256(token)))
     .for('update')
-  if (!row) return { ok: false }
+  if (!row) {
+    return { ok: false }
+  }
+
   if (row.revokedAt) {
     // Tolerancja tylko dla zwykłej rotacji: następca w tej rodzinie wciąż jest aktywny.
     // Po wylogowaniu albo resecie hasła cała rodzina jest unieważniona, więc nic nie przejdzie.
@@ -141,6 +150,7 @@ export async function rotateRefreshToken(
         meta,
         row.familyId,
       )
+
       return {
         ok: true,
         userId: row.userId,
@@ -148,11 +158,17 @@ export async function rotateRefreshToken(
         token: next,
       }
     }
+
     await revokeFamily(transaction, row.familyId)
+
     return { ok: false }
   }
+
   const isExpired = row.expiresAt.getTime() < Date.now()
-  if (isExpired) return { ok: false }
+  if (isExpired) {
+    return { ok: false }
+  }
+
   await transaction
     .update(refreshTokens)
     .set({ revokedAt: new Date() })
@@ -163,6 +179,7 @@ export async function rotateRefreshToken(
     meta,
     row.familyId,
   )
+
   return { ok: true, userId: row.userId, familyId: row.familyId, token: next }
 }
 
@@ -183,7 +200,9 @@ export async function revokeToken(transaction: Tx, token: string) {
     .select({ familyId: refreshTokens.familyId })
     .from(refreshTokens)
     .where(eq(refreshTokens.tokenHash, sha256(token)))
-  if (row) await revokeFamily(transaction, row.familyId)
+  if (row) {
+    await revokeFamily(transaction, row.familyId)
+  }
 }
 
 /** Po zmianie hasła: wylogowanie ze wszystkich innych urządzeń (zostaje bieżąca sesja). */
@@ -228,6 +247,7 @@ export async function verifyMfaToken(token: string): Promise<string | null> {
       audience: MFA_AUDIENCE,
       algorithms: ['HS256'],
     })
+
     return typeof payload.sub === 'string' ? payload.sub : null
   } catch {
     return null

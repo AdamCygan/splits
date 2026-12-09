@@ -40,13 +40,18 @@ export function ConsentProvider({ initial, children }: ConsentProviderProps) {
 
   useEffect(() => {
     const allowsAnalytics = consent === 'analytics'
-    if (allowsAnalytics) initAnalytics()
+    if (allowsAnalytics) {
+      initAnalytics()
+    }
   }, [consent])
 
   const save = useCallback((value: Consent) => {
     persistConsent(value)
     const isNecessaryOnly = value === 'necessary'
-    if (isNecessaryOnly) disableAnalytics()
+    if (isNecessaryOnly) {
+      disableAnalytics()
+    }
+
     setConsent(value)
     setSettingsOpen(false)
   }, [])
@@ -61,11 +66,15 @@ export function ConsentProvider({ initial, children }: ConsentProviderProps) {
     }),
     [consent, settingsOpen, save],
   )
+
   return <Context.Provider value={value}>{children}</Context.Provider>
 }
 
 export function useConsent() {
   const context = useContext(Context)
-  if (!context) throw new Error('useConsent poza ConsentProvider')
+  if (!context) {
+    throw new Error('useConsent poza ConsentProvider')
+  }
+
   return context
 }

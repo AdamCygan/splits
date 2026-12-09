@@ -44,6 +44,7 @@ function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean)
   const first = parts.at(0) ?? '?'
   const last = parts.length > 1 ? (parts.at(-1) ?? '') : ''
+
   return (
     last ? first.charAt(0) + last.charAt(0) : first.slice(0, 2)
   ).toUpperCase()
@@ -91,7 +92,10 @@ export interface AccountMenuProps {
  * w jednym miejscu zamiast w stopce paska bocznego. `compact` to sam awatar (telefon).
  */
 export function AccountMenu(props: AccountMenuProps) {
-  if (props.compact) return <AccountSheet {...props} />
+  if (props.compact) {
+    return <AccountSheet {...props} />
+  }
+
   return <AccountDropdown {...props} />
 }
 
@@ -245,6 +249,7 @@ function ChoiceGroup<TValue extends string>({
   langOf,
 }: ChoiceGroupProps<TValue>) {
   const name = useId()
+
   return (
     <fieldset>
       <legend className="mb-2 text-sm font-semibold">{legend}</legend>
@@ -292,6 +297,7 @@ function AccountSheet({
   const { openSettings } = useConsent()
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
+
   const run = (action: () => void) => () => {
     close()
     action()

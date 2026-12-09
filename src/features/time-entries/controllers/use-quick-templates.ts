@@ -72,17 +72,23 @@ export function useQuickTemplatesViewModel({
         endsNow: running?.workDate === workDate,
       })
       const logsEntry = plan.kind === 'entry'
-      if (logsEntry) return entriesApi.create(plan.input)
+      if (logsEntry) {
+        return entriesApi.create(plan.input)
+      }
+
       const result = await entriesApi.start(plan.input)
+
       return result.ok ? { ...result, value: result.value.started } : result
     },
     {
       invalidate: [entryKeys.all],
       success: (entry) => {
         const interrupted = entry.interrupted ?? null
-        if (entry.running)
+        if (entry.running) {
           return `${messages.form.timerStarted}: ${entry.title}`
-        if (interrupted)
+        }
+
+        if (interrupted) {
           return fmt(
             interrupted.resumed
               ? messages.form.savedPausing
@@ -93,6 +99,8 @@ export function useQuickTemplatesViewModel({
               to: format.time(interrupted.to),
             },
           )
+        }
+
         return fmt(messages.templates.logged, {
           name: entry.title,
           time: format.minutes(entry.durationMinutes),
@@ -110,20 +118,30 @@ export function useQuickTemplatesViewModel({
       isToday,
     )
     const needsDialog = templateNeedsDialog(needs, Boolean(at))
-    if (needsDialog) setPicking({ template, at })
-    else apply.mutate({ template, at, ...defaultChoice(template) })
+    if (needsDialog) {
+      setPicking({ template, at })
+    } else {
+      apply.mutate({ template, at, ...defaultChoice(template) })
+    }
   }
 
   // Wybór z palety: raz, gdy szablony i typy są już wczytane.
   useEffect(() => {
     const isNotReady =
       !requested || templates.length === 0 || types.length === 0
-    if (isNotReady) return
+    if (isNotReady) {
+      return
+    }
+
     const template = templates.find(
       (quickTemplate) => quickTemplate.id === requested,
     )
+
     onRequestDone?.()
-    if (template) use(template)
+
+    if (template) {
+      use(template)
+    }
   }, [requested, templates.length, types.length])
 
   // Alt+1…9: szablon z tym skrótem.
@@ -134,16 +152,24 @@ export function useQuickTemplatesViewModel({
         keyboardEvent.ctrlKey ||
         keyboardEvent.metaKey ||
         !/^Digit[1-9]$/.test(keyboardEvent.code)
-      if (isNotTemplateShortcut) return
+      if (isNotTemplateShortcut) {
+        return
+      }
+
       const template = templates.find(
         (quickTemplate) =>
           quickTemplate.hotkey === Number(keyboardEvent.code.slice(5)),
       )
-      if (!template) return
+      if (!template) {
+        return
+      }
+
       keyboardEvent.preventDefault()
       use(template)
     }
+
     window.addEventListener('keydown', onKey)
+
     return () => window.removeEventListener('keydown', onKey)
   })
 
@@ -159,8 +185,9 @@ export function useQuickTemplatesViewModel({
     picking,
     use,
     logAll: (meetings: ReadonlyArray<ScheduledMeeting>) => {
-      for (const scheduledMeeting of meetings)
+      for (const scheduledMeeting of meetings) {
         use(scheduledMeeting.template, scheduledMeeting)
+      }
     },
     submitPicked: (choice: TemplateChoice) =>
       picking && apply.mutate({ ...picking, ...choice }),

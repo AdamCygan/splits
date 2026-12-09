@@ -9,12 +9,20 @@ export function useConfirmEmailViewModel(token: string | undefined) {
   const [state, setState] = useState<ConfirmState>(
     token ? { status: 'checking' } : { status: 'missing' },
   )
+
   useEffect(() => {
-    if (!token) return
+    if (!token) {
+      return
+    }
+
     let active = true
+
     void confirmEmailOnce(token).then((next) => {
-      if (active) setState(next)
+      if (active) {
+        setState(next)
+      }
     })
+
     return () => {
       active = false
     }

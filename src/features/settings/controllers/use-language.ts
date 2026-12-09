@@ -14,9 +14,14 @@ export function useLanguage() {
     (next: Locale) => settingsApi.update({ ...settings!, locale: next }),
     { invalidate: [keys.settings] },
   )
+
   const change = (next: Locale) => {
-    if (settings) save.mutate(next)
+    if (settings) {
+      save.mutate(next)
+    }
+
     void setLocale(next)
   }
+
   return { locale, change }
 }

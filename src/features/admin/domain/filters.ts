@@ -28,6 +28,7 @@ const text = (value: unknown) =>
 
 const positive = (value: unknown, max: number) => {
   const count = Number(value)
+
   return Number.isInteger(count) && count >= 1 && count <= max
     ? count
     : undefined
@@ -52,6 +53,7 @@ export function parseUserSearch(
     dir: oneOf<SortDir>(['asc', 'desc'], search.dir),
     page: positive(search.page, 10_000),
   }
+
   return withoutEmpty(filter)
 }
 

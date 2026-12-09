@@ -12,6 +12,9 @@ export type Consent = 'necessary' | 'analytics'
 export const parseConsent = (raw: string | undefined): Consent | null => {
   const [version, value] = (raw ?? '').split(':')
   const isOutdated = version !== CONSENT_VERSION
-  if (isOutdated) return null
+  if (isOutdated) {
+    return null
+  }
+
   return value === 'analytics' || value === 'necessary' ? value : null
 }

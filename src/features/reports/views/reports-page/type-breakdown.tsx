@@ -13,6 +13,7 @@ export interface TypeBreakdownProps {
 export function TypeBreakdown({ viewModel }: TypeBreakdownProps) {
   const messages = useMessages(reportsMessages)
   const format = useFormat()
+
   return (
     <Panel title={messages.byType.title} level={3}>
       <div
@@ -40,6 +41,7 @@ export function TypeBreakdown({ viewModel }: TypeBreakdownProps) {
       <ul className="mt-4 divide-y divide-line">
         {viewModel.typeRows.map((typeRow) => {
           const type = viewModel.typeOf(typeRow.taskTypeId)
+
           return (
             <li key={typeRow.taskTypeId} className="py-3">
               <div className="flex items-baseline justify-between gap-3">

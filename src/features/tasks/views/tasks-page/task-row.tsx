@@ -43,6 +43,7 @@ export function TaskRowView({
   const type = viewModel.typeOf(row.taskTypeId)
   const entry = viewModel.latestOf(row)
   const state = viewModel.statusOf(row)
+
   return (
     <li className="row-hover grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 px-5 py-4 sm:px-6 lg:grid-cols-[1.25rem_minmax(0,1fr)_4.5rem_8.5rem_8.5rem_8.75rem] lg:items-center lg:gap-x-5">
       <StatusIcon state={state} label={messages.state[state]} />

@@ -31,6 +31,7 @@ export function ReportStats({ viewModel }: ReportStatsProps) {
     ]
       .filter(Boolean)
       .join('; ') || undefined
+
   return (
     <StatGrid cols={estimated.tasks > 0 ? 5 : 4} className="mb-6">
       <StatTile

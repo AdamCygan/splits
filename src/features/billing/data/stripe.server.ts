@@ -12,14 +12,20 @@ import { ErrorCode } from '#/shared/domain/error-code'
 let client: Stripe | null = null
 
 export function stripe(): Stripe {
-  if (client) return client
-  if (!serverEnv.stripe)
+  if (client) {
+    return client
+  }
+
+  if (!serverEnv.stripe) {
     throw new ApiError('billing.unavailable', ErrorCode.Unavailable)
+  }
+
   client = new Stripe(serverEnv.stripe.secretKey, {
     maxNetworkRetries: 2,
     timeout: 20_000,
     appInfo: { name: 'Timeblame' },
   })
+
   return client
 }
 
@@ -48,10 +54,16 @@ const priceOverride = (interval: BillingInterval) =>
 /** Id aktualnej ceny Pro dla interwału (zmienna STRIPE_PRICE_PRO_* albo lookup key, cache 10 min). */
 export async function priceFor(interval: BillingInterval): Promise<string> {
   const override = priceOverride(interval)
-  if (override) return override
+  if (override) {
+    return override
+  }
+
   const cached = priceCache.get(interval)
   const isCacheFresh = cached && Date.now() - cached.at < 10 * 60_000
-  if (isCacheFresh) return cached.id
+  if (isCacheFresh) {
+    return cached.id
+  }
+
   const prices = await stripe()
     .prices.list({
       lookup_keys: [PRICE_LOOKUP_KEYS[interval]],
@@ -62,8 +74,12 @@ export async function priceFor(interval: BillingInterval): Promise<string> {
       throw new ApiError('billing.failed', ErrorCode.UpstreamFailed)
     })
   const price = prices.data[0]
-  if (!price) throw new ApiError('billing.unavailable', ErrorCode.Unavailable)
+  if (!price) {
+    throw new ApiError('billing.unavailable', ErrorCode.Unavailable)
+  }
+
   priceCache.set(interval, { id: price.id, at: Date.now() })
+
   return price.id
 }
 
@@ -79,15 +95,24 @@ type PriceInfo = Pick<Stripe.Price, 'id' | 'lookup_key'> & {
 export function planForPrice(price: PriceInfo) {
   const keys = [...Object.values(PRICE_LOOKUP_KEYS), ...LEGACY_PRO_KEYS]
   const isKnownKey = price.lookup_key && keys.includes(price.lookup_key)
-  if (isKnownKey) return 'pro' as const
+  if (isKnownKey) {
+    return 'pro' as const
+  }
+
   const isProPrice = price.metadata?.plan === 'pro'
-  if (isProPrice) return 'pro' as const
+  if (isProPrice) {
+    return 'pro' as const
+  }
+
   const overrides = [
     serverEnv.stripe?.priceProMonthly,
     serverEnv.stripe?.priceProYearly,
   ]
   const isOverride = overrides.includes(price.id)
-  if (isOverride) return 'pro' as const
+  if (isOverride) {
+    return 'pro' as const
+  }
+
   return null
 }
 
@@ -95,13 +120,22 @@ export function planForPrice(price: PriceInfo) {
 export function intervalOfPrice(price: PriceInfo): BillingInterval | null {
   const interval = price.recurring?.interval
   const isKnownInterval = isBillingInterval(interval)
-  if (isKnownInterval) return interval
+  if (isKnownInterval) {
+    return interval
+  }
+
   // Bez danych o okresie: rozpoznaj po lookup key (stare ceny były tylko roczne).
   const isMonthlyKey = price.lookup_key === PRICE_LOOKUP_KEYS.month
-  if (isMonthlyKey) return 'month'
+  if (isMonthlyKey) {
+    return 'month'
+  }
+
   const isYearlyKey =
     price.lookup_key === PRICE_LOOKUP_KEYS.year ||
     LEGACY_PRO_KEYS.includes(price.lookup_key ?? '')
-  if (isYearlyKey) return 'year'
+  if (isYearlyKey) {
+    return 'year'
+  }
+
   return null
 }

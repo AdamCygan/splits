@@ -33,6 +33,7 @@ async function setup() {
       note,
       running: false,
     })
+
   return { apiClient, task, add }
 }
 
@@ -43,6 +44,7 @@ describe('markdown notes', () => {
       '## Done\n- [x] **tests**\n- [ ] _review_\n\n```ts\nconst a = 1\n```\n' +
       'x'.repeat(15_000)
     const response = await add(note)
+
     expect(response.status).toBe(201)
     expect(response.body.note).toBe(note)
   })
@@ -50,6 +52,7 @@ describe('markdown notes', () => {
   it('Should still reject notes over the limit', async () => {
     const { add } = await setup()
     const response = await add('x'.repeat(20_001))
+
     expect(response.status).toBe(400)
   })
 
@@ -62,6 +65,7 @@ describe('markdown notes', () => {
         note: '- [x] tests\n- [ ] review',
       },
     )
+
     expect(response.status).toBe(200)
     expect(response.body).toMatchObject({
       id: created.body.id,
@@ -80,6 +84,7 @@ describe('markdown notes', () => {
         note: '- [x] mine',
       },
     )
+
     expect(response.status).toBe(404)
   })
 })

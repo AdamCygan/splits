@@ -18,6 +18,7 @@ export async function ownTaskType(transaction: Tx, scope: Scope, id: string) {
     .select()
     .from(schema.taskTypes)
     .where(and(eq(schema.taskTypes.id, id), inScope(schema.taskTypes, scope)))
+
   return row
 }
 
@@ -32,6 +33,7 @@ async function activeCustomTypes(transaction: Tx, scope: Scope) {
         isNull(schema.taskTypes.archivedAt),
       ),
     )
+
   return row?.n ?? 0
 }
 
@@ -40,18 +42,25 @@ export async function assertTypeSlot(transaction: Tx, scope: Scope) {
   const isOverFreeLimit =
     !hasProAccess(user) &&
     (await activeCustomTypes(transaction, scope)) >= FREE_LIMITS.customWorkTypes
-  if (isOverFreeLimit)
+  if (isOverFreeLimit) {
     throw new ApiError('plan.limit_custom_types', ErrorCode.Forbidden)
+  }
 }
 
 /** Typ bez SP nie ma wartości domyślnej, a typ z wymaganymi SP musi ją mieć. */
 export function cleanType(input: TaskTypeInput): TaskTypeInput {
   const hidesStoryPoints = input.storyPointsRequirement === 'hidden'
-  if (hidesStoryPoints) return { ...input, defaultStoryPoints: null }
+  if (hidesStoryPoints) {
+    return { ...input, defaultStoryPoints: null }
+  }
+
   const lacksRequiredDefault =
     input.storyPointsRequirement === 'required' &&
     input.defaultStoryPoints === null
-  if (lacksRequiredDefault) throw invalid('defaultStoryPoints')
+  if (lacksRequiredDefault) {
+    throw invalid('defaultStoryPoints')
+  }
+
   return { ...input, linkLabel: input.linkLabel || 'Link' }
 }
 
@@ -71,7 +80,9 @@ export async function assertUniqueTypeName(
         exceptId ? ne(schema.taskTypes.id, exceptId) : undefined,
       ),
     )
-  if (dupe) throw conflict('name_taken', 'name')
+  if (dupe) {
+    throw conflict('name_taken', 'name')
+  }
 }
 
 /** Rodzaje pracy konta w ustalonej kolejności. */
@@ -81,6 +92,7 @@ export async function listTaskTypes(scope: Scope) {
     .from(schema.taskTypes)
     .where(inScope(schema.taskTypes, scope))
     .orderBy(asc(schema.taskTypes.sortOrder))
+
   return rows.map(toTaskType)
 }
 
@@ -103,8 +115,10 @@ export async function createTaskType(scope: Scope, input: TaskTypeInput) {
         sortOrder: count,
       })
       .returning()
+
     return created!
   })
+
   return toTaskType(row)
 }
 
@@ -115,15 +129,20 @@ export async function updateTaskType(
 ) {
   const row = await database.transaction(async (transaction) => {
     const isForeignType = !(await ownTaskType(transaction, scope, id))
-    if (isForeignType) throw notFound()
+    if (isForeignType) {
+      throw notFound()
+    }
+
     await assertUniqueTypeName(transaction, scope, input.name, id)
     const [updated] = await transaction
       .update(schema.taskTypes)
       .set(input)
       .where(eq(schema.taskTypes.id, id))
       .returning()
+
     return updated!
   })
+
   return toTaskType(row)
 }
 
@@ -135,17 +154,28 @@ export async function setTaskTypeArchived(
 ) {
   const row = await database.transaction(async (transaction) => {
     const type = await ownTaskType(transaction, scope, id)
-    if (!type) throw notFound()
+    if (!type) {
+      throw notFound()
+    }
+
     const archivesSystemType = type.isSystem && archived
-    if (archivesSystemType) throw conflict('type.system_archive')
+    if (archivesSystemType) {
+      throw conflict('type.system_archive')
+    }
+
     const restoresCustomType = !archived && !type.isSystem && type.archivedAt
-    if (restoresCustomType) await assertTypeSlot(transaction, scope)
+    if (restoresCustomType) {
+      await assertTypeSlot(transaction, scope)
+    }
+
     const [updated] = await transaction
       .update(schema.taskTypes)
       .set({ archivedAt: archived ? new Date() : null })
       .where(eq(schema.taskTypes.id, id))
       .returning()
+
     return updated!
   })
+
   return toTaskType(row)
 }

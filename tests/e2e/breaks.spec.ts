@@ -20,11 +20,13 @@ test.describe('breaks', () => {
     await page.goto('/app')
     // Szablon bez czasu nie istnieje w danych przykładowych, więc timer włączamy z formularza.
     const form = page.getByRole('region', { name: 'Log time' })
+
     await form.getByText('Meeting', { exact: true }).click()
     await form.getByLabel('Title').fill('Deep work block')
     await form.getByText('Timer', { exact: true }).click()
     await form.getByRole('button', { name: /Start timer/ }).click()
     const timer = page.getByRole('region', { name: 'Running', exact: true })
+
     await expect(timer).toContainText('Deep work block')
 
     await timer.getByRole('button', { name: 'Break' }).click()
@@ -32,6 +34,7 @@ test.describe('breaks', () => {
       page.getByText('Break started, “Deep work block” paused'),
     ).toBeVisible()
     const bar = page.getByRole('region', { name: 'On a break' })
+
     await expect(bar).toContainText(/left today/)
     await expect(bar.getByRole('timer')).toBeVisible()
     await expectNoA11yViolations(page)
@@ -49,9 +52,11 @@ test.describe('breaks', () => {
     await page.goto('/app')
     await page.getByRole('button', { name: 'Start a break' }).click()
     const bar = page.getByRole('region', { name: 'On a break' })
+
     await expect(bar).toBeVisible()
 
     const form = page.getByRole('region', { name: 'Log time' })
+
     await form.getByText('Meeting', { exact: true }).click()
     await form.getByLabel('Title').fill('Back to work')
     await form.getByText('Timer', { exact: true }).click()
@@ -66,6 +71,7 @@ test.describe('breaks', () => {
     await page.goto('/app')
     await page.getByRole('button', { name: 'Manage breaks' }).click()
     const dialog = page.getByRole('dialog', { name: 'Breaks' })
+
     await expect(dialog.getByText('No breaks on this day yet.')).toBeVisible()
     await dialog.getByRole('button', { name: 'Add a break' }).click()
     await expect(
@@ -92,6 +98,7 @@ test.describe('breaks', () => {
     await page.goto('/app')
     await page.getByRole('button', { name: 'Manage breaks' }).click()
     const dialog = page.getByRole('dialog', { name: 'Breaks' })
+
     await dialog.getByRole('button', { name: '15m' }).click()
     await dialog.getByRole('button', { name: 'Add a break' }).click()
     await expect(page.getByText('Break added: 15m')).toBeVisible()

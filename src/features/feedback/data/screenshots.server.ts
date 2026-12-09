@@ -50,27 +50,37 @@ export async function addScreenshot(
 ): Promise<FeedbackScreenshot> {
   const checked = screenshotProblem(bytes)
   const isRejected = 'problem' in checked
-  if (isRejected)
+  if (isRejected) {
     throw new ApiError(problemReason[checked.problem], ErrorCode.Validation)
+  }
+
   const { info } = checked
+
   return database.transaction(async (transaction) => {
     const [report] = await transaction
       .select({ id: feedback.id, createdAt: feedback.createdAt })
       .from(feedback)
       .where(and(eq(feedback.id, feedbackId), eq(feedback.userId, userId)))
       .for('update')
-    if (!report) throw notFound()
+    if (!report) {
+      throw notFound()
+    }
+
     const ageMinutes = (Date.now() - report.createdAt.getTime()) / 60_000
     const isLate = ageMinutes > SCREENSHOT_LIMITS.attachWithinMinutes
-    if (isLate)
+    if (isLate) {
       throw new ApiError('feedback.screenshot_late', ErrorCode.Conflict)
+    }
+
     const [attached] = await transaction
       .select({ n: count() })
       .from(feedbackAttachments)
       .where(eq(feedbackAttachments.feedbackId, report.id))
     const isFull = (attached?.n ?? 0) >= SCREENSHOT_LIMITS.perReport
-    if (isFull)
+    if (isFull) {
       throw new ApiError('feedback.screenshot_limit', ErrorCode.Conflict)
+    }
+
     const clean = stripScreenshotMetadata(bytes, info.type)
     const [created] = await transaction
       .insert(feedbackAttachments)
@@ -83,6 +93,7 @@ export async function addScreenshot(
         data: Buffer.from(clean),
       })
       .returning(meta)
+
     return toScreenshot(created!)
   })
 }
@@ -91,17 +102,23 @@ export async function addScreenshot(
 export async function screenshotsOf(feedbackIds: ReadonlyArray<string>) {
   const byReport = new Map<string, Array<FeedbackScreenshot>>()
   const hasNone = feedbackIds.length === 0
-  if (hasNone) return byReport
+  if (hasNone) {
+    return byReport
+  }
+
   const rows = await database
     .select(meta)
     .from(feedbackAttachments)
     .where(inArray(feedbackAttachments.feedbackId, [...feedbackIds]))
     .orderBy(asc(feedbackAttachments.createdAt))
+
   for (const row of rows) {
     const list = byReport.get(row.feedbackId) ?? []
+
     list.push(toScreenshot(row))
     byReport.set(row.feedbackId, list)
   }
+
   return byReport
 }
 
@@ -125,6 +142,9 @@ export async function readScreenshot(
         authorId ? eq(feedback.userId, authorId) : undefined,
       ),
     )
-  if (!row) throw notFound()
+  if (!row) {
+    throw notFound()
+  }
+
   return row
 }

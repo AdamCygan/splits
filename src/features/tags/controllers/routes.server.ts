@@ -28,12 +28,14 @@ export const tagRoutes = new Hono<AppEnv>()
       () => createTag(scope, input),
       (tag) => tag.id,
     )
+
     return context.json(created, 201)
   })
   .put('/:id', async (context) => {
     const input = await body(context, tagInput)
     const scope = scopeOf(context)
     const id = context.req.param('id')
+
     return context.json(
       await mirrored(scope, applyOf(context), 'tags', id, () =>
         updateTag(scope, id, input),
@@ -48,5 +50,6 @@ export const tagRoutes = new Hono<AppEnv>()
       context.req.param('id'),
       removeTag,
     )
+
     return context.body(null, 204)
   })

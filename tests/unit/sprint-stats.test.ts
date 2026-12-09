@@ -69,6 +69,7 @@ describe('sprintStats', () => {
       ],
       types,
     )
+
     expect(stats.minutes).toBe(630)
     expect(stats.storyPoints).toBe(8)
     expect(stats.tasks).toBe(3)
@@ -122,6 +123,7 @@ describe('estimateOf', () => {
     { points: 3, maxMinutes: 480 },
     { points: 5, maxMinutes: 960 },
   ]
+
   it('Should compare time with the range for the task’s story points', () => {
     expect(estimateOf({ storyPoints: 3, minutes: 300 }, scale)).toMatchObject({
       status: 'within',
@@ -165,6 +167,7 @@ describe('sprint time goals', () => {
       5,
       10,
     )
+
     expect(progress).toEqual([
       // Połowa sprintu, cel 6h: oczekiwane 3h, jest 2h 30m (mniej niż 90%) → w tyle.
       {

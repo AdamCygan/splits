@@ -46,12 +46,16 @@ export function I18nProvider({ locale, children }: I18nProviderProps) {
     () => ({ locale, tag: localeTags[locale], setLocale }),
     [locale, setLocale],
   )
+
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
 }
 
 export function useI18n() {
   const context = useContext(I18nContext)
-  if (!context) throw new Error('useI18n must be used inside <I18nProvider>.')
+  if (!context) {
+    throw new Error('useI18n must be used inside <I18nProvider>.')
+  }
+
   return context
 }
 
@@ -79,9 +83,11 @@ export function useFormat() {
   const { locale, tag } = useI18n()
   // Zmiana 12h/24h w ustawieniach od razu przelicza godziny na stronie.
   const clock = useClockPref()
+
   return useMemo(() => {
     const time = (value: string | number) =>
       clockTime(tag, typeof value === 'number' ? fromMinutes(value) : value)
+
     return {
       /** Godzina w formacie użytkownika: "HH:MM" albo minuty od północy. */
       time,

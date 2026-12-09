@@ -92,6 +92,7 @@ export function SortPicker<TColumn extends string>({
   const Icon = isAscending ? ArrowUp : ArrowDown
   const findOption = (value: string) =>
     options.find((option) => option.value === value)
+
   return (
     <div className={cn('flex items-end gap-2 sm:hidden', className)}>
       <label className="min-w-0 flex-1">
@@ -102,7 +103,9 @@ export function SortPicker<TColumn extends string>({
           value={column}
           onChange={(event) => {
             const picked = findOption(event.target.value)
-            if (picked) onSort(picked.value)
+            if (picked) {
+              onSort(picked.value)
+            }
           }}
         >
           {options.map((option) => (

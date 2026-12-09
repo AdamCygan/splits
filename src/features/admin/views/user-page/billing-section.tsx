@@ -15,9 +15,13 @@ export function BillingSection({ viewModel }: SectionProps) {
   const { locale } = useI18n()
   const user = viewModel.user
   const hasNoBilling = !user || user.isDemo
-  if (hasNoBilling) return null
+  if (hasNoBilling) {
+    return null
+  }
+
   const subscription = user.subscription
   const day = (value: string) => formatDate(locale, new Date(value))
+
   return (
     <Panel title={messages.title}>
       {!user.billing.enabled ? (

@@ -24,5 +24,6 @@ export const Route = createFileRoute('/app/analytics')({
 
 function ReportsRoute() {
   const { sprint } = Route.useSearch()
+
   return <ReportsPage key={sprint ?? 'default'} initialSprintId={sprint} />
 }

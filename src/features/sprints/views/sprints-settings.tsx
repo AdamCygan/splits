@@ -41,6 +41,7 @@ import type { FormEvent } from 'react'
 
 export function SprintSettings() {
   const messages = useMessages(settingsMessages)
+
   return (
     <div className="space-y-6">
       <SectionHeader
@@ -69,6 +70,7 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
   const [draft, setDraft] = useState(() => toDraft(cadence, 'Sprint {n}'))
   const [submitted, setSubmitted] = useState(false)
   const [confirmOff, setConfirmOff] = useState(false)
+
   useEffect(() => {
     setDraft(toDraft(cadence, 'Sprint {n}'))
     setEditing(cadence !== null)
@@ -108,7 +110,10 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
   const onSubmit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
     setSubmitted(true)
-    if (valid) save.mutate(next)
+
+    if (valid) {
+      save.mutate(next)
+    }
   }
 
   if (!editing) {
@@ -258,7 +263,10 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
         onDiscard={() => {
           setDraft(toDraft(cadence, 'Sprint {n}'))
           setSubmitted(false)
-          if (!cadence) setEditing(false)
+
+          if (!cadence) {
+            setEditing(false)
+          }
         }}
       />
       <ConfirmDialog
@@ -315,13 +323,16 @@ function SprintList() {
             ? sprints
             : sprints.filter((sprint) => sprintPhase(sprint, today) !== 'past')
           const hasNoSprints = sprints.length === 0
-          if (hasNoSprints)
+          if (hasNoSprints) {
             return <p className="text-ink-soft">{messages.empty}</p>
+          }
+
           return (
             <div className="space-y-4">
               <ul className="divide-y divide-line">
                 {visible.map((sprint) => {
                   const phase = sprintPhase(sprint, today)
+
                   return (
                     <li
                       key={sprint.id}
@@ -510,7 +521,11 @@ function SprintDialog({ sprint, onClose }: SprintDialogProps) {
   const onSubmit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
     setSubmitted(true)
-    if (invalid) return
+
+    if (invalid) {
+      return
+    }
+
     save.mutate({
       name: draft.name.trim(),
       startsOn: draft.startsOn,

@@ -19,9 +19,13 @@ export function AccountSection({ viewModel }: SectionProps) {
   const format = useFormat()
   const { locale } = useI18n()
   const user = viewModel.user
-  if (!user) return null
+  if (!user) {
+    return null
+  }
+
   const day = (value: string | null) =>
     value ? formatDate(locale, new Date(value)) : messages.never
+
   return (
     <Panel title={account.title}>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-[0.9375rem] sm:grid-cols-3">

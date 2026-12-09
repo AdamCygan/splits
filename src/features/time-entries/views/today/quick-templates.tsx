@@ -9,7 +9,10 @@ export function QuickTemplates(
   const viewModel = useQuickTemplatesViewModel(props)
   const { t: messages, format } = viewModel
   const hasNoTemplates = viewModel.templates.length === 0
-  if (hasNoTemplates) return null
+  if (hasNoTemplates) {
+    return null
+  }
+
   return (
     <>
       <ScheduledToday viewModel={viewModel} />

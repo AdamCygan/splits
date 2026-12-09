@@ -18,6 +18,7 @@ export interface EmailFieldProps {
 export function EmailField({ viewModel }: EmailFieldProps) {
   const messages = useMessages(settingsMessages)
   const security = messages.security
+
   return (
     <div className="sm:col-span-2">
       <Field

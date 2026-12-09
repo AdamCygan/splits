@@ -5,6 +5,7 @@ import type {
 } from '#/features/time-entries/data/dto'
 import { isValidDate } from '#/shared/domain/dates'
 import { TIME_RE } from '#/features/task-types/domain/rules'
+import { fromMinutes, toMinutes } from '#/shared/domain/minutes'
 
 /** Limity jak w bazie (tasks.title, tasks.external_url, time_entries.note). */
 export const ENTRY_LIMITS = {
@@ -53,22 +54,17 @@ export interface EntryIssue {
   code: EntryIssueCode
 }
 
-export const toMinutes = (time: string) => {
-  const [hours, minutes] = time.split(':').map(Number)
-  return hours! * 60 + minutes!
-}
-
-/** Minuty od północy → 'HH:MM'; wartości spoza doby zawijają się (−5 → 23:55, 1445 → 00:05). */
-export const fromMinutes = (minutes: number) => {
-  const minutesOfDay = ((Math.round(minutes) % 1440) + 1440) % 1440
-  return `${String(Math.floor(minutesOfDay / 60)).padStart(2, '0')}:${String(minutesOfDay % 60).padStart(2, '0')}`
-}
+export { fromMinutes, toMinutes }
 
 /** Czas między godzinami w obrębie dnia; null, gdy koniec nie jest po początku. */
 export function minutesBetween(start: string, end: string): number | null {
   const isInvalidTime = !TIME_RE.test(start) || !TIME_RE.test(end)
-  if (isInvalidTime) return null
+  if (isInvalidTime) {
+    return null
+  }
+
   const diff = toMinutes(end) - toMinutes(start)
+
   return diff > 0 ? diff : null
 }
 
@@ -78,17 +74,30 @@ export function minutesBetween(start: string, end: string): number | null {
  */
 export function parseDuration(raw: string): number | null {
   const text = raw.trim().toLowerCase().replace(',', '.')
-  if (!text) return null
+  if (!text) {
+    return null
+  }
+
   const isPlainMinutes = /^\d+$/.test(text)
-  if (isPlainMinutes) return Number(text)
+  if (isPlainMinutes) {
+    return Number(text)
+  }
+
   const clock = text.match(/^(\d{1,2}):([0-5]\d)$/)
-  if (clock) return Number(clock[1]) * 60 + Number(clock[2])
+  if (clock) {
+    return Number(clock[1]) * 60 + Number(clock[2])
+  }
+
   const parts = text.match(
     /^(?:(\d+(?:\.\d+)?)\s*(?:h|godz|hours?)\s*)?(?:(\d+)\s*(?:m|min|minutes?)?)?$/,
   )
   const isUnparsable = !parts || (!parts[1] && !parts[2])
-  if (isUnparsable) return null
+  if (isUnparsable) {
+    return null
+  }
+
   const minutes = Math.round(Number(parts[1] ?? 0) * 60 + Number(parts[2] ?? 0))
+
   return minutes > 0 ? minutes : null
 }
 
@@ -124,8 +133,12 @@ export function validateEntry(
 
 function titleIssue(input: TimeEntryInput): EntryIssue | null {
   const title = input.title.trim()
-  if (!title) return { field: 'title', code: 'required' }
+  if (!title) {
+    return { field: 'title', code: 'required' }
+  }
+
   const isTitleTooLong = title.length > ENTRY_LIMITS.title
+
   return isTitleTooLong ? { field: 'title', code: 'too_long' } : null
 }
 
@@ -134,12 +147,22 @@ function linkIssue(
   type: EntryTypeRules,
 ): EntryIssue | null {
   const isMissingLink = needs(type.linkRequirement, input.link)
-  if (isMissingLink) return { field: 'link', code: 'required' }
+  if (isMissingLink) {
+    return { field: 'link', code: 'required' }
+  }
+
   const link = input.link?.trim() ?? ''
-  if (!link) return null
+  if (!link) {
+    return null
+  }
+
   const isLinkTooLong = (input.link?.length ?? 0) > ENTRY_LIMITS.link
-  if (isLinkTooLong) return { field: 'link', code: 'too_long' }
+  if (isLinkTooLong) {
+    return { field: 'link', code: 'too_long' }
+  }
+
   const isInvalidLink = !URL_RE.test(link)
+
   return isInvalidLink ? { field: 'link', code: 'invalid_url' } : null
 }
 
@@ -148,8 +171,12 @@ function noteIssue(
   type: EntryTypeRules,
 ): EntryIssue | null {
   const isMissingNote = needs(type.descriptionRequirement, input.note)
-  if (isMissingNote) return { field: 'note', code: 'required' }
+  if (isMissingNote) {
+    return { field: 'note', code: 'required' }
+  }
+
   const isNoteTooLong = (input.note?.length ?? 0) > ENTRY_LIMITS.note
+
   return isNoteTooLong ? { field: 'note', code: 'too_long' } : null
 }
 
@@ -159,21 +186,29 @@ function timeIssue(input: TimeEntryInput): EntryIssue | null {
   if (input.running) {
     const isInvalidTimer =
       !startTime || !TIME_RE.test(startTime) || endTime !== null
+
     return isInvalidTimer ? { field: 'time', code: 'invalid' } : null
   }
+
   const hasTimeRange = startTime !== null || endTime !== null
   if (hasTimeRange) {
     const span =
       startTime && endTime ? minutesBetween(startTime, endTime) : null
     const isInvalidRange = span === null
-    if (isInvalidRange) return { field: 'time', code: 'time_order' }
+    if (isInvalidRange) {
+      return { field: 'time', code: 'time_order' }
+    }
+
     const isDurationMismatch = span !== durationMinutes
+
     return isDurationMismatch ? { field: 'time', code: 'invalid' } : null
   }
+
   const isInvalidDuration =
     !Number.isInteger(durationMinutes) ||
     durationMinutes < 1 ||
     durationMinutes > ENTRY_LIMITS.maxMinutes
+
   return isInvalidDuration ? { field: 'time', code: 'duration_range' } : null
 }
 
@@ -185,21 +220,27 @@ function storyPointsIssue(
   const hidesStoryPoints = type.storyPointsRequirement === 'hidden'
   if (hidesStoryPoints) {
     const hasStoryPoints = storyPoints !== null
+
     return hasStoryPoints ? { field: 'storyPoints', code: 'invalid' } : null
   }
+
   const isUnestimated = storyPoints === null
   if (isUnestimated) {
     const requiresStoryPoints = type.storyPointsRequirement === 'required'
+
     return requiresStoryPoints
       ? { field: 'storyPoints', code: 'required' }
       : null
   }
+
   const isOutOfRange = !(storyPoints > 0 && storyPoints <= 100)
+
   return isOutOfRange ? { field: 'storyPoints', code: 'invalid' } : null
 }
 
 function workDateIssue(input: TimeEntryInput): EntryIssue | null {
   const isInvalidDate = !isValidDate(input.workDate)
+
   return isInvalidDate ? { field: 'workDate', code: 'invalid' } : null
 }
 
@@ -208,8 +249,10 @@ function overtimeIssues(input: TimeEntryInput): Array<EntryIssue | null> {
   const overtime = input.overtimeMinutes
   const note = input.overtimeNote?.trim() ?? ''
   const hasNoOvertime = overtime === null
-  if (hasNoOvertime)
+  if (hasNoOvertime) {
     return [note ? { field: 'overtime', code: 'required' } : null]
+  }
+
   return [
     partIssue('overtime', overtime, input),
     noteForPartIssue('overtimeNote', note, ENTRY_LIMITS.overtimeNote),
@@ -219,11 +262,15 @@ function overtimeIssues(input: TimeEntryInput): Array<EntryIssue | null> {
 function estimateIssue(input: TimeEntryInput): EntryIssue | null {
   const estimate = input.estimateMinutes ?? null
   const hasNoEstimate = estimate === null
-  if (hasNoEstimate) return null
+  if (hasNoEstimate) {
+    return null
+  }
+
   const isInvalidEstimate =
     !Number.isInteger(estimate) ||
     estimate < 1 ||
     estimate > ENTRY_LIMITS.maxEstimate
+
   return isInvalidEstimate ? { field: 'estimate', code: 'invalid' } : null
 }
 
@@ -232,8 +279,10 @@ function extensionIssues(input: TimeEntryInput): Array<EntryIssue | null> {
   const extension = input.extensionMinutes ?? null
   const note = input.extensionNote?.trim() ?? ''
   const hasNoExtension = extension === null
-  if (hasNoExtension)
+  if (hasNoExtension) {
     return [note ? { field: 'extension', code: 'required' } : null]
+  }
+
   return [
     partIssue('extension', extension, input),
     noteForPartIssue('extensionNote', note, ENTRY_LIMITS.extensionNote),
@@ -246,10 +295,17 @@ function partIssue(
   minutes: number,
   input: TimeEntryInput,
 ): EntryIssue | null {
-  if (input.running) return { field, code: 'running' }
+  if (input.running) {
+    return { field, code: 'running' }
+  }
+
   const isInvalidMinutes = !Number.isInteger(minutes) || minutes < 1
-  if (isInvalidMinutes) return { field, code: 'invalid' }
+  if (isInvalidMinutes) {
+    return { field, code: 'invalid' }
+  }
+
   const isLongerThanEntry = minutes > input.durationMinutes
+
   return isLongerThanEntry ? { field, code: 'over_duration' } : null
 }
 
@@ -258,8 +314,12 @@ function noteForPartIssue(
   note: string,
   limit: number,
 ): EntryIssue | null {
-  if (!note) return { field, code: 'required' }
+  if (!note) {
+    return { field, code: 'required' }
+  }
+
   const isNoteTooLong = note.length > limit
+
   return isNoteTooLong ? { field, code: 'too_long' } : null
 }
 
@@ -276,7 +336,9 @@ export function startedAtFor(
 ) {
   const back = Math.max(0, toMinutes(nowTime) - toMinutes(startTime))
   const at = new Date(now)
+
   at.setSeconds(0, 0)
+
   return new Date(at.getTime() - back * 60_000).toISOString()
 }
 
@@ -307,9 +369,11 @@ export function stoppedValues(
       durationMinutes: toMinutes(nowTime) - toMinutes(start),
     }
   }
+
   const canEndLater = today === entry.workDate && toMinutes(start) < 24 * 60 - 1
   if (canEndLater) {
     const end = fromMinutes(toMinutes(start) + 1)
+
     return {
       running: false,
       startTime: start,
@@ -317,9 +381,11 @@ export function stoppedValues(
       durationMinutes: 1,
     }
   }
+
   const elapsed = entry.startedAt
     ? Math.round((now.getTime() - Date.parse(entry.startedAt)) / 60_000)
     : 1
+
   return {
     running: false,
     startTime: null,
@@ -352,6 +418,7 @@ export function withExtension(
   const start =
     entry.startTime && entry.endTime ? toMinutes(entry.startTime) : null
   const fits = start !== null && start + duration <= 23 * 60 + 59
+
   return {
     taskTypeId: entry.taskTypeId,
     projectId: entry.projectId,
@@ -419,16 +486,23 @@ export function interruptionOf(
     sessionStart !== null && spanStart !== null && spanEnd !== null
   const isSameRunningDay = session.running && session.workDate === span.workDate
   const isUnrelated = !hasTimes || !isSameRunningDay
-  if (isUnrelated) return null
+  if (isUnrelated) {
+    return null
+  }
+
   const sessionFrom = toMinutes(sessionStart)
   const from = toMinutes(spanStart)
   const to = toMinutes(spanEnd)
   const now = toMinutes(nowTime)
   const isValidSpan = from >= sessionFrom && to > from
-  if (!isValidSpan) return null
+  if (!isValidSpan) {
+    return null
+  }
+
   const isOver = to <= now
   if (isOver) {
     const beforeMinutes = from - sessionFrom
+
     return {
       before:
         beforeMinutes > 0
@@ -441,9 +515,14 @@ export function interruptionOf(
       resumeAt: spanEnd,
     }
   }
+
   const isFarAhead = from > now + EARLY_START_MINUTES
-  if (isFarAhead) return null
+  if (isFarAhead) {
+    return null
+  }
+
   const pauseAt = Math.max(sessionFrom + 1, Math.min(from, now))
+
   return {
     before: {
       startTime: sessionStart,
@@ -493,6 +572,7 @@ export function trimNeighbours(
   const from = toMinutes(edited.startTime)
   const to = toMinutes(edited.endTime)
   const trimmed: Array<TrimmedNeighbour> = []
+
   for (const neighbour of neighbours) {
     const { startTime, endTime } = neighbour
     const isComparable =
@@ -500,12 +580,15 @@ export function trimNeighbours(
       !neighbour.running &&
       startTime !== null &&
       endTime !== null
-    if (!isComparable) continue
+    if (!isComparable) {
+      continue
+    }
+
     const start = toMinutes(startTime)
     const end = toMinutes(endTime)
     const overlapsItsEnd = start < from && from < end && end <= to
     const overlapsItsStart = from <= start && start < to && to < end
-    if (overlapsItsEnd)
+    if (overlapsItsEnd) {
       trimmed.push({
         id: neighbour.id,
         title: neighbour.title,
@@ -513,7 +596,7 @@ export function trimNeighbours(
         endTime: edited.startTime,
         durationMinutes: from - start,
       })
-    else if (overlapsItsStart)
+    } else if (overlapsItsStart) {
       trimmed.push({
         id: neighbour.id,
         title: neighbour.title,
@@ -521,6 +604,8 @@ export function trimNeighbours(
         endTime,
         durationMinutes: end - to,
       })
+    }
   }
+
   return trimmed
 }

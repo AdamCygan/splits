@@ -9,6 +9,7 @@ import { useExportData } from '../controllers/use-export-data'
 export function ExportDataCard() {
   const messages = useMessages(panelMessages).export
   const exportData = useExportData()
+
   return (
     <SettingsCard title={messages.title} lead={messages.lead}>
       <Button

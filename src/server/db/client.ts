@@ -30,7 +30,9 @@ async function migrateLocked() {
     connectionString: serverEnv.migrationUrl,
     connectionTimeoutMillis: 15_000,
   })
+
   await client.connect()
+
   try {
     await client.query("select pg_advisory_lock(hashtext('splits:migrations'))")
     await migrate(drizzle(client), {
@@ -49,12 +51,16 @@ async function migrateLocked() {
  * maszynach migracje wykonuje tylko jedna. Wyłączysz to zmienną MIGRATE_ON_START=false.
  */
 export function ensureMigrated(): Promise<void> {
-  if (!serverEnv.migrateOnStart) return Promise.resolve()
+  if (!serverEnv.migrateOnStart) {
+    return Promise.resolve()
+  }
+
   ready ??= migrateLocked().catch((error: unknown) => {
     // Nieudana próba nie zostaje w pamięci: następne wywołanie spróbuje jeszcze raz.
     ready = null
     throw error
   })
+
   return ready
 }
 

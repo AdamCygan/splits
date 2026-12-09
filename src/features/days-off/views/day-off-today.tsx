@@ -18,7 +18,10 @@ export function DayOffButton({ date }: DayOffButtonProps) {
   const messages = useMessages(daysOffMessages)
   const day = useQuery(daysOffQuery(date, date)).data?.[0]
   const [open, setOpen] = useState(false)
-  if (day) return null
+  if (day) {
+    return null
+  }
+
   return (
     <>
       <Button variant="outline" onClick={() => setOpen(true)}>
@@ -45,8 +48,12 @@ export function DayOffBanner({ date }: DayOffBannerProps) {
   const day = useQuery(daysOffQuery(date, date)).data?.[0]
   const [editing, setEditing] = useState(false)
   const remove = useRemoveDaysOff({ success: messages.banner.removed })
-  if (!day) return null
+  if (!day) {
+    return null
+  }
+
   const Icon = DAY_OFF_ICONS[day.kind]
+
   return (
     <section
       aria-label={messages.kinds[day.kind]}

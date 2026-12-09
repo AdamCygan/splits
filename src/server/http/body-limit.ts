@@ -16,7 +16,10 @@ const tooLarge = () =>
 export const limitBody: MiddlewareHandler = async (context, next) => {
   const length = Number(context.req.header('content-length') ?? 0)
   const isTooLarge = length > MAX_BODY_BYTES
-  if (isTooLarge) throw tooLarge()
+  if (isTooLarge) {
+    throw tooLarge()
+  }
+
   await next()
 }
 
@@ -33,20 +36,29 @@ export async function readBytes(
   request: Request,
   maxBytes: number = MAX_BODY_BYTES,
 ): Promise<Uint8Array> {
-  if (!request.body) return new Uint8Array()
+  if (!request.body) {
+    return new Uint8Array()
+  }
+
   const reader = request.body.getReader()
   const chunks: Array<Uint8Array> = []
   let size = 0
+
   for (;;) {
     const { done, value } = await reader.read()
-    if (done) break
+    if (done) {
+      break
+    }
+
     size += value.byteLength
     const isTooLarge = size > maxBytes
     if (isTooLarge) {
       await reader.cancel()
       throw tooLarge()
     }
+
     chunks.push(value)
   }
+
   return new Uint8Array(Buffer.concat(chunks))
 }

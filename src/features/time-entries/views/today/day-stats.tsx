@@ -14,6 +14,7 @@ export function DayStats({ viewModel }: DayStatsProps) {
   const { t: messages, totals } = viewModel
   const format = useFormat()
   const hasTarget = totals.targetMinutes > 0
+
   return (
     <StatGrid className="mb-6">
       <StatTile

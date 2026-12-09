@@ -28,6 +28,7 @@ export async function createAccountData(
     .insert(schema.workspaces)
     .values({ userId, name: defaultWorkspaceName(locale), color: '#3D3BF3' })
     .returning()
+
   await seedWorkspaceData(
     transaction,
     { userId, workspaceId: workspace!.id },
@@ -35,6 +36,7 @@ export async function createAccountData(
     timezone,
     withSamples,
   )
+
   return workspace!
 }
 
@@ -73,25 +75,34 @@ export async function seedWorkspaceData(
       archivedAt: row.archivedAt ? new Date(row.archivedAt) : null,
     })),
   )
-  if (workspace.cadence)
+
+  if (workspace.cadence) {
     await transaction
       .insert(schema.sprintCadences)
       .values({ ...owner(scope), ...workspace.cadence })
-  if (workspace.projects.length)
+  }
+
+  if (workspace.projects.length) {
     await transaction.insert(schema.projects).values(
       own(workspace.projects).map((row) => ({
         ...row,
         archivedAt: row.archivedAt ? new Date(row.archivedAt) : null,
       })),
     )
-  if (workspace.tags.length)
+  }
+
+  if (workspace.tags.length) {
     await transaction.insert(schema.tags).values(own(workspace.tags))
-  if (workspace.templates.length)
+  }
+
+  if (workspace.templates.length) {
     await transaction
       .insert(schema.quickTemplates)
       .values(own(workspace.templates))
+  }
+
   const entries = workspace.entries ?? []
-  if (entries.length)
+  if (entries.length) {
     await transaction.insert(schema.timeEntries).values(
       own(entries).map((entry) => ({
         ...entry,
@@ -100,4 +111,5 @@ export async function seedWorkspaceData(
         finishedAt: entry.finishedAt ? new Date(entry.finishedAt) : null,
       })),
     )
+  }
 }

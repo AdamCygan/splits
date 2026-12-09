@@ -82,6 +82,7 @@ export async function getStats() {
       .from(subscriptions)
       .where(inArray(subscriptions.status, ['active', 'trialing'])),
   ])
+
   return {
     ...totals!,
     demo,

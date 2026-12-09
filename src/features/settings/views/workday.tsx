@@ -24,6 +24,7 @@ import type { FormEvent } from 'react'
 
 export function WorkdaySettings() {
   const messages = useMessages(settingsMessages)
+
   return (
     <div>
       <SectionHeader
@@ -48,6 +49,7 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
   const { locale, tag } = useI18n()
   const [draft, setDraft] = useState<Draft>(() => toDraft(settings))
   const [submitted, setSubmitted] = useState(false)
+
   useEffect(() => setDraft(toDraft(settings)), [settings])
 
   const save = useSaveWorkday()
@@ -88,6 +90,7 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
   const dirty = (Object.keys(next) as Array<keyof UserSettings>).some(
     (part) => JSON.stringify(next[part]) !== JSON.stringify(saved[part]),
   )
+
   useUnsavedWarning(dirty)
 
   const days = weekdayNames(locale, 'long')
@@ -111,7 +114,11 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
   const onSubmit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
     setSubmitted(true)
-    if (!valid) return
+
+    if (!valid) {
+      return
+    }
+
     save.mutate(next)
   }
 

@@ -9,6 +9,7 @@ import type { SectionProps } from './account-section'
 export function HistorySection({ viewModel }: SectionProps) {
   const messages = useMessages(adminMessages)
   const copy = messages.user.history
+
   return (
     <Panel title={copy.title}>
       {viewModel.history.length === 0 ? (

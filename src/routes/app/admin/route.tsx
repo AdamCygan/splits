@@ -12,7 +12,9 @@ export const Route = createFileRoute('/app/admin')({
   beforeLoad: async () => {
     const { getCurrentUser } = await import('#/features/auth/data/session')
     const isNotAdmin = getCurrentUser()?.role !== 'admin'
-    if (isNotAdmin) throw redirect({ to: '/app' })
+    if (isNotAdmin) {
+      throw redirect({ to: '/app' })
+    }
   },
   head: () => ({
     meta: [{ title: `${adminMessages[getLocale()].seoTitle} | ${site.name}` }],

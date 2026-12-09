@@ -10,12 +10,16 @@ test.describe('account on the public site', () => {
     page,
   }) => {
     const sessionChecks: Array<string> = []
+
     page.on('request', (request) => {
       const isSessionCheck = request.url().includes('/api/v1/auth/refresh')
-      if (isSessionCheck) sessionChecks.push(request.url())
+      if (isSessionCheck) {
+        sessionChecks.push(request.url())
+      }
     })
     await page.goto('/')
     const header = page.getByRole('banner')
+
     await expect(header.getByRole('link', { name: 'Log in' })).toBeVisible()
     await expect(
       header.getByRole('link', { name: 'Sign up free' }),
@@ -34,6 +38,7 @@ test.describe('account on the public site', () => {
     ).toBeVisible()
     await page.goto('/')
     const header = page.getByRole('banner')
+
     await expect(
       header.getByRole('link', { name: 'Open the app' }),
     ).toBeVisible()
@@ -41,6 +46,7 @@ test.describe('account on the public site', () => {
 
     await page.getByRole('button', { name: 'Account menu' }).click()
     const sheet = page.getByRole('dialog')
+
     await expect(
       sheet.getByRole('link', { name: 'Open the app' }),
     ).toBeVisible()
@@ -63,6 +69,7 @@ test.describe('account on the public site', () => {
     await page.getByRole('button', { name: 'Account menu' }).click()
     const sheet = page.getByRole('dialog')
     const logOut = sheet.getByRole('button', { name: 'Log out' })
+
     await logOut.scrollIntoViewIfNeeded()
     await expect(logOut).toBeInViewport()
     await sheet.locator('label').filter({ hasText: 'Dark' }).click()

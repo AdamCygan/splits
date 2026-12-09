@@ -39,7 +39,9 @@ export function BreakBar({ running }: BreakBarProps) {
 
   useEffect(() => {
     const base = document.title.replace(/^☕ [\d:]+ · /, '')
+
     document.title = `☕ ${formatClock(day.seconds)} · ${base}`
+
     return () => {
       document.title = document.title.replace(/^☕ [\d:]+ · /, '')
     }
@@ -184,7 +186,10 @@ export function StartBreakButton({ date }: StartBreakButtonProps) {
   const messages = useMessages(entriesMessages).breaks
   const day = useBreakDay(date)
   const start = useStartBreak()
-  if (day.running) return null
+  if (day.running) {
+    return null
+  }
+
   return (
     <Button
       variant="outline"
@@ -231,6 +236,7 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
     setSubmitted(false)
     setEditing(null)
   }
+
   const { add, update, remove } = useBreakListActions({ onAdded: resetForm })
 
   const startEditing = (workBreak: WorkBreak) => {
@@ -251,16 +257,24 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
   const submit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
     setSubmitted(true)
-    if (error) return
+
+    if (error) {
+      return
+    }
+
     const input = {
       workDate: date,
       startTime: hasTimes ? from : null,
       endTime: hasTimes ? to : null,
       durationMinutes: minutes ?? 1,
     }
-    if (editing) update.mutate({ id: editing.id, input })
-    else add.mutate(input)
+    if (editing) {
+      update.mutate({ id: editing.id, input })
+    } else {
+      add.mutate(input)
+    }
   }
+
   const isSaving = add.isPending || update.isPending
 
   return (

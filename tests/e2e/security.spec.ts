@@ -20,11 +20,14 @@ const appPages = [
  */
 function watchViolations(page: Page) {
   const found: Array<string> = []
+
   page.on('console', (message) => {
     const isCspViolation = /Content Security Policy|csp-violation/i.test(
       message.text(),
     )
-    if (isCspViolation) found.push(message.text())
+    if (isCspViolation) {
+      found.push(message.text())
+    }
   })
   void page.addInitScript(() => {
     document.addEventListener('securitypolicyviolation', (event) => {
@@ -33,6 +36,7 @@ function watchViolations(page: Page) {
       )
     })
   })
+
   return found
 }
 
@@ -43,11 +47,13 @@ test.describe('security headers', () => {
     const first = await page.goto('/')
     const second = await page.goto('/pricing')
     const policy = (await first!.allHeaders())['content-security-policy']
+
     expect(policy).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]{16,}'/)
     expect(policy).toContain("frame-ancestors 'none'")
     expect(policy).not.toContain('unsafe-eval')
     const nonceOf = (value: string | undefined) =>
       /'nonce-([^']+)'/.exec(value ?? '')?.[1]
+
     expect(nonceOf(policy)).not.toBe(
       nonceOf((await second!.allHeaders())['content-security-policy']),
     )
@@ -60,6 +66,7 @@ test.describe('security headers', () => {
     'Should load %s without CSP violations',
     async (path, page) => {
       const violations = watchViolations(page)
+
       await page.goto(path)
       await expect(page.locator('main').first()).toBeVisible()
       await page.waitForLoadState('networkidle')
@@ -72,6 +79,7 @@ test.describe('security headers', () => {
     async (path, page) => {
       await signInWithSamples(page)
       const violations = watchViolations(page)
+
       await page.goto(path)
       await expect(page.locator('main').first()).toBeVisible()
       await page.waitForLoadState('networkidle')
@@ -81,9 +89,11 @@ test.describe('security headers', () => {
 
   test('Should block an injected inline script', async ({ page }) => {
     const violations = watchViolations(page)
+
     await page.goto('/')
     await page.evaluate(() => {
       const script = document.createElement('script')
+
       script.textContent = 'window.__injected = true'
       document.body.append(script)
     })
@@ -99,8 +109,10 @@ test.describe('security headers', () => {
     request,
   }) => {
     const response = await request.get('/.well-known/security.txt')
+
     expect(response.status()).toBe(200)
     const text = await response.text()
+
     expect(text).toMatch(/^Contact: mailto:.+@.+$/m)
     expect(text).toMatch(/^Expires: \d{4}-\d{2}-\d{2}T/m)
   })

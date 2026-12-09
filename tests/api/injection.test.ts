@@ -39,6 +39,7 @@ async function withTypes() {
       note: null,
       running: false,
     })
+
   return { ...account, logEntry }
 }
 
@@ -46,12 +47,14 @@ describe('injection through forms', () => {
   it('Should store SQL in a task title as plain text', async () => {
     const { apiClient, logEntry } = await withTypes()
     const saved = await Promise.all(sqlPayloads.map(logEntry))
+
     expect(saved.map((response) => response.status)).toEqual(
       sqlPayloads.map(() => 201),
     )
     const day = await apiClient.get<Array<Entry>>(
       `/time-entries?date=${todayIn('Europe/Warsaw')}`,
     )
+
     expect(day.body.map((entry) => entry.title).sort()).toEqual(
       [...sqlPayloads].sort(),
     )
@@ -59,17 +62,20 @@ describe('injection through forms', () => {
 
   it('Should treat % and _ in a search as plain characters', async () => {
     const { apiClient, logEntry } = await withTypes()
+
     await logEntry('PAY-1 Checkout')
     await logEntry('100% coverage for refunds')
     const percent = await apiClient.get<Array<{ entry: { title: string } }>>(
       `/time-entries/search?q=${encodeURIComponent('0%')}`,
     )
+
     expect(percent.body.map((task) => task.entry.title)).toEqual([
       '100% coverage for refunds',
     ])
     const wildcard = await apiClient.get<Array<unknown>>(
       `/time-entries/search?q=${encodeURIComponent('__')}`,
     )
+
     expect(wildcard.body).toEqual([])
   })
 
@@ -79,6 +85,7 @@ describe('injection through forms', () => {
     const found = await admin.apiClient.get<{ total: number }>(
       `/admin/users?q=${encodeURIComponent('%')}`,
     )
+
     expect(found.status).toBe(200)
     expect(found.body.total).toBe(0)
   })
@@ -88,6 +95,7 @@ describe('injection through forms', () => {
       login: payload,
       password: payload,
     })
+
     expect(response.status).toBe(401)
   })
 
@@ -98,6 +106,7 @@ describe('injection through forms', () => {
       (await apiClient.del(`/breaks/${id}`)).status,
       (await apiClient.del(`/time-entries/${id}`)).status,
     ]
+
     expect(statuses).toEqual([400, 400])
   })
 
@@ -110,6 +119,7 @@ describe('injection through forms', () => {
       page: 'javascript:alert(1)',
       userAgent: '<script>alert(1)</script>',
     })
+
     expect(sent.status).toBe(201)
     expect(sent.body.message).toBe(message)
   })

@@ -37,9 +37,15 @@ export function feedbackMessageError(
 ): FeedbackMessageError | null {
   const length = message.trim().length
   const isTooShort = length < FEEDBACK_MESSAGE.min
-  if (isTooShort) return 'tooShort'
+  if (isTooShort) {
+    return 'tooShort'
+  }
+
   const isTooLong = length > FEEDBACK_MESSAGE.max
-  if (isTooLong) return 'tooLong'
+  if (isTooLong) {
+    return 'tooLong'
+  }
+
   return null
 }
 
@@ -60,6 +66,7 @@ export function browserLabel(userAgent: string) {
   const name = browser
     ? `${BROWSER_NAMES[browser[1]!] ?? browser[1]} ${browser[2]}`
     : null
+
   return (
     [name, operatingSystem].filter(Boolean).join(', ') || userAgent.slice(0, 40)
   )

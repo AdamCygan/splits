@@ -7,6 +7,7 @@ import type { Locale } from '#/i18n/config'
  */
 export function promoVideoFiles(locale: Locale) {
   const base = `/media/timeblame-${locale}`
+
   return {
     /** Wersja z lektorem (voiceover.py → out/promo-{lang}-web-voice.mp4). */
     src: `${base}-voice.mp4`,

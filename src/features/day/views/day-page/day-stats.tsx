@@ -16,6 +16,7 @@ export function DayStats({ viewModel }: DayStatsProps) {
   const { summary, target } = viewModel
   const joined = (parts: Array<string | null>) =>
     parts.filter(Boolean).join('; ') || undefined
+
   return (
     <StatGrid className="mb-6">
       <StatTile

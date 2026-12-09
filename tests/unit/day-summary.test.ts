@@ -135,6 +135,7 @@ describe('day summary', () => {
 
   it('Should have no timeline for a day without set hours', () => {
     const empty = daySummary([makeTimeEntry({})], [], [...types])
+
     expect(empty.span).toBeNull()
     expect(empty.untimedMinutes).toBe(60)
   })
@@ -153,6 +154,7 @@ describe('day summary', () => {
       [],
       [...types],
     )
+
     expect(
       day.untimed.map((entry) => [
         entry.taskTypeId,
@@ -167,6 +169,7 @@ describe('day summary', () => {
       { start: 7 * 60, end: 9 * 60 },
       { start: 8 * 60 + 30, end: 8 * 60 + 40 },
     ]
+
     expect(blockIndexAt(blocks, 8 * 60 + 35)).toBe(1)
     expect(blockIndexAt(blocks, 8 * 60)).toBe(0)
     expect(blockIndexAt(blocks, 10 * 60)).toBe(-1)

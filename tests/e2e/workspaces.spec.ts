@@ -21,6 +21,7 @@ test.describe('workspaces', () => {
     const sampleEntry = page.getByRole('link', {
       name: 'Staging certificate hotfix',
     })
+
     await expect(todaysEntries).toBeVisible()
     await expect(sampleEntry).toBeVisible()
 
@@ -28,6 +29,7 @@ test.describe('workspaces', () => {
     await switcher(page).click()
     await page.getByRole('menuitem', { name: 'New workspace' }).click()
     const dialog = page.getByRole('dialog', { name: 'New workspace' })
+
     await dialog.getByLabel('Name').fill('Acme contract')
     await expectNoA11yViolations(page)
     await dialog.getByRole('button', { name: 'Create workspace' }).click()
@@ -66,6 +68,7 @@ test.describe('workspaces', () => {
     const picker = page.getByRole('dialog', {
       name: 'What are you working on today?',
     })
+
     await expect(picker).toBeVisible()
     await expectNoA11yViolations(page)
     await picker.getByRole('button', { name: /My workspace/ }).click()
@@ -84,6 +87,7 @@ test.describe('workspaces', () => {
     await signInWithSamples(page)
     await switcher(page).click()
     const create = page.getByRole('menuitem', { name: /New workspace/ })
+
     await expect(create).toContainText('Pro')
     await create.click()
     await expect(page).toHaveURL(/\/app\/settings\/plan/)

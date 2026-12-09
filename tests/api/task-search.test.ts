@@ -33,6 +33,7 @@ describe('task search', () => {
         note: null,
         running: false,
       })
+
     await log('Refund ledger', null, 20)
     await log('Refund ledger', null, 18)
     await log('Checkout copy', 'https://acme.atlassian.net/browse/PAY-777', 3)
@@ -44,6 +45,7 @@ describe('task search', () => {
     const byTitle = await apiClient.get<Array<Result>>(
       '/time-entries/search?q=refund',
     )
+
     expect(byTitle.status).toBe(200)
     expect(byTitle.body).toHaveLength(1)
     expect(byTitle.body[0]).toMatchObject({
@@ -56,6 +58,7 @@ describe('task search', () => {
     const byLink = await apiClient.get<Array<Result>>(
       '/time-entries/search?q=PAY-777',
     )
+
     expect(byLink.body.map((result) => result.entry.title)).toEqual([
       'Checkout copy',
     ])
@@ -64,6 +67,7 @@ describe('task search', () => {
     ).toEqual([])
 
     const other = await registered()
+
     expect(
       (
         await other.apiClient.get<Array<Result>>(
@@ -95,6 +99,7 @@ describe('task search', () => {
         note,
         running: false,
       })
+
     await log('Webhook retry queue', null, 20)
     await log(
       'Payment gateway',
@@ -108,6 +113,7 @@ describe('task search', () => {
     const response = await apiClient.get<Array<Ranked>>(
       '/time-entries/search/all?q=webhook retry',
     )
+
     expect(response.status).toBe(200)
     // Tytuł zawierający oba słowa? „Webhook retry queue” ma oba, więc jest pierwszy,
     // mimo że to stara historia; „Payment gateway” trafia przez notatkę z fragmentem.
@@ -125,6 +131,7 @@ describe('task search', () => {
       (await apiClient.get<Array<Ranked>>('/time-entries/search/all?q=x')).body,
     ).toEqual([])
     const other = await registered()
+
     expect(
       (
         await other.apiClient.get<Array<Ranked>>(

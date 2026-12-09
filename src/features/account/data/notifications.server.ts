@@ -34,6 +34,7 @@ export async function localeOf(userId: string): Promise<Locale> {
     .select({ locale: userSettings.locale })
     .from(userSettings)
     .where(eq(userSettings.userId, userId))
+
   return row?.locale === 'pl' ? 'pl' : 'en'
 }
 
@@ -46,7 +47,10 @@ export async function notify(
   variables: Record<string, string> = {},
   to = user.email,
 ) {
-  if (user.isDemo) return
+  if (user.isDemo) {
+    return
+  }
+
   await sendEmail(
     accountEmail(kind, await localeOf(user.id), to, {
       name: user.displayName,
@@ -65,6 +69,7 @@ export async function sendEmailConfirmation(
 ) {
   // Poprzednie niewykorzystane linki tego rodzaju przestają działać.
   const purpose = newEmail ? 'email_change' : 'email_verification'
+
   await transaction
     .update(authTokens)
     .set({ usedAt: new Date() })
@@ -76,6 +81,7 @@ export async function sendEmailConfirmation(
       ),
     )
   const token = randomToken()
+
   await transaction.insert(authTokens).values({
     userId: user.id,
     purpose,
@@ -90,7 +96,9 @@ export async function sendEmailConfirmation(
       email: newEmail,
       link: link('/app/settings/account'),
     })
-  } else await notify(user, 'verify', { link: url })
+  } else {
+    await notify(user, 'verify', { link: url })
+  }
 }
 
 /**
@@ -102,7 +110,10 @@ export async function useSecondFactor(
   user: UserRow,
   code: string,
 ): Promise<boolean> {
-  if (!user.totpSecret) return false
+  if (!user.totpSecret) {
+    return false
+  }
+
   const step = verifyTotp(
     decryptSecret(user.totpSecret),
     code,
@@ -114,8 +125,10 @@ export async function useSecondFactor(
       .update(users)
       .set({ totpLastStep: step })
       .where(eq(users.id, user.id))
+
     return true
   }
+
   const hash = hashRecoveryCode(code)
   const isRecoveryCode =
     code.replace(/[^a-f0-9]/gi, '').length === 10 &&
@@ -129,8 +142,10 @@ export async function useSecondFactor(
         ),
       })
       .where(eq(users.id, user.id))
+
     return true
   }
+
   return false
 }
 
@@ -151,13 +166,16 @@ export async function confirmIdentity(
   const isWrongPassword =
     user.passwordHash &&
     !(await verifyPassword(input.password ?? '', user.passwordHash))
-  if (isWrongPassword)
+  if (isWrongPassword) {
     throw new ApiError('auth.wrong_password', ErrorCode.Validation, 'password')
+  }
+
   const isWrongSecondFactor =
     user.totpEnabledAt &&
     !(await useSecondFactor(transaction, user, input.code ?? ''))
-  if (isWrongSecondFactor)
+  if (isWrongSecondFactor) {
     throw new ApiError('auth.invalid_code', ErrorCode.Validation, 'code')
+  }
 }
 
 export const DELETE_CODE_MINUTES = 15
@@ -185,6 +203,7 @@ export async function sendDeletionCode(
       ),
     )
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
+
   await transaction.insert(authTokens).values({
     userId: user.id,
     purpose: 'account_deletion',
@@ -216,8 +235,9 @@ export async function consumeDeletionCode(
       ),
     )
     .returning({ id: authTokens.id })
-  if (!row)
+  if (!row) {
     throw new ApiError('auth.invalid_delete_code', ErrorCode.Validation, 'code')
+  }
 }
 
 /** Adres czekający na potwierdzenie (zmiana e-maila), jeśli link jeszcze działa. */
@@ -235,6 +255,7 @@ export async function pendingEmailOf(userId: string) {
     )
     .orderBy(desc(authTokens.createdAt))
     .limit(1)
+
   return pending?.email ?? null
 }
 
@@ -252,6 +273,7 @@ export async function securityStatus(user: UserRow) {
         ),
       ),
   ])
+
   return {
     emailVerified: user.emailVerifiedAt !== null,
     pendingEmail,
@@ -275,6 +297,7 @@ export async function cancelPendingEmail(transaction: Tx, userId: string) {
       ),
     )
     .returning({ email: authTokens.newEmail })
+
   return rows.at(-1)?.email ?? null
 }
 
@@ -298,6 +321,7 @@ export async function sessionsOf(userId: string, currentFamily: string | null) {
     .from(refreshTokens)
     .where(eq(refreshTokens.userId, userId))
     .orderBy(asc(refreshTokens.createdAt))
+
   return activeSessions(rows, currentFamily)
 }
 
@@ -318,5 +342,6 @@ export async function revokeSession(
       ),
     )
     .returning({ id: refreshTokens.id })
+
   return rows.length > 0
 }

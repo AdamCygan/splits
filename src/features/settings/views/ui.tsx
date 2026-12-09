@@ -29,6 +29,7 @@ export function SettingsCard({
   tone,
 }: SettingsCardProps) {
   const id = useId()
+
   return (
     <section
       aria-labelledby={id}
@@ -91,6 +92,7 @@ export function SaveBar({
   saveLabel,
 }: SaveBarProps) {
   const messages = useMessages(appMessages)
+
   return (
     <div
       className={cn(
@@ -167,6 +169,7 @@ export function QueryView<T, TKey extends QueryKey>({
       </div>
     )
   }
+
   if (result.isError) {
     return (
       <div
@@ -185,6 +188,7 @@ export function QueryView<T, TKey extends QueryKey>({
       </div>
     )
   }
+
   return <>{children(result.data)}</>
 }
 
@@ -203,6 +207,7 @@ export function ReorderButtons({
   itemName,
 }: ReorderButtonsProps) {
   const messages = useMessages(appMessages)
+
   return (
     <div className="flex">
       <Button
@@ -234,9 +239,14 @@ export function ReorderButtons({
 /** Komunikat dla czytników ekranu (np. po zmianie kolejności). */
 export function useAnnouncer() {
   const [message, setMessage] = useState('')
+
   useEffect(() => {
-    if (!message) return
+    if (!message) {
+      return
+    }
+
     const id = setTimeout(() => setMessage(''), 3000)
+
     return () => clearTimeout(id)
   }, [message])
   const node = (
@@ -244,12 +254,14 @@ export function useAnnouncer() {
       {message}
     </div>
   )
+
   return [node, setMessage] as const
 }
 
 /** Konto demo nie ma własnego adresu ani hasła: zamiast formularzy krótka informacja. */
 export function DemoNotice() {
   const messages = useMessages(panelMessages).demo
+
   return (
     <p className="rounded-2xl border border-line bg-surface px-5 py-4 sm:px-6">
       {messages.restricted}{' '}

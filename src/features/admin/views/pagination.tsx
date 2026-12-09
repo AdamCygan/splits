@@ -13,7 +13,10 @@ export interface PaginationProps {
 export function Pagination({ page, pages, onPage }: PaginationProps) {
   const messages = useMessages(adminMessages)
   const isSinglePage = pages <= 1
-  if (isSinglePage) return null
+  if (isSinglePage) {
+    return null
+  }
+
   return (
     <nav aria-label={messages.pagination} className="flex items-center gap-2">
       <Button

@@ -23,6 +23,7 @@ export function useDataMutation<TVars, TData>(
 ) {
   const queryClient = useQueryClient()
   const handleFailure = useFailureHandler()
+
   return useMutation({
     mutationFn: (variables: TVars) => unwrap(callback(variables)),
     onSuccess: async (result, variables) => {
@@ -35,7 +36,10 @@ export function useDataMutation<TVars, TData>(
         typeof options.success === 'function'
           ? options.success(result, variables)
           : options.success
-      if (message) toast.success(message)
+      if (message) {
+        toast.success(message)
+      }
+
       options.onSuccess?.(result, variables)
     },
     onError: handleFailure,
@@ -48,9 +52,13 @@ export function mutationFieldError(
   field: string,
 ): string | null {
   const failure = failureOf(error)
-  if (!failure) return null
+  if (!failure) {
+    return null
+  }
+
   const entry = Object.entries(failure.fieldErrors).find(
     ([key]) => key.toLowerCase() === field.toLowerCase(),
   )
+
   return entry?.[1][0] ?? null
 }

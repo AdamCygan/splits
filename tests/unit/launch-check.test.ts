@@ -38,6 +38,7 @@ describe('launchProblems', () => {
       supportEmail: 'support@example.com',
       appUrl: 'http://localhost:3000',
     })
+
     expect(problems).toHaveLength(4)
     expect(problems.join('\n')).toMatch(/legal\.operator\.ids/)
     expect(problems.join('\n')).toMatch(/site\.supportEmail/)

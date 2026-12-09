@@ -18,6 +18,7 @@ export function useWorkTypes() {
     invalidate: keys.taskTypes,
     messages,
   })
+
   return {
     archive,
     /** Czy plan Free nie pozwala dodać kolejnego własnego rodzaju pracy. */
@@ -36,6 +37,7 @@ export interface SaveWorkTypeOptions {
 export function useSaveWorkType({ type, onSaved }: SaveWorkTypeOptions) {
   const messages = useMessages(settingsMessages).workTypes
   const app = useMessages(appMessages)
+
   return useApplyMutation(
     'workTypes',
     (input: TaskTypeInput, apply) =>

@@ -25,19 +25,23 @@ function RestoreFocus() {
       ? null
       : (document.activeElement as HTMLElement | null),
   )
+
   useEffect(
     () => () => {
       setTimeout(() => {
         const target = opener?.isConnected
           ? opener
           : document.getElementById('main')
+
         target?.focus({ preventScroll: !opener?.isConnected })
       }, 0)
     },
     [opener],
   )
+
   return null
 }
+
 export const DialogTrigger = DialogPrimitive.Trigger
 export const DialogClose = DialogPrimitive.Close
 

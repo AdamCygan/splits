@@ -25,27 +25,37 @@ let cache: { key: string; raw: string; value: Array<SetupStep> } | null = null
 
 function snapshot(): Array<SetupStep> {
   let raw = '[]'
+
   try {
     raw = window.localStorage.getItem(key()) ?? '[]'
   } catch {
     /* zablokowany storage */
   }
+
   const cached = cache
   const isCached = cached && cached.key === key() && cached.raw === raw
-  if (isCached) return cached.value
+  if (isCached) {
+    return cached.value
+  }
+
   cache = { key: key(), raw, value: read() }
+
   return cache.value
 }
 
 export function markSetupStep(step: SetupStep) {
   const steps = read()
   const isDone = steps.includes(step)
-  if (isDone) return
+  if (isDone) {
+    return
+  }
+
   try {
     window.localStorage.setItem(key(), JSON.stringify([...steps, step]))
   } catch {
     /* zablokowany storage: krok po prostu nie zostanie zapamiętany */
   }
+
   listeners.forEach((listener) => listener())
 }
 
@@ -53,6 +63,7 @@ export function useSetupSteps(): ReadonlyArray<SetupStep> {
   return useSyncExternalStore(
     (listener) => {
       listeners.add(listener)
+
       return () => listeners.delete(listener)
     },
     snapshot,

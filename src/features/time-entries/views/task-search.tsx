@@ -61,11 +61,15 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
       .join(', ')
 
   const choose = (taskSearchResult: TaskSearchResult | undefined) => {
-    if (!taskSearchResult) return
+    if (!taskSearchResult) {
+      return
+    }
+
     setSelected(taskSearchResult)
     setOpen(false)
     setQuery('')
   }
+
   const onKeyDown = (keyboardEvent: KeyboardEvent<HTMLInputElement>) => {
     const isArrowKey =
       keyboardEvent.key === 'ArrowDown' || keyboardEvent.key === 'ArrowUp'
@@ -76,6 +80,7 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
       keyboardEvent.preventDefault()
       setOpen(true)
       const step = keyboardEvent.key === 'ArrowDown' ? 1 : -1
+
       setActive((currentActive) =>
         results.length
           ? (currentActive + step + results.length) % results.length
@@ -85,8 +90,11 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
       keyboardEvent.preventDefault()
       choose(activeResult)
     } else if (isEscape) {
-      if (expanded) setOpen(false)
-      else setQuery('')
+      if (expanded) {
+        setOpen(false)
+      } else {
+        setQuery('')
+      }
     }
   }
 

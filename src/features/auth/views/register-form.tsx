@@ -107,6 +107,7 @@ export function RegisterForm({
       <form.Field name="acceptTerms">
         {(field) => {
           const errors = errorMessages(field.state.meta.errors)
+
           return (
             <div className="space-y-1.5">
               <label className="flex items-start gap-3 text-sm">
@@ -174,6 +175,7 @@ function TermsText({ template, terms, privacy }: TermsTextProps) {
       {label}
     </Link>
   )
+
   return (
     <>
       {template

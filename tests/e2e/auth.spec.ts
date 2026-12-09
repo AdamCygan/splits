@@ -11,6 +11,7 @@ const unique = () =>
 test.describe('accounts on the real server', () => {
   test('Should sign up, log out and log back in', async ({ page }) => {
     const name = `ada${unique()}`
+
     await page.goto('/register')
     await expectNoA11yViolations(page)
     await page.getByLabel('Username').fill(name)
@@ -44,6 +45,7 @@ test.describe('accounts on the real server', () => {
 
   test('Should allow each username only once', async ({ page }) => {
     const name = `bob${unique()}`
+
     await page.request.post('/api/v1/auth/register', {
       data: {
         username: name,
@@ -119,6 +121,7 @@ test.describe('session expiry', () => {
 
     await expect(page).toHaveURL(/\/login\?/)
     const url = new URL(page.url())
+
     expect(url.searchParams.get('expired')).toBe('true')
     expect(url.searchParams.get('redirect')).toMatch(/^\/app/)
     await expect(page.getByText(/Your session expired/)).toBeVisible()
@@ -134,15 +137,19 @@ test.describe('session expiry', () => {
       page.getByRole('heading', { level: 1, name: 'Today' }),
     ).toBeVisible()
     const rejected: Array<string> = []
+
     page.on('response', (response) => {
       const isRejected = response.status() === 401
-      if (isRejected) rejected.push(response.url())
+      if (isRejected) {
+        rejected.push(response.url())
+      }
     })
 
     // Kwadrans przerwy: access token wygasł, przeglądarka już usunęła jego ciasteczko.
     await page.clock.fastForward('16:00')
     await page.context().clearCookies({ name: 'access_token' })
     const renewal = page.waitForResponse('**/api/v1/auth/refresh')
+
     await page.getByRole('link', { name: 'Tasks' }).click()
 
     expect((await renewal).status()).toBe(200)
@@ -156,9 +163,12 @@ test.describe('session expiry', () => {
 
   test('Should never expose session tokens to the page', async ({ page }) => {
     const bodies: Array<string> = []
+
     page.on('response', async (response) => {
       const isAuth = response.url().includes('/api/v1/auth/')
-      if (isAuth) bodies.push(await response.text().catch(() => ''))
+      if (isAuth) {
+        bodies.push(await response.text().catch(() => ''))
+      }
     })
     await signInWithSamples(page)
     await page.reload()
@@ -169,6 +179,7 @@ test.describe('session expiry', () => {
     const sessionCookies = cookies
       .filter((cookie) => /^(access|refresh)_token$/.test(cookie.name))
       .sort((left, right) => left.name.localeCompare(right.name))
+
     expect(
       sessionCookies.map(({ name, httpOnly, sameSite }) => ({
         name,
@@ -186,6 +197,7 @@ test.describe('session expiry', () => {
     const leaks = sessionCookies.filter((cookie) =>
       bodies.some((body) => body.includes(cookie.value)),
     )
+
     expect(leaks).toEqual([])
   })
 })

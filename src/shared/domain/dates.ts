@@ -4,6 +4,7 @@ export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
 export function parseDate(value: string): Date {
   const [year, month, day] = value.split('-').map(Number)
+
   return new Date(Date.UTC(year!, month! - 1, day))
 }
 
@@ -13,7 +14,9 @@ export function toIsoDate(date: Date): string {
 
 export function addDays(value: string, days: number): string {
   const date = parseDate(value)
+
   date.setUTCDate(date.getUTCDate() + days)
+
   return toIsoDate(date)
 }
 
@@ -25,7 +28,10 @@ export function diffDays(from: string, to: string): number {
 
 export function isValidDate(value: string): boolean {
   const isMalformed = !DATE_RE.test(value)
-  if (isMalformed) return false
+  if (isMalformed) {
+    return false
+  }
+
   return toIsoDate(parseDate(value)) === value
 }
 
@@ -37,6 +43,7 @@ export function todayIn(timeZone?: string, at: Date = new Date()): string {
     month: '2-digit',
     day: '2-digit',
   }).format(at)
+
   return parts
 }
 
@@ -58,5 +65,6 @@ export function weekday(value: string): number {
 /** Najbliższy dzień tygodnia `day` w dniu `value` lub wcześniej. */
 export function startOfWeek(value: string, weekStartsOn: number): string {
   const diff = (weekday(value) - weekStartsOn + 7) % 7
+
   return addDays(value, -diff)
 }

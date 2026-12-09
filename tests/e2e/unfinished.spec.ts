@@ -14,6 +14,7 @@ test.describe('today: pick up unfinished tasks', () => {
     const section = page.getByRole('region', {
       name: 'Pick up where you left off',
     })
+
     await expect(section).toContainText('MOB-77 Push notification settings')
     await expect(section).toContainText('2h 20m logged in 1 session')
     // Zakończone zadania sprintu nie wracają na Dziś.
@@ -41,6 +42,7 @@ test.describe('today: pick up unfinished tasks', () => {
     const section = page.getByRole('region', {
       name: 'Pick up where you left off',
     })
+
     await section
       .getByRole('button', { name: 'Done: MOB-77 Push notification settings' })
       .click()

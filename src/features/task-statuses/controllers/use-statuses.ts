@@ -37,6 +37,7 @@ export function useStatuses(activeCount: number) {
     messages,
   })
   const atLimit = useFreePlan() && activeCount >= FREE_LIMITS.statuses
+
   return { reorder, makeDefault, archive, atLimit }
 }
 
@@ -50,6 +51,7 @@ export interface SaveStatusOptions {
 export function useSaveStatus({ status, onSaved }: SaveStatusOptions) {
   const messages = useMessages(settingsMessages).statuses
   const app = useMessages(appMessages)
+
   return useApplyMutation(
     'statuses',
     (input: TaskStatusInput, apply) =>

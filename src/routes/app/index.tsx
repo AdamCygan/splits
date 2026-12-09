@@ -41,6 +41,7 @@ export const Route = createFileRoute('/app/')({
 function TodayRoute() {
   const { date, log, mode, template } = Route.useSearch()
   const navigate = Route.useNavigate()
+
   return (
     <TodayPage
       date={date}

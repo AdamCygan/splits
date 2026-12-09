@@ -23,6 +23,7 @@ export function EntryList({ entries }: EntryListProps) {
   const { dialog } = viewModel
   const deleting = dialog?.kind === 'delete' ? dialog.entry : null
   const deletingTask = dialog?.kind === 'deleteTask' ? dialog.group : null
+
   return (
     <>
       <ul className="divide-y divide-line">

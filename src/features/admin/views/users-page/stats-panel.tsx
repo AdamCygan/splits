@@ -14,13 +14,15 @@ export interface StatsPanelProps {
 export function StatsPanel({ stats }: StatsPanelProps) {
   const messages = useMessages(adminMessages).stats
   const format = useFormat()
-  if (!stats)
+  if (!stats) {
     return (
       <div
         aria-hidden
         className="mb-6 h-48 animate-pulse rounded-2xl bg-muted"
       />
     )
+  }
+
   const money = (key: 'last30' | 'last365') =>
     stats.revenue.length
       ? stats.revenue
@@ -32,6 +34,7 @@ export function StatsPanel({ stats }: StatsPanelProps) {
     .filter((revenue) => revenue.refunded365 > 0)
     .map((revenue) => format.money(revenue.refunded365, revenue.currency))
     .join(' + ')
+
   return (
     <section aria-label={messages.label} className="mb-6">
       <StatGrid cols={4}>
@@ -121,6 +124,7 @@ function Signups({ rows }: SignupsProps) {
       date: formatDate(locale, day, { day: 'numeric', month: 'short' }),
       n: count,
     })
+
   return (
     <figure className="mt-3 rounded-2xl border border-line bg-surface px-4 py-3 sm:px-5">
       <figcaption className="text-sm text-ink-soft">

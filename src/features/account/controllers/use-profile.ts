@@ -29,6 +29,7 @@ export function useProfileViewModel(user: User) {
   )
   const valid = isDisplayName(displayName)
   const dirty = displayName !== user.displayName
+
   useUnsavedWarning(dirty)
 
   return {
@@ -45,7 +46,10 @@ export function useProfileViewModel(user: User) {
     submit: (formEvent: FormEvent) => {
       formEvent.preventDefault()
       setSubmitted(true)
-      if (valid) save.mutate({ displayName: displayName.trim() })
+
+      if (valid) {
+        save.mutate({ displayName: displayName.trim() })
+      }
     },
     discard: () => {
       setDisplayName(user.displayName)

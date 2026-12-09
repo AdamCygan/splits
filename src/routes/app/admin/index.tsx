@@ -12,6 +12,7 @@ export const Route = createFileRoute('/app/admin/')({
 function AdminUsersRoute() {
   const filter = Route.useSearch()
   const navigate = Route.useNavigate()
+
   return (
     <AdminUsersPage
       filter={filter}

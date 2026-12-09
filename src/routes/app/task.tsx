@@ -30,6 +30,7 @@ export const Route = createFileRoute('/app/task')({
 function TaskRoute() {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
+
   return (
     <TaskPage
       key={`${search.type}|${search.link ?? ''}|${search.title}`}

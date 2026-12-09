@@ -33,6 +33,7 @@ export const Route = createRootRoute({
   loader: () => ({ locale: getLocale(), consent: getConsent() }),
   head: () => {
     const common = commonMessages[getLocale()]
+
     return {
       meta: [
         { charSet: 'utf-8' },
@@ -72,6 +73,7 @@ export const Route = createRootRoute({
 
 function NotFound() {
   const messages = useMessages(commonMessages).notFound
+
   return (
     <main
       id="main"
@@ -89,6 +91,7 @@ function NotFound() {
 
 function SkipLink() {
   const messages = useMessages(commonMessages)
+
   return (
     <a
       href="#main"

@@ -17,6 +17,7 @@ export function createLocalStore<T extends string>(
   const read = (): T => {
     try {
       const item = localStorage.getItem(key)
+
       return item !== null && (values as ReadonlyArray<string>).includes(item)
         ? (item as T)
         : fallback
@@ -27,18 +28,24 @@ export function createLocalStore<T extends string>(
 
   const set = (value: T) => {
     memory = value
+
     try {
       const isDefault = value === fallback
-      if (isDefault) localStorage.removeItem(key)
-      else localStorage.setItem(key, value)
+      if (isDefault) {
+        localStorage.removeItem(key)
+      } else {
+        localStorage.setItem(key, value)
+      }
     } catch {
       // Bez localStorage zostaje wartość w pamięci.
     }
+
     listeners.forEach((listener) => listener())
   }
 
   const subscribe = (listener: () => void) => {
     listeners.add(listener)
+
     return () => {
       listeners.delete(listener)
     }

@@ -30,6 +30,7 @@ export function primeCache(client: QueryClient, boot: Bootstrap) {
  */
 export function useBootstrap() {
   const client = useQueryClient()
+
   return useQuery({
     queryKey: ['bootstrap'],
     staleTime: Infinity,
@@ -37,8 +38,12 @@ export function useBootstrap() {
     retry: 0,
     queryFn: async () => {
       const result = await appApi.bootstrap()
-      if (!result.ok) return false
+      if (!result.ok) {
+        return false
+      }
+
       primeCache(client, result.value)
+
       return true
     },
   })

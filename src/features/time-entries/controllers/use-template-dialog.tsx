@@ -91,7 +91,10 @@ export function UseTemplateDialog({
     formEvent.preventDefault()
     setSubmitted(true)
     const hasErrors = linkError || noteError || durationError
-    if (hasErrors) return
+    if (hasErrors) {
+      return
+    }
+
     onSubmit({
       projectId: projectId || null,
       link: needs.link ? link.trim() : null,

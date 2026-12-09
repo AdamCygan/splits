@@ -14,6 +14,7 @@ export interface PasswordCardProps {
 export function PasswordCard({ hasPassword }: PasswordCardProps) {
   const messages = useMessages(settingsMessages).account
   const viewModel = usePasswordViewModel(hasPassword)
+
   return (
     <form noValidate onSubmit={viewModel.submit}>
       <SettingsCard

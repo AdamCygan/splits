@@ -105,6 +105,7 @@ describe('screenshots in bug reports', () => {
     const original = jpeg(390, 844)
     const stripped = stripScreenshotMetadata(original, 'image/jpeg')
     const text = String.fromCharCode(...stripped)
+
     expect(text).not.toContain('GPS')
     expect(text).not.toContain('secret comment')
     expect(text).toContain('JFIF')
@@ -120,6 +121,7 @@ describe('screenshots in bug reports', () => {
     ])
     const stripped = stripScreenshotMetadata(original, 'image/png')
     const text = String.fromCharCode(...stripped)
+
     expect(text).not.toContain('Kowalski')
     expect(text).not.toContain('eXIf')
     expect(text).toContain('IDAT')

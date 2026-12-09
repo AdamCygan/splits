@@ -28,6 +28,7 @@ export function loginSchema(validationMessages: AuthMessages['validation']) {
     password: z.string().min(1, validationMessages.passwordRequired),
   })
 }
+
 export type LoginForm = z.infer<ReturnType<typeof loginSchema>>
 
 export function registerSchema(validationMessages: AuthMessages['validation']) {
@@ -38,6 +39,7 @@ export function registerSchema(validationMessages: AuthMessages['validation']) {
     acceptTerms: z.boolean().refine((value) => value, validationMessages.terms),
   })
 }
+
 export type RegisterForm = z.infer<ReturnType<typeof registerSchema>>
 
 export function forgotPasswordSchema(

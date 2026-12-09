@@ -52,11 +52,16 @@ export function useRegister({ next, interval }: RegisterOptions) {
       })
       if (!result.ok) {
         const fieldErrors = fieldErrorsOf(result.error)
+
         setServerErrors(fieldErrors)
         const isValid = Object.keys(fieldErrors).length === 0
-        if (isValid) setFormError(errorText(result.error))
+        if (isValid) {
+          setFormError(errorText(result.error))
+        }
+
         return
       }
+
       startSession(result.value)
       track('signup_completed', {
         plan: next === 'checkout' ? `pro_${interval}` : 'free',

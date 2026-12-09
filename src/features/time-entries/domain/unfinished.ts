@@ -23,6 +23,7 @@ export function unfinishedTasks(
   kindOf: (taskTypeId: string) => WorkKind | undefined,
 ): Array<UnfinishedTask> {
   const from = addDays(today, -UNFINISHED_LOOKBACK_DAYS)
+
   return aggregateTasks(entries)
     .filter(
       (task) =>

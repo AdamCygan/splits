@@ -175,9 +175,9 @@ export function useReportsViewModel({
     /** Słupek wykresu: dzień otwiera widok dnia, tydzień/miesiąc zawęża raport. */
     openBucket: (chartBucket: ChartBucket) => {
       const isDayBucket = chartBucket.unit === 'day'
-      if (isDayBucket)
+      if (isDayBucket) {
         void navigate({ to: '/app/day', search: { date: chartBucket.from } })
-      else {
+      } else {
         setCustom({ from: chartBucket.from, to: chartBucket.to })
         setChosen('custom')
       }
@@ -188,6 +188,7 @@ export function useReportsViewModel({
         typeName: (id) => typeOf(id)?.name ?? '',
         projectName: (id) => projectOf(id)?.name ?? '',
       })
+
       // BOM: Excel rozpoznaje wtedy UTF-8 i polskie znaki.
       downloadFile(
         `timeblame-report-${range.from}_${range.to}.csv`,

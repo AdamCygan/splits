@@ -53,24 +53,32 @@ export function highlightCodeLine(line: string, language = ''): Array<Part> {
   const parts: Array<Part> = []
   let index = 0
   let plain = ''
+
   const flush = () => {
-    if (plain) parts.push({ text: plain })
+    if (plain) {
+      parts.push({ text: plain })
+    }
+
     plain = ''
   }
+
   const push = (text: string, kind: CodeKind) => {
     flush()
     parts.push({ text, kind })
     index += text.length
   }
+
   while (index < line.length) {
     const rest = line.slice(index)
     const previous = line[index - 1] ?? ' '
     const isComment = rest.startsWith('//') || rest.startsWith('/*')
     if (isComment) {
       const close = rest.startsWith('/*') ? rest.indexOf('*/', 2) : -1
+
       push(close === -1 ? rest : rest.slice(0, close + 2), 'comment')
       continue
     }
+
     const isLineComment =
       (hash && rest.startsWith('#')) ||
       (sqlDash && rest.startsWith('-- ')) ||
@@ -81,21 +89,27 @@ export function highlightCodeLine(line: string, language = ''): Array<Part> {
       push(rest, 'comment')
       continue
     }
+
     const quote = rest[0]
     const isQuote = quote === '"' || quote === "'" || quote === '`'
     if (isQuote) {
       let position = 1
-      while (position < rest.length && rest[position] !== quote)
+
+      while (position < rest.length && rest[position] !== quote) {
         position += rest[position] === '\\' ? 2 : 1
+      }
+
       push(rest.slice(0, Math.min(position + 1, rest.length)), 'string')
       continue
     }
+
     const number = /^(?:0x[\da-f]+|\d[\d_]*(?:\.\d+)?)/i.exec(rest)
     const isNumber = number && !/[\w$]/.test(previous)
     if (isNumber) {
       push(number[0], 'number')
       continue
     }
+
     const word = /^[A-Za-z_$][\w$]*/.exec(rest)
     const isWord = word && !/[\w$]/.test(previous)
     if (isWord) {
@@ -104,18 +118,24 @@ export function highlightCodeLine(line: string, language = ''): Array<Part> {
         KEYWORDS.has(firstCharacter) ||
         (lang === 'sql' && KEYWORDS.has(firstCharacter.toLowerCase()))
       const isTypeName = /^[A-Z][a-z0-9]+[A-Za-z0-9]*$/.test(firstCharacter)
-      if (isKeyword) push(firstCharacter, 'keyword')
-      else if (isTypeName) push(firstCharacter, 'type')
-      else {
+      if (isKeyword) {
+        push(firstCharacter, 'keyword')
+      } else if (isTypeName) {
+        push(firstCharacter, 'type')
+      } else {
         plain += firstCharacter
         index += firstCharacter.length
       }
+
       continue
     }
+
     plain += line[index]
     index += 1
   }
+
   flush()
+
   return parts
 }
 
@@ -143,9 +163,13 @@ const INLINE =
 function inline(text: string, base?: InlineKind): Array<Part> {
   const parts: Array<Part> = []
   let last = 0
+
   const add = (fragment: string, kind?: InlineKind) => {
-    if (fragment) parts.push({ text: fragment, kind: kind ?? base })
+    if (fragment) {
+      parts.push({ text: fragment, kind: kind ?? base })
+    }
   }
+
   for (const match of text.matchAll(INLINE)) {
     add(text.slice(last, match.index))
     const [whole, backticks] = match
@@ -163,6 +187,7 @@ function inline(text: string, base?: InlineKind): Array<Part> {
       add(backticks, 'marker')
     } else if (isBold) {
       const mark = whole.slice(0, 2)
+
       add(mark, 'marker')
       add(whole.slice(2, -2), 'bold')
       add(mark, 'marker')
@@ -174,10 +199,15 @@ function inline(text: string, base?: InlineKind): Array<Part> {
       add('[', 'marker')
       add(linkLabel, 'link')
       add(`](${linkTarget})`, 'marker')
-    } else add(whole, 'link')
+    } else {
+      add(whole, 'link')
+    }
+
     last = match.index + whole.length
   }
+
   add(text.slice(last))
+
   return parts
 }
 
@@ -188,6 +218,7 @@ function inline(text: string, base?: InlineKind): Array<Part> {
 export function markdownLines(text: string): Array<MarkdownLine> {
   const out: Array<MarkdownLine> = []
   let fence: { marker: string; language: string } | null = null
+
   for (const line of text.split('\n')) {
     const open = /^(\s*)(`{3,}|~{3,})\s*([\w+#.-]*)/.exec(line)
     if (fence) {
@@ -196,18 +227,22 @@ export function markdownLines(text: string): Array<MarkdownLine> {
       if (closesFence) {
         out.push({ kind: 'fence', parts: [{ text: line, kind: 'marker' }] })
         fence = null
-      } else
+      } else {
         out.push({
           kind: 'code',
           parts: highlightCodeLine(line, fence.language),
         })
+      }
+
       continue
     }
+
     if (open) {
       fence = { marker: open[2]!, language: open[3] ?? '' }
       out.push({ kind: 'fence', parts: [{ text: line, kind: 'marker' }] })
       continue
     }
+
     const heading = /^(\s{0,3}#{1,6}\s+)(.*)$/.exec(line)
     if (heading) {
       out.push({
@@ -219,10 +254,12 @@ export function markdownLines(text: string): Array<MarkdownLine> {
       })
       continue
     }
+
     const item = /^(\s*)([-*+]|\d+[.)])(\s+)(\[[ xX]\]\s)?(.*)$/.exec(line)
     if (item) {
       const [, indent, marker, gap, box, rest] = item
       const done = box !== undefined && /x/i.test(box)
+
       out.push({
         kind: 'text',
         parts: [
@@ -234,6 +271,7 @@ export function markdownLines(text: string): Array<MarkdownLine> {
       })
       continue
     }
+
     const quote = /^(\s*>\s?)(.*)$/.exec(line)
     if (quote) {
       out.push({
@@ -245,7 +283,9 @@ export function markdownLines(text: string): Array<MarkdownLine> {
       })
       continue
     }
+
     out.push({ kind: 'text', parts: inline(line) })
   }
+
   return out
 }

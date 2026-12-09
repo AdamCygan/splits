@@ -227,6 +227,7 @@ function Consent({ text, terms, privacy }: ConsentProps) {
   )
   const [before, rest = ''] = text.split('{terms}')
   const [middle, after = ''] = rest.split('{privacy}')
+
   return (
     <>
       {before}

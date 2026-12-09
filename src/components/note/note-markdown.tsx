@@ -23,6 +23,7 @@ interface HastNode {
  */
 const remarkPlainTextSafe: Plugin = function () {
   const data = this.data() as { micromarkExtensions?: Array<unknown> }
+
   ;(data.micromarkExtensions ??= []).push({
     disable: { null: ['codeIndented', 'setextUnderline'] },
   })
@@ -63,6 +64,7 @@ export function NoteMarkdown({
       // # i ## to ten sam poziom (pasek wstawia ##), ### i dalej schodzą niżej.
       const level = Math.min(6, headingLevel + Math.max(0, depth - 2))
       const Tag = `h${level}` as 'h4'
+
       return (
         <Tag
           className={cn(
@@ -185,7 +187,10 @@ function ListItem({
     position?: { start: { offset?: number } }
   }
   const isNotTaskItem = !className?.includes('task-list-item')
-  if (isNotTaskItem) return <li>{children}</li>
+  if (isNotTaskItem) {
+    return <li>{children}</li>
+  }
+
   const box = tree.children?.find((child) => child.tagName === 'input')
   const checked = Boolean(box?.properties?.checked)
   const offset = tree.position?.start.offset
@@ -195,9 +200,12 @@ function ListItem({
       ? () => {
           const next = toggleTaskAt(text, offset)
           const hasNextState = next !== null
-          if (hasNextState) onTaskToggle(next)
+          if (hasNextState) {
+            onTaskToggle(next)
+          }
         }
       : undefined
+
   return (
     <li className="-ml-5 flex list-none items-start gap-2">
       <input
@@ -231,6 +239,7 @@ export function CheckableNote({
   )
   // Lokalna zmiana obowiązuje tylko, dopóki serwer nie odda nowej wersji notatki.
   const shown = local && local.base === text ? local.next : text
+
   return (
     <NoteMarkdown
       {...rest}
@@ -249,6 +258,7 @@ export function CheckableNote({
 /** Blok kodu z kolorowaniem składni (linia po linii, bez końcowej pustej linii). */
 function highlighted(code: string, language = '') {
   const lines = code.replace(/\n$/, '').split('\n')
+
   return lines.map((line, index) => (
     <span key={index}>
       {highlightCodeLine(line, language).map((part, position) =>

@@ -46,7 +46,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck && pnpm lint
+      # Granice zależności (warstwy funkcji, kod serwera poza paczką klienta, cykle).
+      - run: pnpm typecheck && pnpm lint && pnpm deps
       - run: pnpm test
       - run: PGPASSWORD=postgres psql -h localhost -U postgres -c 'create database splits_e2e'
       - run: pnpm exec playwright install --with-deps chromium

@@ -12,6 +12,7 @@ export interface PlanLimitProps {
 /** Informacja o limicie planu Free z odnośnikiem do strony planu. */
 export function PlanLimit({ id, children }: PlanLimitProps) {
   const messages = useMessages(billingMessages).limits
+
   return (
     <p id={id} className="mb-4 rounded-lg bg-muted px-3.5 py-2.5 text-sm">
       {children}{' '}

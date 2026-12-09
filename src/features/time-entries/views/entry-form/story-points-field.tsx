@@ -16,9 +16,13 @@ export function StoryPointsField({ viewModel }: StoryPointsFieldProps) {
   const { messages, format, userId, type, chosenSp, suggestedSp } = viewModel
   const requirement = type?.storyPointsRequirement
   const isHidden = !requirement || requirement === 'hidden'
-  if (isHidden) return null
+  if (isHidden) {
+    return null
+  }
+
   const optional = requirement === 'optional'
   const fieldId = viewModel.fieldId('storyPoints')
+
   return (
     <fieldset
       className="sm:col-span-2"

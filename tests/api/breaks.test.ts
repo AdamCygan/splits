@@ -41,7 +41,9 @@ async function withTimer() {
       running: true,
     },
   )
+
   expect(timer.status).toBe(201)
+
   return { ...account, entry: timer.body.started }
 }
 
@@ -52,6 +54,7 @@ describe('breaks', () => {
       break: Break
       paused: Entry | null
     }>('/breaks/start')
+
     expect(started.status).toBe(201)
     expect(started.body.break).toMatchObject({
       running: true,
@@ -67,6 +70,7 @@ describe('breaks', () => {
 
     // Druga przerwa naraz nie ruszy.
     const twice = await apiClient.post<{ code: string }>('/breaks/start')
+
     expect(twice.status).toBe(409)
     expect(twice.body.code).toBe('break.running')
 
@@ -74,6 +78,7 @@ describe('breaks', () => {
       `/breaks/${started.body.break.id}/end`,
       { resume: true },
     )
+
     expect(ended.status).toBe(200)
     expect(ended.body.break).toMatchObject({
       running: false,
@@ -92,10 +97,12 @@ describe('breaks', () => {
   it('Should end the break when a task timer starts', async () => {
     const { apiClient, entry } = await withTimer()
     const started = await apiClient.post<{ break: Break }>('/breaks/start')
+
     expect(started.status).toBe(201)
     const resumed = await apiClient.post<{ started: Entry }>(
       `/time-entries/${entry.id}/resume`,
     )
+
     expect(resumed.body.started.running).toBe(true)
     expect(
       (await apiClient.get<Break | null>('/breaks/running')).body,
@@ -103,6 +110,7 @@ describe('breaks', () => {
     const day = await apiClient.get<Array<Break>>(
       `/breaks?date=${todayIn('Europe/Warsaw')}`,
     )
+
     expect(day.body[0]).toMatchObject({ running: false, durationMinutes: 1 })
   })
 
@@ -113,6 +121,7 @@ describe('breaks', () => {
       `/breaks/${started.body.break.id}/end`,
       { resume: false },
     )
+
     expect(ended.body.resumed).toBeNull()
     expect(
       (await apiClient.get<Entry | null>('/time-entries/running')).body,
@@ -128,6 +137,7 @@ describe('breaks', () => {
       endTime: '12:25',
       durationMinutes: 1,
     })
+
     expect(byTimes.status).toBe(201)
     expect(byTimes.body.durationMinutes).toBe(25)
     const byDuration = await apiClient.post<Break>('/breaks', {
@@ -136,9 +146,11 @@ describe('breaks', () => {
       endTime: null,
       durationMinutes: 10,
     })
+
     expect(byDuration.body.durationMinutes).toBe(10)
 
     const day = await apiClient.get<Array<Break>>(`/breaks?date=${today}`)
+
     expect(day.body.map((workBreak) => workBreak.durationMinutes)).toEqual([
       25, 10,
     ])
@@ -149,6 +161,7 @@ describe('breaks', () => {
       endTime: '12:00',
       durationMinutes: 1,
     })
+
     expect(backwards.status).toBe(400)
     const future = await apiClient.post('/breaks', {
       workDate: addDays(today, 1),
@@ -156,9 +169,11 @@ describe('breaks', () => {
       endTime: null,
       durationMinutes: 10,
     })
+
     expect(future.status).toBe(400)
 
     const { apiClient: other } = await registered()
+
     expect((await other.del(`/breaks/${byDuration.body.id}`)).status).toBe(404)
     expect((await apiClient.del(`/breaks/${byDuration.body.id}`)).status).toBe(
       204,
@@ -183,6 +198,7 @@ describe('breaks', () => {
       endTime: '12:40',
       durationMinutes: 1,
     })
+
     expect(byTimes.status).toBe(200)
     expect(byTimes.body).toMatchObject({
       id: added.body.id,
@@ -194,6 +210,7 @@ describe('breaks', () => {
       `/breaks/${added.body.id}`,
       { workDate, startTime: null, endTime: null, durationMinutes: 20 },
     )
+
     expect(byDuration.body).toMatchObject({
       startTime: null,
       endTime: null,
@@ -205,8 +222,10 @@ describe('breaks', () => {
       endTime: '12:00',
       durationMinutes: 1,
     })
+
     expect(backwards.status).toBe(400)
     const list = await apiClient.get<Array<Break>>(`/breaks?date=${workDate}`)
+
     expect(list.body.map((workBreak) => workBreak.durationMinutes)).toEqual([
       20,
     ])
@@ -222,11 +241,13 @@ describe('breaks', () => {
       endTime: null,
       durationMinutes: 5,
     }
+
     expect(
       (await apiClient.patch(`/breaks/${started.body.break.id}`, change))
         .status,
     ).toBe(409)
     const stranger = await registered()
+
     expect(
       (
         await stranger.apiClient.patch(
@@ -240,11 +261,13 @@ describe('breaks', () => {
   it('Should keep the daily break limit in the settings', async () => {
     const { apiClient } = await registered()
     const settings = await apiClient.get<Record<string, unknown>>('/settings')
+
     expect(settings.body.breakMinutes).toBe(30)
     const saved = await apiClient.put<Record<string, unknown>>('/settings', {
       ...settings.body,
       breakMinutes: 45,
     })
+
     expect(saved.body.breakMinutes).toBe(45)
     // Starszy klient bez pola: wraca domyślne 30, zamiast błędu.
     const { breakMinutes: _ignored, ...legacy } = saved.body
@@ -252,11 +275,13 @@ describe('breaks', () => {
       '/settings',
       legacy,
     )
+
     expect(old.status).toBe(200)
     const tooMuch = await apiClient.put('/settings', {
       ...settings.body,
       breakMinutes: 600,
     })
+
     expect(tooMuch.status).toBe(400)
   })
 })

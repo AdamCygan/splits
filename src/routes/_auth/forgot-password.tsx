@@ -40,8 +40,10 @@ function ForgotPasswordPage() {
       const result = await authApi.forgotPassword(value.email)
       if (!result.ok) {
         setFormError(errorText(result.error))
+
         return
       }
+
       setSentTo(value.email)
     },
   })

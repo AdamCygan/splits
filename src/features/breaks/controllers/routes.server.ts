@@ -17,6 +17,7 @@ export const breakRoutes = new Hono<AppEnv>()
   /** Przerwy z dnia (?date=), od najwcześniejszej. */
   .get('/', async (context) => {
     const { date } = parse(dateQuery, context.req.query())
+
     return context.json(await listBreaks(scopeOf(context), date))
   })
 
@@ -31,6 +32,7 @@ export const breakRoutes = new Hono<AppEnv>()
    */
   .post('/start', async (context) => {
     const scope = scopeOf(context)
+
     return context.json(await startBreak(scope), 201)
   })
 
@@ -38,6 +40,7 @@ export const breakRoutes = new Hono<AppEnv>()
   .post('/:id/end', async (context) => {
     const scope = scopeOf(context)
     const { resume } = await body(context, breakEndInput)
+
     return context.json(await endBreak(scope, context.req.param('id'), resume))
   })
 
@@ -45,6 +48,7 @@ export const breakRoutes = new Hono<AppEnv>()
   .post('/', async (context) => {
     const scope = scopeOf(context)
     const input = await body(context, breakInput)
+
     return context.json(await addBreak(scope, input), 201)
   })
 
@@ -52,6 +56,7 @@ export const breakRoutes = new Hono<AppEnv>()
   .patch('/:id', async (context) => {
     const scope = scopeOf(context)
     const input = await body(context, breakInput)
+
     return context.json(
       await updateBreak(scope, context.req.param('id'), input),
     )
@@ -59,6 +64,8 @@ export const breakRoutes = new Hono<AppEnv>()
 
   .delete('/:id', async (context) => {
     const scope = scopeOf(context)
+
     await removeBreak(scope, context.req.param('id'))
+
     return context.body(null, 204)
   })

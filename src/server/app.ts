@@ -58,7 +58,10 @@ function detectLocale(
   header: string | undefined,
 ): Locale {
   const hasLocaleCookie = isLocale(cookie)
-  if (hasLocaleCookie) return cookie
+  if (hasLocaleCookie) {
+    return cookie
+  }
+
   return header?.toLowerCase().startsWith('pl') ? 'pl' : 'en'
 }
 
@@ -67,8 +70,11 @@ function detectLocale(
  * woła je pod tym samym adresem i nie potrzebuje CORS.
  */
 installProcessHandlers()
+
 // Sprzątanie bazy co godzinę (konta demo, stare tokeny). W testach uruchamiane ręcznie.
-if (serverEnv.isProduction) startMaintenance()
+if (serverEnv.isProduction) {
+  startMaintenance()
+}
 
 // Produkcja z placeholderami w danych firmy: głośne ostrzeżenie w logach i w Sentry (pnpm check:launch).
 if (serverEnv.isProduction) {
@@ -121,6 +127,7 @@ api.use('*', limitBody)
  * obok SameSite=Strict). Wyjątek: webhook Stripe, uwierzytelniony podpisem, a nie ciasteczkiem.
  */
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+
 api.use('*', async (context, next) => {
   const isRead = READ_METHODS.has(context.req.method)
   const isStripeWebhook = context.req.path.startsWith('/api/v1/stripe/')
@@ -131,7 +138,10 @@ api.use('*', async (context, next) => {
     appUrl: serverEnv.appUrl,
   })
   const isBlockedWrite = !isRead && !isStripeWebhook && !allowed
-  if (isBlockedWrite) throw new ApiError('auth.forbidden', ErrorCode.Forbidden)
+  if (isBlockedWrite) {
+    throw new ApiError('auth.forbidden', ErrorCode.Forbidden)
+  }
+
   await next()
 })
 
@@ -141,8 +151,10 @@ const requireAuth: MiddlewareHandler<AppEnv> = async (context, next) => {
   const claims = token ? await verifyAccessToken(token) : null
   // Konto zablokowane albo usunięte przed chwilą: token jeszcze ważny, ale dostęp już odcięty.
   const isAnonymousOrCutOff = !claims || isCutOff(claims.userId)
-  if (isAnonymousOrCutOff)
+  if (isAnonymousOrCutOff) {
     throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
+  }
+
   context.set('userId', claims.userId)
   context.set('sessionId', claims.sessionId)
   await next()
@@ -193,6 +205,7 @@ api.get('/meta', (context) =>
 )
 api.get('/health', async (context) => {
   await database.execute('select 1')
+
   return context.json({ status: 'ok' })
 })
 api.route('/auth', authRoutes)
@@ -200,7 +213,9 @@ api.route('/auth', authRoutes)
 api.route('/stripe', stripeWebhookRoutes)
 
 // Tylko testy e2e (ENABLE_TEST_ROUTES=1 poza produkcją): konto z danymi, skrzynka e-maili.
-if (serverEnv.testRoutes) api.route('/test', testRoutes)
+if (serverEnv.testRoutes) {
+  api.route('/test', testRoutes)
+}
 
 for (const [path, routes] of Object.entries(protectedRoutes)) {
   api.use(path, requireAuth, withWorkspace)
@@ -229,8 +244,10 @@ api.notFound(async (context) => {
   const token = getCookie(context, ACCESS_COOKIE)
   const claims = token ? await verifyAccessToken(token) : null
   const locale = localeOf(context)
-  if (claims)
+  if (claims) {
     return respond(context, problem(locale, 'not_found', ErrorCode.NotFound))
+  }
+
   return respond(
     context,
     problem(locale, 'auth.no_session', ErrorCode.Unauthorized),
@@ -253,12 +270,14 @@ api.onError(async (error, context) => {
   if (known) {
     // Znane błędy po stronie serwera (np. Stripe niedostępny) też chcemy widzieć, jako ostrzeżenia.
     const isServerError = isServerSide(known.code)
-    if (isServerError)
+    if (isServerError) {
       await reportError(error, {
         ...where,
         level: 'warning',
         tags: { ...where.tags, code: known.reason },
       })
+    }
+
     return respond(
       context,
       problem(
@@ -270,6 +289,7 @@ api.onError(async (error, context) => {
       ),
     )
   }
+
   const isHttpException = error instanceof HTTPException
   if (isHttpException) {
     return respond(
@@ -283,6 +303,7 @@ api.onError(async (error, context) => {
       ),
     )
   }
+
   console.error(
     '[api] %s %s %s',
     traceId,
@@ -291,6 +312,7 @@ api.onError(async (error, context) => {
     error,
   )
   await reportError(error, where)
+
   return respond(
     context,
     problem(locale, 'server.unexpected', ErrorCode.Server, [], traceId),

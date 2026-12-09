@@ -25,6 +25,7 @@ import { applyTargets } from './repository.server'
 /** ?apply=all|this z adresu żądania (brak = tylko bieżąca przestrzeń). */
 export function applyOf(context: Context<AppEnv>): ApplyTarget | undefined {
   const value = context.req.query('apply')
+
   return isApplyTarget(value) ? value : undefined
 }
 
@@ -36,8 +37,11 @@ export async function inTargets<T>(
 ) {
   const targets = await applyTargets(database, scope, apply)
   const result = await operation(targets[0]!)
-  for (const target of targets.slice(1))
+
+  for (const target of targets.slice(1)) {
     await bestEffort(() => operation(target))
+  }
+
   return result
 }
 
@@ -47,13 +51,16 @@ async function bestEffort(operation: () => Promise<unknown>) {
     await operation()
   } catch (error) {
     const isUnexpected = !isRuleError(error)
-    if (isUnexpected) throw error
+    if (isUnexpected) {
+      throw error
+    }
   }
 }
 
 const isRuleError = (error: unknown) => {
   const isBrokenRule = error instanceof ApiError && !isServerSide(error.code)
   const postgresCode = (error as { code?: string }).code
+
   return isBrokenRule || postgresCode === '23505' || postgresCode === '23514'
 }
 
@@ -73,7 +80,10 @@ export async function snapshot(
   id: string,
 ): Promise<Snapshot | null> {
   const row = await sourceRow(database, kind, scope, id)
-  if (!row) return null
+  if (!row) {
+    return null
+  }
+
   return {
     syncId: row.syncId,
     name: 'name' in row ? row.name : null,
@@ -90,6 +100,7 @@ function sourceRow(
 ) {
   const one = <TRow>(rows: Promise<Array<TRow>>) =>
     rows.then((resultRows) => resultRows[0] ?? null)
+
   switch (kind) {
     case 'workTypes':
       return one(
@@ -144,16 +155,22 @@ export async function mirrored<T>(
   idOf: (result: T) => string = () => id!,
 ) {
   const isSingleWorkspace = apply !== 'all'
-  if (isSingleWorkspace) return operation()
+  if (isSingleWorkspace) {
+    return operation()
+  }
+
   const before = id ? await snapshot(kind, scope, id) : null
   const result = await operation()
   const targets = (await applyTargets(database, scope, 'all')).slice(1)
-  for (const target of targets)
+
+  for (const target of targets) {
     await bestEffort(() =>
       database.transaction((transaction) =>
         mirrorInto(transaction, kind, scope, target, idOf(result), before),
       ),
     )
+  }
+
   return result
 }
 
@@ -168,15 +185,25 @@ export async function removedEverywhere(
   const isSingleWorkspace = apply !== 'all'
   if (isSingleWorkspace) {
     await operation(scope, id)
+
     return
   }
+
   const before = await snapshot(kind, scope, id)
+
   await operation(scope, id)
-  if (!before) return
+
+  if (!before) {
+    return
+  }
+
   const targets = (await applyTargets(database, scope, 'all')).slice(1)
+
   for (const target of targets) {
     const match = await counterpart(database, kind, target, before)
-    if (match) await bestEffort(() => operation(target, match.id))
+    if (match) {
+      await bestEffort(() => operation(target, match.id))
+    }
   }
 }
 
@@ -192,6 +219,7 @@ async function counterpart(
       .select()
       .from(schema.sprints)
       .where(inScope(schema.sprints, target))
+
     return (
       rows.find((row) => row.syncId === before.syncId) ??
       rows.find(
@@ -201,6 +229,7 @@ async function counterpart(
       null
     )
   }
+
   const table =
     kind === 'workTypes'
       ? schema.taskTypes
@@ -211,6 +240,7 @@ async function counterpart(
     .select({ id: table.id, syncId: table.syncId, name: table.name })
     .from(table as typeof schema.tags)
     .where(inScope(table, target))
+
   return (
     rows.find((row) => row.syncId === before.syncId) ??
     (before.name
@@ -229,7 +259,10 @@ async function mirrorInto(
   before: Snapshot | null,
 ) {
   const source = await sourceRow(transaction, kind, from, id)
-  if (!source) return
+  if (!source) {
+    return
+  }
+
   const match = await counterpart(
     transaction,
     kind,
@@ -241,6 +274,7 @@ async function mirrorInto(
       endsOn: 'endsOn' in source ? source.endsOn : null,
     },
   )
+
   switch (kind) {
     case 'workTypes': {
       const sourceTaskType = source as typeof schema.taskTypes.$inferSelect
@@ -251,17 +285,19 @@ async function mirrorInto(
         createdAt: _createdAt,
         ...data
       } = sourceTaskType
-      if (match)
+      if (match) {
         await transaction
           .update(schema.taskTypes)
           .set(data)
           .where(eq(schema.taskTypes.id, match.id))
-      else
+      } else {
         await transaction.insert(schema.taskTypes).values({
           ...data,
           sortOrder: await nextOrder(transaction, schema.taskTypes, to),
           ...owner(to),
         })
+      }
+
       return
     }
     case 'statuses': {
@@ -288,24 +324,31 @@ async function mirrorInto(
             ),
           )
         const isUnused = (left?.n ?? 0) === 0
-        if (isUnused) return
+        if (isUnused) {
+          return
+        }
       }
-      if (data.isDefault)
+
+      if (data.isDefault) {
         await transaction
           .update(schema.taskStatuses)
           .set({ isDefault: false })
           .where(inScope(schema.taskStatuses, to))
-      if (match)
+      }
+
+      if (match) {
         await transaction
           .update(schema.taskStatuses)
           .set(data)
           .where(eq(schema.taskStatuses.id, match.id))
-      else
+      } else {
         await transaction.insert(schema.taskStatuses).values({
           ...data,
           sortOrder: await nextOrder(transaction, schema.taskStatuses, to),
           ...owner(to),
         })
+      }
+
       return
     }
     case 'tags': {
@@ -316,13 +359,15 @@ async function mirrorInto(
         workspaceId: _workspaceId,
         ...data
       } = sourceTag
-      if (match)
+      if (match) {
         await transaction
           .update(schema.tags)
           .set(data)
           .where(eq(schema.tags.id, match.id))
-      else
+      } else {
         await transaction.insert(schema.tags).values({ ...data, ...owner(to) })
+      }
+
       return
     }
     case 'sprints': {
@@ -338,6 +383,7 @@ async function mirrorInto(
         ...data,
         timeGoals: sourceSprint.timeGoals.flatMap((sprintTimeGoal) => {
           const typeId = types.get(sprintTimeGoal.taskTypeId)
+
           return typeId ? [{ ...sprintTimeGoal, taskTypeId: typeId }] : []
         }),
       }
@@ -352,16 +398,21 @@ async function mirrorInto(
             sql`${schema.sprints.startsOn} <= ${values.endsOn} and ${schema.sprints.endsOn} >= ${values.startsOn}`,
           ),
         )
-      if (overlapping.length) return
-      if (match)
+      if (overlapping.length) {
+        return
+      }
+
+      if (match) {
         await transaction
           .update(schema.sprints)
           .set(values)
           .where(eq(schema.sprints.id, match.id))
-      else
+      } else {
         await transaction
           .insert(schema.sprints)
           .values({ ...values, ...owner(to) })
+      }
+
       return
     }
   }
@@ -376,5 +427,6 @@ async function nextOrder(
     .select({ n: sql<number>`coalesce(max(${table.sortOrder}) + 1, 0)::int` })
     .from(table as typeof schema.taskStatuses)
     .where(inScope(table, scope))
+
   return row?.n ?? 0
 }

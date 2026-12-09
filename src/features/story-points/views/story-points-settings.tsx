@@ -29,6 +29,7 @@ import type { FormEvent } from 'react'
 
 export function StoryPointSettings() {
   const messages = useMessages(settingsMessages)
+
   return (
     <div>
       <SectionHeader
@@ -52,6 +53,7 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
   const [rows, setRows] = useState(() => toRows(scale))
   const [submitted, setSubmitted] = useState(false)
   const [announcer, announce] = useAnnouncer()
+
   useEffect(() => setRows(toRows(scale)), [scale])
 
   const save = useSaveScale()
@@ -69,17 +71,20 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
     JSON.stringify(
       scale.map(({ points, maxMinutes }) => ({ points, maxMinutes })),
     )
+
   useUnsavedWarning(dirty)
 
   // Przedziały liczone po posortowaniu (tak jak w raportach).
   const sortedLimits = [...parsed].sort(
     (left, right) => left.points - right.points,
   )
+
   const rangeLabel = (points: number, maxMinutes: number) => {
     const index = sortedLimits.findIndex(
       (sortedLimit) => sortedLimit.points === points,
     )
     const min = index > 0 ? sortedLimits[index - 1]!.maxMinutes : 0
+
     return index <= 0
       ? fmt(messages.rangeFirst, { max: format.minutes(maxMinutes) })
       : fmt(messages.range, {
@@ -95,8 +100,9 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
     formEvent.preventDefault()
     setSubmitted(true)
     const isValid = issues.length === 0
-    if (isValid)
+    if (isValid) {
       save.mutate([...parsed].sort((left, right) => left.points - right.points))
+    }
   }
 
   return (
@@ -158,6 +164,7 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
                 rowIssue.code === 'not_increasing',
             )
             const describedBy = rowIssues.length ? errorId : undefined
+
             return (
               <li
                 key={row.key}
@@ -269,6 +276,7 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
                 step.maxMinutes > largest.maxMinutes ? step : largest,
               { points: 0, maxMinutes: 0 },
             )
+
             setRows([
               ...rows,
               ...toRows([

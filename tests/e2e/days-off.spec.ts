@@ -10,6 +10,7 @@ test.describe('days off', () => {
     await page.goto('/app')
     await page.getByRole('button', { name: 'Day off', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Mark a day off' })
+
     await dialog.getByText('Sick leave', { exact: true }).click()
     await dialog.getByLabel(/^Note/).fill('Flu')
     await expectNoA11yViolations(page)
@@ -17,6 +18,7 @@ test.describe('days off', () => {
     await expect(page.getByText('Marked 1 day off')).toBeVisible()
 
     const banner = page.getByRole('region', { name: 'Sick leave' })
+
     await expect(banner).toContainText('Sick leave: Flu')
     await expect(
       page.getByRole('button', { name: 'Day off', exact: true }),
@@ -41,6 +43,7 @@ test.describe('days off', () => {
 
     await page.getByRole('button', { name: 'Add days off' }).click()
     const dialog = page.getByRole('dialog', { name: 'Mark a day off' })
+
     await dialog.getByLabel('From', { exact: true }).fill('2026-12-21')
     await dialog.getByLabel('To', { exact: true }).fill('2026-12-31')
     await expect(dialog.getByText(/weekends are skipped/)).toBeVisible()

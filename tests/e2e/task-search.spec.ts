@@ -13,9 +13,11 @@ test.describe('log time: find a task and continue it', () => {
   test('Should continue a finished task from the search', async ({ page }) => {
     const form = page.getByRole('region', { name: 'Log time' })
     const search = form.getByRole('combobox', { name: 'Continue a task' })
+
     await search.fill('refund')
     const list = form.getByRole('listbox', { name: 'Matching tasks' })
     const option = list.getByRole('option').filter({ hasText: 'PAY-139' })
+
     // Zadanie z poprzedniego sprintu jest zakończone, a mimo to da się je znaleźć.
     await expect(option).toContainText('Done')
     await expectNoA11yViolations(page)
@@ -25,6 +27,7 @@ test.describe('log time: find a task and continue it', () => {
     const selected = form.getByRole('group', {
       name: /Selected task: PAY-139/,
     })
+
     await selected.getByRole('button', { name: 'Continue now' }).click()
     await expect(
       page.getByRole('region', { name: 'Running', exact: true }),
@@ -35,6 +38,7 @@ test.describe('log time: find a task and continue it', () => {
   test('Should fill the form with the chosen task', async ({ page }) => {
     const form = page.getByRole('region', { name: 'Log time' })
     const search = form.getByRole('combobox', { name: 'Continue a task' })
+
     await search.fill('MOB-77')
     await expect(
       form.getByRole('option').filter({ hasText: 'MOB-77' }),
@@ -49,6 +53,7 @@ test.describe('log time: find a task and continue it', () => {
   test('Should open the chosen task details', async ({ page }) => {
     const form = page.getByRole('region', { name: 'Log time' })
     const search = form.getByRole('combobox', { name: 'Continue a task' })
+
     await search.fill('MOB-77')
     await expect(
       form.getByRole('option').filter({ hasText: 'MOB-77' }),

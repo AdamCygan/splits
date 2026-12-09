@@ -48,6 +48,7 @@ export function useEntryListViewModel(entries: ReadonlyArray<TimeEntry>) {
   const typeOf = (id: string) => types.find((type) => type.id === id)
   const tasks = dayTaskGroups(entries).map((group) => {
     const type = typeOf(group.latest.taskTypeId)
+
     return {
       ...group,
       type,

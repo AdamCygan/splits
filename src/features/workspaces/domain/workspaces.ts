@@ -51,8 +51,12 @@ export function resolveApply(
   workspaceCount: number,
 ): ApplyTarget | null {
   const isSingleWorkspace = workspaceCount <= 1
-  if (isSingleWorkspace) return 'this'
+  if (isSingleWorkspace) {
+    return 'this'
+  }
+
   const preference = applyPreference(prefs, kind)
+
   return preference === 'ask' ? null : preference
 }
 
@@ -139,11 +143,16 @@ export function uniqueName(name: string, taken: ReadonlyArray<string>) {
   )
   const base = name.trim().slice(0, WORKSPACE_NAME_MAX)
   const isBaseFree = !used.has(base.toLowerCase())
-  if (isBaseFree) return base
+  if (isBaseFree) {
+    return base
+  }
+
   for (let index = 2; ; index++) {
     const suffix = ` (${index})`
     const candidate = base.slice(0, WORKSPACE_NAME_MAX - suffix.length) + suffix
     const isCandidateFree = !used.has(candidate.toLowerCase())
-    if (isCandidateFree) return candidate
+    if (isCandidateFree) {
+      return candidate
+    }
   }
 }

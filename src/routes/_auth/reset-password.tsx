@@ -60,8 +60,10 @@ function ResetPasswordPage() {
       const result = await authApi.resetPassword(token ?? '', value.password)
       if (!result.ok) {
         setFormError(errorText(result.error))
+
         return
       }
+
       await navigate({ to: '/login', search: { reset: true } })
     },
   })

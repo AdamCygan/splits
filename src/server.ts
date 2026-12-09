@@ -20,6 +20,7 @@ const COMPRESSIBLE =
   /^(text\/|application\/(json|xml|javascript|manifest\+json|ld\+json)|image\/svg\+xml)/
 
 const nonces = new AsyncLocalStorage<string>()
+
 registerNonceStore(nonces)
 
 /** Vite w trybie dev wstrzykuje własne skrypty bez nonce'a, więc CSP tylko w buildzie. */
@@ -31,14 +32,17 @@ function finalize(
   nonce: string,
 ): Response {
   const headers = new Headers(response.headers)
+
   for (const [name, value] of Object.entries(PAGE_SECURITY_HEADERS)) {
     const isMissingHeader = !headers.has(name)
-    if (isMissingHeader) headers.set(name, value)
+    if (isMissingHeader) {
+      headers.set(name, value)
+    }
   }
 
   const type = headers.get('content-type') ?? ''
   const enforcesCsp = enforceCsp && type.startsWith('text/html')
-  if (enforcesCsp)
+  if (enforcesCsp) {
     headers.set(
       'Content-Security-Policy',
       contentSecurityPolicy({
@@ -49,6 +53,8 @@ function finalize(
           : undefined,
       }),
     )
+  }
+
   const acceptsGzip = /\bgzip\b/.test(
     request.headers.get('accept-encoding') ?? '',
   )
@@ -71,6 +77,7 @@ function finalize(
   headers.set('content-encoding', 'gzip')
   headers.delete('content-length')
   headers.append('vary', 'Accept-Encoding')
+
   return new Response(body.pipeThrough(new CompressionStream('gzip')), {
     status: response.status,
     statusText: response.statusText,
@@ -84,6 +91,7 @@ export default createServerEntry({
     const response = await nonces.run(nonce, () =>
       handler.fetch(request, ...rest),
     )
+
     return finalize(request, response, nonce)
   },
 })

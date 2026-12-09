@@ -37,7 +37,10 @@ export interface FieldErrorProps {
 /** Błąd pola (po próbie zapisu), powiązany z polem przez aria-describedby. */
 export function FieldError({ viewModel, field }: FieldErrorProps) {
   const text = viewModel.issueText(field)
-  if (!text) return null
+  if (!text) {
+    return null
+  }
+
   return (
     <p
       id={`${viewModel.fieldId(field)}-error`}

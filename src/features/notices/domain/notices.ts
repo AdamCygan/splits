@@ -17,7 +17,10 @@ export function accountNotices({
   user,
   subscriptionStatus,
 }: AccountNoticesInput): Array<AccountNotice> {
-  if (user.isDemo) return []
+  if (user.isDemo) {
+    return []
+  }
+
   return [
     ...(isPaymentProblem(subscriptionStatus) ? (['pastDue'] as const) : []),
     ...(user.emailVerified ? [] : (['unverified'] as const)),

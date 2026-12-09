@@ -16,10 +16,15 @@ export function RouteAnnouncer() {
       const isFirstRender = lastPath.current === null
       if (isFirstRender) {
         lastPath.current = path
+
         return
       }
+
       const isSamePage = !pathChanged || lastPath.current === path
-      if (isSamePage) return
+      if (isSamePage) {
+        return
+      }
+
       lastPath.current = path
       // Tytuł ustawia HeadContent; dajemy mu jedną klatkę.
       requestAnimationFrame(() => {
@@ -32,7 +37,9 @@ export function RouteAnnouncer() {
           main?.contains(focused) &&
           focused.matches('input, textarea, select')
         const shouldFocusMain = !toLocation.hash && !fieldFocused
-        if (shouldFocusMain) main?.focus({ preventScroll: true })
+        if (shouldFocusMain) {
+          main?.focus({ preventScroll: true })
+        }
       })
     })
   }, [router])

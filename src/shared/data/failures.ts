@@ -26,15 +26,21 @@ function isHandledElsewhere(failure: ApiFailure) {
  */
 export function useFailureHandler() {
   const errorText = useErrorText()
+
   return useCallback(
     (error: unknown) => {
       const failure = failureOf(error)
       if (!failure) {
         toast.error(String(error))
+
         return
       }
+
       const isQuiet = isHandledElsewhere(failure)
-      if (isQuiet) return
+      if (isQuiet) {
+        return
+      }
+
       toast.error(errorText(failure))
     },
     [errorText],

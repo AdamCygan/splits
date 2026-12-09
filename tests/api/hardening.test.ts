@@ -18,6 +18,7 @@ async function entryWithLink(link: string) {
   const { apiClient } = await registered()
   const types = await apiClient.get<Array<TaskType>>('/task-types')
   const task = types.body.find((taskType) => taskType.kind === 'task')!
+
   return apiClient.post<Problem>('/time-entries', {
     taskTypeId: task.id,
     projectId: null,
@@ -36,6 +37,7 @@ async function entryWithLink(link: string) {
 describe('API hardening', () => {
   it('Should send headers that stop the JSON from being run, framed or cached', async () => {
     const response = await client().get('/meta')
+
     expect(response.headers.get('content-security-policy')).toBe(
       "default-src 'none'; frame-ancestors 'none'; sandbox",
     )
@@ -51,6 +53,7 @@ describe('API hardening', () => {
       login: 'x',
       password: 'x'.repeat(MAX_BODY_BYTES),
     })
+
     expect(response.status).toBe(413)
     expect(response.body.code).toBe('validation.too_large')
   })
@@ -69,6 +72,7 @@ describe('API hardening', () => {
       body: stream,
       duplex: 'half',
     } as RequestInit)
+
     await expect(readBody(request)).rejects.toMatchObject({
       reason: 'validation.too_large',
       code: ErrorCode.PayloadTooLarge,
@@ -82,6 +86,7 @@ describe('API hardening', () => {
     ['Sec-Fetch-Site: cross-site', { 'Sec-Fetch-Site': 'cross-site' }],
   ])('Should refuse a session request with %s', async (_unused, headers) => {
     const response = await client().post('/auth/refresh', undefined, headers)
+
     expect(response.status).toBe(403)
   })
 
@@ -91,12 +96,14 @@ describe('API hardening', () => {
     'vbscript:msgbox(1)',
   ])('Should reject the task link %s', async (link) => {
     const response = await entryWithLink(link)
+
     expect(response.status).toBe(400)
     expect(Object.keys(response.body.errors)).toEqual(['link'])
   })
 
   it('Should keep an https task link', async () => {
     const response = await entryWithLink('https://jira.example.com/browse/PH-1')
+
     expect(response.status).toBe(201)
   })
 })
