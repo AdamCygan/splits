@@ -42,6 +42,38 @@ test.describe('today: log time with notes', () => {
     await expect(form.getByLabel('Title')).toBeFocused()
   })
 
+  test('Should fill the default title of a work type set in settings', async ({
+    page,
+  }) => {
+    await page.goto('/app/settings/work-types')
+    await page.getByRole('button', { name: /Edit\s*: Code review/ }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Default title').fill('Code review')
+    await dialog.getByRole('button', { name: /^Save/ }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.getByText('title “Code review”')).toBeVisible()
+
+    await page.goto('/app')
+    const form = page.getByRole('region', { name: 'Log time' })
+    await form.getByText('Code review', { exact: true }).click()
+    await expect(form.getByLabel('Title')).toHaveValue('Code review')
+    await form
+      .getByLabel('Merge request link')
+      .fill('https://gitlab.com/acme/shop/-/merge_requests/512')
+    await form.getByRole('radio', { name: 'Duration' }).check({ force: true })
+    await form.getByRole('button', { name: '30m', exact: true }).click()
+    await form.getByRole('button', { name: 'Save entry' }).click()
+    const list = page.getByRole('region', { name: 'Today’s entries' })
+    await expect(
+      list.getByRole('listitem').filter({ hasText: '!512' }).first(),
+    ).toBeVisible()
+    // Inny typ bez domyślnego tytułu czyści pole wypełnione automatycznie.
+    await form.getByText('Code review', { exact: true }).click()
+    await expect(form.getByLabel('Title')).toHaveValue('Code review')
+    await form.getByText('Meeting', { exact: true }).click()
+    await expect(form.getByLabel('Title')).toHaveValue('')
+  })
+
   test('Should show just the time for a meeting logged as a duration', async ({
     page,
   }) => {
@@ -146,7 +178,7 @@ test.describe('today: log time with notes', () => {
     const dialog = page.getByRole('dialog', { name: 'Edit entry' })
     await dialog.getByLabel('Title').fill('PAY-152 Refund e-mails')
     await dialog.getByLabel('Notes').fill('Template copy from support')
-    await dialog.getByRole('button', { name: 'Save' }).click()
+    await dialog.getByRole('button', { name: /^Save/ }).click()
     await expect(dialog).toBeHidden()
 
     // Zmienia się wpis, a timer biegnie dalej.
@@ -482,7 +514,7 @@ test.describe('today: log time with notes', () => {
       name: 'Daily stand-up ran over',
     })
     await expect(dialog).toContainText('Planned 15m.')
-    await dialog.getByRole('button', { name: 'Save' }).click()
+    await dialog.getByRole('button', { name: /^Save/ }).click()
     await expect(dialog.getByText('Add how much longer it took.')).toBeVisible()
     await dialog.getByRole('button', { name: '+15m' }).click()
     await expect(dialog.getByText(/New total: 30m\./)).toBeVisible()
@@ -490,7 +522,7 @@ test.describe('today: log time with notes', () => {
       .getByLabel('Why did it run over?')
       .fill('Release questions from the QA team.')
     await expectNoA11yViolations(page)
-    await dialog.getByRole('button', { name: 'Save' }).click()
+    await dialog.getByRole('button', { name: /^Save/ }).click()
     await expect(page.getByText('Added 15m to “Daily stand-up”')).toBeVisible()
     await expect(item.getByText('Ran over by 15m')).toBeVisible()
     await expect(

@@ -4,6 +4,7 @@ export const blankType = (titleLabel: string): TaskTypeInput => ({
   name: '',
   color: '#8B5CF6',
   titleLabel,
+  defaultTitle: '',
   linkRequirement: 'optional',
   linkLabel: 'Link',
   descriptionRequirement: 'optional',

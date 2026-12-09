@@ -14,6 +14,8 @@ export interface TaskType {
   color: string
   isSystem: boolean
   titleLabel: string
+  /** Tytuł wpisany w formularz po wybraniu typu, np. „Code review”; '' = pole puste. */
+  defaultTitle: string
   linkRequirement: FieldRequirement
   linkLabel: string
   descriptionRequirement: FieldRequirement
@@ -41,6 +43,7 @@ export const taskTypeSchema = z.object({
   color: z.string(),
   isSystem: z.boolean(),
   titleLabel: z.string(),
+  defaultTitle: z.string(),
   linkRequirement: requirementSchema,
   linkLabel: z.string(),
   descriptionRequirement: requirementSchema,

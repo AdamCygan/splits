@@ -134,6 +134,13 @@
       "when": 1796280546276,
       "tag": "0018_feedback_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796846217230,
+      "tag": "0019_task_type_default_title",
+      "breakpoints": true
     }
   ]
 }

@@ -31,6 +31,7 @@ const customType = {
   name: 'Incident',
   color: '#E5603B',
   titleLabel: 'What broke',
+  defaultTitle: '',
   linkRequirement: 'optional',
   linkLabel: 'Link',
   descriptionRequirement: 'optional',

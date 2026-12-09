@@ -99,7 +99,7 @@ export function initialDraft(
   const end = Math.max(30, now)
   return {
     taskTypeId: type?.id ?? '',
-    title: '',
+    title: type?.defaultTitle ?? '',
     link: '',
     mode: type?.defaultTimeInput ?? 'duration',
     start: fromMinutes(end - 30),
@@ -214,11 +214,17 @@ export function withType(
   draft: Draft,
   next: TaskType,
   editing: boolean,
+  previous?: TaskType,
 ): Draft {
+  // Tytuł wpisany ręcznie zostaje; pusty albo domyślny z poprzedniego typu zmienia się na domyślny nowego.
+  const isTitleTyped =
+    draft.title.trim() !== '' && draft.title !== previous?.defaultTitle
+  const keepsTitle = editing || isTitleTyped
   return {
     ...draft,
     taskTypeId: next.id,
-    mode: draft.title || draft.duration ? draft.mode : next.defaultTimeInput,
+    title: keepsTitle ? draft.title : next.defaultTitle,
+    mode: isTitleTyped || draft.duration ? draft.mode : next.defaultTimeInput,
     storyPoints: editing ? draft.storyPoints : spDefault(next),
   }
 }
@@ -255,6 +261,8 @@ export function withMode(
 export interface WithQuickLogOptions {
   now: string
   editing: boolean
+  /** Typ wybrany przed szybkim wpisem (jego domyślny tytuł ustępuje domyślnemu nowego). */
+  previous?: TaskType
 }
 
 /** Szybki wpis z menu typu: typ i czas trwania (albo timer od teraz). */
@@ -264,7 +272,7 @@ export function withQuickLog(
   minutes: number | 'timer',
   options: WithQuickLogOptions,
 ): Draft {
-  const typed = withType(draft, type, options.editing)
+  const typed = withType(draft, type, options.editing, options.previous)
   return minutes === 'timer'
     ? { ...typed, mode: 'timer', start: options.now }
     : { ...typed, mode: 'duration', duration: String(minutes) }

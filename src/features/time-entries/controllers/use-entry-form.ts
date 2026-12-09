@@ -249,9 +249,16 @@ export function useEntryFormViewModel({
   const update = (patch: Partial<Draft>) =>
     setDraft((currentDraft) => ({ ...currentDraft, ...patch }))
 
+  const typeOf = (currentDraft: Draft) =>
+    types.find((candidate) => candidate.id === currentDraft.taskTypeId)
+
   const quickLog = (next: TaskType, value: number | 'timer') => {
     setDraft((currentDraft) =>
-      withQuickLog(currentDraft, next, value, { now: nowTime(), editing }),
+      withQuickLog(currentDraft, next, value, {
+        now: nowTime(),
+        editing,
+        previous: typeOf(currentDraft),
+      }),
     )
     // Po zamknięciu menu/okna Radix oddaje fokus; tytuł przejmuje go chwilę później.
     window.setTimeout(focusTitle, 30)
@@ -313,7 +320,9 @@ export function useEntryFormViewModel({
     // akcje
     update,
     changeType: (next: TaskType) =>
-      setDraft((currentDraft) => withType(currentDraft, next, editing)),
+      setDraft((currentDraft) =>
+        withType(currentDraft, next, editing, typeOf(currentDraft)),
+      ),
     setMode: (mode: DraftMode) =>
       setDraft((currentDraft) =>
         withMode(currentDraft, mode, {

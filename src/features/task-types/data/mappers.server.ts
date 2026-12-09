@@ -11,6 +11,7 @@ export const toTaskType = (
   color: taskTypeRow.color,
   isSystem: taskTypeRow.isSystem,
   titleLabel: taskTypeRow.titleLabel,
+  defaultTitle: taskTypeRow.defaultTitle,
   linkRequirement: taskTypeRow.linkRequirement,
   linkLabel: taskTypeRow.linkLabel,
   descriptionRequirement: taskTypeRow.descriptionRequirement,

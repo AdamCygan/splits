@@ -1,0 +1,1 @@
+ALTER TABLE "task_types" ADD COLUMN "default_title" text DEFAULT '' NOT NULL;

@@ -196,6 +196,7 @@ CREATE TABLE task_types (
     icon                     text NOT NULL DEFAULT 'circle',      -- nazwa ikony lucide
     is_system                boolean NOT NULL DEFAULT false,      -- systemowych nie da się usunąć (tylko ukryć/zmienić)
     title_label              text NOT NULL DEFAULT 'Tytuł',
+    default_title            text NOT NULL DEFAULT '',
     link_requirement         field_requirement NOT NULL DEFAULT 'optional',
     link_label               text NOT NULL DEFAULT 'Link',
     description_requirement  field_requirement NOT NULL DEFAULT 'optional',

@@ -311,6 +311,8 @@ export const taskTypes = pgTable(
     color: text('color').notNull(),
     isSystem: boolean('is_system').notNull().default(false),
     titleLabel: text('title_label').notNull(),
+    /** Tytuł wpisany w formularz po wybraniu tego typu (np. „Code review”); '' = pusty. */
+    defaultTitle: text('default_title').notNull().default(''),
     linkRequirement: fieldRequirement('link_requirement')
       .notNull()
       .default('optional'),

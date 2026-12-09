@@ -113,6 +113,8 @@ export function WorkTypeSettings() {
                                       : format.sp(type.defaultStoryPoints),
                                 },
                               )}
+                          {type.defaultTitle &&
+                            `, ${fmt(messages.summary.defaultTitle, { title: type.defaultTitle })}`}
                         </p>
                       </div>
                       <div className="flex gap-1">
@@ -255,6 +257,7 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
         ...draft,
         name: draft.name.trim(),
         titleLabel: draft.titleLabel.trim(),
+        defaultTitle: draft.defaultTitle.trim(),
         linkLabel: draft.linkLabel.trim() || 'Link',
       })
   }
@@ -328,6 +331,21 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
                   value={draft.titleLabel}
                   onChange={(event) =>
                     setDraft({ ...draft, titleLabel: event.target.value })
+                  }
+                />
+              )}
+            </Field>
+            <Field
+              label={messages.fields.defaultTitle}
+              hint={messages.fields.defaultTitleHint}
+            >
+              {(fieldProps) => (
+                <Input
+                  {...fieldProps}
+                  maxLength={LIMITS.templateTitle}
+                  value={draft.defaultTitle}
+                  onChange={(event) =>
+                    setDraft({ ...draft, defaultTitle: event.target.value })
                   }
                 />
               )}

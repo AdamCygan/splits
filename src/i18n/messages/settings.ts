@@ -239,6 +239,7 @@ const english = {
       },
       spHidden: 'No SP',
       spNoDefault: 'no SP',
+      defaultTitle: 'title “{title}”',
     },
     noSpOption: 'No SP',
     dialog: {
@@ -253,6 +254,9 @@ const english = {
       titleLabel: 'Title field label',
       titleLabelHint:
         'Shown above the title field, for example “Session title”.',
+      defaultTitle: 'Default title',
+      defaultTitleHint:
+        'Filled in when you pick this type in the form, so you only add the project and link. Leave it empty to type a title every time.',
       link: 'Link field',
       linkLabel: 'Link field label',
       linkLabelHint: 'For example “Merge request link” or “Ticket”.',
@@ -860,6 +864,7 @@ const polish: SettingsMessages = {
       },
       spHidden: 'Bez SP',
       spNoDefault: 'bez SP',
+      defaultTitle: 'tytuł „{title}”',
     },
     noSpOption: 'Bez SP',
     dialog: {
@@ -873,6 +878,9 @@ const polish: SettingsMessages = {
       color: 'Kolor',
       titleLabel: 'Etykieta pola tytułu',
       titleLabelHint: 'Widoczna nad polem tytułu, np. „Temat sesji”.',
+      defaultTitle: 'Domyślny tytuł',
+      defaultTitleHint:
+        'Wpisuje się sam po wybraniu tego typu w formularzu, więc dodajesz tylko projekt i link. Zostaw puste, jeśli tytuł ma być wpisywany za każdym razem.',
       link: 'Pole linku',
       linkLabel: 'Etykieta pola linku',
       linkLabelHint: 'Np. „Link do MR” albo „Ticket”.',

@@ -67,6 +67,7 @@ const type = (patch: Partial<TaskType> = {}): TaskType => ({
   color: '#00f',
   isSystem: true,
   titleLabel: 'Title',
+  defaultTitle: '',
   linkRequirement: 'optional',
   linkLabel: '',
   descriptionRequirement: 'optional',

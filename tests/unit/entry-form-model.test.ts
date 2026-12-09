@@ -23,6 +23,7 @@ const type = (patch: Partial<TaskType> = {}): TaskType => ({
   color: '#4040ff',
   isSystem: true,
   titleLabel: 'Title',
+  defaultTitle: '',
   linkRequirement: 'optional',
   linkLabel: '',
   descriptionRequirement: 'optional',
@@ -137,6 +138,39 @@ describe('entry form model', () => {
     )
     expect(timer).toMatchObject({ startTime: '08:00', title: 'Fix' })
     expect(timer).not.toHaveProperty('durationMinutes')
+  })
+
+  it('Should fill the default title of a work type and keep a typed one', () => {
+    const task = type()
+    const review = type({
+      id: 'review',
+      kind: 'code_review',
+      defaultTitle: 'Code review',
+      storyPointsRequirement: 'optional',
+      defaultStoryPoints: null,
+    })
+    const pair = type({
+      id: 'pair',
+      kind: 'pair_programming',
+      defaultTitle: 'Pairing',
+    })
+    const blank = initialDraft(null, task, 600)
+    expect(blank.title).toBe('')
+    expect(initialDraft(null, review, 600).title).toBe('Code review')
+
+    const onReview = withType(blank, review, false, task)
+    expect(onReview.title).toBe('Code review')
+    // Domyślny tytuł nie blokuje trybu czasu nowego typu.
+    expect(onReview.mode).toBe('range')
+    // Tytuł domyślny poprzedniego typu zmienia się na domyślny nowego, a pusty zostaje pusty.
+    expect(withType(onReview, pair, false, review).title).toBe('Pairing')
+    expect(withType(onReview, task, false, review).title).toBe('')
+    // Tytuł wpisany ręcznie zostaje, tak samo przy edycji wpisu.
+    const typed = { ...onReview, title: 'CR !512 Refund flow' }
+    expect(withType(typed, pair, false, review).title).toBe(
+      'CR !512 Refund flow',
+    )
+    expect(withType(blank, review, true, task).title).toBe('')
   })
 
   it('Should switch type, mode and quick logs', () => {

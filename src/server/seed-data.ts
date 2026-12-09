@@ -303,6 +303,7 @@ export function seedWorkspace(
     color: '#3D3BF3',
     isSystem: true,
     titleLabel: localizedNames.title,
+    defaultTitle: '',
     linkRequirement: 'hidden',
     linkLabel: 'Link',
     // Notatki („co robiłem”) są dostępne w każdym typie; można je ukryć w ustawieniach.
