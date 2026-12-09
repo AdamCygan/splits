@@ -12,6 +12,7 @@ import { UserDialogs } from './dialogs'
 import { HistorySection } from './history-section'
 import { SecuritySection } from './security-section'
 import { useUserPageViewModel } from '../../controllers/use-user-page'
+import { isAdmin } from '#/shared/domain/roles'
 
 export interface AdminUserPageProps {
   id: string
@@ -70,7 +71,7 @@ export function AdminUserPage({ id }: AdminUserPageProps) {
           {user.isOwner ? (
             <Badge tone="success">{messages.badges.owner}</Badge>
           ) : (
-            user.role === 'admin' && (
+            isAdmin({ roles: user.roles }) && (
               <Badge tone="info">{messages.badges.admin}</Badge>
             )
           )}

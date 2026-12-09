@@ -44,7 +44,8 @@ export interface AdminUserFilter {
 
 export interface AdminUserChange {
   plan?: PlanCode
-  role?: 'client' | 'admin'
+  /** Nowa suma ról (flagi bitowe); każde konto zostaje klientem. */
+  roles?: number
   disabled?: boolean
 }
 
@@ -62,7 +63,7 @@ export const adminUserSchema = z.object({
   username: z.string(),
   email: z.string(),
   displayName: z.string(),
-  role: z.enum(['client', 'manager', 'admin']),
+  roles: z.number().int(),
   plan: planSchema,
   isDemo: z.boolean(),
   hasPassword: z.boolean(),

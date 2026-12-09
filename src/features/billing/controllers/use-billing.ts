@@ -11,6 +11,7 @@ import { billingApi } from '../data/api'
 import type { BillingStatus } from '../data/dto'
 import { billingKeys, billingQuery, checkoutSyncQuery } from '../data/queries'
 import type { BillingInterval } from '../domain/plans'
+import { isAdmin } from '#/shared/domain/roles'
 
 interface StripeRedirectProps<T> {
   open: (argument: T) => R<{ url: string }>
@@ -37,12 +38,12 @@ function useStripeRedirect<T>({ open }: StripeRedirectProps<T>) {
 
 export interface OwnsProProps {
   status: BillingStatus | undefined
-  isAdmin: boolean
+  isAdminAccount: boolean
 }
 
 /** Czy konto już ma Pro (albo więcej): wtedy koszyk odsyła do ustawień planu. */
-export const ownsPro = ({ status, isAdmin }: OwnsProProps) =>
-  isAdmin ||
+export const ownsPro = ({ status, isAdminAccount }: OwnsProProps) =>
+  isAdminAccount ||
   status?.plan === 'lifetime' ||
   status?.plan === 'pro' ||
   (status?.subscription?.active === true && status.subscription.plan === 'pro')
@@ -50,12 +51,12 @@ export const ownsPro = ({ status, isAdmin }: OwnsProProps) =>
 /** Koszyk: stan płatności, czy Pro już jest, i przejście do Stripe Checkout. */
 export function useCheckout() {
   const billing = useQuery(billingQuery)
-  const isAdmin = useCurrentUser()?.role === 'admin'
+  const isAdminAccount = isAdmin({ roles: useCurrentUser()?.roles ?? 0 })
   const checkout = useStripeRedirect({
     open: (interval: BillingInterval) => billingApi.checkout(interval),
   })
 
-  const owned = ownsPro({ status: billing.data, isAdmin })
+  const owned = ownsPro({ status: billing.data, isAdminAccount })
   const pay = (interval: BillingInterval) => checkout.mutate(interval)
 
   return {

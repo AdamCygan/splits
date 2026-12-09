@@ -17,6 +17,7 @@ import { isOwner } from '#/features/auth/data/repository.server'
 import { findUser } from '../data/shared.server'
 import { userFilterInput } from '../data/users-query.server'
 import { ErrorCode } from '#/shared/domain/error-code'
+import { isAdmin } from '#/shared/domain/roles'
 
 export const userRoutes = new Hono<AppEnv>()
   .get('/users', async (context) => {
@@ -48,20 +49,22 @@ export const userRoutes = new Hono<AppEnv>()
     const input = await body({ context, schema: patchInput })
     const self = user.id === admin.id
     const changesOwnAccess =
-      self && (input.role !== undefined || input.disabled !== undefined)
+      self && (input.roles !== undefined || input.disabled !== undefined)
     if (changesOwnAccess) {
       throw new ApiError('admin.self', ErrorCode.Validation)
     }
 
     const changesDemoAccount =
-      user.isDemo && (input.plan !== undefined || input.role !== undefined)
+      user.isDemo && (input.plan !== undefined || input.roles !== undefined)
     if (changesDemoAccount) {
       throw invalid()
     }
 
     // Właściciela (ADMIN_EMAILS) nie da się zdegradować ani zablokować z panelu.
     const demotesOwner =
-      isOwner({ user }) && (input.role === 'client' || input.disabled === true)
+      isOwner({ user }) &&
+      ((input.roles !== undefined && !isAdmin({ roles: input.roles })) ||
+        input.disabled === true)
     if (demotesOwner) {
       throw new ApiError('admin.owner', ErrorCode.Validation)
     }

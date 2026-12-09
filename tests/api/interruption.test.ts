@@ -27,6 +27,8 @@ interface AgoProps {
 /** Godzina sprzed `minutes` minut (testy potrzebują godziny pracy za sobą). */
 const ago = ({ minutes }: AgoProps) => fromMinutes({ minutes: now - minutes })
 const hasRoom = now >= 70
+/** Spotkanie „później dziś” potrzebuje co najmniej godziny przed północą. */
+const hasTimeLeftToday = now + 60 <= 24 * 60 - 31
 
 async function withTaskTimer() {
   const account = await registered()
@@ -146,21 +148,24 @@ describe.skipIf(!hasRoom)('entry logged during a running timer', () => {
     expect(paused.body.map((entry) => entry.title)).toContain('PAY-7 Checkout')
   })
 
-  it('Should not touch the timer for a meeting planned later today', async () => {
-    const { meeting, day } = await withTaskTimer()
-    const later = Math.min(now + 120, 24 * 60 - 31)
-    const saved = await meeting(
-      fromMinutes({ minutes: later }),
-      fromMinutes({ minutes: later + 30 }),
-    )
+  it.runIf(hasTimeLeftToday)(
+    'Should not touch the timer for a meeting planned later today',
+    async () => {
+      const { meeting, day } = await withTaskTimer()
+      const later = Math.min(now + 120, 24 * 60 - 31)
+      const saved = await meeting(
+        fromMinutes({ minutes: later }),
+        fromMinutes({ minutes: later + 30 }),
+      )
 
-    expect(saved.body.interrupted).toBeNull()
-    const task = (await day()).filter(
-      (entry) => entry.title === 'PAY-7 Checkout',
-    )
+      expect(saved.body.interrupted).toBeNull()
+      const task = (await day()).filter(
+        (entry) => entry.title === 'PAY-7 Checkout',
+      )
 
-    expect(task.map((entry) => entry.running)).toEqual([true])
-  })
+      expect(task.map((entry) => entry.running)).toEqual([true])
+    },
+  )
 
   it('Should only move the timer start when the meeting began with it', async () => {
     const { meeting, day, timer } = await withTaskTimer()

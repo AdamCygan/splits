@@ -141,6 +141,13 @@
       "when": 1796846217230,
       "tag": "0019_task_type_default_title",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796855203941,
+      "tag": "0020_user_roles_bit_flags",
+      "breakpoints": true
     }
   ]
 }

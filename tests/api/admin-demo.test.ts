@@ -5,15 +5,16 @@ import { refreshTokens, users } from '#/server/db/schema'
 import { runMaintenance } from '#/server/maintenance'
 import { client, registered, registeredAdmin as admin, sample } from './helpers'
 import type { ApiClient, ApiResponse } from './helpers'
+import { Role, withRole } from '../../src/shared/domain/roles'
 
 interface Session {
-  user: { id: string; isDemo: boolean; plan: string; role: string }
+  user: { id: string; isDemo: boolean; plan: string; roles: number }
 }
 interface AdminUser {
   id: string
   email: string
   plan: string
-  role: string
+  roles: number
   disabledAt: string | null
   entries: number
   isDemo: boolean
@@ -52,7 +53,7 @@ describe('demo account', () => {
     expect(response.body.user).toMatchObject({
       isDemo: true,
       plan: 'pro',
-      role: 'client',
+      roles: Role.Client,
     })
 
     const boot = await apiClient.get<{
@@ -263,7 +264,7 @@ describe('admin panel API', () => {
     ])
     expect(found.body.items[0]).toMatchObject({
       plan: 'free',
-      role: 'client',
+      roles: Role.Client,
       entries: 0,
       disabledAt: null,
     })
@@ -383,7 +384,7 @@ describe('admin panel API', () => {
     const boss = await admin()
     const id = (await boss.apiClient.get<{ id: string }>('/account')).body.id
     const refused = await Promise.all(
-      [{ role: 'client' }, { disabled: true }].map((change) =>
+      [{ roles: Role.Client }, { disabled: true }].map((change) =>
         boss.apiClient.patch<{ code: string }>(`/admin/users/${id}`, change),
       ),
     )
@@ -400,14 +401,29 @@ describe('admin panel API', () => {
     ).toBe('admin.self')
   })
 
+  it.each([0, 2, 8, 1.5])(
+    'Should reject a roles value outside the known flags (%s)',
+    async (roles) => {
+      const boss = await admin()
+      const other = await registered()
+      const id = (await other.apiClient.get<{ id: string }>('/account')).body.id
+
+      expect(
+        (await boss.apiClient.patch(`/admin/users/${id}`, { roles })).status,
+      ).toBe(400)
+    },
+  )
+
   it('Should grant and remove the admin role with immediate effect', async () => {
     const boss = await admin()
     const other = await registered()
     const id = (await other.apiClient.get<{ id: string }>('/account')).body.id
 
-    await boss.apiClient.patch(`/admin/users/${id}`, { role: 'admin' })
+    await boss.apiClient.patch(`/admin/users/${id}`, {
+      roles: withRole({ roles: Role.Client, role: Role.Admin, enabled: true }),
+    })
     expect((await other.apiClient.get('/admin/stats')).status).toBe(200)
-    await boss.apiClient.patch(`/admin/users/${id}`, { role: 'client' })
+    await boss.apiClient.patch(`/admin/users/${id}`, { roles: Role.Client })
     expect((await other.apiClient.get('/admin/stats')).status).toBe(404)
   })
 

@@ -18,6 +18,7 @@ import { adminMessages } from '#/i18n/messages/admin'
 import { cn } from '#/lib/utils'
 import { Pagination } from '../pagination'
 import type { UsersPageViewModel } from '../../controllers/use-users-page'
+import { isAdmin } from '#/shared/domain/roles'
 
 export const planTone = {
   free: 'muted',
@@ -245,7 +246,7 @@ function UserHeading({ user, me }: UserRowProps) {
         {user.isOwner ? (
           <Badge tone="success">{messages.badges.owner}</Badge>
         ) : (
-          user.role === 'admin' && (
+          isAdmin({ roles: user.roles }) && (
             <Badge tone="info">{messages.badges.admin}</Badge>
           )
         )}

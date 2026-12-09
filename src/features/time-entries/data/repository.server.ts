@@ -201,7 +201,7 @@ export async function checkNewEntryDate({
   }
 
   const [user] = await transaction
-    .select({ plan: schema.users.plan, role: schema.users.role })
+    .select({ plan: schema.users.plan, roles: schema.users.roles })
     .from(schema.users)
     .where(eq(schema.users.id, scope.userId))
   const isFreePlan = !hasProAccess({ user })
@@ -1305,7 +1305,7 @@ export async function listEntriesInRange({
   to,
 }: ListEntriesInRangeProps) {
   const [user] = await database
-    .select({ plan: schema.users.plan, role: schema.users.role })
+    .select({ plan: schema.users.plan, roles: schema.users.roles })
     .from(schema.users)
     .where(eq(schema.users.id, scope.userId))
   const oldest = addDays({

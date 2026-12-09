@@ -11,6 +11,7 @@ import {
 } from './db/schema'
 import { accountEmail, sendEmail } from './email'
 import { serverEnv } from './env'
+import { Role } from '#/shared/domain/roles'
 
 /** Przypomnienie przychodzi najpóźniej tyle po ustawionej godzinie (np. po przerwie serwera). */
 const LATE_LIMIT_MINUTES = 180
@@ -53,7 +54,7 @@ export async function runReminders({
         isNull(users.disabledAt),
         eq(users.isDemo, false),
         // Przypomnienia są w Pro (administrator ma Pro bez opłat).
-        or(ne(users.plan, 'free'), eq(users.role, 'admin')),
+        or(ne(users.plan, 'free'), sql`(${users.roles} & ${Role.Admin}) <> 0`),
       ),
     )
   let sent = 0

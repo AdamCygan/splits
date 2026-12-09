@@ -23,6 +23,7 @@ import { PAGE_SIZE, log, revokeAllSessions } from './shared.server'
 import type { UserRow, findUser } from './shared.server'
 
 import { describeOne, findUsers, userFilterInput } from './users-query.server'
+import { isValidRoles, rolesLabel } from '#/shared/domain/roles'
 
 export const listInput = userFilterInput.extend({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
@@ -31,7 +32,10 @@ export const listInput = userFilterInput.extend({
 export const patchInput = z
   .object({
     plan: z.enum(['free', 'pro', 'lifetime']),
-    role: z.enum(['client', 'admin']),
+    roles: z
+      .number()
+      .int()
+      .refine((roles) => isValidRoles({ roles })),
     disabled: z.boolean(),
   })
   .partial()
@@ -135,15 +139,15 @@ export async function changeUser({ admin, user, input }: ChangeUserProps) {
       })
     }
 
-    const changesRole = input.role !== undefined && input.role !== user.role
+    const changesRole = input.roles !== undefined && input.roles !== user.roles
     if (changesRole) {
-      set.role = input.role
+      set.roles = input.roles
       await log({
         transaction,
         admin,
         target: user,
         action: 'role.changed',
-        detail: `${user.role} → ${input.role}`,
+        detail: `${rolesLabel({ roles: user.roles })} → ${rolesLabel({ roles: input.roles! })}`,
       })
     }
 

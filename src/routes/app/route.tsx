@@ -52,6 +52,7 @@ import {
   WorkspaceHosts,
 } from '#/features/workspaces/views/workspace-hosts'
 import { WorkspaceSwitcher } from '#/features/workspaces/views/workspace-switcher'
+import { isAdmin } from '#/shared/domain/roles'
 
 /**
  * Panel aplikacji (/app/*). Renderowany tylko w przeglądarce (ssr: false):
@@ -255,7 +256,7 @@ function AppShell() {
                 {messages.nav[key]}
               </Link>
             ))}
-            {user?.role === 'admin' && (
+            {isAdmin({ roles: user?.roles ?? 0 }) && (
               <Link
                 to="/app/admin"
                 className="mt-3 flex items-center gap-3 rounded-lg border border-dashed border-line px-3 py-2.5 text-[0.9375rem] font-medium text-ink-soft hover:bg-muted hover:text-ink data-[status=active]:border-transparent data-[status=active]:bg-[var(--selected)] data-[status=active]:text-[var(--on-selected)]"
@@ -303,7 +304,7 @@ function AppShell() {
               <WorkspaceSwitcher compact />
             </div>
             <div className="flex items-center gap-1">
-              {user?.role === 'admin' && (
+              {isAdmin({ roles: user?.roles ?? 0 }) && (
                 <Link
                   to="/app/admin"
                   className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink-soft data-[status=active]:text-ink"

@@ -4,13 +4,14 @@ import { database } from '#/server/db/client'
 import { users } from '#/server/db/schema'
 import { serverEnv } from '#/server/env'
 import { client, inSequence, numbered, registered } from './helpers'
+import { Role, isAdmin, withRole } from '../../src/shared/domain/roles'
 
 interface Session {
-  user: { id: string; role: string }
+  user: { id: string; roles: number }
 }
 interface Me {
   id: string
-  role: string
+  roles: number
   plan: string
 }
 
@@ -63,7 +64,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
       username: account.username,
     })
 
-    expect(unverified.body.user.role).toBe('client')
+    expect(unverified.body.user.roles).toBe(Role.Client)
     expect((await account.apiClient.get('/admin/stats')).status).toBe(404)
 
     await verify({ email: account.email })
@@ -72,7 +73,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
       username: account.username,
     })
 
-    expect(verified.body.user.role).toBe('admin')
+    expect(isAdmin({ roles: verified.body.user.roles })).toBe(true)
     expect((await account.apiClient.get('/admin/stats')).status).toBe(200)
   })
 
@@ -84,7 +85,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
     const refreshed = await account.apiClient.post<Session>('/auth/refresh')
 
     expect(refreshed.status).toBe(200)
-    expect(refreshed.body.user.role).toBe('admin')
+    expect(isAdmin({ roles: refreshed.body.user.roles })).toBe(true)
   })
 
   it('Should confirm the email address through a password reset link', async () => {
@@ -114,9 +115,10 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
     ).toBe(204)
     const apiClient = client()
 
-    expect(
-      (await login({ apiClient, username: account.username })).body.user.role,
-    ).toBe('admin')
+    const roles = (await login({ apiClient, username: account.username })).body
+      .user.roles
+
+    expect(isAdmin({ roles })).toBe(true)
   })
 
   it('Should get every Pro feature on the Free plan without paying', async () => {
@@ -187,7 +189,13 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
 
     await database
       .update(users)
-      .set({ role: 'admin' })
+      .set({
+        roles: withRole({
+          roles: Role.Client,
+          role: Role.Admin,
+          enabled: true,
+        }),
+      })
       .where(sql`lower(${users.email}) = ${other.email}`)
     await login({ apiClient: other.apiClient, username: other.username })
 
@@ -200,7 +208,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
     )
 
     const refused = await Promise.all(
-      [{ role: 'client' }, { disabled: true }].map((change) =>
+      [{ roles: Role.Client }, { disabled: true }].map((change) =>
         other.apiClient.patch<{ code: string }>(
           `/admin/users/${boss.id}`,
           change,

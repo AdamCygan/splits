@@ -7,6 +7,7 @@ import { fmt, formatDate } from '#/i18n/format'
 import { adminMessages } from '#/i18n/messages/admin'
 import { PLANS } from '../../domain/filters'
 import type { UserPageViewModel } from '../../controllers/use-user-page'
+import { isAdmin } from '#/shared/domain/roles'
 
 export interface SectionProps {
   viewModel: UserPageViewModel
@@ -103,7 +104,7 @@ export function AccountSection({ viewModel }: SectionProps) {
           <Switch
             label={account.role}
             description={account.roleHint}
-            checked={user.role === 'admin'}
+            checked={isAdmin({ roles: user.roles })}
             disabled={viewModel.busy}
             onCheckedChange={viewModel.setRole}
           />

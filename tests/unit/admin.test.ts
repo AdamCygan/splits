@@ -87,7 +87,7 @@ describe('csv', () => {
       username: 'ada',
       email: 'ada@example.com',
       displayName: 'Ada, L.',
-      role: 'client',
+      roles: 1,
       plan: 'pro',
       isDemo: false,
       disabledAt: '2026-11-01T00:00:00.000Z',

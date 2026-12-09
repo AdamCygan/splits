@@ -76,6 +76,7 @@ import { randomUUID } from 'node:crypto'
 
 import type { z } from 'zod'
 import { ErrorCode } from '#/shared/domain/error-code'
+import { Role, isAdmin, withRole } from '#/shared/domain/roles'
 
 export const MAX_FAILED_LOGINS = 10
 
@@ -113,14 +114,16 @@ export interface PromoteOwnerProps {
  * więc bez tego obcy mógłby założyć konto na e-mail właściciela i przejąć panel.
  */
 export async function promoteOwner({ transaction, user }: PromoteOwnerProps) {
-  const needsNoPromotion = user.role === 'admin' || !isOwner({ user })
+  const needsNoPromotion = isAdmin({ roles: user.roles }) || !isOwner({ user })
   if (needsNoPromotion) {
     return user
   }
 
   const [promoted] = await transaction
     .update(users)
-    .set({ role: 'admin' })
+    .set({
+      roles: withRole({ roles: user.roles, role: Role.Admin, enabled: true }),
+    })
     .where(eq(users.id, user.id))
     .returning()
 

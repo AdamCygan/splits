@@ -48,10 +48,10 @@ describe('pricing', () => {
   })
 
   it.each<[string, Parameters<typeof hasProAccess>[0]['user'], boolean]>([
-    ['free', { plan: 'free', role: 'user' }, false],
-    ['pro', { plan: 'pro', role: 'user' }, true],
-    ['lifetime', { plan: 'lifetime', role: 'user' }, true],
-    ['admin', { plan: 'free', role: 'admin' }, true],
+    ['free', { plan: 'free', roles: 1 }, false],
+    ['pro', { plan: 'pro', roles: 1 }, true],
+    ['lifetime', { plan: 'lifetime', roles: 1 }, true],
+    ['admin', { plan: 'free', roles: 5 }, true],
   ])('Should decide Pro access for a %s account', (_unused, user, expected) => {
     expect(hasProAccess({ user })).toBe(expected)
   })

@@ -1,5 +1,6 @@
 import { PRO_PRICES } from '#/features/billing/domain/plans'
 import { toCsv } from '#/shared/domain/csv'
+import { rolesLabel } from '#/shared/domain/roles'
 
 /** Rodzaje wpisów w dzienniku zmian panelu admina (filtr i opisy w panelu). */
 export const ADMIN_ACTION_KINDS = [
@@ -104,7 +105,8 @@ export interface AdminCsvUser {
   username: string
   email: string
   displayName: string
-  role: string
+  /** Role jako flagi bitowe; w CSV jako nazwy, np. client+admin. */
+  roles: number
   plan: string
   isDemo: boolean
   disabledAt: string | null
@@ -148,7 +150,7 @@ export function adminUsersCsv({ rows }: AdminUsersCsvProps) {
         adminCsvUser.username,
         adminCsvUser.email,
         adminCsvUser.displayName,
-        adminCsvUser.role,
+        rolesLabel({ roles: adminCsvUser.roles }),
         adminCsvUser.plan,
         adminCsvUser.isDemo
           ? 'demo'

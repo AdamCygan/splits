@@ -1,3 +1,5 @@
+import { isAdmin } from '#/shared/domain/roles'
+
 /**
  * Plany: jedno źródło dla landing page, cennika, koszyka i strony planu.
  * Free i Pro. Pro ma dwie płatności o tych samych funkcjach: co miesiąc albo raz w roku
@@ -40,7 +42,7 @@ export const planById = ({ id }: PlanByIdProps) =>
   plans.find((plan) => plan.id === id)!
 
 export interface HasProAccessProps {
-  user: { plan: string; role: string } | null | undefined
+  user: { plan: string; roles: number } | null | undefined
 }
 
 /**
@@ -48,7 +50,7 @@ export interface HasProAccessProps {
  * Administrator nie płaci za własną aplikację, a jego plan w bazie zostaje bez zmian.
  */
 export const hasProAccess = ({ user }: HasProAccessProps) =>
-  !!user && (user.plan !== 'free' || user.role === 'admin')
+  !!user && (user.plan !== 'free' || isAdmin({ roles: user.roles }))
 
 /**
  * Limity planu Free (egzekwowane też przez API). Free pokazuje wszystkie ekrany, ale na krótkim

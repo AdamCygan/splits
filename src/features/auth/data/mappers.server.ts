@@ -10,7 +10,7 @@ export const toUser = ({ userRow }: ToUserProps): User => ({
   username: userRow.username,
   email: userRow.email,
   displayName: userRow.displayName,
-  role: userRow.role,
+  roles: userRow.roles,
   plan: userRow.plan,
   hasPassword: userRow.passwordHash !== null,
   isDemo: userRow.isDemo,

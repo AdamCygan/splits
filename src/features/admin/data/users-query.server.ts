@@ -227,7 +227,7 @@ export async function describe({ rows }: DescribeProps) {
       username: user.username,
       email: user.email,
       displayName: user.displayName,
-      role: user.role,
+      roles: user.roles,
       plan: user.plan,
       isDemo: user.isDemo,
       hasPassword,

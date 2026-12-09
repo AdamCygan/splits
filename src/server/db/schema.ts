@@ -54,7 +54,6 @@ interface PointsProps {
 const points = ({ name }: PointsProps) =>
   numeric(name, { precision: 4, scale: 1, mode: 'number' })
 
-export const userRole = pgEnum('user_role', ['client', 'manager', 'admin'])
 export const planCode = pgEnum('plan_code', ['free', 'pro', 'lifetime'])
 export const authTokenPurpose = pgEnum('auth_token_purpose', [
   'email_verification',
@@ -94,7 +93,8 @@ export const users = pgTable(
     email: text('email').notNull(),
     /** scrypt; null = konto tylko z Google. */
     passwordHash: text('password_hash'),
-    role: userRole('role').notNull().default('client'),
+    /** Role jako flagi bitowe (src/shared/domain/roles.ts): 1 klient, 2 manager, 4 administrator. */
+    roles: integer('roles').notNull().default(1),
     plan: planCode('plan').notNull().default('free'),
     displayName: text('display_name').notNull(),
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
@@ -122,6 +122,10 @@ export const users = pgTable(
     updatedAt: updatedAt(),
   },
   (messages) => [
+    check(
+      'users_roles_valid',
+      sql`${messages.roles} between 1 and 7 and ${messages.roles} & 1 = 1`,
+    ),
     index('users_created_idx').on(messages.createdAt),
     index('users_demo_idx')
       .on(messages.createdAt)

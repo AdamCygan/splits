@@ -16,6 +16,7 @@ import {
   createAccount,
   openSession,
 } from '#/features/auth/data/repository.server'
+import { Role, withRole } from '#/shared/domain/roles'
 
 const sampleInput = z.object({
   locale: z.enum(['en', 'pl']).default('en'),
@@ -34,6 +35,14 @@ const sampleInput = z.object({
  * Trasy tylko dla testów e2e (montowane przy ENABLE_TEST_ROUTES=1 poza produkcją):
  * konto z przykładowymi danymi i podgląd e-maili, które wysłałby serwer.
  */
+interface RolesForProps {
+  role: 'client' | 'admin'
+}
+
+/** Rola z danych testu → suma flag ról zapisywana w bazie. */
+const rolesFor = ({ role }: RolesForProps) =>
+  withRole({ roles: Role.Client, role: Role.Admin, enabled: role === 'admin' })
+
 export const testRoutes = new Hono<AppEnv>()
   .post('/sample-account', async (context) => {
     const input = await body({ context, schema: sampleInput })
@@ -58,7 +67,7 @@ export const testRoutes = new Hono<AppEnv>()
         await transaction
           .update(users)
           .set({
-            role: input.role,
+            roles: rolesFor({ role: input.role }),
             ...(input.twoFactor
               ? {
                   totpSecret: encryptSecret({ secret: newTotpSecret() }),
@@ -90,7 +99,7 @@ export const testRoutes = new Hono<AppEnv>()
         transaction,
         account: {
           ...user,
-          role: input.role,
+          roles: rolesFor({ role: input.role }),
           plan: input.subscription ? 'pro' : user.plan,
         },
         meta: requestMeta({ context }),

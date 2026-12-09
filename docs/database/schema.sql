@@ -27,7 +27,6 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;     -- szybkie wyszukiwanie zadań w for
 --   manager — back-office: podgląd użytkowników i płatności, zwroty, wsparcie;
 --             bez zmiany ról i konfiguracji systemu
 --   admin   — pełny dostęp (Ty), w tym nadawanie ról
-CREATE TYPE user_role           AS ENUM ('client', 'manager', 'admin');
 CREATE TYPE auth_provider       AS ENUM ('google');
 CREATE TYPE auth_token_purpose  AS ENUM ('email_verification', 'password_reset');
 CREATE TYPE task_kind           AS ENUM ('task', 'code_review', 'pair_programming',
@@ -51,7 +50,8 @@ CREATE TABLE users (
                          CHECK (username ~ '^[A-Za-z0-9][A-Za-z0-9._-]{2,29}$'),
     email                citext NOT NULL UNIQUE,
     password_hash        text,              -- ASP.NET Identity PasswordHasher (PBKDF2); NULL = konto tylko z Google
-    role                 user_role NOT NULL DEFAULT 'client',
+    -- Role jako flagi bitowe (suma): 1 klient, 2 manager, 4 administrator; każde konto jest klientem.
+    roles                integer NOT NULL DEFAULT 1 CHECK (roles BETWEEN 1 AND 7 AND (roles & 1) = 1),
     display_name         text NOT NULL CHECK (char_length(display_name) BETWEEN 1 AND 80),
     avatar_url           text,
     email_verified_at    timestamptz,

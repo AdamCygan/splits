@@ -18,6 +18,7 @@ import {
   adminKeys,
   adminUserQuery,
 } from '../data/queries'
+import { Role, isAdmin, withRole } from '#/shared/domain/roles'
 
 /** Okno potwierdzenia na stronie konta (jedno naraz). */
 export type UserDialog = 'block' | 'delete' | 'twoFactor' | null
@@ -74,12 +75,11 @@ export function useUserPageViewModel({ id }: UserPageViewModelProps) {
               template: messages.toast.plan,
               variables: { plan: messages.plans[change.plan] },
             })
-          : change.role
+          : change.roles !== undefined
             ? fmt({
-                template:
-                  change.role === 'admin'
-                    ? messages.toast.roleOn
-                    : messages.toast.roleOff,
+                template: isAdmin({ roles: change.roles })
+                  ? messages.toast.roleOn
+                  : messages.toast.roleOff,
                 variables: {
                   name,
                 },
@@ -195,7 +195,13 @@ export function useUserPageViewModel({ id }: UserPageViewModelProps) {
     : 1
   const savePlan = () => plan && update.mutate({ plan })
   const setRole = (admin: boolean) =>
-    update.mutate({ role: admin ? 'admin' : 'client' })
+    update.mutate({
+      roles: withRole({
+        roles: data?.roles ?? Role.Client,
+        role: Role.Admin,
+        enabled: admin,
+      }),
+    })
   const unblock = () => update.mutate({ disabled: false })
   const block = () => update.mutate({ disabled: true })
   const revokeAllValue = () => revokeAll.mutate(undefined)

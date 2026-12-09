@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm'
 import { database } from '#/server/db/client'
 import { users } from '#/server/db/schema'
 import { outbox } from '#/server/email'
+import { Role, withRole } from '../../src/shared/domain/roles'
 
 export interface ApiResponse<TBody> {
   status: number
@@ -178,7 +179,9 @@ export async function registeredAdmin() {
 
   await database
     .update(users)
-    .set({ role: 'admin' })
+    .set({
+      roles: withRole({ roles: Role.Client, role: Role.Admin, enabled: true }),
+    })
     .where(sql`lower(${users.email}) = ${account.email}`)
 
   return account

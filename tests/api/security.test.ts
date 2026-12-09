@@ -9,6 +9,7 @@ import {
   otherCode,
   registered,
 } from './helpers'
+import { Role } from '../../src/shared/domain/roles'
 
 interface Security {
   emailVerified: boolean
@@ -19,7 +20,7 @@ interface Security {
   hasPassword: boolean
 }
 interface Session {
-  user: { email: string; role: string }
+  user: { email: string; roles: number }
 }
 const PASSWORD = 'correct horse 42'
 
@@ -142,7 +143,7 @@ describe('changing the email address', () => {
     // Bez dostępu do skrzynki właściciela adres się nie zmienia i roli admina nie ma.
     const refreshed = await apiClient.post<Session>('/auth/refresh')
 
-    expect(refreshed.body.user.role).toBe('client')
+    expect(refreshed.body.user.roles).toBe(Role.Client)
     expect(refreshed.body.user.email).not.toBe(ownerEmail)
     expect((await apiClient.get('/admin/stats')).status).toBe(404)
   })

@@ -27,6 +27,7 @@ import {
   SectionHeader,
   SettingsCard,
 } from '#/features/settings/views/ui'
+import { isAdmin } from '#/shared/domain/roles'
 
 export interface PlanSettingsProps {
   checkoutSession: string | null
@@ -47,8 +48,8 @@ export function PlanSettings({ checkoutSession }: PlanSettingsProps) {
           <>
             {user.isDemo && <DemoNotice />}
             <PlanDetails
-              planId={user.role === 'admin' ? 'lifetime' : user.plan}
-              admin={user.role === 'admin'}
+              planId={isAdmin({ roles: user.roles }) ? 'lifetime' : user.plan}
+              admin={isAdmin({ roles: user.roles })}
             />
             <InvoicesCard isDemo={user.isDemo} />
           </>

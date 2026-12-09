@@ -35,6 +35,7 @@ import {
   currentUser,
 } from '#/features/account/data/repository.server'
 import { ErrorCode } from '#/shared/domain/error-code'
+import { isAdmin } from '#/shared/domain/roles'
 
 /** Statusy, przy których plan działa (past_due: Stripe ponawia płatność, dajemy czas). */
 export const ACTIVE = ['active', 'trialing', 'past_due'] as const
@@ -432,7 +433,9 @@ export async function openCheckout({
 
   // Administrator ma Pro bez opłat, a Lifetime na zawsze: kupowanie nie ma sensu.
   const alreadyHasPlan =
-    user.plan === 'lifetime' || user.plan === plan || user.role === 'admin'
+    user.plan === 'lifetime' ||
+    user.plan === plan ||
+    isAdmin({ roles: user.roles })
   if (alreadyHasPlan) {
     throw new ApiError('billing.already_subscribed', ErrorCode.Conflict)
   }

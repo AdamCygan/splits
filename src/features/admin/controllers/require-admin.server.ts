@@ -4,6 +4,7 @@ import type { AppEnv } from '#/server/http/context'
 import { ApiError, notFound } from '#/server/http/errors'
 import { findUser } from '../data/shared.server'
 import { ErrorCode } from '#/shared/domain/error-code'
+import { isAdmin } from '#/shared/domain/roles'
 
 /**
  * Dostęp tylko dla roli „admin”, sprawdzanej w bazie przy każdym żądaniu (odebranie roli
@@ -24,7 +25,8 @@ export const requireAdmin: MiddlewareHandler<AppEnv> = async (
       throw error
     },
   )
-  const isNotActiveAdmin = !user || user.role !== 'admin' || user.disabledAt
+  const isNotActiveAdmin =
+    !user || !isAdmin({ roles: user.roles }) || user.disabledAt
   if (isNotActiveAdmin) {
     throw notFound()
   }

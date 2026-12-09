@@ -4,8 +4,6 @@ import { idSchema } from '#/shared/data/dto'
 
 /** Kontrakt API (auth): typy DTO i schematy Zod sprawdzające odpowiedzi serwera. */
 
-export type UserRole = 'client' | 'manager' | 'admin'
-
 export type PlanCode = 'free' | 'pro' | 'lifetime'
 
 export interface User {
@@ -13,7 +11,8 @@ export interface User {
   username: string
   email: string
   displayName: string
-  role: UserRole
+  /** Role jako flagi bitowe (Role z shared/domain/roles), np. 5 = klient i administrator. */
+  roles: number
   plan: PlanCode
   /** false = konto założone przez Google, bez hasła. */
   hasPassword: boolean
@@ -58,7 +57,7 @@ export const userSchema = z.object({
   username: z.string(),
   email: z.string(),
   displayName: z.string(),
-  role: z.enum(['client', 'manager', 'admin']),
+  roles: z.number().int(),
   plan: planSchema,
   hasPassword: z.boolean(),
   isDemo: z.boolean().default(false),
