@@ -31,7 +31,7 @@ export interface UsersTableProps {
 
 /** Lista kont z sortowaniem po kolumnach; nazwa konta prowadzi do jego strony. */
 export function UsersTable({ viewModel }: UsersTableProps) {
-  const messages = useMessages(adminMessages)
+  const messages = useMessages({ dictionary: adminMessages })
   const format = useFormat()
   const columns = messages.columns
   const sortOptions: ReadonlyArray<SortOption<AdminUserSort>> = [
@@ -155,11 +155,16 @@ interface UserRowProps {
 }
 
 function UserRow({ user, me }: UserRowProps) {
-  const messages = useMessages(adminMessages)
+  const messages = useMessages({ dictionary: adminMessages })
   const format = useFormat()
   const { locale } = useI18n()
-  const day = (value: string | null) =>
-    value ? formatDate(locale, new Date(value)) : messages.never
+
+  interface DayProps {
+    value: string | null
+  }
+
+  const day = ({ value }: DayProps) =>
+    value ? formatDate({ locale, date: new Date(value) }) : messages.never
 
   return (
     <tr className="row-hover border-t border-line">
@@ -172,9 +177,15 @@ function UserRow({ user, me }: UserRowProps) {
       <td className="px-3 py-3">
         <Badge tone={planTone[user.plan]}>{messages.plans[user.plan]}</Badge>
       </td>
-      <td className="px-3 py-3 whitespace-nowrap">{day(user.createdAt)}</td>
-      <td className="px-3 py-3 whitespace-nowrap">{day(user.lastLoginAt)}</td>
-      <td className="px-3 py-3 whitespace-nowrap">{day(user.lastActiveAt)}</td>
+      <td className="px-3 py-3 whitespace-nowrap">
+        {day({ value: user.createdAt })}
+      </td>
+      <td className="px-3 py-3 whitespace-nowrap">
+        {day({ value: user.lastLoginAt })}
+      </td>
+      <td className="px-3 py-3 whitespace-nowrap">
+        {day({ value: user.lastActiveAt })}
+      </td>
       <td className="px-5 py-3 text-right tabular-nums sm:px-6">
         {format.number(user.entries, 0)}
       </td>
@@ -184,12 +195,17 @@ function UserRow({ user, me }: UserRowProps) {
 
 /** Konto na telefonie: nazwa z odznakami, e-mail, plan, daty i liczba wpisów. */
 function UserCard({ user, me }: UserRowProps) {
-  const messages = useMessages(adminMessages)
+  const messages = useMessages({ dictionary: adminMessages })
   const format = useFormat()
   const { locale } = useI18n()
   const columns = messages.columns
-  const day = (value: string | null) =>
-    value ? formatDate(locale, new Date(value)) : messages.never
+
+  interface DayParams {
+    value: string | null
+  }
+
+  const day = ({ value }: DayParams) =>
+    value ? formatDate({ locale, date: new Date(value) }) : messages.never
 
   return (
     <RecordCard>
@@ -199,9 +215,13 @@ function UserCard({ user, me }: UserRowProps) {
           <Badge tone={planTone[user.plan]}>{messages.plans[user.plan]}</Badge>
         </Fact>
         <Fact label={columns.entries}>{format.number(user.entries, 0)}</Fact>
-        <Fact label={columns.joined}>{day(user.createdAt)}</Fact>
-        <Fact label={columns.lastLogin}>{day(user.lastLoginAt)}</Fact>
-        <Fact label={columns.lastActive}>{day(user.lastActiveAt)}</Fact>
+        <Fact label={columns.joined}>{day({ value: user.createdAt })}</Fact>
+        <Fact label={columns.lastLogin}>
+          {day({ value: user.lastLoginAt })}
+        </Fact>
+        <Fact label={columns.lastActive}>
+          {day({ value: user.lastActiveAt })}
+        </Fact>
       </Facts>
     </RecordCard>
   )
@@ -209,7 +229,7 @@ function UserCard({ user, me }: UserRowProps) {
 
 /** Nazwa konta (link do jego strony) z odznakami i adresem e-mail. */
 function UserHeading({ user, me }: UserRowProps) {
-  const messages = useMessages(adminMessages)
+  const messages = useMessages({ dictionary: adminMessages })
 
   return (
     <>
@@ -233,7 +253,7 @@ function UserHeading({ user, me }: UserRowProps) {
         {user.disabledAt && (
           <Badge tone="warning">{messages.badges.blocked}</Badge>
         )}
-        {isPaymentProblem(user.subscription?.status) && (
+        {isPaymentProblem({ status: user.subscription?.status }) && (
           <Badge tone="warning">{messages.badges.paymentProblem}</Badge>
         )}
         {!user.emailVerified && !user.isDemo && (
@@ -266,7 +286,7 @@ function SortHeader({
   first,
   last,
 }: SortHeaderProps) {
-  const messages = useMessages(adminMessages).columns
+  const messages = useMessages({ dictionary: adminMessages }).columns
   const active = viewModel.sort.sort === column
   const Icon = !active
     ? ArrowUpDown
@@ -301,7 +321,7 @@ function SortHeader({
         {label}
         <Icon aria-hidden className="size-3.5" />
         <span className="sr-only">
-          , {fmt(messages.sortBy, { column: label })}
+          , {fmt({ template: messages.sortBy, variables: { column: label } })}
         </span>
       </button>
     </th>

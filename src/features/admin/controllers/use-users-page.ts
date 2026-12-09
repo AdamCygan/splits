@@ -28,28 +28,64 @@ const SEARCH_DELAY = 300
  * i eksport CSV (z serwera całość z filtrami, CSV składany w przeglądarce).
  */
 export function useUsersPageViewModel({ filter, onFilter }: UsersPageOptions) {
-  const messages = useMessages(adminMessages)
+  const messages = useMessages({ dictionary: adminMessages })
   const format = useFormat()
   const errorText = useErrorText()
   const me = useCurrentUser()
   const [search, setSearch] = useState(filter.q ?? '')
   const [exporting, setExporting] = useState(false)
   const stats = useQuery(adminStatsQuery)
-  const users = useQuery(adminUsersQuery(filter))
+  const users = useQuery(adminUsersQuery({ filter }))
 
   // Zmiana filtra (poza stroną) wraca na pierwszą stronę.
   const update = (patch: Partial<AdminUserFilter>) =>
-    onFilter(withoutEmpty({ ...filter, ...patch, page: patch.page }))
+    onFilter(withoutEmpty({ value: { ...filter, ...patch, page: patch.page } }))
 
   const query = search.trim() || undefined
 
-  useDebouncedFilter(
-    query === filter.q ? null : () => update({ q: query }),
-    SEARCH_DELAY,
-    [search, filter.q],
-  )
+  useDebouncedFilter({
+    apply: query === filter.q ? null : () => update({ q: query }),
+    delay: SEARCH_DELAY,
+    dependencies: [search, filter.q],
+  })
 
   const sort = { sort: filter.sort ?? 'created', dir: filter.dir ?? 'desc' }
+
+  const usersValue = users.data?.items ?? []
+  const total = users.data?.total ?? 0
+  const pageValue = filter.page ?? 1
+  const pages = users.data
+    ? pageCount({ total: users.data.total, pageSize: users.data.pageSize })
+    : 1
+  const activeFilters = activeUserFilters({ filter })
+  const setPage = (page: number) => update({ page })
+  const toggleSort = (column: AdminUserSort) =>
+    update(nextAdminSort({ current: sort, sort: column }))
+
+  const clearFilters = () => {
+    setSearch('')
+    onFilter(withoutEmpty({ value: { sort: filter.sort, dir: filter.dir } }))
+  }
+
+  const exportCsv = async () => {
+    setExporting(true)
+    const result = await adminApi.exportUsers(filter)
+
+    setExporting(false)
+
+    if (!result.ok) {
+      toast.error(errorText(result.error))
+
+      return
+    }
+
+    downloadFile({
+      name: `timeblame-users-${new Date().toISOString().slice(0, 10)}.csv`,
+      parts: ['﻿', adminUsersCsv({ rows: result.value })],
+      type: 'text/csv;charset=utf-8',
+    })
+    toast.success(format.plural(messages.filters.exported, result.value.length))
+  }
 
   return {
     meId: me?.id,
@@ -57,45 +93,22 @@ export function useUsersPageViewModel({ filter, onFilter }: UsersPageOptions) {
     search,
     stats: stats.data,
     statsPending: stats.isPending,
-    users: users.data?.items ?? [],
+    users: usersValue,
     usersPending: users.isPending,
     usersFetching: users.isFetching,
-    total: users.data?.total ?? 0,
-    page: filter.page ?? 1,
-    pages: users.data ? pageCount(users.data.total, users.data.pageSize) : 1,
+    total,
+    page: pageValue,
+    pages,
     sort,
-    activeFilters: activeUserFilters(filter),
+    activeFilters,
     exporting,
     // akcje
     setSearch,
     setFilter: update,
-    setPage: (page: number) => update({ page }),
-    toggleSort: (column: AdminUserSort) => update(nextAdminSort(sort, column)),
-    clearFilters: () => {
-      setSearch('')
-      onFilter(withoutEmpty({ sort: filter.sort, dir: filter.dir }))
-    },
-    exportCsv: async () => {
-      setExporting(true)
-      const result = await adminApi.exportUsers(filter)
-
-      setExporting(false)
-
-      if (!result.ok) {
-        toast.error(errorText(result.error))
-
-        return
-      }
-
-      downloadFile(
-        `timeblame-users-${new Date().toISOString().slice(0, 10)}.csv`,
-        ['﻿', adminUsersCsv(result.value)],
-        'text/csv;charset=utf-8',
-      )
-      toast.success(
-        format.plural(messages.filters.exported, result.value.length),
-      )
-    },
+    setPage,
+    toggleSort,
+    clearFilters,
+    exportCsv,
   }
 }
 

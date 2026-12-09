@@ -17,7 +17,7 @@ export const Route = createFileRoute('/app/settings')({
 })
 
 function SettingsLayout() {
-  const messages = useMessages(settingsMessages)
+  const messages = useMessages({ dictionary: settingsMessages })
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })

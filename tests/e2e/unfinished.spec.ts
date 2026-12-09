@@ -3,7 +3,10 @@ import { expectNoA11yViolations, signInWithSamples } from './helpers'
 
 test.describe('today: pick up unfinished tasks', () => {
   test.beforeEach(async ({ page }) => {
-    await signInWithSamples(page, { subscription: 'active' })
+    await signInWithSamples({
+      page,
+      localeOrOptions: { subscription: 'active' },
+    })
     await page.goto('/app')
     await expect(
       page.getByRole('heading', { level: 1, name: 'Today' }),
@@ -19,7 +22,7 @@ test.describe('today: pick up unfinished tasks', () => {
     await expect(section).toContainText('2h 20m logged in 1 session')
     // Zakończone zadania sprintu nie wracają na Dziś.
     await expect(section).not.toContainText('PAY-139')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
     await section
       .getByRole('button', {

@@ -1,24 +1,46 @@
 import { describe, expect, it } from 'vitest'
 import { registered, registeredAdmin } from './helpers'
 
-const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0))
-const be32 = (value: number) => [
+interface AsciiProps {
+  text: string
+}
+
+const ascii = ({ text }: AsciiProps) =>
+  [...text].map((char) => char.charCodeAt(0))
+
+interface Be32Props {
+  value: number
+}
+
+const be32 = ({ value }: Be32Props) => [
   (value >>> 24) & 0xff,
   (value >>> 16) & 0xff,
   (value >>> 8) & 0xff,
   value & 0xff,
 ]
-const chunk = (name: string, data: Array<number>) => [
-  ...be32(data.length),
-  ...ascii(name),
+
+interface ChunkProps {
+  name: string
+  data: Array<number>
+}
+
+const chunk = ({ name, data }: ChunkProps) => [
+  ...be32({ value: data.length }),
+  ...ascii({ text: name }),
   ...data,
   0,
   0,
   0,
   0,
 ]
+
+interface PngProps {
+  width?: number
+  height?: number
+}
+
 /** Najmniejszy „PNG” dla parsera nagłówków: IHDR, tekst z autorem, dane i koniec. */
-const png = (width = 1280, height = 800) =>
+const png = ({ width = 1280, height = 800 }: PngProps = {}) =>
   Uint8Array.from([
     0x89,
     0x50,
@@ -28,10 +50,21 @@ const png = (width = 1280, height = 800) =>
     0x0a,
     0x1a,
     0x0a,
-    ...chunk('IHDR', [...be32(width), ...be32(height), 8, 6, 0, 0, 0]),
-    ...chunk('tEXt', ascii('Author\0Jan Kowalski')),
-    ...chunk('IDAT', [1, 2, 3]),
-    ...chunk('IEND', []),
+    ...chunk({
+      name: 'IHDR',
+      data: [
+        ...be32({ value: width }),
+        ...be32({ value: height }),
+        8,
+        6,
+        0,
+        0,
+        0,
+      ],
+    }),
+    ...chunk({ name: 'tEXt', data: ascii({ text: 'Author\0Jan Kowalski' }) }),
+    ...chunk({ name: 'IDAT', data: [1, 2, 3] }),
+    ...chunk({ name: 'IEND', data: [] }),
   ])
 
 interface Screenshot {
@@ -109,17 +142,25 @@ describe('screenshots in bug reports', () => {
   it.each([
     [
       'an HTML page',
-      Uint8Array.from(ascii('<html><script>alert(1)</script></html>')),
+      Uint8Array.from(
+        ascii({ text: '<html><script>alert(1)</script></html>' }),
+      ),
       'feedback.screenshot_type',
     ],
     [
       'an SVG with a script',
       Uint8Array.from(
-        ascii('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>'),
+        ascii({
+          text: '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>',
+        }),
       ),
       'feedback.screenshot_type',
     ],
-    ['an image bomb', png(8000, 8000), 'feedback.screenshot_dimensions'],
+    [
+      'an image bomb',
+      png({ width: 8000, height: 8000 }),
+      'feedback.screenshot_dimensions',
+    ],
     ['an empty file', new Uint8Array(), 'feedback.screenshot_size'],
   ])('Should refuse %s', async (_name, bytes, reason) => {
     const { apiClient, reportId } = await reported()

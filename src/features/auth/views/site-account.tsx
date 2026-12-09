@@ -10,7 +10,7 @@ import { commonMessages } from '#/i18n/messages/common'
  * „Otwórz aplikację” i to samo menu konta co w panelu (na telefonie jako okno od dołu).
  */
 export function SiteAccount() {
-  const messages = useMessages(commonMessages)
+  const messages = useMessages({ dictionary: commonMessages })
   const { user, signOut } = useSiteSession()
 
   if (user) {

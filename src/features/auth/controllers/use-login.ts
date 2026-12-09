@@ -11,16 +11,22 @@ import type { LoginForm as LoginValues } from '../domain/validation'
 
 const defaultValues: LoginValues = { login: '', password: '' }
 
+export interface LoginProps {
+  redirectTo?: string
+}
+
 /** Logowanie: walidacja, wywołanie API, sesja i przejście do panelu (albo `redirectTo`). */
-export function useLogin(redirectTo?: string) {
+export function useLogin({ redirectTo }: LoginProps = {}) {
   const navigate = useNavigate()
-  const messages = useMessages(authMessages)
+  const messages = useMessages({ dictionary: authMessages })
   const errorText = useErrorText()
   const [formError, setFormError] = useState<string | null>(null)
 
   const form = useForm({
     defaultValues,
-    validators: { onSubmit: loginSchema(messages.validation) },
+    validators: {
+      onSubmit: loginSchema({ validationMessages: messages.validation }),
+    },
     onSubmit: async ({ value }) => {
       setFormError(null)
       const result = await authApi.login(value)
@@ -38,7 +44,7 @@ export function useLogin(redirectTo?: string) {
         return
       }
 
-      startSession(result.value)
+      startSession({ auth: result.value })
       await navigate({ to: redirectTo ?? '/app' })
     },
   })

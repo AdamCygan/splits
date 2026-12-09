@@ -49,44 +49,60 @@ export function useWorkspaces() {
     () =>
       (data?.items ?? []).map((workspace) => ({
         ...workspace,
-        name: workspaceDisplayName(workspace.name, locale),
+        name: workspaceDisplayName({ name: workspace.name, locale }),
       })),
     [data?.items, locale],
   )
   const current =
     items.find((item) => item.id === data?.current) ?? items[0] ?? null
-  const isPro = hasProAccess(useCurrentUser())
+  const isPro = hasProAccess({ user: useCurrentUser() })
+
+  const stateValue = data ?? null
+  const prefs = data?.prefs ?? { apply: {}, askDaily: true }
+  const canCreate = isPro || items.length < FREE_LIMITS.workspaces
+  const shortcutOf = (id: string) =>
+    workspaceShortcut({
+      index: items.findIndex((workspace) => workspace.id === id),
+    })
 
   return {
-    state: data ?? null,
+    state: stateValue,
     items,
     current,
-    prefs: data?.prefs ?? { apply: {}, askDaily: true },
+    prefs,
     /** Plan Free ma jedną przestrzeń: nowa prowadzi do planu Pro. */
-    canCreate: isPro || items.length < FREE_LIMITS.workspaces,
-    shortcutOf: (id: string) =>
-      workspaceShortcut(items.findIndex((workspace) => workspace.id === id)),
+    canCreate,
+    shortcutOf,
   }
+}
+
+interface LoadWorkspaceProps {
+  client: QueryClient
+  state: WorkspaceState
 }
 
 /**
  * Po zmianie przestrzeni: dane poprzedniej znikają z pamięci, a start panelu (/bootstrap)
  * wypełnia ją danymi nowej. Ekrany przerysowują się (klucz = id przestrzeni w układzie panelu).
  */
-async function loadWorkspace(client: QueryClient, state: WorkspaceState) {
+async function loadWorkspace({ client, state }: LoadWorkspaceProps) {
   await client.cancelQueries()
   client.removeQueries({
     predicate: (cachedQuery) => !KEEP.has(String(cachedQuery.queryKey[0])),
   })
   const boot = await appApi.bootstrap()
   if (boot.ok) {
-    primeCache(client, boot.value)
+    primeCache({ client, boot: boot.value })
   }
 
   client.setQueryData(workspaceKeys.state, state)
 }
 
-function markPicked(day: string) {
+interface MarkPickedProps {
+  day: string
+}
+
+function markPicked({ day }: MarkPickedProps) {
   try {
     localStorage.setItem(PICKED_KEY, day)
   } catch {
@@ -105,19 +121,19 @@ function pickedOn() {
 function useToday() {
   const { data } = useQuery(settingsQuery)
 
-  return todayIn(data?.timezone)
+  return todayIn({ timeZone: data?.timezone })
 }
 
 /** Przełączenie przestrzeni (menu, skrót, paleta, okno na start dnia). */
 export function useSwitchWorkspace() {
   const client = useQueryClient()
-  const messages = useMessages(workspacesMessages)
+  const messages = useMessages({ dictionary: workspacesMessages })
   const errorText = useErrorText()
   const today = useToday()
 
   return useCallback(
     async (workspace: Workspace) => {
-      markPicked(today)
+      markPicked({ day: today })
       const current = client.getQueryData<WorkspaceState>(workspaceKeys.state)
       const wasCurrent = current?.current === workspace.id
       if (wasCurrent) {
@@ -131,9 +147,14 @@ export function useSwitchWorkspace() {
         return false
       }
 
-      await loadWorkspace(client, result.value)
-      broadcast(workspace.id)
-      toast.success(fmt(messages.switched, { name: workspace.name }))
+      await loadWorkspace({ client, state: result.value })
+      broadcast({ id: workspace.id })
+      toast.success(
+        fmt({
+          template: messages.switched,
+          variables: { name: workspace.name },
+        }),
+      )
 
       return true
     },
@@ -141,7 +162,11 @@ export function useSwitchWorkspace() {
   )
 }
 
-function broadcast(id: string) {
+interface BroadcastProps {
+  id: string
+}
+
+function broadcast({ id }: BroadcastProps) {
   const lacksBroadcast = typeof BroadcastChannel === 'undefined'
   if (lacksBroadcast) {
     return
@@ -169,8 +194,8 @@ export function useWorkspaceTabsSync() {
     const channel = new BroadcastChannel(CHANNEL)
 
     channel.onmessage = () => {
-      void unwrap(workspacesApi.state()).then((state) =>
-        loadWorkspace(client, state),
+      void unwrap({ promise: workspacesApi.state() }).then((state) =>
+        loadWorkspace({ client, state }),
       )
     }
 
@@ -199,7 +224,7 @@ export function useWorkspaceShortcuts() {
         return
       }
 
-      const target = workspaceForDigit(items, Number(match[1]))
+      const target = workspaceForDigit({ list: items, digit: Number(match[1]) })
       if (!target) {
         return
       }
@@ -228,19 +253,26 @@ export function useDailyPicker() {
   const open =
     !dismissed &&
     shouldAskToday({
-      workspaceCount: items.length,
-      askDaily: prefs.askDaily,
-      pickedOn: pickedOn(),
-      today,
+      input: {
+        workspaceCount: items.length,
+        askDaily: prefs.askDaily,
+        pickedOn: pickedOn(),
+        today,
+      },
     })
 
   const finish = () => {
-    markPicked(today)
+    markPicked({ day: today })
     setDismissed(true)
 
     if (dontAsk) {
       savePrefs.mutate({ askDaily: false })
     }
+  }
+
+  const pick = (workspace: Workspace) => {
+    finish()
+    void switchTo(workspace)
   }
 
   return {
@@ -249,10 +281,7 @@ export function useDailyPicker() {
     current,
     dontAsk,
     setDontAsk,
-    pick: (workspace: Workspace) => {
-      finish()
-      void switchTo(workspace)
-    },
+    pick,
     close: finish,
   }
 }
@@ -260,13 +289,13 @@ export function useDailyPicker() {
 export function useSavePrefs() {
   const client = useQueryClient()
 
-  return useDataMutation(
-    (input: Partial<WorkspacePrefs>) => workspacesApi.prefs(input),
-    {
+  return useDataMutation({
+    callback: (input: Partial<WorkspacePrefs>) => workspacesApi.prefs(input),
+    options: {
       invalidate: [],
       onSuccess: (state) => client.setQueryData(workspaceKeys.state, state),
     },
-  )
+  })
 }
 
 /** Akcje strony Ustawienia → Przestrzenie. */
@@ -282,65 +311,76 @@ interface WorkspaceCopy {
 }
 
 export function useWorkspaceActions() {
-  const messages = useMessages(workspacesMessages).settings
+  const messages = useMessages({ dictionary: workspacesMessages }).settings
   const client = useQueryClient()
   const switchTo = useSwitchWorkspace()
   const { items, current } = useWorkspaces()
   const refresh = [workspaceKeys.state]
 
-  const create = useDataMutation(
-    (input: WorkspaceCreateInput) => workspacesApi.create(input),
-    {
+  const create = useDataMutation({
+    callback: (input: WorkspaceCreateInput) => workspacesApi.create(input),
+    options: {
       invalidate: refresh,
-      success: (workspace) => fmt(messages.created, { name: workspace.name }),
+      success: (workspace) =>
+        fmt({
+          template: messages.created,
+          variables: { name: workspace.name },
+        }),
     },
-  )
-  const update = useDataMutation(
-    ({ id, input }: WorkspaceUpdate) => workspacesApi.update(id, input),
-    { invalidate: refresh, success: messages.saved },
-  )
-  const remove = useDataMutation(
-    (workspace: Workspace) => workspacesApi.remove(workspace.id),
-    {
+  })
+  const update = useDataMutation({
+    callback: ({ id, input }: WorkspaceUpdate) =>
+      workspacesApi.update(id, input),
+    options: { invalidate: refresh, success: messages.saved },
+  })
+  const remove = useDataMutation({
+    callback: (workspace: Workspace) => workspacesApi.remove(workspace.id),
+    options: {
       invalidate: [],
       success: (_result, workspace) =>
-        fmt(messages.deleted, { name: workspace.name }),
+        fmt({
+          template: messages.deleted,
+          variables: { name: workspace.name },
+        }),
       onSuccess: (_result, workspace) => {
         // Usunięta była bieżąca: serwer wraca do pierwszej, więc ładujemy ją od nowa.
         const deletedCurrent = workspace.id === current?.id
         if (deletedCurrent) {
-          void unwrap(workspacesApi.state()).then((state) =>
-            loadWorkspace(client, state),
+          void unwrap({ promise: workspacesApi.state() }).then((state) =>
+            loadWorkspace({ client, state }),
           )
         } else {
           void client.invalidateQueries({ queryKey: workspaceKeys.state })
         }
       },
     },
-  )
-  const reorder = useDataMutation(
-    (ids: Array<string>) => workspacesApi.reorder(ids),
-    { invalidate: refresh },
-  )
-  const copy = useDataMutation(
-    ({ to, from, kinds }: WorkspaceCopy) =>
+  })
+  const reorder = useDataMutation({
+    callback: (ids: Array<string>) => workspacesApi.reorder(ids),
+    options: { invalidate: refresh },
+  })
+  const copy = useDataMutation({
+    callback: ({ to, from, kinds }: WorkspaceCopy) =>
       workspacesApi.copy(to.id, { from, copy: kinds }),
-    {
+    options: {
       invalidate: [],
       success: (_result, workspaceCopy) =>
-        fmt(messages.copied, { name: workspaceCopy.to.name }),
+        fmt({
+          template: messages.copied,
+          variables: { name: workspaceCopy.to.name },
+        }),
       onSuccess: (_result, workspaceCopy) => {
         // Kopia do bieżącej przestrzeni: odświeżamy jej dane.
         const copiedToCurrent = workspaceCopy.to.id === current?.id
         if (copiedToCurrent) {
           const state = client.getQueryData<WorkspaceState>(workspaceKeys.state)
           if (state) {
-            void loadWorkspace(client, state)
+            void loadWorkspace({ client, state })
           }
         }
       },
     },
-  )
+  })
 
   const move = (id: string, delta: -1 | 1) => {
     const ids = items.map((item) => item.id)
@@ -373,9 +413,11 @@ export function useRunningElsewhere() {
     return null
   }
 
+  const go = () => void switchTo(workspace)
+
   return {
     workspace,
     entry: elsewhere.entry,
-    go: () => void switchTo(workspace),
+    go,
   }
 }

@@ -16,7 +16,7 @@ import type { SprintsViewModel } from '../../controllers/use-sprints'
  * Stan i dane: `useSprintsViewModel`; obliczenia: domain/sprints i domain/sprint-stats.
  */
 export function SprintsPage() {
-  const messages = useMessages(panelMessages).sprints
+  const messages = useMessages({ dictionary: panelMessages }).sprints
   const viewModel = useSprintsViewModel()
 
   return (
@@ -58,7 +58,7 @@ interface SprintTrendProps {
 
 /** Trend sprint po sprincie: SP i czas na SP (dwie skale, więc dwa wykresy). */
 function SprintTrend({ viewModel }: SprintTrendProps) {
-  const charts = useMessages(reportsMessages).charts
+  const charts = useMessages({ dictionary: reportsMessages }).charts
   const format = useFormat()
   const hasTooFewSprints = viewModel.stats.length < 2
   if (hasTooFewSprints) {

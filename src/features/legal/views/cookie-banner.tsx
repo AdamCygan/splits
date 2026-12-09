@@ -14,7 +14,7 @@ import { useConsent } from './consent-context'
  * i ponownie po kliknięciu „Ustawienia cookies” w stopce.
  */
 export function CookieBanner() {
-  const messages = useMessages(commonMessages).legal
+  const messages = useMessages({ dictionary: commonMessages }).legal
   const { consent, settingsOpen, save, closeSettings } = useConsent()
   const [customize, setCustomize] = useState(false)
   const [analytics, setAnalytics] = useState(consent === 'analytics')
@@ -55,7 +55,10 @@ export function CookieBanner() {
         id="cookie-text"
         className="mt-2 text-sm leading-relaxed text-ink-soft"
       >
-        {fmt(messages.banner.text, { name: site.name })}{' '}
+        {fmt({
+          template: messages.banner.text,
+          variables: { name: site.name },
+        })}{' '}
         <Link
           to="/cookies"
           className="font-medium text-ink underline underline-offset-4"
@@ -119,7 +122,7 @@ export interface CookieSettingsButtonProps {
 
 /** Przycisk w stopce: ponownie otwiera baner z bieżącym wyborem. */
 export function CookieSettingsButton({ className }: CookieSettingsButtonProps) {
-  const messages = useMessages(commonMessages).legal
+  const messages = useMessages({ dictionary: commonMessages }).legal
   const { openSettings } = useConsent()
 
   return (

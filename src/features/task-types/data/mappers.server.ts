@@ -20,5 +20,5 @@ export const toTaskType = (
   defaultTimeInput: taskTypeRow.defaultTimeInput,
   countsAsFocusWork: taskTypeRow.countsAsFocusWork,
   sortOrder: taskTypeRow.sortOrder,
-  archivedAt: isoDate(taskTypeRow.archivedAt),
+  archivedAt: isoDate({ date: taskTypeRow.archivedAt }),
 })

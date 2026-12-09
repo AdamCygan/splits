@@ -5,10 +5,10 @@ import { keys } from '#/shared/data/query-keys'
 
 export const cadenceQuery = queryOptions({
   queryKey: keys.cadence,
-  queryFn: () => unwrap(sprintsApi.getCadence()),
+  queryFn: () => unwrap({ promise: sprintsApi.getCadence() }),
 })
 
 export const sprintsQuery = queryOptions({
   queryKey: keys.sprints,
-  queryFn: () => unwrap(sprintsApi.list()),
+  queryFn: () => unwrap({ promise: sprintsApi.list() }),
 })

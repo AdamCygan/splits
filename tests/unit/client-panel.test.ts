@@ -54,7 +54,7 @@ describe('account settings model', () => {
     ['12-34-56-78', '123456'],
     ['abc', ''],
   ])('Should normalize the delete code "%s" to "%s"', (raw, code) => {
-    expect(normalizeDeleteCode(raw)).toBe(code)
+    expect(normalizeDeleteCode({ raw })).toBe(code)
   })
 
   it.each([
@@ -63,7 +63,7 @@ describe('account settings model', () => {
     ['1234567', false],
     ['12a456', false],
   ])('Should treat "%s" as a delete code: %s', (code, valid) => {
-    expect(isDeleteCode(code)).toBe(valid)
+    expect(isDeleteCode({ code })).toBe(valid)
   })
 
   it.each([
@@ -72,12 +72,14 @@ describe('account settings model', () => {
     ['ada@', false],
     ['', false],
   ])('Should treat "%s" as an email: %s', (email, valid) => {
-    expect(isEmail(email)).toBe(valid)
+    expect(isEmail({ email })).toBe(valid)
   })
 
   it('Should send the new email trimmed and missing secrets as null', () => {
     expect(
-      emailChangeInput({ email: ' new@example.com ', password: '', code: ' ' }),
+      emailChangeInput({
+        draft: { email: ' new@example.com ', password: '', code: ' ' },
+      }),
     ).toEqual({ email: 'new@example.com', password: null, code: null })
   })
 })
@@ -101,9 +103,9 @@ describe('money', () => {
   ])(
     'Should format %s %i in %s as %s',
     (tag, minorUnits, currency, expected) => {
-      expect(formatMoney(tag, minorUnits, currency).replace(/\s/g, ' ')).toBe(
-        expected,
-      )
+      expect(
+        formatMoney({ tag, minorUnits, currency }).replace(/\s/g, ' '),
+      ).toBe(expected)
     },
   )
 })

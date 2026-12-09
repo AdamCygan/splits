@@ -8,7 +8,10 @@ import {
 test.describe('today: log time with notes', () => {
   test.beforeEach(async ({ page }) => {
     // Pro: przykładowe konto ma więcej projektów i szablonów, niż pozwala plan Free.
-    await signInWithSamples(page, { subscription: 'active' })
+    await signInWithSamples({
+      page,
+      localeOrOptions: { subscription: 'active' },
+    })
     await page.goto('/app')
     await expect(
       page.getByRole('heading', { level: 1, name: 'Today' }),
@@ -17,7 +20,7 @@ test.describe('today: log time with notes', () => {
 
   test('Should have no axe violations', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Log time' })).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 
   test('Should log a code review with notes', async ({ page }) => {
@@ -133,7 +136,7 @@ test.describe('today: log time with notes', () => {
     await expect(
       item.getByText('Rolled back the cache change after the evening release.'),
     ).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 
   test('Should add notes to an existing entry later', async ({ page }) => {
@@ -171,7 +174,7 @@ test.describe('today: log time with notes', () => {
       bar.getByText('PAY-151 Refund emails', { exact: true }),
     ).toBeVisible()
     await expect(bar.getByRole('timer')).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await bar.getByRole('button', { name: /stop/i }).click()
     await expect(bar).toBeHidden()
     await expect(page.getByText(/timer stopped/i)).toBeVisible()
@@ -205,7 +208,7 @@ test.describe('today: log time with notes', () => {
     await expect(
       page.getByRole('region', { name: 'Today’s entries' }),
     ).toContainText('Template copy from support')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 
   test('Should accept quick typing in time fields and follow the time format setting', async ({
@@ -229,7 +232,7 @@ test.describe('today: log time with notes', () => {
     await expect(form.getByText('1h 15m')).toBeVisible()
     await end.press('ArrowUp')
     await expect(end).toHaveValue('10:50 AM')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
     // Lista godzin pod zegarem.
     await form.getByRole('button', { name: 'Pick a time' }).first().click()
@@ -237,7 +240,7 @@ test.describe('today: log time with notes', () => {
     await expect(start).toHaveValue('2:00 PM')
 
     // 24h z menu konta: godziny na liście wpisów też się zmieniają.
-    await chooseAccountOption(page, /^24-hour/)
+    await chooseAccountOption({ page, name: /^24-hour/ })
     await expect(
       page.getByRole('region', { name: 'Today’s entries' }),
     ).toContainText('12:30–13:30')
@@ -276,7 +279,7 @@ test.describe('today: log time with notes', () => {
       '11:00 AM',
     )
     await expect(dialog.getByLabel('Notes')).toHaveValue('Original note')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
     await dialog.getByLabel('Title').fill('PAY-191 Edited copy')
     await dialog.getByRole('button', { name: 'Save copy' }).click()
@@ -292,7 +295,11 @@ test.describe('today: log time with notes', () => {
   }) => {
     const form = page.getByRole('region', { name: 'Log time' })
 
-    const startTimer = async (title: string) => {
+    interface StartTimerProps {
+      title: string
+    }
+
+    const startTimer = async ({ title }: StartTimerProps) => {
       await form
         .locator('label')
         .filter({ hasText: /^Timer$/ })
@@ -301,7 +308,7 @@ test.describe('today: log time with notes', () => {
       await form.getByRole('button', { name: 'Start timer' }).click()
     }
 
-    await startTimer('PAY-160 Invoice export')
+    await startTimer({ title: 'PAY-160 Invoice export' })
     const bar = page.getByRole('region', { name: 'Running' })
 
     await expect(
@@ -309,7 +316,7 @@ test.describe('today: log time with notes', () => {
     ).toBeVisible()
 
     // Nagłe zadanie: pierwsze się wstrzymuje i czeka na pasku.
-    await startTimer('Prod incident')
+    await startTimer({ title: 'Prod incident' })
     await expect(bar.getByText('Prod incident', { exact: true })).toBeVisible()
     await expect(
       page.getByText(/Paused “PAY-160 Invoice export”/),
@@ -327,7 +334,7 @@ test.describe('today: log time with notes', () => {
     await expect(
       paused.getByText('PAY-160 Invoice export', { exact: true }),
     ).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await paused.getByRole('button', { name: /resume/i }).click()
     await expect(
       bar.getByText('PAY-160 Invoice export', { exact: true }),
@@ -395,7 +402,7 @@ test.describe('today: log time with notes', () => {
     await expect(text).toHaveValue(
       /- [^\n]+, [^\n]+: Built the signature check/,
     )
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 
   test('Should ask for the project and the MR link in a code review template', async ({
@@ -417,7 +424,7 @@ test.describe('today: log time with notes', () => {
     await dialog
       .getByLabel('Merge request link')
       .fill('https://gitlab.com/acme/shop/-/merge_requests/512')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await dialog.getByRole('button', { name: 'Save entry' }).click()
     await expect(dialog).toBeHidden()
     await expect(page.getByText('Logged “Code review”, 25m')).toBeVisible()
@@ -484,7 +491,7 @@ test.describe('today: log time with notes', () => {
     await expect(
       list.getByText('Planning I forgot to log', { exact: true }),
     ).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
     // Dziś tego wpisu nie ma; wraca się jednym przyciskiem.
     await page.getByRole('button', { name: 'Back to today' }).click()
@@ -561,7 +568,7 @@ test.describe('today: log time with notes', () => {
     await dialog
       .getByLabel('Why did it run over?')
       .fill('Release questions from the QA team.')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await dialog.getByRole('button', { name: /^Save/ }).click()
     await expect(page.getByText('Added 15m to “Daily stand-up”')).toBeVisible()
     await expect(item.getByText('Ran over by 15m')).toBeVisible()

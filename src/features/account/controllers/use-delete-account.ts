@@ -10,37 +10,49 @@ import { settingsMessages } from '#/i18n/messages/settings'
 import { mutationFieldError, useDataMutation } from '#/shared/data/mutations'
 import { isDeleteCode, normalizeDeleteCode } from '../domain/account-forms'
 
+export interface DeleteAccountViewModelProps {
+  user: User
+}
+
 /**
  * ViewModel usuwania konta w dwóch krokach: kod na adres konta, potem ten kod w oknie.
  * Działa tak samo dla kont z hasłem i z samym Google.
  */
-export function useDeleteAccountViewModel(user: User) {
-  const messages = useMessages(settingsMessages).account
+export function useDeleteAccountViewModel({
+  user,
+}: DeleteAccountViewModelProps) {
+  const messages = useMessages({ dictionary: settingsMessages }).account
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [codeSent, setCodeSent] = useState(false)
   const [code, setCode] = useState('')
   const [submitted, setSubmitted] = useState(false)
 
-  const send = useDataMutation(() => accountApi.sendDeleteCode(), {
-    invalidate: [],
-    success: () =>
-      fmt(codeSent ? messages.codeResent : messages.codeSent, {
-        email: user.email,
-      }),
-    onSuccess: () => setCodeSent(true),
+  const send = useDataMutation({
+    callback: () => accountApi.sendDeleteCode(),
+    options: {
+      invalidate: [],
+      success: () =>
+        fmt({
+          template: codeSent ? messages.codeResent : messages.codeSent,
+          variables: {
+            email: user.email,
+          },
+        }),
+      onSuccess: () => setCodeSent(true),
+    },
   })
-  const remove = useDataMutation(
-    (value: string) => accountApi.deleteAccount(value),
-    {
+  const remove = useDataMutation({
+    callback: (value: string) => accountApi.deleteAccount(value),
+    options: {
       invalidate: [],
       onSuccess: () => {
         clearSession()
         void navigate({ to: '/' })
       },
     },
-  )
-  const valid = isDeleteCode(code)
+  })
+  const valid = isDeleteCode({ code })
 
   const close = () => {
     setOpen(false)
@@ -51,6 +63,24 @@ export function useDeleteAccountViewModel(user: User) {
     remove.reset()
   }
 
+  const codeError = submitted
+    ? valid
+      ? mutationFieldError({ error: remove.error, field: 'code' })
+      : messages.codeError
+    : null
+  const openDialog = () => setOpen(true)
+  const sendCode = () => send.mutate(undefined)
+  const setCodeValue = (raw: string) => setCode(normalizeDeleteCode({ raw }))
+
+  const submit = (formEvent: FormEvent) => {
+    formEvent.preventDefault()
+    setSubmitted(true)
+
+    if (valid) {
+      remove.mutate(code)
+    }
+  }
+
   return {
     email: user.email,
     open,
@@ -58,24 +88,13 @@ export function useDeleteAccountViewModel(user: User) {
     code,
     sending: send.isPending,
     deleting: remove.isPending,
-    codeError: submitted
-      ? valid
-        ? mutationFieldError(remove.error, 'code')
-        : messages.codeError
-      : null,
+    codeError,
     // akcje
-    openDialog: () => setOpen(true),
+    openDialog,
     close,
-    sendCode: () => send.mutate(undefined),
-    setCode: (raw: string) => setCode(normalizeDeleteCode(raw)),
-    submit: (formEvent: FormEvent) => {
-      formEvent.preventDefault()
-      setSubmitted(true)
-
-      if (valid) {
-        remove.mutate(code)
-      }
-    },
+    sendCode,
+    setCode: setCodeValue,
+    submit,
   }
 }
 

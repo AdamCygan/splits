@@ -12,23 +12,46 @@ import { toTaskType } from './mappers.server'
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm'
 import { ErrorCode } from '#/shared/domain/error-code'
 
+export interface OwnTaskTypeProps {
+  transaction: Tx
+  scope: Scope
+  id: string
+}
+
 /** Rekord należy do użytkownika? (id spoza konta traktujemy jak nieistniejące). */
-export async function ownTaskType(transaction: Tx, scope: Scope, id: string) {
+export async function ownTaskType({
+  transaction,
+  scope,
+  id,
+}: OwnTaskTypeProps) {
   const [row] = await transaction
     .select()
     .from(schema.taskTypes)
-    .where(and(eq(schema.taskTypes.id, id), inScope(schema.taskTypes, scope)))
+    .where(
+      and(
+        eq(schema.taskTypes.id, id),
+        inScope({ table: schema.taskTypes, scope }),
+      ),
+    )
 
   return row
 }
 
-async function activeCustomTypes(transaction: Tx, scope: Scope) {
+interface ActiveCustomTypesProps {
+  transaction: Tx
+  scope: Scope
+}
+
+async function activeCustomTypes({
+  transaction,
+  scope,
+}: ActiveCustomTypesProps) {
   const [row] = await transaction
     .select({ n: sql<number>`count(*)::int` })
     .from(schema.taskTypes)
     .where(
       and(
-        inScope(schema.taskTypes, scope),
+        inScope({ table: schema.taskTypes, scope }),
         eq(schema.taskTypes.isSystem, false),
         isNull(schema.taskTypes.archivedAt),
       ),
@@ -37,18 +60,31 @@ async function activeCustomTypes(transaction: Tx, scope: Scope) {
   return row?.n ?? 0
 }
 
-export async function assertTypeSlot(transaction: Tx, scope: Scope) {
-  const user = await currentUser(scope.userId)
+export interface AssertTypeSlotProps {
+  transaction: Tx
+  scope: Scope
+}
+
+export async function assertTypeSlot({
+  transaction,
+  scope,
+}: AssertTypeSlotProps) {
+  const user = await currentUser({ userId: scope.userId })
   const isOverFreeLimit =
-    !hasProAccess(user) &&
-    (await activeCustomTypes(transaction, scope)) >= FREE_LIMITS.customWorkTypes
+    !hasProAccess({ user }) &&
+    (await activeCustomTypes({ transaction, scope })) >=
+      FREE_LIMITS.customWorkTypes
   if (isOverFreeLimit) {
     throw new ApiError('plan.limit_custom_types', ErrorCode.Forbidden)
   }
 }
 
+export interface CleanTypeProps {
+  input: TaskTypeInput
+}
+
 /** Typ bez SP nie ma wartości domyślnej, a typ z wymaganymi SP musi ją mieć. */
-export function cleanType(input: TaskTypeInput): TaskTypeInput {
+export function cleanType({ input }: CleanTypeProps): TaskTypeInput {
   const hidesStoryPoints = input.storyPointsRequirement === 'hidden'
   if (hidesStoryPoints) {
     return { ...input, defaultStoryPoints: null }
@@ -58,58 +94,79 @@ export function cleanType(input: TaskTypeInput): TaskTypeInput {
     input.storyPointsRequirement === 'required' &&
     input.defaultStoryPoints === null
   if (lacksRequiredDefault) {
-    throw invalid('defaultStoryPoints')
+    throw invalid({ field: 'defaultStoryPoints' })
   }
 
-  return { ...input, linkLabel: input.linkLabel || 'Link' }
+  const linkLabel = input.linkLabel || 'Link'
+
+  return { ...input, linkLabel }
 }
 
-export async function assertUniqueTypeName(
-  transaction: Tx,
-  scope: Scope,
-  name: string,
-  exceptId?: string,
-) {
+export interface AssertUniqueTypeNameProps {
+  transaction: Tx
+  scope: Scope
+  name: string
+  exceptId?: string
+}
+
+export async function assertUniqueTypeName({
+  transaction,
+  scope,
+  name,
+  exceptId,
+}: AssertUniqueTypeNameProps) {
   const [dupe] = await transaction
     .select({ id: schema.taskTypes.id })
     .from(schema.taskTypes)
     .where(
       and(
-        inScope(schema.taskTypes, scope),
-        eq(nameKey(schema.taskTypes.name), lowerName(name)),
+        inScope({ table: schema.taskTypes, scope }),
+        eq(
+          nameKey({ column: schema.taskTypes.name }),
+          lowerName({ value: name }),
+        ),
         exceptId ? ne(schema.taskTypes.id, exceptId) : undefined,
       ),
     )
   if (dupe) {
-    throw conflict('name_taken', 'name')
+    throw conflict({ reason: 'name_taken', field: 'name' })
   }
 }
 
+export interface ListTaskTypesProps {
+  scope: Scope
+}
+
 /** Rodzaje pracy konta w ustalonej kolejności. */
-export async function listTaskTypes(scope: Scope) {
+export async function listTaskTypes({ scope }: ListTaskTypesProps) {
   const rows = await database
     .select()
     .from(schema.taskTypes)
-    .where(inScope(schema.taskTypes, scope))
+    .where(inScope({ table: schema.taskTypes, scope }))
     .orderBy(asc(schema.taskTypes.sortOrder))
 
   return rows.map(toTaskType)
 }
 
+export interface CreateTaskTypeProps {
+  scope: Scope
+  input: TaskTypeInput
+}
+
 /** Nowy własny rodzaj pracy na końcu listy (unikalna nazwa, limit planu Free). */
-export async function createTaskType(scope: Scope, input: TaskTypeInput) {
+export async function createTaskType({ scope, input }: CreateTaskTypeProps) {
   const row = await database.transaction(async (transaction) => {
-    await assertUniqueTypeName(transaction, scope, input.name)
-    await assertTypeSlot(transaction, scope)
+    await assertUniqueTypeName({ transaction, scope, name: input.name })
+    await assertTypeSlot({ transaction, scope })
     const [{ n: count } = { n: 0 }] = await transaction
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.taskTypes)
-      .where(inScope(schema.taskTypes, scope))
+      .where(inScope({ table: schema.taskTypes, scope }))
     const [created] = await transaction
       .insert(schema.taskTypes)
       .values({
         ...input,
-        ...owner(scope),
+        ...owner({ scope }),
         kind: 'custom',
         isSystem: false,
         sortOrder: count,
@@ -122,18 +179,29 @@ export async function createTaskType(scope: Scope, input: TaskTypeInput) {
   return toTaskType(row)
 }
 
-export async function updateTaskType(
-  scope: Scope,
-  id: string,
-  input: TaskTypeInput,
-) {
+export interface UpdateTaskTypeProps {
+  scope: Scope
+  id: string
+  input: TaskTypeInput
+}
+
+export async function updateTaskType({
+  scope,
+  id,
+  input,
+}: UpdateTaskTypeProps) {
   const row = await database.transaction(async (transaction) => {
-    const isForeignType = !(await ownTaskType(transaction, scope, id))
+    const isForeignType = !(await ownTaskType({ transaction, scope, id }))
     if (isForeignType) {
       throw notFound()
     }
 
-    await assertUniqueTypeName(transaction, scope, input.name, id)
+    await assertUniqueTypeName({
+      transaction,
+      scope,
+      name: input.name,
+      exceptId: id,
+    })
     const [updated] = await transaction
       .update(schema.taskTypes)
       .set(input)
@@ -146,26 +214,32 @@ export async function updateTaskType(
   return toTaskType(row)
 }
 
+export interface SetTaskTypeArchivedProps {
+  scope: Scope
+  id: string
+  archived: boolean
+}
+
 /** Archiwizacja albo przywrócenie; wbudowanych nie archiwizujemy, przywrócenie liczy się do limitu. */
-export async function setTaskTypeArchived(
-  scope: Scope,
-  id: string,
-  archived: boolean,
-) {
+export async function setTaskTypeArchived({
+  scope,
+  id,
+  archived,
+}: SetTaskTypeArchivedProps) {
   const row = await database.transaction(async (transaction) => {
-    const type = await ownTaskType(transaction, scope, id)
+    const type = await ownTaskType({ transaction, scope, id })
     if (!type) {
       throw notFound()
     }
 
     const archivesSystemType = type.isSystem && archived
     if (archivesSystemType) {
-      throw conflict('type.system_archive')
+      throw conflict({ reason: 'type.system_archive' })
     }
 
     const restoresCustomType = !archived && !type.isSystem && type.archivedAt
     if (restoresCustomType) {
-      await assertTypeSlot(transaction, scope)
+      await assertTypeSlot({ transaction, scope })
     }
 
     const [updated] = await transaction

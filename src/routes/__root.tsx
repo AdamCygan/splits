@@ -72,7 +72,7 @@ export const Route = createRootRoute({
 })
 
 function NotFound() {
-  const messages = useMessages(commonMessages).notFound
+  const messages = useMessages({ dictionary: commonMessages }).notFound
 
   return (
     <main
@@ -90,7 +90,7 @@ function NotFound() {
 }
 
 function SkipLink() {
-  const messages = useMessages(commonMessages)
+  const messages = useMessages({ dictionary: commonMessages })
 
   return (
     <a

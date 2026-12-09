@@ -16,7 +16,7 @@ export const demoInput = z.object({
 })
 
 export const loginInput = z.object({
-  login: trimmed(1, 254),
+  login: trimmed({ min: 1, max: 254 }),
   password: z.string().min(1).max(LIMITS.passwordMax),
 })
 

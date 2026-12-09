@@ -3,8 +3,12 @@ import type { ComponentProps, ReactNode } from 'react'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 
+export interface ErrorMessagesProps {
+  errors: ReadonlyArray<unknown>
+}
+
 /** Błąd walidacji z TanStack Form (Zod zwraca obiekty z message) albo z serwera (string). */
-export function errorMessages(errors: ReadonlyArray<unknown>): Array<string> {
+export function errorMessages({ errors }: ErrorMessagesProps): Array<string> {
   const messages = errors
     .map((error) =>
       typeof error === 'string'

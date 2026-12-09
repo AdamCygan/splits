@@ -79,7 +79,10 @@ export function StoryPointsField({ viewModel }: StoryPointsFieldProps) {
             }
           >
             <Wand2 aria-hidden className="size-4" />
-            {fmt(messages.form.spSuggest, { sp: format.sp(suggestedSp) })}
+            {fmt({
+              template: messages.form.spSuggest,
+              variables: { sp: format.sp(suggestedSp) },
+            })}
           </Button>
         )}
       </div>

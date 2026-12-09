@@ -2,19 +2,26 @@ import { useQuery } from '@tanstack/react-query'
 import { invoicesQuery } from '#/features/billing/data/queries'
 import { billingQuery } from '../data/queries'
 
+export interface InvoicesViewModelProps {
+  isDemo: boolean
+}
+
 /**
  * ViewModel faktur na stronie planu. Lista jest tylko przy włączonych płatnościach
  * (Stripe); konto demo nie ma faktur.
  */
-export function useInvoicesViewModel(isDemo: boolean) {
+export function useInvoicesViewModel({ isDemo }: InvoicesViewModelProps) {
   const enabled = useQuery({ ...billingQuery, enabled: !isDemo }).data?.enabled
   const invoices = useQuery({ ...invoicesQuery, enabled: enabled === true })
 
+  const visible = enabled === true && !isDemo
+  const invoicesValue = invoices.data ?? []
+
   return {
-    visible: enabled === true && !isDemo,
+    visible,
     pending: invoices.isPending,
     failed: invoices.isError,
-    invoices: invoices.data ?? [],
+    invoices: invoicesValue,
   }
 }
 

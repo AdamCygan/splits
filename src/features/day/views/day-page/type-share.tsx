@@ -11,7 +11,7 @@ export interface TypeShareProps {
 
 /** Udział rodzajów pracy: poziome paski od największego, z czasem i procentem. */
 export function TypeShare({ viewModel }: TypeShareProps) {
-  const messages = useMessages(dayViewMessages).types
+  const messages = useMessages({ dictionary: dayViewMessages }).types
   const format = useFormat()
   const { summary } = viewModel
   const top = summary.byType[0]?.minutes ?? 1
@@ -30,8 +30,14 @@ export function TypeShare({ viewModel }: TypeShareProps) {
                   {format.minutes(row.minutes)}
                 </span>{' '}
                 <span className="text-ink-soft">
-                  {fmt(messages.share, {
-                    percent: percentOf(row.minutes, summary.minutes),
+                  {fmt({
+                    template: messages.share,
+                    variables: {
+                      percent: percentOf({
+                        part: row.minutes,
+                        total: summary.minutes,
+                      }),
+                    },
                   })}
                 </span>
               </span>

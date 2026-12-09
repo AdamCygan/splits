@@ -12,7 +12,7 @@ export interface StatsPanelProps {
 
 /** Liczby na górze: konta, aktywni (wg wpisów), płatne plany, przychód i problemy z płatnością. */
 export function StatsPanel({ stats }: StatsPanelProps) {
-  const messages = useMessages(adminMessages).stats
+  const messages = useMessages({ dictionary: adminMessages }).stats
   const format = useFormat()
   if (!stats) {
     return (
@@ -23,13 +23,20 @@ export function StatsPanel({ stats }: StatsPanelProps) {
     )
   }
 
-  const money = (key: 'last30' | 'last365') =>
+  interface MoneyProps {
+    key: 'last30' | 'last365'
+  }
+
+  const money = ({ key }: MoneyProps) =>
     stats.revenue.length
       ? stats.revenue
           .map((revenue) => format.money(revenue[key], revenue.currency))
           .join(' + ')
       : messages.noRevenue
-  const conversion = conversionRate(stats.pro + stats.lifetime, stats.users)
+  const conversion = conversionRate({
+    paid: stats.pro + stats.lifetime,
+    users: stats.users,
+  })
   const refunded = stats.revenue
     .filter((revenue) => revenue.refunded365 > 0)
     .map((revenue) => format.money(revenue.refunded365, revenue.currency))
@@ -41,24 +48,37 @@ export function StatsPanel({ stats }: StatsPanelProps) {
         <StatTile
           label={messages.users}
           value={format.number(stats.users, 0)}
-          hint={fmt(messages.newHint, { n: stats.new30 })}
+          hint={fmt({
+            template: messages.newHint,
+            variables: { n: stats.new30 },
+          })}
         />
         <StatTile label={messages.new7} value={format.number(stats.new7, 0)} />
         <StatTile
           label={messages.active7}
           value={format.number(stats.active7, 0)}
-          hint={fmt(messages.activeHint, { n: stats.active30 })}
+          hint={fmt({
+            template: messages.activeHint,
+            variables: { n: stats.active30 },
+          })}
         />
         <StatTile
           label={messages.paid}
           value={format.number(stats.pro + stats.lifetime, 0)}
-          hint={fmt(messages.paidHint, { n: stats.activeSubscriptions })}
+          hint={fmt({
+            template: messages.paidHint,
+            variables: { n: stats.activeSubscriptions },
+          })}
         />
-        <StatTile label={messages.revenue30} value={money('last30')} />
+        <StatTile label={messages.revenue30} value={money({ key: 'last30' })} />
         <StatTile
           label={messages.revenue365}
-          value={money('last365')}
-          hint={refunded ? fmt(messages.revenueHint, { refunded }) : undefined}
+          value={money({ key: 'last365' })}
+          hint={
+            refunded
+              ? fmt({ template: messages.revenueHint, variables: { refunded } })
+              : undefined
+          }
         />
         <StatTile
           label={messages.problems}
@@ -78,17 +98,23 @@ export function StatsPanel({ stats }: StatsPanelProps) {
         <StatTile
           label={messages.mrr}
           value={format.money(stats.mrr, 'usd')}
-          hint={fmt(messages.mrrHint, {
-            monthly: stats.subscriptions.monthly,
-            yearly: stats.subscriptions.yearly,
+          hint={fmt({
+            template: messages.mrrHint,
+            variables: {
+              monthly: stats.subscriptions.monthly,
+              yearly: stats.subscriptions.yearly,
+            },
           })}
         />
         <StatTile
           label={messages.conversion}
           value={`${format.number(conversion, 1)}%`}
-          hint={fmt(messages.conversionHint, {
-            paid: stats.pro + stats.lifetime,
-            users: stats.users,
+          hint={fmt({
+            template: messages.conversionHint,
+            variables: {
+              paid: stats.pro + stats.lifetime,
+              users: stats.users,
+            },
           })}
         />
         <StatTile
@@ -110,7 +136,7 @@ interface SignupsProps {
 
 /** Rejestracje z 14 dni jako małe słupki; dokładne liczby w podpisach i w title. */
 function Signups({ rows }: SignupsProps) {
-  const messages = useMessages(adminMessages).stats
+  const messages = useMessages({ dictionary: adminMessages }).stats
   const { locale } = useI18n()
   const days = Array.from({ length: 14 }, (_unused, index) =>
     new Date(Date.now() - (13 - index) * 86_400_000).toISOString().slice(0, 10),
@@ -119,10 +145,23 @@ function Signups({ rows }: SignupsProps) {
     (day) => rows.find((row) => row.day === day)?.count ?? 0,
   )
   const peak = Math.max(1, ...counts)
-  const label = (day: string, count: number) =>
-    fmt(messages.signupsDay, {
-      date: formatDate(locale, day, { day: 'numeric', month: 'short' }),
-      n: count,
+
+  interface LabelProps {
+    day: string
+    count: number
+  }
+
+  const label = ({ day, count }: LabelProps) =>
+    fmt({
+      template: messages.signupsDay,
+      variables: {
+        date: formatDate({
+          locale,
+          date: day,
+          options: { day: 'numeric', month: 'short' },
+        }),
+        n: count,
+      },
     })
 
   return (
@@ -134,14 +173,16 @@ function Signups({ rows }: SignupsProps) {
         {days.map((day, index) => (
           <li
             key={day}
-            title={label(day, counts[index]!)}
+            title={label({ day, count: counts[index]! })}
             className="bar-rise flex-1 rounded-sm bg-wt-task"
             style={{
               height: `${Math.max(6, (counts[index]! / peak) * 100)}%`,
               opacity: counts[index] ? 1 : 0.18,
             }}
           >
-            <span className="sr-only">{label(day, counts[index]!)}</span>
+            <span className="sr-only">
+              {label({ day, count: counts[index]! })}
+            </span>
           </li>
         ))}
       </ol>

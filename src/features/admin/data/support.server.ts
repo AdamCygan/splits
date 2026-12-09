@@ -26,96 +26,138 @@ export const twoFactorInput = z.object({
   reason: z.string().trim().min(10).max(300),
 })
 
-export async function resendUserVerification(
-  admin: UserRow,
-  user: Awaited<ReturnType<typeof findUser>>,
-) {
+export interface ResendUserVerificationProps {
+  admin: UserRow
+  user: Awaited<ReturnType<typeof findUser>>
+}
+
+export async function resendUserVerification({
+  admin,
+  user,
+}: ResendUserVerificationProps) {
   await database.transaction(async (transaction) => {
-    await sendEmailConfirmation(transaction, user, null)
-    await log(transaction, admin, user, 'email.verification_sent')
+    await sendEmailConfirmation({ transaction, user, newEmail: null })
+    await log({
+      transaction,
+      admin,
+      target: user,
+      action: 'email.verification_sent',
+    })
   })
 
   return
 }
 
-export async function cancelUserEmailChange(
-  admin: UserRow,
-  user: Awaited<ReturnType<typeof findUser>>,
-) {
+export interface CancelUserEmailChangeProps {
+  admin: UserRow
+  user: Awaited<ReturnType<typeof findUser>>
+}
+
+export async function cancelUserEmailChange({
+  admin,
+  user,
+}: CancelUserEmailChangeProps) {
   await database.transaction(async (transaction) => {
-    const pending = await cancelPendingEmail(transaction, user.id)
+    const pending = await cancelPendingEmail({ transaction, userId: user.id })
     if (!pending) {
       throw notFound()
     }
 
-    await log(transaction, admin, user, 'email.change_canceled', pending)
+    await log({
+      transaction,
+      admin,
+      target: user,
+      action: 'email.change_canceled',
+      detail: pending,
+    })
   })
 
   return
 }
 
+export interface RevokeUserSessionProps {
+  admin: UserRow
+  user: Awaited<ReturnType<typeof findUser>>
+  sessionId: string
+}
+
 /** Wylogowanie jednego urządzenia (rodziny refresh tokenów). */
-export async function revokeUserSession(
-  admin: UserRow,
-  user: Awaited<ReturnType<typeof findUser>>,
-  sessionId: string,
-) {
-  const session = (await sessionsOf(user.id, null)).find(
-    (activeSession) => activeSession.id === sessionId,
-  )
+export async function revokeUserSession({
+  admin,
+  user,
+  sessionId,
+}: RevokeUserSessionProps) {
+  const session = (
+    await sessionsOf({ userId: user.id, currentFamily: null })
+  ).find((activeSession) => activeSession.id === sessionId)
   if (!session) {
     throw notFound()
   }
 
-  const device = describeDevice(session.userAgent)
+  const device = describeDevice({ userAgent: session.userAgent })
 
   await database.transaction(async (transaction) => {
-    await revokeSession(transaction, user.id, sessionId)
-    await log(
+    await revokeSession({ transaction, userId: user.id, familyId: sessionId })
+    await log({
       transaction,
       admin,
-      user,
-      'session.revoked',
-      [
-        device ? `${device.browser}, ${device.operatingSystem}` : null,
-        session.ip,
-      ]
-        .filter(Boolean)
-        .join(' · ') || null,
-    )
+      target: user,
+      action: 'session.revoked',
+      detail:
+        [
+          device ? `${device.browser}, ${device.operatingSystem}` : null,
+          session.ip,
+        ]
+          .filter(Boolean)
+          .join(' · ') || null,
+    })
   })
 
   return
+}
+
+export interface DisableUserTwoFactorProps {
+  admin: UserRow
+  user: Awaited<ReturnType<typeof findUser>>
+  input: z.infer<typeof twoFactorInput>
 }
 
 /**
  * Wyłączenie 2FA po utracie telefonu: tylko po sprawdzeniu tożsamości (powód w dzienniku).
  * Konto jest wylogowane wszędzie, a właściciel dostaje e-mail. Nie na własnym koncie.
  */
-export async function disableUserTwoFactor(
-  admin: UserRow,
-  user: Awaited<ReturnType<typeof findUser>>,
-  input: z.infer<typeof twoFactorInput>,
-) {
+export async function disableUserTwoFactor({
+  admin,
+  user,
+  input,
+}: DisableUserTwoFactorProps) {
   await database.transaction(async (transaction) => {
-    await disableTwoFactor(transaction, user.id)
-    await revokeAllSessions(transaction, user.id)
-    await log(transaction, admin, user, 'two_factor.disabled', input.reason)
+    await disableTwoFactor({ transaction, userId: user.id })
+    await revokeAllSessions({ transaction, userId: user.id })
+    await log({
+      transaction,
+      admin,
+      target: user,
+      action: 'two_factor.disabled',
+      detail: input.reason,
+    })
   })
-  await notify(user, 'twoFactorOff')
+  await notify({ user, kind: 'twoFactorOff' })
 
   return
 }
 
+export interface ListUserInvoicesProps {
+  admin: UserRow
+  user: Awaited<ReturnType<typeof findUser>>
+}
+
 /** Faktury klienta ze Stripe; samo obejrzenie też trafia do dziennika (dane rozliczeniowe). */
-export async function listUserInvoices(
-  admin: UserRow,
-  user: Awaited<ReturnType<typeof findUser>>,
-) {
-  const invoices = await listInvoices(user.stripeCustomerId)
+export async function listUserInvoices({ admin, user }: ListUserInvoicesProps) {
+  const invoices = await listInvoices({ customerId: user.stripeCustomerId })
   if (user.stripeCustomerId) {
     await database.transaction((transaction) =>
-      log(transaction, admin, user, 'invoices.viewed'),
+      log({ transaction, admin, target: user, action: 'invoices.viewed' }),
     )
   }
 

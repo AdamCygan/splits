@@ -6,7 +6,7 @@ test.describe('report a problem or idea', () => {
     page,
     browser,
   }) => {
-    const user = await signInWithSamples(page)
+    const user = await signInWithSamples({ page })
     const message = `The timer stops when I switch tabs (${Date.now()})`
 
     // Ten sam przycisk jest na stronie Pomoc na komputerze i telefonie.
@@ -25,7 +25,7 @@ test.describe('report a problem or idea', () => {
     await dialog.getByRole('button', { name: 'Send' }).click()
     await expect(dialog.getByText('Write at least 5 characters.')).toBeVisible()
     await dialog.getByLabel('Your message').fill(message)
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await dialog.getByRole('button', { name: 'Send' }).click()
     await expect(
       page.getByText('Thanks! Your message reached us.'),
@@ -36,13 +36,13 @@ test.describe('report a problem or idea', () => {
 
     await expect(reports.getByText(message)).toBeVisible()
     await expect(reports.getByText('Received')).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
     // Administrator w osobnej przeglądarce odpowiada na zgłoszenie.
     const adminContext = await browser.newContext()
     const admin = await adminContext.newPage()
 
-    await signInWithSamples(admin, { role: 'admin' })
+    await signInWithSamples({ page: admin, localeOrOptions: { role: 'admin' } })
     await admin.goto('/app/admin/feedback')
     await expect(
       admin.getByRole('link', { name: /^Feedback/ }),
@@ -56,10 +56,10 @@ test.describe('report a problem or idea', () => {
       .fill('Fixed in today’s release, thanks!')
     await card.getByRole('button', { name: 'Save' }).click()
     await expect(admin.getByText(`Reply sent to ${user.email}`)).toBeVisible()
-    await expectNoA11yViolations(admin)
+    await expectNoA11yViolations({ page: admin })
     await adminContext.close()
 
-    const mails = await mailsTo(page, user.email)
+    const mails = await mailsTo({ page, to: user.email })
 
     expect(mails.at(-1)?.text).toContain('Fixed in today’s release')
 
@@ -74,7 +74,7 @@ test.describe('report a problem or idea', () => {
     page,
     browser,
   }) => {
-    await signInWithSamples(page)
+    await signInWithSamples({ page })
     const message = `The chart is cut off (${Date.now()})`
     // Prawdziwy obraz PNG: zrzut bieżącej strony.
     const screenshot = await page.screenshot()
@@ -101,7 +101,7 @@ test.describe('report a problem or idea', () => {
         .getByRole('alert')
         .filter({ hasText: 'Only images can be attached.' }),
     ).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await dialog.getByRole('button', { name: 'Send' }).click()
     await expect(
       page.getByText('Thanks! Your message reached us.'),
@@ -110,7 +110,7 @@ test.describe('report a problem or idea', () => {
     const adminContext = await browser.newContext()
     const admin = await adminContext.newPage()
 
-    await signInWithSamples(admin, { role: 'admin' })
+    await signInWithSamples({ page: admin, localeOrOptions: { role: 'admin' } })
     await admin.goto('/app/admin/feedback')
     const card = admin.getByRole('listitem').filter({ hasText: message })
     const image = card.getByRole('img', { name: /^Screenshot 1, \d+×\d+$/ })
@@ -128,7 +128,7 @@ test.describe('report a problem or idea', () => {
   test('Should open the report window from the command palette', async ({
     page,
   }) => {
-    await signInWithSamples(page)
+    await signInWithSamples({ page })
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await page.keyboard.press('Control+k')
     await page

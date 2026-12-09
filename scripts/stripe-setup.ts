@@ -45,10 +45,18 @@ const NICKNAMES: Record<BillingInterval, string> = {
   year: 'Pro yearly',
 }
 
-const productOf = (price: Stripe.Price) =>
+interface ProductOfProps {
+  price: Stripe.Price
+}
+
+const productOf = ({ price }: ProductOfProps) =>
   typeof price.product === 'string' ? price.product : price.product.id
 
-async function findPrice(lookupKey: string) {
+interface FindPriceProps {
+  lookupKey: string
+}
+
+async function findPrice({ lookupKey }: FindPriceProps) {
   const list = await stripe.prices.list({ lookup_keys: [lookupKey], limit: 1 })
 
   return list.data[0] ?? null
@@ -60,9 +68,9 @@ async function ensureProduct() {
   let productId: string | null = null
 
   for (const lookupKey of known) {
-    const price = await findPrice(lookupKey)
+    const price = await findPrice({ lookupKey })
     if (price) {
-      productId = productOf(price)
+      productId = productOf({ price })
       break
     }
   }
@@ -92,21 +100,31 @@ async function ensureProduct() {
   return created.id
 }
 
-const amountUsd = (cents: number, interval: BillingInterval) =>
+interface AmountUsdProps {
+  cents: number
+  interval: BillingInterval
+}
+
+const amountUsd = ({ cents, interval }: AmountUsdProps) =>
   `${(cents / 100).toFixed(0)} USD / ${interval === 'month' ? 'miesiąc' : 'rok'}`
 
-async function ensurePrice(productId: string, interval: BillingInterval) {
+interface EnsurePriceProps {
+  productId: string
+  interval: BillingInterval
+}
+
+async function ensurePrice({ productId, interval }: EnsurePriceProps) {
   const lookupKey = LOOKUP_KEYS[interval]
   const amount = PRO_PRICES[interval] * 100
-  const current = await findPrice(lookupKey)
+  const current = await findPrice({ lookupKey })
   const isUpToDate =
     current?.active &&
     current.unit_amount === amount &&
     current.tax_behavior === 'inclusive' &&
-    productOf(current) === productId
+    productOf({ price: current }) === productId
   if (isUpToDate) {
     console.log(
-      `✓ Cena ${lookupKey} już jest: ${current.id} (${amountUsd(amount, interval)})`,
+      `✓ Cena ${lookupKey} już jest: ${current.id} (${amountUsd({ cents: amount, interval })})`,
     )
 
     return current
@@ -132,10 +150,12 @@ async function ensurePrice(productId: string, interval: BillingInterval) {
       metadata: { ...current.metadata, plan: 'pro' },
     })
     console.log(
-      `✓ Nowa cena ${price.id} (${amountUsd(amount, interval)}) zastąpiła ${current.id}; obecni subskrybenci zostają na starej.`,
+      `✓ Nowa cena ${price.id} (${amountUsd({ cents: amount, interval })}) zastąpiła ${current.id}; obecni subskrybenci zostają na starej.`,
     )
   } else {
-    console.log(`✓ Utworzono cenę ${price.id} (${amountUsd(amount, interval)})`)
+    console.log(
+      `✓ Utworzono cenę ${price.id} (${amountUsd({ cents: amount, interval })})`,
+    )
   }
 
   return price
@@ -144,7 +164,7 @@ async function ensurePrice(productId: string, interval: BillingInterval) {
 /** Dawna cena 24 USD rocznie: nie do kupienia, ale obecne subskrypcje działają dalej. */
 async function retireLegacyPrices() {
   for (const lookupKey of LEGACY_LOOKUP_KEYS) {
-    const price = await findPrice(lookupKey)
+    const price = await findPrice({ lookupKey })
     if (!price?.active) {
       continue
     }
@@ -172,10 +192,12 @@ const WEBHOOK_EVENTS: Array<Stripe.WebhookEndpointCreateParams.EnabledEvent> = [
   'charge.refunded',
 ]
 
-async function ensurePortal(
-  productId: string,
-  prices: ReadonlyArray<Stripe.Price>,
-) {
+interface EnsurePortalProps {
+  productId: string
+  prices: ReadonlyArray<Stripe.Price>
+}
+
+async function ensurePortal({ productId, prices }: EnsurePortalProps) {
   const configs = await stripe.billingPortal.configurations.list({ limit: 10 })
   const ours = configs.data.find(
     (configuration) =>
@@ -277,12 +299,12 @@ async function ensureWebhook() {
 
 const productId = await ensureProduct()
 const prices = [
-  await ensurePrice(productId, 'month'),
-  await ensurePrice(productId, 'year'),
+  await ensurePrice({ productId, interval: 'month' }),
+  await ensurePrice({ productId, interval: 'year' }),
 ]
 
 await retireLegacyPrices()
-await ensurePortal(productId, prices)
+await ensurePortal({ productId, prices })
 await ensureWebhook()
 console.log('\nGotowe. W panelu Stripe ustaw jeszcze:')
 console.log(

@@ -5,33 +5,47 @@ import * as schema from '#/server/db/schema'
 
 type BreakRow = typeof schema.breaks.$inferSelect
 
+export interface BreakEndValuesProps {
+  row: BreakRow
+  timezone: string
+}
+
 /** Wartości zakończenia przerwy: czas od startu (co najmniej minuta, najwyżej doba). */
-export function breakEndValues(row: BreakRow, timezone: string) {
+export function breakEndValues({ row, timezone }: BreakEndValuesProps) {
   const startedAt = row.startedAt?.getTime() ?? Date.now()
   const minutes = Math.min(
     1440,
     Math.max(1, Math.round((Date.now() - startedAt) / 60_000)),
   )
-  const isSameDay = row.workDate === todayIn(timezone)
+  const isSameDay = row.workDate === todayIn({ timeZone: timezone })
+
+  const startTime = isSameDay ? row.startTime : null
+  const endTime = isSameDay ? nowTimeIn({ timeZone: timezone }) : null
 
   return {
     running: false,
     durationMinutes: minutes,
     // Przerwa przez północ: zostaje sam czas trwania w dniu startu.
-    startTime: isSameDay ? row.startTime : null,
-    endTime: isSameDay ? nowTimeIn(timezone) : null,
+    startTime,
+    endTime,
   }
+}
+
+export interface EndRunningBreakProps {
+  transaction: Tx
+  userId: string
+  timezone: string
 }
 
 /**
  * Start pracy kończy trwającą przerwę konta (w każdej przestrzeni): kto włącza timer,
  * już nie odpoczywa. Zwraca zakończoną przerwę albo null.
  */
-export async function endRunningBreak(
-  transaction: Tx,
-  userId: string,
-  timezone: string,
-): Promise<BreakRow | null> {
+export async function endRunningBreak({
+  transaction,
+  userId,
+  timezone,
+}: EndRunningBreakProps): Promise<BreakRow | null> {
   const [running] = await transaction
     .select()
     .from(schema.breaks)
@@ -45,7 +59,7 @@ export async function endRunningBreak(
 
   const [ended] = await transaction
     .update(schema.breaks)
-    .set(breakEndValues(running, timezone))
+    .set(breakEndValues({ row: running, timezone }))
     .where(eq(schema.breaks.id, running.id))
     .returning()
 

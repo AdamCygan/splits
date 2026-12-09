@@ -58,8 +58,12 @@ export function NoteMarkdown({
   onChange,
   className,
 }: NoteMarkdownProps) {
+  interface HeadingProps {
+    depth: number
+  }
+
   const heading =
-    (depth: number) =>
+    ({ depth }: HeadingProps) =>
     ({ children }: PropsWithChildren) => {
       // # i ## to ten sam poziom (pasek wstawia ##), ### i dalej schodzą niżej.
       const level = Math.min(6, headingLevel + Math.max(0, depth - 2))
@@ -78,12 +82,12 @@ export function NoteMarkdown({
     }
 
   const components: Components = {
-    h1: heading(1),
-    h2: heading(2),
-    h3: heading(3),
-    h4: heading(4),
-    h5: heading(5),
-    h6: heading(6),
+    h1: heading({ depth: 1 }),
+    h2: heading({ depth: 2 }),
+    h3: heading({ depth: 3 }),
+    h4: heading({ depth: 4 }),
+    h5: heading({ depth: 5 }),
+    h6: heading({ depth: 6 }),
     p: ({ children }) => (
       <p className="my-1.5 first:mt-0 last:mb-0">{children}</p>
     ),
@@ -134,7 +138,10 @@ export function NoteMarkdown({
     code: ({ className: language, children }) =>
       language?.startsWith('language-') || String(children).includes('\n') ? (
         <code className="font-mono text-[0.8125rem]">
-          {highlighted(String(children), language?.slice('language-'.length))}
+          {highlighted({
+            code: String(children),
+            language: language?.slice('language-'.length),
+          })}
         </code>
       ) : (
         <code className="rounded bg-ink/8 px-1 py-0.5 font-mono text-[0.8125em]">
@@ -198,7 +205,7 @@ function ListItem({
   const toggle =
     onTaskToggle && offset !== undefined
       ? () => {
-          const next = toggleTaskAt(text, offset)
+          const next = toggleTaskAt({ text, offset })
           const hasNextState = next !== null
           if (hasNextState) {
             onTaskToggle(next)
@@ -255,13 +262,18 @@ export function CheckableNote({
   )
 }
 
+interface HighlightedProps {
+  code: string
+  language?: string
+}
+
 /** Blok kodu z kolorowaniem składni (linia po linii, bez końcowej pustej linii). */
-function highlighted(code: string, language = '') {
+function highlighted({ code, language = '' }: HighlightedProps) {
   const lines = code.replace(/\n$/, '').split('\n')
 
   return lines.map((line, index) => (
     <span key={index}>
-      {highlightCodeLine(line, language).map((part, position) =>
+      {highlightCodeLine({ line, language }).map((part, position) =>
         part.kind ? (
           <span key={position} className={`tok-${part.kind}`}>
             {part.text}

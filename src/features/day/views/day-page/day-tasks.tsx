@@ -13,9 +13,14 @@ export interface DayTasksProps {
 
 /** Zadania dnia od najdłuższego: czas, sesje z godzinami, SP i notatki z tego dnia. */
 export function DayTasks({ viewModel }: DayTasksProps) {
-  const messages = useMessages(dayViewMessages).tasks
+  const messages = useMessages({ dictionary: dayViewMessages }).tasks
   const format = useFormat()
-  const when = (timeEntry: Pick<TimeEntry, 'startTime' | 'endTime'>) =>
+
+  interface WhenProps {
+    timeEntry: Pick<TimeEntry, 'startTime' | 'endTime'>
+  }
+
+  const when = ({ timeEntry }: WhenProps) =>
     timeEntry.startTime && timeEntry.endTime
       ? format.timeRange(timeEntry.startTime, timeEntry.endTime)
       : null
@@ -56,7 +61,10 @@ export function DayTasks({ viewModel }: DayTasksProps) {
                     <span className="tabular-nums">
                       {format.plural(messages.sessions, row.sessions)}:{' '}
                       {sessions
-                        .map((timeEntry) => when(timeEntry) ?? messages.untimed)
+                        .map(
+                          (timeEntry) =>
+                            when({ timeEntry }) ?? messages.untimed,
+                        )
                         .join(', ')}
                     </span>
                     {project && (

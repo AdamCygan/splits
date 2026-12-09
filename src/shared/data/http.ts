@@ -9,20 +9,30 @@ export type R<T> = Promise<Result<ApiFailure, T>>
 /** API aplikacji (src/server, Hono pod /api/v1), ten sam adres co frontend. */
 export const base = '/api/v1'
 
-export const get = <T>(path: string, schema: z.ZodType<T>) =>
-  apiRequest(`${base}${path}`, { schema })
+export interface GetProps<T> {
+  path: string
+  schema: z.ZodType<T>
+}
 
-export const send = <T>(
-  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
-  path: string,
-  schema: z.ZodType<T>,
-  body?: unknown,
-) => apiRequest(`${base}${path}`, { method, schema, body })
+export const get = <T>({ path, schema }: GetProps<T>) =>
+  apiRequest({ path: `${base}${path}`, options: { schema } })
+
+export interface SendProps<T> {
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  path: string
+  schema: z.ZodType<T>
+  body?: unknown
+}
+
+export const send = <T>({ method, path, schema, body }: SendProps<T>) =>
+  apiRequest({ path: `${base}${path}`, options: { method, schema, body } })
+
+export interface QueryStringProps {
+  params: Record<string, string | number | undefined>
+}
 
 /** Parametry zapytania bez pustych wartości („?a=1&b=x” albo pusty tekst). */
-export const queryString = (
-  params: Record<string, string | number | undefined>,
-) => {
+export const queryString = ({ params }: QueryStringProps) => {
   const query = new URLSearchParams()
 
   for (const [key, value] of Object.entries(params)) {
@@ -37,23 +47,39 @@ export const queryString = (
   return text ? `?${text}` : ''
 }
 
+export interface ArchiveProps<T> {
+  resource: string
+  id: string
+  archived: boolean
+  schema: z.ZodType<T>
+  apply?: ApplyTo
+}
+
 /** Archiwizacja i przywracanie zasobu (typy pracy, statusy, projekty). */
-export const archive = <T>(
-  resource: string,
-  id: string,
-  archived: boolean,
-  schema: z.ZodType<T>,
-  apply?: ApplyTo,
-) =>
-  send(
-    'POST',
-    withApply(`/${resource}/${id}/${archived ? 'archive' : 'restore'}`, apply),
+export const archive = <T>({
+  resource,
+  id,
+  archived,
+  schema,
+  apply,
+}: ArchiveProps<T>) =>
+  send({
+    method: 'POST',
+    path: withApply({
+      path: `/${resource}/${id}/${archived ? 'archive' : 'restore'}`,
+      apply,
+    }),
     schema,
-  )
+  })
 
 /** Gdzie trafia zmiana: tylko bieżąca przestrzeń albo wszystkie przestrzenie konta. */
 export type ApplyTo = 'this' | 'all'
 
+export interface WithApplyProps {
+  path: string
+  apply?: ApplyTo
+}
+
 /** Adres z ?apply=all, gdy zmiana ma trafić do wszystkich przestrzeni. */
-export const withApply = (path: string, apply: ApplyTo = 'this') =>
+export const withApply = ({ path, apply = 'this' }: WithApplyProps) =>
   apply === 'all' ? `${path}${path.includes('?') ? '&' : '?'}apply=all` : path

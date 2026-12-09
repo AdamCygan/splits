@@ -48,13 +48,17 @@ export type ScaleIssue =
   | { code: 'duplicate_points'; index: number }
   | { code: 'not_increasing'; index: number }
 
+export interface ValidateScaleProps {
+  steps: ReadonlyArray<ScaleStepDraft>
+}
+
 /**
  * Reguły skali: wartości SP unikalne, limity czasu rosną razem z SP.
  * Indeksy to pozycje w przekazanej tablicy (formularz pokazuje błąd przy właściwym wierszu).
  */
-export function validateScale(
-  steps: ReadonlyArray<ScaleStepDraft>,
-): Array<ScaleIssue> {
+export function validateScale({
+  steps,
+}: ValidateScaleProps): Array<ScaleIssue> {
   const isEmptyScale = steps.length === 0
   if (isEmptyScale) {
     return [{ code: 'empty' }]
@@ -109,15 +113,24 @@ export function validateScale(
   return issues
 }
 
-export function sortScale<T extends ScaleStepDraft>(
-  steps: ReadonlyArray<T>,
-): Array<T> {
+export interface SortScaleProps<T extends ScaleStepDraft> {
+  steps: ReadonlyArray<T>
+}
+
+export function sortScale<T extends ScaleStepDraft>({
+  steps,
+}: SortScaleProps<T>): Array<T> {
   return [...steps].sort((left, right) => left.points - right.points)
 }
 
+export interface RangeForProps {
+  steps: ReadonlyArray<ScaleStepDraft>
+  points: number
+}
+
 /** Przedział czasu dla wartości SP: od limitu poprzedniej wartości do własnego limitu. */
-export function rangeFor(steps: ReadonlyArray<ScaleStepDraft>, points: number) {
-  const sorted = sortScale(steps)
+export function rangeFor({ steps, points }: RangeForProps) {
+  const sorted = sortScale({ steps })
   const index = sorted.findIndex(
     (scaleStepDraft) => scaleStepDraft.points === points,
   )
@@ -126,33 +139,43 @@ export function rangeFor(steps: ReadonlyArray<ScaleStepDraft>, points: number) {
     return null
   }
 
+  const min = index === 0 ? 0 : sorted[index - 1]!.maxMinutes
+
   return {
-    min: index === 0 ? 0 : sorted[index - 1]!.maxMinutes,
+    min,
     max: sorted[index]!.maxMinutes,
   }
 }
 
+export interface SuggestPointsProps {
+  steps: ReadonlyArray<ScaleStepDraft>
+  minutes: number
+}
+
 /** Podpowiedź SP dla czasu: najmniejsza wartość, której limit mieści ten czas. */
-export function suggestPoints(
-  steps: ReadonlyArray<ScaleStepDraft>,
-  minutes: number,
-) {
+export function suggestPoints({ steps, minutes }: SuggestPointsProps) {
   return (
-    sortScale(steps).find(
+    sortScale({ steps }).find(
       (scaleStepDraft) => minutes <= scaleStepDraft.maxMinutes,
     )?.points ?? null
   )
+}
+
+export interface TaskBudgetProps {
+  storyPoints: number | null
+  estimateMinutes: number | null
+  scale: ReadonlyArray<Pick<ScaleStepDraft, 'points' | 'maxMinutes'>>
 }
 
 /**
  * Budżet czasu zadania: własna estymata, a bez niej górny limit czasu dla tych SP w skali
  * (np. 5 SP = do 8 h). null = bez SP i bez estymaty albo SP spoza skali.
  */
-export function taskBudget(
-  storyPoints: number | null,
-  estimateMinutes: number | null,
-  scale: ReadonlyArray<Pick<ScaleStepDraft, 'points' | 'maxMinutes'>>,
-): number | null {
+export function taskBudget({
+  storyPoints,
+  estimateMinutes,
+  scale,
+}: TaskBudgetProps): number | null {
   const hasEstimate = estimateMinutes !== null
   if (hasEstimate) {
     return estimateMinutes
@@ -166,15 +189,21 @@ export function taskBudget(
   return scale.find((step) => step.points === storyPoints)?.maxMinutes ?? null
 }
 
+export interface EarnedPointsProps {
+  storyPoints: number
+  workedMinutes: number
+  budgetMinutes: number
+}
+
 /**
  * Ile SP „zrobił” przepracowany czas: część budżetu przeliczona na punkty (z dokładnością
  * do 0,1), najwyżej pełne SP zadania. 3 h z 8 h przy 5 SP = 1,9 SP.
  */
-export function earnedPoints(
-  storyPoints: number,
-  workedMinutes: number,
-  budgetMinutes: number,
-): number {
+export function earnedPoints({
+  storyPoints,
+  workedMinutes,
+  budgetMinutes,
+}: EarnedPointsProps): number {
   const hasNoBudget = budgetMinutes <= 0
   if (hasNoBudget) {
     return 0
@@ -191,16 +220,18 @@ export interface DayTask {
   minutes: number
 }
 
+export interface DayPointsProps {
+  tasks: ReadonlyArray<DayTask>
+  scale: ReadonlyArray<ScaleStepDraft>
+}
+
 /**
  * SP zrobione w ciągu dnia: czas spędzony tego dnia nad każdym zadaniem przeliczony skalą
  * (1,5 h przy Fibonaccim = 2 SP), najwyżej tyle, ile SP ma całe zadanie. Dwa zadania po 5 SP,
  * każde po 1,5 h, dają 4 SP, a nie 10. Zadania bez SP (spotkania) się nie liczą; bez skali
  * zostają SP zadań.
  */
-export function dayPoints(
-  tasks: ReadonlyArray<DayTask>,
-  scale: ReadonlyArray<ScaleStepDraft>,
-): number {
+export function dayPoints({ tasks, scale }: DayPointsProps): number {
   const total = tasks.reduce((sum, task) => {
     const { storyPoints, minutes } = task
     const isCounted = storyPoints !== null && minutes > 0
@@ -208,7 +239,7 @@ export function dayPoints(
       return sum
     }
 
-    const byTime = suggestPoints(scale, minutes) ?? storyPoints
+    const byTime = suggestPoints({ steps: scale, minutes }) ?? storyPoints
 
     return sum + Math.min(byTime, storyPoints)
   }, 0)

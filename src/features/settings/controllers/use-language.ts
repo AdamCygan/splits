@@ -10,10 +10,11 @@ import { settingsQuery } from '../data/queries'
 export function useLanguage() {
   const { locale, setLocale } = useI18n()
   const settings = useQuery(settingsQuery).data
-  const save = useDataMutation(
-    (next: Locale) => settingsApi.update({ ...settings!, locale: next }),
-    { invalidate: [keys.settings] },
-  )
+  const save = useDataMutation({
+    callback: (next: Locale) =>
+      settingsApi.update({ ...settings!, locale: next }),
+    options: { invalidate: [keys.settings] },
+  })
 
   const change = (next: Locale) => {
     if (settings) {

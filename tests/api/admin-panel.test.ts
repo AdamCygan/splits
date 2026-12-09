@@ -48,21 +48,35 @@ interface Detail extends Row {
 }
 
 const DAY = 86_400_000
-const idOf = async (apiClient: ApiClient) =>
+
+interface IdOfProps {
+  apiClient: ApiClient
+}
+
+const idOf = async ({ apiClient }: IdOfProps) =>
   (await apiClient.get<{ id: string }>('/account')).body.id
 
+interface TurnOnTwoFactorProps {
+  userId: string
+}
+
 /** Włącza 2FA bezpośrednio w bazie (ekran włączania nie jest tematem tych testów). */
-const turnOnTwoFactor = (userId: string) =>
+const turnOnTwoFactor = ({ userId }: TurnOnTwoFactorProps) =>
   database
     .update(users)
     .set({
-      totpSecret: encryptSecret(newTotpSecret()),
+      totpSecret: encryptSecret({ secret: newTotpSecret() }),
       totpEnabledAt: new Date(),
       recoveryCodes: [],
     })
     .where(eq(users.id, userId))
 
-const subscribe = (userId: string, status: string) =>
+interface SubscribeProps {
+  userId: string
+  status: string
+}
+
+const subscribe = ({ userId, status }: SubscribeProps) =>
   database.insert(subscriptions).values({
     id: `sub_admin_${userId}`,
     userId,
@@ -72,14 +86,22 @@ const subscribe = (userId: string, status: string) =>
     priceId: 'price_test',
   })
 
-const makeOld = (userId: string) =>
+interface MakeOldProps {
+  userId: string
+}
+
+const makeOld = ({ userId }: MakeOldProps) =>
   database
     .update(users)
     .set({ createdAt: new Date(Date.now() - 60 * DAY) })
     .where(eq(users.id, userId))
 
+interface LogTimeProps {
+  apiClient: ApiClient
+}
+
 /** Jeden wpis czasu dodany teraz (aktywność konta). */
-async function logTime(apiClient: ApiClient) {
+async function logTime({ apiClient }: LogTimeProps) {
   const types =
     await apiClient.get<Array<{ id: string; kind: string }>>('/task-types')
   const meeting = types.body.find((taskType) => taskType.kind === 'meeting')!
@@ -90,7 +112,7 @@ async function logTime(apiClient: ApiClient) {
     title: 'Stand-up',
     link: null,
     storyPoints: null,
-    workDate: todayIn('Europe/Warsaw'),
+    workDate: todayIn({ timeZone: 'Europe/Warsaw' }),
     startTime: null,
     endTime: null,
     durationMinutes: 15,
@@ -117,7 +139,9 @@ describe('admin user list', () => {
       'twoFactor=on',
       {
         prepare: async (match) =>
-          void (await turnOnTwoFactor(await idOf(match))),
+          void (await turnOnTwoFactor({
+            userId: await idOf({ apiClient: match }),
+          })),
       },
     ],
     [
@@ -125,7 +149,9 @@ describe('admin user list', () => {
       'twoFactor=off',
       {
         prepare: async (_unused, other) =>
-          void (await turnOnTwoFactor(await idOf(other))),
+          void (await turnOnTwoFactor({
+            userId: await idOf({ apiClient: other }),
+          })),
       },
     ],
     [
@@ -133,8 +159,14 @@ describe('admin user list', () => {
       'payment=problem',
       {
         prepare: async (match, other) => {
-          await subscribe(await idOf(match), 'past_due')
-          await subscribe(await idOf(other), 'active')
+          await subscribe({
+            userId: await idOf({ apiClient: match }),
+            status: 'past_due',
+          })
+          await subscribe({
+            userId: await idOf({ apiClient: other }),
+            status: 'active',
+          })
         },
       },
     ],
@@ -143,27 +175,34 @@ describe('admin user list', () => {
       'inactiveDays=30',
       {
         prepare: async (match, other) => {
-          await makeOld(await idOf(match))
-          await makeOld(await idOf(other))
-          await logTime(other)
+          await makeOld({ userId: await idOf({ apiClient: match }) })
+          await makeOld({ userId: await idOf({ apiClient: other }) })
+          await logTime({ apiClient: other })
         },
       },
     ],
   ])('Should find accounts with %s (%s)', async (_case, query, setup) => {
     const boss = await registeredAdmin()
-    const match = await registered('en', { verify: setup.verifyMatch ?? true })
+    const match = await registered({
+      locale: 'en',
+      verify: setup.verifyMatch ?? true,
+    })
     const other = await registered()
 
     await setup.prepare(match.apiClient, other.apiClient)
-    const emails = async (email: string) =>
+    interface EmailsProps {
+      email: string
+    }
+
+    const emails = async ({ email }: EmailsProps) =>
       (
         await boss.apiClient.get<Page>(
           `/admin/users?${query}&q=${encodeURIComponent(email)}`,
         )
       ).body.items.map((row) => row.email)
 
-    expect(await emails(match.email)).toEqual([match.email])
-    expect(await emails(other.email)).toEqual([])
+    expect(await emails({ email: match.email })).toEqual([match.email])
+    expect(await emails({ email: other.email })).toEqual([])
   })
 
   it.each<[string, string, (rows: Array<Row>) => Array<string | number>]>([
@@ -219,9 +258,9 @@ describe('admin user list', () => {
 describe('admin account page', () => {
   it('Should show security, signed-in devices and payments of the account', async () => {
     const boss = await registeredAdmin()
-    const other = await registered('en', { verify: false })
+    const other = await registered({ locale: 'en', verify: false })
     const response = await boss.apiClient.get<Detail>(
-      `/admin/users/${await idOf(other.apiClient)}`,
+      `/admin/users/${await idOf({ apiClient: other.apiClient })}`,
     )
 
     expect(response.body).toMatchObject({
@@ -236,8 +275,8 @@ describe('admin account page', () => {
 
   it('Should send a new confirmation link only to an unconfirmed address', async () => {
     const boss = await registeredAdmin()
-    const other = await registered('en', { verify: false })
-    const id = await idOf(other.apiClient)
+    const other = await registered({ locale: 'en', verify: false })
+    const id = await idOf({ apiClient: other.apiClient })
     const before = outbox.filter((email) => email.to === other.email).length
 
     expect(
@@ -249,7 +288,7 @@ describe('admin account page', () => {
 
     const verified = await registered()
     const again = await boss.apiClient.post<{ code: string }>(
-      `/admin/users/${await idOf(verified.apiClient)}/email/verify`,
+      `/admin/users/${await idOf({ apiClient: verified.apiClient })}/email/verify`,
     )
 
     expect([again.status, again.body.code]).toEqual([
@@ -261,7 +300,7 @@ describe('admin account page', () => {
   it('Should cancel a pending email change and log the address', async () => {
     const boss = await registeredAdmin()
     const other = await registered()
-    const id = await idOf(other.apiClient)
+    const id = await idOf({ apiClient: other.apiClient })
     const next = `next-${other.email}`
 
     await other.apiClient.post('/account/email', {
@@ -294,7 +333,7 @@ describe('admin account page', () => {
   it('Should log out one device and keep the others signed in', async () => {
     const boss = await registeredAdmin()
     const other = await registered()
-    const id = await idOf(other.apiClient)
+    const id = await idOf({ apiClient: other.apiClient })
     const laptop = client()
 
     await laptop.post('/auth/login', {
@@ -324,9 +363,9 @@ describe('admin account page', () => {
   it('Should turn off two-step login only with a reason, log out everywhere and email the owner', async () => {
     const boss = await registeredAdmin()
     const other = await registered()
-    const id = await idOf(other.apiClient)
+    const id = await idOf({ apiClient: other.apiClient })
 
-    await turnOnTwoFactor(id)
+    await turnOnTwoFactor({ userId: id })
     const short = await boss.apiClient.post(`/admin/users/${id}/2fa/disable`, {
       reason: 'ok',
     })
@@ -357,9 +396,9 @@ describe('admin account page', () => {
 
   it('Should not let an admin turn off their own two-step login here', async () => {
     const boss = await registeredAdmin()
-    const id = await idOf(boss.apiClient)
+    const id = await idOf({ apiClient: boss.apiClient })
 
-    await turnOnTwoFactor(id)
+    await turnOnTwoFactor({ userId: id })
     const response = await boss.apiClient.post<{ code: string }>(
       `/admin/users/${id}/2fa/disable`,
       { reason: 'Lost my phone, honestly' },
@@ -371,7 +410,7 @@ describe('admin account page', () => {
   it('Should log a look at the invoices of a Stripe customer', async () => {
     const boss = await registeredAdmin()
     const other = await registered()
-    const id = await idOf(other.apiClient)
+    const id = await idOf({ apiClient: other.apiClient })
 
     await database
       .update(users)
@@ -379,8 +418,10 @@ describe('admin account page', () => {
       .where(eq(users.id, id))
     // Klient Stripe bez sieci: lista faktur tego klienta jest pusta.
     setStripeClient({
-      invoices: { list: async () => ({ data: [] }) },
-    } as unknown as Stripe)
+      fake: {
+        invoices: { list: async () => ({ data: [] }) },
+      } as unknown as Stripe,
+    })
     const invoices = await boss.apiClient.get(`/admin/users/${id}/invoices`)
 
     expect([invoices.status, invoices.body]).toEqual([200, []])
@@ -398,7 +439,7 @@ describe('admin activity log', () => {
   it('Should filter by action and account and page through the results', async () => {
     const boss = await registeredAdmin()
     const other = await registered()
-    const id = await idOf(other.apiClient)
+    const id = await idOf({ apiClient: other.apiClient })
 
     await boss.apiClient.patch(`/admin/users/${id}`, { plan: 'lifetime' })
     await boss.apiClient.patch(`/admin/users/${id}`, { disabled: true })
@@ -421,7 +462,13 @@ describe('admin activity log', () => {
 describe('admin numbers', () => {
   it('Should count revenue from payments minus refunds, per currency', async () => {
     const boss = await registeredAdmin()
-    const paid = (days: number, amountRefunded: number) => ({
+
+    interface PaidProps {
+      days: number
+      amountRefunded: number
+    }
+
+    const paid = ({ days, amountRefunded }: PaidProps) => ({
       id: `ch_xts_${days}_${Date.now()}`,
       amount: 4900,
       amountRefunded,
@@ -432,7 +479,11 @@ describe('admin numbers', () => {
 
     await database
       .insert(payments)
-      .values([paid(10, 0), paid(100, 1000), paid(400, 0)])
+      .values([
+        paid({ days: 10, amountRefunded: 0 }),
+        paid({ days: 100, amountRefunded: 1000 }),
+        paid({ days: 400, amountRefunded: 0 }),
+      ])
     const stats = await boss.apiClient.get<{
       revenue: Array<{
         currency: string
@@ -464,7 +515,7 @@ describe('admin numbers', () => {
 
     // Samo logowanie (rejestracja) nie robi z konta aktywnego.
     await registered()
-    await logTime(worker.apiClient)
+    await logTime({ apiClient: worker.apiClient })
     const after = (
       await boss.apiClient.get<{ active7: number }>('/admin/stats')
     ).body
@@ -490,7 +541,7 @@ describe('two-step login required for admins', () => {
       403,
       'admin.two_factor_required',
     ])
-    await turnOnTwoFactor(await idOf(boss.apiClient))
+    await turnOnTwoFactor({ userId: await idOf({ apiClient: boss.apiClient }) })
     expect((await boss.apiClient.get('/admin/stats')).status).toBe(200)
   })
 })

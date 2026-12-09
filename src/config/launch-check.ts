@@ -15,13 +15,17 @@ export interface LaunchInput {
   appUrl: string
 }
 
-export function launchProblems(
-  input: LaunchInput = {
+export interface LaunchProblemsProps {
+  input?: LaunchInput
+}
+
+export function launchProblems({
+  input = {
     legal,
     supportEmail: site.supportEmail,
     appUrl: site.url,
   },
-): Array<string> {
+}: LaunchProblemsProps = {}): Array<string> {
   const problems: Array<string> = []
   const fields: Record<string, string> = {
     'legal.operator.name': input.legal.operator.name,

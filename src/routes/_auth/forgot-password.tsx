@@ -27,14 +27,18 @@ export const Route = createFileRoute('/_auth/forgot-password')({
 })
 
 function ForgotPasswordPage() {
-  const messages = useMessages(authMessages)
+  const messages = useMessages({ dictionary: authMessages })
   const errorText = useErrorText()
   const [sentTo, setSentTo] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
 
   const form = useForm({
     defaultValues: { email: '' },
-    validators: { onSubmit: forgotPasswordSchema(messages.validation) },
+    validators: {
+      onSubmit: forgotPasswordSchema({
+        validationMessages: messages.validation,
+      }),
+    },
     onSubmit: async ({ value }) => {
       setFormError(null)
       const result = await authApi.forgotPassword(value.email)
@@ -53,7 +57,10 @@ function ForgotPasswordPage() {
       <div role="status">
         <h1 className="type-display text-5xl">{messages.forgot.sentTitle}</h1>
         <p className="mt-4 text-ink-soft">
-          {fmt(messages.forgot.sentText, { email: sentTo })}
+          {fmt({
+            template: messages.forgot.sentText,
+            variables: { email: sentTo },
+          })}
         </p>
         <Link
           to="/login"
@@ -88,7 +95,7 @@ function ForgotPasswordPage() {
               value={field.state.value}
               onBlur={field.handleBlur}
               onChange={(event) => field.handleChange(event.target.value)}
-              errors={errorMessages(field.state.meta.errors)}
+              errors={errorMessages({ errors: field.state.meta.errors })}
             />
           )}
         </form.Field>

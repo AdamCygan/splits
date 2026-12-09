@@ -15,11 +15,16 @@ const TYPE_DELAY = 300
 
 /** ViewModel dziennika zmian: filtry (admin, konto, działanie) w adresie i stronicowanie. */
 export function useLogPageViewModel({ filter, onFilter }: LogPageOptions) {
-  const actions = useQuery(adminActionsQuery(filter))
+  const actions = useQuery(adminActionsQuery({ filter }))
   const [admin, setAdmin] = useState(filter.admin ?? '')
   const [target, setTarget] = useState(filter.target ?? '')
-  const update = (patch: Partial<AdminActionFilter>) =>
-    onFilter(withoutEmpty({ ...filter, ...patch, page: patch.page }))
+
+  interface UpdateProps {
+    patch: Partial<AdminActionFilter>
+  }
+
+  const update = ({ patch }: UpdateProps) =>
+    onFilter(withoutEmpty({ value: { ...filter, ...patch, page: patch.page } }))
 
   // Pola tekstowe trafiają do adresu chwilę po ostatnim wciśnięciu klawisza.
   const typed = {
@@ -29,28 +34,38 @@ export function useLogPageViewModel({ filter, onFilter }: LogPageOptions) {
   const unchanged =
     typed.admin === filter.admin && typed.target === filter.target
 
-  useDebouncedFilter(unchanged ? null : () => update(typed), TYPE_DELAY, [
-    admin,
-    target,
-    filter.admin,
-    filter.target,
-  ])
+  useDebouncedFilter({
+    apply: unchanged ? null : () => update({ patch: typed }),
+    delay: TYPE_DELAY,
+    dependencies: [admin, target, filter.admin, filter.target],
+  })
+
+  const items = actions.data?.items ?? []
+  const total = actions.data?.total ?? 0
+  const pageValue = filter.page ?? 1
+  const pages = actions.data
+    ? pageCount({
+        total: actions.data.total,
+        pageSize: actions.data.pageSize,
+      })
+    : 1
+  const setAction = (action: AdminActionFilter['action']) =>
+    update({ patch: { action } })
+  const setPage = (page: number) => update({ patch: { page } })
 
   return {
     filter,
     admin,
     target,
-    items: actions.data?.items ?? [],
+    items,
     pending: actions.isPending,
-    total: actions.data?.total ?? 0,
-    page: filter.page ?? 1,
-    pages: actions.data
-      ? pageCount(actions.data.total, actions.data.pageSize)
-      : 1,
+    total,
+    page: pageValue,
+    pages,
     setAdmin,
     setTarget,
-    setAction: (action: AdminActionFilter['action']) => update({ action }),
-    setPage: (page: number) => update({ page }),
+    setAction,
+    setPage,
   }
 }
 

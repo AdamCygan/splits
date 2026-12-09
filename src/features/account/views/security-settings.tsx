@@ -42,7 +42,7 @@ import {
  * logowanie dwuetapowe (TOTP + kody zapasowe), zalogowane urządzenia, Google i pomoc.
  */
 export function SecuritySettings() {
-  const messages = useMessages(settingsMessages)
+  const messages = useMessages({ dictionary: settingsMessages })
   const me = useQuery(meQuery).data
 
   return (
@@ -77,8 +77,8 @@ interface TwoFactorCardProps {
 }
 
 function TwoFactorCard({ security }: TwoFactorCardProps) {
-  const messages = useMessages(settingsMessages).security
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).security
+  const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
   const [setup, setSetup] = useState(false)
   const [codes, setCodes] = useState<Array<string> | null>(null)
@@ -173,8 +173,14 @@ function TwoFactorCard({ security }: TwoFactorCardProps) {
             code={code}
             onPassword={setPassword}
             onCode={setCode}
-            passwordError={mutationFieldError(pending.error, 'password')}
-            codeError={mutationFieldError(pending.error, 'code')}
+            passwordError={mutationFieldError({
+              error: pending.error,
+              field: 'password',
+            })}
+            codeError={mutationFieldError({
+              error: pending.error,
+              field: 'code',
+            })}
           />
         </div>
       </ConfirmDialog>
@@ -190,8 +196,8 @@ interface SetupDialogProps {
 
 /** Włączanie 2FA: QR i klucz, potem kod z aplikacji (+ hasło); po sukcesie kody zapasowe. */
 function SetupDialog({ security, onClose, onEnabled }: SetupDialogProps) {
-  const messages = useMessages(settingsMessages).security
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).security
+  const app = useMessages({ dictionary: appMessages })
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
   const { secret, qrCode, enable } = useTwoFactorSetup({
@@ -248,7 +254,7 @@ function SetupDialog({ security, onClose, onEnabled }: SetupDialogProps) {
           </div>
           <Field
             label={messages.setupCode}
-            error={mutationFieldError(enable.error, 'code')}
+            error={mutationFieldError({ error: enable.error, field: 'code' })}
           >
             {(fieldProps) => (
               <Input
@@ -264,7 +270,10 @@ function SetupDialog({ security, onClose, onEnabled }: SetupDialogProps) {
           {security.hasPassword && (
             <Field
               label={messages.password}
-              error={mutationFieldError(enable.error, 'password')}
+              error={mutationFieldError({
+                error: enable.error,
+                field: 'password',
+              })}
             >
               {(fieldProps) => (
                 <Input
@@ -289,8 +298,8 @@ interface CodesDialogProps {
 }
 
 function CodesDialog({ codes, onClose }: CodesDialogProps) {
-  const messages = useMessages(settingsMessages).security
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).security
+  const app = useMessages({ dictionary: appMessages })
   const text = codes.join('\n')
 
   return (
@@ -344,24 +353,33 @@ function CodesDialog({ codes, onClose }: CodesDialogProps) {
 }
 
 function DevicesCard() {
-  const messages = useMessages(settingsMessages).security
+  const messages = useMessages({ dictionary: settingsMessages }).security
   const { locale } = useI18n()
   const { sessions, revoke, others } = useDevices()
-  const when = (isoDate: string) =>
-    formatDate(locale, new Date(isoDate), {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
+
+  interface WhenProps {
+    isoDate: string
+  }
+
+  const when = ({ isoDate }: WhenProps) =>
+    formatDate({
+      locale,
+      date: new Date(isoDate),
+      options: {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      },
     })
 
   return (
     <SettingsCard title={messages.devicesTitle} lead={messages.devicesLead}>
       <ul className="divide-y divide-line rounded-lg border border-line">
         {sessions.map((session) => {
-          const device = describeDevice(session.userAgent)
+          const device = describeDevice({ userAgent: session.userAgent })
           const name = device
-            ? fmt(messages.deviceOn, device)
+            ? fmt({ template: messages.deviceOn, variables: device })
             : messages.unknownDevice
 
           return (
@@ -378,12 +396,18 @@ function DevicesCard() {
                   )}
                 </span>
                 <span className="block text-sm text-ink-soft">
-                  {fmt(messages.lastActive, {
-                    date: when(session.lastActiveAt),
+                  {fmt({
+                    template: messages.lastActive,
+                    variables: {
+                      date: when({ isoDate: session.lastActiveAt }),
+                    },
                   })}
                   {session.ip && <>, {session.ip}</>}
                   {', '}
-                  {fmt(messages.since, { date: when(session.startedAt) })}
+                  {fmt({
+                    template: messages.since,
+                    variables: { date: when({ isoDate: session.startedAt }) },
+                  })}
                 </span>
               </span>
               {!session.current && (
@@ -391,7 +415,10 @@ function DevicesCard() {
                   size="sm"
                   variant="ghost"
                   disabled={revoke.isPending}
-                  aria-label={fmt(messages.signOutNamed, { name })}
+                  aria-label={fmt({
+                    template: messages.signOutNamed,
+                    variables: { name },
+                  })}
                   onClick={() => revoke.mutate(session.id)}
                 >
                   <LogOut aria-hidden className="size-4" />
@@ -422,13 +449,16 @@ interface GoogleCardProps {
 }
 
 function GoogleCard({ user, security }: GoogleCardProps) {
-  const messages = useMessages(settingsMessages).security
+  const messages = useMessages({ dictionary: settingsMessages }).security
 
   return (
     <SettingsCard title={messages.googleTitle}>
       <p className="text-[0.9375rem]">
-        {fmt(security.google ? messages.googleOn : messages.googleOff, {
-          email: user.email,
+        {fmt({
+          template: security.google ? messages.googleOn : messages.googleOff,
+          variables: {
+            email: user.email,
+          },
         })}
       </p>
     </SettingsCard>
@@ -440,13 +470,13 @@ interface HelpCardProps {
 }
 
 function HelpCard({ user }: HelpCardProps) {
-  const messages = useMessages(settingsMessages).security
+  const messages = useMessages({ dictionary: settingsMessages }).security
   const subject = encodeURIComponent(`Timeblame: ${user.id}`)
 
   return (
     <SettingsCard title={messages.helpTitle}>
       <p className="text-[0.9375rem]">
-        {fmt(messages.helpText, { id: user.id })}
+        {fmt({ template: messages.helpText, variables: { id: user.id } })}
       </p>
       <a
         href={`mailto:${site.supportEmail}?subject=${subject}`}

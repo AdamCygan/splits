@@ -9,11 +9,13 @@ export interface Plural {
   other: string
 }
 
+export interface FmtProps {
+  template: string
+  variables?: Record<string, string | number>
+}
+
 /** Podstawia {nazwa} w tekście: fmt('Hi {name}', { name: 'Adam' }). */
-export function fmt(
-  template: string,
-  variables: Record<string, string | number> = {},
-): string {
+export function fmt({ template, variables = {} }: FmtProps): string {
   return template.replace(/\{(\w+)\}/g, (match, key: string) =>
     key in variables ? String(variables[key]) : match,
   )
@@ -21,12 +23,14 @@ export function fmt(
 
 const pluralRules = new Map<Locale, Intl.PluralRules>()
 
-export function plural(
-  locale: Locale,
-  forms: Plural,
-  count: number,
-  variables: Record<string, string | number> = {},
-) {
+export interface PluralProps {
+  locale: Locale
+  forms: Plural
+  count: number
+  variables?: Record<string, string | number>
+}
+
+export function plural({ locale, forms, count, variables = {} }: PluralProps) {
   let rules = pluralRules.get(locale)
   if (!rules) {
     rules = new Intl.PluralRules(localeTags[locale])
@@ -40,21 +44,35 @@ export function plural(
     (category === 'many' && forms.many) ||
     forms.other
 
-  return fmt(template, { n: formatNumber(locale, count), ...variables })
+  return fmt({
+    template,
+    variables: { n: formatNumber({ locale, value: count }), ...variables },
+  })
 }
 
-export function formatNumber(
-  locale: Locale,
-  value: number,
+export interface FormatNumberProps {
+  locale: Locale
+  value: number
+  maxFractionDigits?: number
+}
+
+export function formatNumber({
+  locale,
+  value,
   maxFractionDigits = 1,
-) {
+}: FormatNumberProps) {
   return value.toLocaleString(localeTags[locale], {
     maximumFractionDigits: maxFractionDigits,
   })
 }
 
+export interface FormatMinutesProps {
+  locale: Locale
+  total: number
+}
+
 /** Czas trwania: EN "2h 10m", PL "2 h 10 min". */
-export function formatMinutes(locale: Locale, total: number): string {
+export function formatMinutes({ locale, total }: FormatMinutesProps): string {
   const rounded = Math.round(total)
   const hours = Math.floor(rounded / 60)
   const minutes = rounded % 60
@@ -76,25 +94,42 @@ export function formatMinutes(locale: Locale, total: number): string {
   return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`
 }
 
-export function formatSp(locale: Locale, points: number) {
-  return `${formatNumber(locale, points)} SP`
+export interface FormatSpProps {
+  locale: Locale
+  points: number
 }
 
-export function formatDate(
-  locale: Locale,
-  date: Date | string,
-  options: Intl.DateTimeFormatOptions = {
+export function formatSp({ locale, points }: FormatSpProps) {
+  return `${formatNumber({ locale, value: points })} SP`
+}
+
+export interface FormatDateProps {
+  locale: Locale
+  date: Date | string
+  options?: Intl.DateTimeFormatOptions
+}
+
+export function formatDate({
+  locale,
+  date,
+  options = {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   },
-) {
+}: FormatDateProps) {
   const value = typeof date === 'string' ? new Date(`${date}T00:00:00`) : date
 
   return value.toLocaleDateString(localeTags[locale], options)
 }
 
-export function formatDateRange(locale: Locale, from: string, to: string) {
+export interface FormatDateRangeProps {
+  locale: Locale
+  from: string
+  to: string
+}
+
+export function formatDateRange({ locale, from, to }: FormatDateRangeProps) {
   const formatter = new Intl.DateTimeFormat(localeTags[locale], {
     day: 'numeric',
     month: 'short',
@@ -109,8 +144,13 @@ export function formatDateRange(locale: Locale, from: string, to: string) {
     .replace(/[\u2009\u202f\u00a0]/g, ' ')
 }
 
+export interface WeekdayNamesProps {
+  locale: Locale
+  style?: 'long' | 'short'
+}
+
 /** Nazwy dni tygodnia w kolejności .NET DayOfWeek (0 = niedziela). */
-export function weekdayNames(locale: Locale, style: 'long' | 'short' = 'long') {
+export function weekdayNames({ locale, style = 'long' }: WeekdayNamesProps) {
   const formatter = new Intl.DateTimeFormat(localeTags[locale], {
     weekday: style,
     timeZone: 'UTC',
@@ -122,11 +162,17 @@ export function weekdayNames(locale: Locale, style: 'long' | 'short' = 'long') {
   )
 }
 
+export interface FormatMoneyProps {
+  tag: string
+  minorUnits: number
+  currency: string
+}
+
 /**
  * Kwota z najmniejszej jednostki waluty (centy, grosze; tak podaje ją Stripe) w formacie
  * języka: „$49.00”, „199,00 zł”. Waluty bez części ułamkowej (np. JPY) liczą się 1:1.
  */
-export function formatMoney(tag: string, minorUnits: number, currency: string) {
+export function formatMoney({ tag, minorUnits, currency }: FormatMoneyProps) {
   const formatter = new Intl.NumberFormat(tag, {
     style: 'currency',
     currency: currency.toUpperCase(),

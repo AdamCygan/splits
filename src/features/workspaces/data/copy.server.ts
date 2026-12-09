@@ -7,57 +7,68 @@ import * as schema from '#/server/db/schema'
 import { inScope, owner } from '#/server/db/scope'
 import type { Scope } from '#/server/db/scope'
 
+export interface CopyIntoProps {
+  transaction: Tx
+  from: Scope
+  to: Scope
+  kinds: ReadonlyArray<CopyKind>
+}
+
 /**
  * Kopiowanie między przestrzeniami konta. Kopia łączy się z tym, co już jest w docelowej:
  * ten sam element (ten sam sync_id albo, dla elementów z nazwą, ta sama nazwa) dostaje dane
  * ze źródła i wspólny sync_id, a brakujące powstają. Nic w docelowej nie jest usuwane,
  * poza skalą SP, którą zastępuje skala źródła.
  */
-export async function copyInto(
-  transaction: Tx,
-  from: Scope,
-  to: Scope,
-  kinds: ReadonlyArray<CopyKind>,
-) {
-  const has = (copyKind: CopyKind) => kinds.includes(copyKind)
-  const copiesWorkTypes = has('workTypes')
+export async function copyInto({
+  transaction,
+  from,
+  to,
+  kinds,
+}: CopyIntoProps) {
+  interface HasProps {
+    copyKind: CopyKind
+  }
+
+  const has = ({ copyKind }: HasProps) => kinds.includes(copyKind)
+  const copiesWorkTypes = has({ copyKind: 'workTypes' })
   if (copiesWorkTypes) {
-    await copyTaskTypes(transaction, from, to)
+    await copyTaskTypes({ transaction, from, to })
   }
 
-  const copiesStatuses = has('statuses')
+  const copiesStatuses = has({ copyKind: 'statuses' })
   if (copiesStatuses) {
-    await copyStatuses(transaction, from, to)
+    await copyStatuses({ transaction, from, to })
   }
 
-  const copiesTags = has('tags')
+  const copiesTags = has({ copyKind: 'tags' })
   if (copiesTags) {
-    await copyTags(transaction, from, to)
+    await copyTags({ transaction, from, to })
   }
 
-  const copiesStoryPoints = has('storyPoints')
+  const copiesStoryPoints = has({ copyKind: 'storyPoints' })
   if (copiesStoryPoints) {
-    await copyScale(transaction, from, to)
+    await copyScale({ transaction, from, to })
   }
 
-  const copiesWorkday = has('workday')
+  const copiesWorkday = has({ copyKind: 'workday' })
   if (copiesWorkday) {
-    await copyWorkday(transaction, from, to)
+    await copyWorkday({ transaction, from, to })
   }
 
-  const copiesTemplates = has('templates')
+  const copiesTemplates = has({ copyKind: 'templates' })
   if (copiesTemplates) {
-    await copyTemplates(transaction, from, to)
+    await copyTemplates({ transaction, from, to })
   }
 
-  const copiesDaysOff = has('daysOff')
+  const copiesDaysOff = has({ copyKind: 'daysOff' })
   if (copiesDaysOff) {
-    await copyDaysOff(transaction, from, to)
+    await copyDaysOff({ transaction, from, to })
   }
 
-  const copiesSprints = has('sprints')
+  const copiesSprints = has({ copyKind: 'sprints' })
   if (copiesSprints) {
-    await copySprints(transaction, from, to)
+    await copySprints({ transaction, from, to })
   }
 }
 
@@ -72,34 +83,48 @@ interface SyncKey {
   name: string
 }
 
+export interface FindCounterpartProps<T extends Named> {
+  rows: ReadonlyArray<T>
+  source: SyncKey
+}
+
 /** Odpowiednik elementu w docelowej przestrzeni: po sync_id, a gdy go nie ma, po nazwie. */
-export function findCounterpart<T extends Named>(
-  rows: ReadonlyArray<T>,
-  source: SyncKey,
-) {
+export function findCounterpart<T extends Named>({
+  rows,
+  source,
+}: FindCounterpartProps<T>) {
   return (
     rows.find((named) => named.syncId === source.syncId) ??
-    rows.find((named) => lowerName(named.name) === lowerName(source.name)) ??
+    rows.find(
+      (named) =>
+        lowerName({ value: named.name }) === lowerName({ value: source.name }),
+    ) ??
     null
   )
 }
 
+export interface TaskTypeMapProps {
+  transaction: Tx
+  from: Scope
+  to: Scope
+}
+
 /** Mapa id rodzaju pracy: źródło → docelowa przestrzeń (bez zmian w docelowej). */
-export async function taskTypeMap(transaction: Tx, from: Scope, to: Scope) {
+export async function taskTypeMap({ transaction, from, to }: TaskTypeMapProps) {
   const [source, target] = await Promise.all([
     transaction
       .select()
       .from(schema.taskTypes)
-      .where(inScope(schema.taskTypes, from)),
+      .where(inScope({ table: schema.taskTypes, scope: from })),
     transaction
       .select()
       .from(schema.taskTypes)
-      .where(inScope(schema.taskTypes, to)),
+      .where(inScope({ table: schema.taskTypes, scope: to })),
   ])
   const map = new Map<string, string>()
 
   for (const sourceRows of source) {
-    const match = findCounterpart(target, sourceRows)
+    const match = findCounterpart({ rows: target, source: sourceRows })
     if (match) {
       map.set(sourceRows.id, match.id)
     }
@@ -108,16 +133,22 @@ export async function taskTypeMap(transaction: Tx, from: Scope, to: Scope) {
   return map
 }
 
-async function copyTaskTypes(transaction: Tx, from: Scope, to: Scope) {
+interface CopyTaskTypesProps {
+  transaction: Tx
+  from: Scope
+  to: Scope
+}
+
+async function copyTaskTypes({ transaction, from, to }: CopyTaskTypesProps) {
   const [source, target] = await Promise.all([
     transaction
       .select()
       .from(schema.taskTypes)
-      .where(inScope(schema.taskTypes, from)),
+      .where(inScope({ table: schema.taskTypes, scope: from })),
     transaction
       .select()
       .from(schema.taskTypes)
-      .where(inScope(schema.taskTypes, to)),
+      .where(inScope({ table: schema.taskTypes, scope: to })),
   ])
 
   for (const sourceRows of source) {
@@ -128,7 +159,7 @@ async function copyTaskTypes(transaction: Tx, from: Scope, to: Scope) {
       createdAt: _createdAt,
       ...data
     } = sourceRows
-    const match = findCounterpart(target, sourceRows)
+    const match = findCounterpart({ rows: target, source: sourceRows })
     if (match) {
       await transaction
         .update(schema.taskTypes)
@@ -137,21 +168,27 @@ async function copyTaskTypes(transaction: Tx, from: Scope, to: Scope) {
     } else {
       await transaction
         .insert(schema.taskTypes)
-        .values({ ...data, ...owner(to) })
+        .values({ ...data, ...owner({ scope: to }) })
     }
   }
 }
 
-async function copyStatuses(transaction: Tx, from: Scope, to: Scope) {
+interface CopyStatusesProps {
+  transaction: Tx
+  from: Scope
+  to: Scope
+}
+
+async function copyStatuses({ transaction, from, to }: CopyStatusesProps) {
   const [source, target] = await Promise.all([
     transaction
       .select()
       .from(schema.taskStatuses)
-      .where(inScope(schema.taskStatuses, from)),
+      .where(inScope({ table: schema.taskStatuses, scope: from })),
     transaction
       .select()
       .from(schema.taskStatuses)
-      .where(inScope(schema.taskStatuses, to)),
+      .where(inScope({ table: schema.taskStatuses, scope: to })),
   ])
   // Status domyślny jest jeden na przestrzeń: przejmuje go odpowiednik domyślnego ze źródła.
   const hasDefault = source.some((sourceRow) => sourceRow.isDefault)
@@ -159,7 +196,7 @@ async function copyStatuses(transaction: Tx, from: Scope, to: Scope) {
     await transaction
       .update(schema.taskStatuses)
       .set({ isDefault: false })
-      .where(inScope(schema.taskStatuses, to))
+      .where(inScope({ table: schema.taskStatuses, scope: to }))
   }
 
   for (const sourceRows of source) {
@@ -169,7 +206,7 @@ async function copyStatuses(transaction: Tx, from: Scope, to: Scope) {
       workspaceId: _workspaceId,
       ...data
     } = sourceRows
-    const match = findCounterpart(target, sourceRows)
+    const match = findCounterpart({ rows: target, source: sourceRows })
     if (match) {
       await transaction
         .update(schema.taskStatuses)
@@ -178,15 +215,27 @@ async function copyStatuses(transaction: Tx, from: Scope, to: Scope) {
     } else {
       await transaction
         .insert(schema.taskStatuses)
-        .values({ ...data, ...owner(to) })
+        .values({ ...data, ...owner({ scope: to }) })
     }
   }
 }
 
-async function copyTags(transaction: Tx, from: Scope, to: Scope) {
+interface CopyTagsProps {
+  transaction: Tx
+  from: Scope
+  to: Scope
+}
+
+async function copyTags({ transaction, from, to }: CopyTagsProps) {
   const [source, target] = await Promise.all([
-    transaction.select().from(schema.tags).where(inScope(schema.tags, from)),
-    transaction.select().from(schema.tags).where(inScope(schema.tags, to)),
+    transaction
+      .select()
+      .from(schema.tags)
+      .where(inScope({ table: schema.tags, scope: from })),
+    transaction
+      .select()
+      .from(schema.tags)
+      .where(inScope({ table: schema.tags, scope: to })),
   ])
 
   for (const sourceRows of source) {
@@ -196,40 +245,54 @@ async function copyTags(transaction: Tx, from: Scope, to: Scope) {
       workspaceId: _workspaceId,
       ...data
     } = sourceRows
-    const match = findCounterpart(target, sourceRows)
+    const match = findCounterpart({ rows: target, source: sourceRows })
     if (match) {
       await transaction
         .update(schema.tags)
         .set(data)
         .where(eq(schema.tags.id, match.id))
     } else {
-      await transaction.insert(schema.tags).values({ ...data, ...owner(to) })
+      await transaction
+        .insert(schema.tags)
+        .values({ ...data, ...owner({ scope: to }) })
     }
   }
 }
 
-async function copyScale(transaction: Tx, from: Scope, to: Scope) {
+interface CopyScaleProps {
+  transaction: Tx
+  from: Scope
+  to: Scope
+}
+
+async function copyScale({ transaction, from, to }: CopyScaleProps) {
   const source = await transaction
     .select()
     .from(schema.storyPointScale)
-    .where(inScope(schema.storyPointScale, from))
+    .where(inScope({ table: schema.storyPointScale, scope: from }))
 
   await transaction
     .delete(schema.storyPointScale)
-    .where(inScope(schema.storyPointScale, to))
+    .where(inScope({ table: schema.storyPointScale, scope: to }))
 
   if (source.length) {
     await transaction.insert(schema.storyPointScale).values(
       source.map((sourceRow) => ({
         points: sourceRow.points,
         maxMinutes: sourceRow.maxMinutes,
-        ...owner(to),
+        ...owner({ scope: to }),
       })),
     )
   }
 }
 
-async function copyWorkday(transaction: Tx, from: Scope, to: Scope) {
+interface CopyWorkdayProps {
+  transaction: Tx
+  from: Scope
+  to: Scope
+}
+
+async function copyWorkday({ transaction, from, to }: CopyWorkdayProps) {
   const [source] = await transaction
     .select()
     .from(schema.workspaceSettings)
@@ -249,24 +312,30 @@ async function copyWorkday(transaction: Tx, from: Scope, to: Scope) {
     .update(schema.workspaceSettings)
     .set(data)
     .where(eq(schema.workspaceSettings.workspaceId, to.workspaceId))
-  await syncCadenceSprints(transaction, to)
+  await syncCadenceSprints({ transaction, scope: to })
+}
+
+interface CopyTemplatesProps {
+  transaction: Tx
+  from: Scope
+  to: Scope
 }
 
 /**
  * Szablony: rodzaj pracy przechodzi na odpowiednik w docelowej przestrzeni (bez niego szablon
  * jest pomijany), projekt nie (projekty są osobne), a zajęty skrót zostaje pusty.
  */
-async function copyTemplates(transaction: Tx, from: Scope, to: Scope) {
+async function copyTemplates({ transaction, from, to }: CopyTemplatesProps) {
   const [source, target, types] = await Promise.all([
     transaction
       .select()
       .from(schema.quickTemplates)
-      .where(inScope(schema.quickTemplates, from)),
+      .where(inScope({ table: schema.quickTemplates, scope: from })),
     transaction
       .select()
       .from(schema.quickTemplates)
-      .where(inScope(schema.quickTemplates, to)),
-    taskTypeMap(transaction, from, to),
+      .where(inScope({ table: schema.quickTemplates, scope: to })),
+    taskTypeMap({ transaction, from, to }),
   ])
   const hotkeys = new Set(
     target
@@ -282,7 +351,9 @@ async function copyTemplates(transaction: Tx, from: Scope, to: Scope) {
     }
 
     const match = target.find(
-      (targetRow) => lowerName(targetRow.label) === lowerName(sourceRows.label),
+      (targetRow) =>
+        lowerName({ value: targetRow.label }) ===
+        lowerName({ value: sourceRows.label }),
     )
     const data = {
       taskTypeId,
@@ -313,15 +384,21 @@ async function copyTemplates(transaction: Tx, from: Scope, to: Scope) {
 
     await transaction
       .insert(schema.quickTemplates)
-      .values({ ...data, hotkey, sortOrder: order++, ...owner(to) })
+      .values({ ...data, hotkey, sortOrder: order++, ...owner({ scope: to }) })
   }
 }
 
-async function copyDaysOff(transaction: Tx, from: Scope, to: Scope) {
+interface CopyDaysOffProps {
+  transaction: Tx
+  from: Scope
+  to: Scope
+}
+
+async function copyDaysOff({ transaction, from, to }: CopyDaysOffProps) {
   const source = await transaction
     .select()
     .from(schema.daysOff)
-    .where(inScope(schema.daysOff, from))
+    .where(inScope({ table: schema.daysOff, scope: from }))
   const hasNoSource = source.length === 0
   if (hasNoSource) {
     return
@@ -334,7 +411,7 @@ async function copyDaysOff(transaction: Tx, from: Scope, to: Scope) {
         date: sourceRow.date,
         kind: sourceRow.kind,
         note: sourceRow.note,
-        ...owner(to),
+        ...owner({ scope: to }),
       })),
     )
     .onConflictDoUpdate({
@@ -343,37 +420,43 @@ async function copyDaysOff(transaction: Tx, from: Scope, to: Scope) {
     })
 }
 
+interface CopySprintsProps {
+  transaction: Tx
+  from: Scope
+  to: Scope
+}
+
 /**
  * Sprinty: kadencja zastępuje kadencję docelowej, a sprinty łączą się po sync_id albo po
  * tych samych datach. Cele czasowe przechodzą na odpowiadające rodzaje pracy.
  */
-async function copySprints(transaction: Tx, from: Scope, to: Scope) {
+async function copySprints({ transaction, from, to }: CopySprintsProps) {
   const [[cadence], source, target, types] = await Promise.all([
     transaction
       .select()
       .from(schema.sprintCadences)
-      .where(inScope(schema.sprintCadences, from)),
+      .where(inScope({ table: schema.sprintCadences, scope: from })),
     transaction
       .select()
       .from(schema.sprints)
-      .where(inScope(schema.sprints, from)),
+      .where(inScope({ table: schema.sprints, scope: from })),
     transaction
       .select()
       .from(schema.sprints)
-      .where(inScope(schema.sprints, to)),
-    taskTypeMap(transaction, from, to),
+      .where(inScope({ table: schema.sprints, scope: to })),
+    taskTypeMap({ transaction, from, to }),
   ])
 
   await transaction
     .delete(schema.sprintCadences)
-    .where(inScope(schema.sprintCadences, to))
+    .where(inScope({ table: schema.sprintCadences, scope: to }))
 
   if (cadence) {
     const { workspaceId: _workspaceId, userId: _userId, ...data } = cadence
 
     await transaction
       .insert(schema.sprintCadences)
-      .values({ ...data, ...owner(to) })
+      .values({ ...data, ...owner({ scope: to }) })
   }
 
   for (const sourceRows of source) {
@@ -406,9 +489,9 @@ async function copySprints(transaction: Tx, from: Scope, to: Scope) {
     } else {
       await transaction
         .insert(schema.sprints)
-        .values({ ...values, ...owner(to) })
+        .values({ ...values, ...owner({ scope: to }) })
     }
   }
 
-  await syncCadenceSprints(transaction, to)
+  await syncCadenceSprints({ transaction, scope: to })
 }

@@ -14,7 +14,7 @@ export interface SectionProps {
 
 /** Dane konta i liczniki, plan, rola administratora i blokada. */
 export function AccountSection({ viewModel }: SectionProps) {
-  const messages = useMessages(adminMessages)
+  const messages = useMessages({ dictionary: adminMessages })
   const account = messages.user.account
   const format = useFormat()
   const { locale } = useI18n()
@@ -23,22 +23,26 @@ export function AccountSection({ viewModel }: SectionProps) {
     return null
   }
 
-  const day = (value: string | null) =>
-    value ? formatDate(locale, new Date(value)) : messages.never
+  interface DayProps {
+    value: string | null
+  }
+
+  const day = ({ value }: DayProps) =>
+    value ? formatDate({ locale, date: new Date(value) }) : messages.never
 
   return (
     <Panel title={account.title}>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-[0.9375rem] sm:grid-cols-3">
         {(
           [
-            [account.joined, day(user.createdAt)],
-            [account.lastLogin, day(user.lastLoginAt)],
-            [account.lastActive, day(user.lastActiveAt)],
+            [account.joined, day({ value: user.createdAt })],
+            [account.lastLogin, day({ value: user.lastLoginAt })],
+            [account.lastActive, day({ value: user.lastActiveAt })],
             [account.entries, format.number(user.entries, 0)],
             [
               account.lastEntry,
               user.lastEntryOn
-                ? formatDate(locale, user.lastEntryOn)
+                ? formatDate({ locale, date: user.lastEntryOn })
                 : messages.never,
             ],
           ] as const
@@ -111,7 +115,10 @@ export function AccountSection({ viewModel }: SectionProps) {
           <p className="max-w-[46ch] text-sm text-ink-soft">
             {user.disabledAt ? (
               <Badge tone="warning">
-                {fmt(account.blockedSince, { date: day(user.disabledAt) })}
+                {fmt({
+                  template: account.blockedSince,
+                  variables: { date: day({ value: user.disabledAt }) },
+                })}
               </Badge>
             ) : (
               account.blockHint

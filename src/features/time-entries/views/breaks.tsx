@@ -31,16 +31,16 @@ export interface BreakBarProps {
  * i „Koniec przerwy”, które od razu wznawia zadanie wstrzymane na jej czas.
  */
 export function BreakBar({ running }: BreakBarProps) {
-  const messages = useMessages(entriesMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
-  const day = useBreakDay(running.workDate)
+  const day = useBreakDay({ date: running.workDate })
   const end = useEndBreak()
   const left = day.limit - day.used
 
   useEffect(() => {
     const base = document.title.replace(/^☕ [\d:]+ · /, '')
 
-    document.title = `☕ ${formatClock(day.seconds)} · ${base}`
+    document.title = `☕ ${formatClock({ seconds: day.seconds })} · ${base}`
 
     return () => {
       document.title = document.title.replace(/^☕ [\d:]+ · /, '')
@@ -63,24 +63,33 @@ export function BreakBar({ running }: BreakBarProps) {
           <p className="truncate text-sm font-semibold">
             {messages.breaks.running}
             {running.startTime &&
-              ` · ${fmt(messages.breaks.since, { time: format.time(running.startTime) })}`}
+              ` · ${fmt({ template: messages.breaks.since, variables: { time: format.time(running.startTime) } })}`}
           </p>
           {day.limit > 0 && (
             <p className="truncate text-xs text-white/75">
               {left >= 0
-                ? fmt(messages.breaks.left, { time: format.minutes(left) })
-                : fmt(messages.breaks.over, { time: format.minutes(-left) })}
+                ? fmt({
+                    template: messages.breaks.left,
+                    variables: { time: format.minutes(left) },
+                  })
+                : fmt({
+                    template: messages.breaks.over,
+                    variables: { time: format.minutes(-left) },
+                  })}
             </p>
           )}
         </div>
         <span
           role="timer"
-          aria-label={fmt(messages.timer.elapsed, {
-            time: formatClock(day.seconds),
+          aria-label={fmt({
+            template: messages.timer.elapsed,
+            variables: {
+              time: formatClock({ seconds: day.seconds }),
+            },
           })}
           className="font-mono text-lg font-semibold tabular-nums sm:text-xl"
         >
-          {formatClock(day.seconds)}
+          {formatClock({ seconds: day.seconds })}
         </span>
         {/* Telefon: dwa równe przyciski w osobnym wierszu, tekst może się zawinąć, żeby pasek
             nie rozpychał strony w bok; od sm obok licznika. */}
@@ -121,9 +130,9 @@ export interface BreakTileProps {
 
 /** Kafelek „Przerwy” na Dziś: ile wykorzystane z limitu, start przerwy i lista. */
 export function BreakTile({ date }: BreakTileProps) {
-  const messages = useMessages(entriesMessages).breaks
+  const messages = useMessages({ dictionary: entriesMessages }).breaks
   const format = useFormat()
-  const day = useBreakDay(date)
+  const day = useBreakDay({ date })
   const [open, setOpen] = useState(false)
   const left = day.limit - day.used
   const share = day.limit > 0 ? Math.min(100, (day.used / day.limit) * 100) : 0
@@ -145,9 +154,12 @@ export function BreakTile({ date }: BreakTileProps) {
       }
       value={
         day.limit > 0
-          ? fmt(messages.tileValue, {
-              used: format.minutes(day.used),
-              limit: format.minutes(day.limit),
+          ? fmt({
+              template: messages.tileValue,
+              variables: {
+                used: format.minutes(day.used),
+                limit: format.minutes(day.limit),
+              },
             })
           : format.minutes(day.used)
       }
@@ -161,11 +173,17 @@ export function BreakTile({ date }: BreakTileProps) {
           />
           {left < 0 ? (
             <p className="mt-1.5 text-xs font-medium text-ink">
-              {fmt(messages.tileOver, { time: format.minutes(-left) })}
+              {fmt({
+                template: messages.tileOver,
+                variables: { time: format.minutes(-left) },
+              })}
             </p>
           ) : (
             <p className="sr-only">
-              {fmt(messages.tileLeft, { time: format.minutes(left) })}
+              {fmt({
+                template: messages.tileLeft,
+                variables: { time: format.minutes(left) },
+              })}
             </p>
           )}
         </>
@@ -183,8 +201,8 @@ export interface StartBreakButtonProps {
 
 /** „Zacznij przerwę” w pasku nad dniem: tylko dziś i gdy przerwa nie trwa. */
 export function StartBreakButton({ date }: StartBreakButtonProps) {
-  const messages = useMessages(entriesMessages).breaks
-  const day = useBreakDay(date)
+  const messages = useMessages({ dictionary: entriesMessages }).breaks
+  const day = useBreakDay({ date })
   const start = useStartBreak()
   if (day.running) {
     return null
@@ -210,8 +228,8 @@ interface BreaksDialogProps {
 
 /** Lista przerw z dnia z poprawką, usuwaniem i dopisaniem zapomnianej przerwy. */
 function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
-  const messages = useMessages(entriesMessages).breaks
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: entriesMessages }).breaks
+  const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
   const [duration, setDuration] = useState('')
   const [from, setFrom] = useState('')
@@ -239,7 +257,11 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
 
   const { add, update, remove } = useBreakListActions({ onAdded: resetForm })
 
-  const startEditing = (workBreak: WorkBreak) => {
+  interface StartEditingProps {
+    workBreak: WorkBreak
+  }
+
+  const startEditing = ({ workBreak }: StartEditingProps) => {
     setEditing(workBreak)
     setSubmitted(false)
     setFrom(workBreak.startTime ?? '')
@@ -247,7 +269,11 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
     setDuration(String(workBreak.durationMinutes))
   }
 
-  const label = (workBreak: WorkBreak) =>
+  interface LabelProps {
+    workBreak: WorkBreak
+  }
+
+  const label = ({ workBreak }: LabelProps) =>
     workBreak.startTime && workBreak.endTime
       ? format.timeRange(workBreak.startTime, workBreak.endTime)
       : workBreak.running && workBreak.startTime
@@ -284,7 +310,10 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
         title={messages.dialogTitle}
         description={
           day.limit > 0
-            ? fmt(messages.dialogLead, { limit: format.minutes(day.limit) })
+            ? fmt({
+                template: messages.dialogLead,
+                variables: { limit: format.minutes(day.limit) },
+              })
             : messages.dialogLeadNoLimit
         }
         closeLabel={app.actions.close}
@@ -300,7 +329,7 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
               >
                 <Coffee aria-hidden className="size-4 shrink-0 text-ink-soft" />
                 <span className="flex-1 text-sm tabular-nums">
-                  {label(workBreak)}
+                  {label({ workBreak })}
                 </span>
                 <span className="text-sm font-semibold tabular-nums">
                   {workBreak.running
@@ -312,12 +341,15 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
                     variant="ghost"
                     size="icon"
                     aria-pressed={editing?.id === workBreak.id}
-                    aria-label={fmt(messages.editLabel, {
-                      time:
-                        label(workBreak) ??
-                        format.minutes(workBreak.durationMinutes),
+                    aria-label={fmt({
+                      template: messages.editLabel,
+                      variables: {
+                        time:
+                          label({ workBreak }) ??
+                          format.minutes(workBreak.durationMinutes),
+                      },
                     })}
-                    onClick={() => startEditing(workBreak)}
+                    onClick={() => startEditing({ workBreak })}
                   >
                     <Pencil aria-hidden className="size-4" />
                   </Button>
@@ -327,10 +359,13 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
                     variant="ghost"
                     size="icon"
                     disabled={remove.isPending}
-                    aria-label={fmt(messages.removeLabel, {
-                      time:
-                        label(workBreak) ??
-                        format.minutes(workBreak.durationMinutes),
+                    aria-label={fmt({
+                      template: messages.removeLabel,
+                      variables: {
+                        time:
+                          label({ workBreak }) ??
+                          format.minutes(workBreak.durationMinutes),
+                      },
                     })}
                     onClick={() => remove.mutate(workBreak.id)}
                   >

@@ -9,8 +9,8 @@ export interface NoteUpdate {
 
 /** Zapis samej notatki wpisu (odhaczony checkbox na liście albo na stronie zadania). */
 export function useUpdateNote() {
-  return useDataMutation(
-    ({ id, note }: NoteUpdate) => entriesApi.updateNote(id, note),
-    { invalidate: [entryKeys.all] },
-  )
+  return useDataMutation({
+    callback: ({ id, note }: NoteUpdate) => entriesApi.updateNote(id, note),
+    options: { invalidate: [entryKeys.all] },
+  })
 }

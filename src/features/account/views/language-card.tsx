@@ -8,7 +8,7 @@ import { settingsMessages } from '#/i18n/messages/settings'
 
 /** Język aplikacji i e-maili o koncie (zapis w ustawieniach konta). */
 export function LanguageCard() {
-  const messages = useMessages(settingsMessages).account
+  const messages = useMessages({ dictionary: settingsMessages }).account
   const { locale, change } = useLanguage()
 
   return (

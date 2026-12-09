@@ -25,8 +25,8 @@ export interface ExtendDialogProps {
 
 /** „Przedłużyło się”: spotkanie trwało dłużej niż plan; dopisujemy ile i dlaczego. */
 export function ExtendDialog({ entry, onClose }: ExtendDialogProps) {
-  const messages = useMessages(entriesMessages)
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
+  const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
   const planned = entry.durationMinutes - (entry.extensionMinutes ?? 0)
   const [amount, setAmount] = useState(
@@ -35,7 +35,7 @@ export function ExtendDialog({ entry, onClose }: ExtendDialogProps) {
   const [reason, setReason] = useState(entry.extensionNote ?? '')
   const [submitted, setSubmitted] = useState(false)
 
-  const minutes = parseDuration(amount)
+  const minutes = parseDuration({ raw: amount })
   const max = ENTRY_LIMITS.maxMinutes - planned
   const amountError = !amount.trim()
     ? messages.issues.extension.required
@@ -58,16 +58,24 @@ export function ExtendDialog({ entry, onClose }: ExtendDialogProps) {
       return
     }
 
-    save.mutate(withExtension(entry, minutes, reason.trim()))
+    save.mutate(
+      withExtension({ entry, extension: minutes, reason: reason.trim() }),
+    )
   }
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         size="sm"
-        title={fmt(messages.extension.title, { name: entry.title })}
-        description={fmt(messages.extension.lead, {
-          planned: format.minutes(planned),
+        title={fmt({
+          template: messages.extension.title,
+          variables: { name: entry.title },
+        })}
+        description={fmt({
+          template: messages.extension.lead,
+          variables: {
+            planned: format.minutes(planned),
+          },
         })}
         closeLabel={app.actions.close}
         footer={
@@ -77,7 +85,11 @@ export function ExtendDialog({ entry, onClose }: ExtendDialogProps) {
                 variant="ghost"
                 className="mr-auto"
                 disabled={save.isPending}
-                onClick={() => save.mutate(withExtension(entry, null, null))}
+                onClick={() =>
+                  save.mutate(
+                    withExtension({ entry, extension: null, reason: null }),
+                  )
+                }
               >
                 {messages.extension.remove}
               </Button>
@@ -106,8 +118,11 @@ export function ExtendDialog({ entry, onClose }: ExtendDialogProps) {
             label={messages.extension.amount}
             hint={
               minutes && !amountError
-                ? `${fmt(messages.extension.total, {
-                    time: format.minutes(planned + minutes),
+                ? `${fmt({
+                    template: messages.extension.total,
+                    variables: {
+                      time: format.minutes(planned + minutes),
+                    },
                   })} ${messages.extension.amountHint}`
                 : messages.extension.amountHint
             }

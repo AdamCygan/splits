@@ -42,50 +42,63 @@ export const deleteInput = z.object({
   confirmEmail: z.string().trim().max(320),
 })
 
+export interface DescribeFilterProps {
+  filter: Record<string, unknown>
+}
+
 /** Krótki opis filtrów eksportu do dziennika (bez wartości pustych). */
-export const describeFilter = (filter: Record<string, unknown>) =>
+export const describeFilter = ({ filter }: DescribeFilterProps) =>
   Object.entries(filter)
     .filter(([key, value]) => value !== undefined && key !== 'dir')
     .map(([key, value]) => `${key}=${String(value)}`)
     .join(', ')
 
-export async function listUsers(
-  page: number,
-  filter: Omit<z.infer<typeof listInput>, 'page'>,
-) {
-  const result = await findUsers(filter, { size: PAGE_SIZE, number: page })
+export interface ListUsersProps {
+  page: number
+  filter: Omit<z.infer<typeof listInput>, 'page'>
+}
+
+export async function listUsers({ page, filter }: ListUsersProps) {
+  const result = await findUsers({
+    filter,
+    page: { size: PAGE_SIZE, number: page },
+  })
 
   return { ...result, page, pageSize: PAGE_SIZE }
 }
 
+export interface ExportUsersProps {
+  admin: UserRow
+  filter: z.infer<typeof userFilterInput>
+}
+
 /** Wszystkie konta z filtrami (do CSV w przeglądarce); eksport trafia do dziennika. */
-export async function exportUsers(
-  admin: UserRow,
-  filter: z.infer<typeof userFilterInput>,
-) {
-  const result = await findUsers(filter, null)
+export async function exportUsers({ admin, filter }: ExportUsersProps) {
+  const result = await findUsers({ filter, page: null })
 
   await database.transaction((transaction) =>
-    log(
+    log({
       transaction,
       admin,
-      null,
-      'users.exported',
-      `${result.items.length}; ${describeFilter(filter)}`,
-    ),
+      target: null,
+      action: 'users.exported',
+      detail: `${result.items.length}; ${describeFilter({ filter })}`,
+    }),
   )
 
   return result.items
 }
 
+export interface GetUserDetailProps {
+  user: Awaited<ReturnType<typeof findUser>>
+}
+
 /** Szczegóły konta: dane, bezpieczeństwo, zalogowane urządzenia i płatności. */
-export async function getUserDetail(
-  user: Awaited<ReturnType<typeof findUser>>,
-) {
+export async function getUserDetail({ user }: GetUserDetailProps) {
   const [row, security, sessions] = await Promise.all([
-    describeOne(user),
-    securityStatus(user),
-    sessionsOf(user.id, null),
+    describeOne({ user }),
+    securityStatus({ user }),
+    sessionsOf({ userId: user.id, currentFamily: null }),
   ])
 
   return {
@@ -95,41 +108,43 @@ export async function getUserDetail(
     billing: {
       enabled: billingEnabled(),
       stripeCustomerId: user.stripeCustomerId,
-      stripeUrl: stripeCustomerUrl(user.stripeCustomerId),
+      stripeUrl: stripeCustomerUrl({ customerId: user.stripeCustomerId }),
     },
   }
 }
 
+export interface ChangeUserProps {
+  admin: UserRow
+  user: Awaited<ReturnType<typeof findUser>>
+  input: z.infer<typeof patchInput>
+}
+
 /** Zmiana planu, roli albo blokada. Każda zmiana osobno w dzienniku. */
-export async function changeUser(
-  admin: UserRow,
-  user: Awaited<ReturnType<typeof findUser>>,
-  input: z.infer<typeof patchInput>,
-) {
+export async function changeUser({ admin, user, input }: ChangeUserProps) {
   const updated = await database.transaction(async (transaction) => {
     const set: Partial<UserRow> = {}
     const changesPlan = input.plan !== undefined && input.plan !== user.plan
     if (changesPlan) {
       set.plan = input.plan
-      await log(
+      await log({
         transaction,
         admin,
-        user,
-        'plan.changed',
-        `${user.plan} → ${input.plan}`,
-      )
+        target: user,
+        action: 'plan.changed',
+        detail: `${user.plan} → ${input.plan}`,
+      })
     }
 
     const changesRole = input.role !== undefined && input.role !== user.role
     if (changesRole) {
       set.role = input.role
-      await log(
+      await log({
         transaction,
         admin,
-        user,
-        'role.changed',
-        `${user.role} → ${input.role}`,
-      )
+        target: user,
+        action: 'role.changed',
+        detail: `${user.role} → ${input.role}`,
+      })
     }
 
     const changesDisabled =
@@ -138,15 +153,15 @@ export async function changeUser(
       set.disabledAt = input.disabled ? new Date() : null
 
       if (input.disabled) {
-        await revokeAllSessions(transaction, user.id)
+        await revokeAllSessions({ transaction, userId: user.id })
       }
 
-      await log(
+      await log({
         transaction,
         admin,
-        user,
-        input.disabled ? 'user.blocked' : 'user.unblocked',
-      )
+        target: user,
+        action: input.disabled ? 'user.blocked' : 'user.unblocked',
+      })
     }
 
     const hasNoChanges = Object.keys(set).length === 0
@@ -164,48 +179,61 @@ export async function changeUser(
   })
   const isDisabling = input.disabled === true
   if (isDisabling) {
-    cutAccess(user.id)
+    cutAccess({ userId: user.id })
   }
 
   const isEnabling = input.disabled === false
   if (isEnabling) {
-    restoreAccess(user.id)
+    restoreAccess({ userId: user.id })
   }
 
-  return await describeOne(updated)
+  return await describeOne({ user: updated })
+}
+
+export interface RevokeUserSessionsProps {
+  admin: UserRow
+  user: Awaited<ReturnType<typeof findUser>>
 }
 
 /** Wylogowanie ze wszystkich urządzeń (np. po zgłoszeniu przejęcia konta). */
-export async function revokeUserSessions(
-  admin: UserRow,
-  user: Awaited<ReturnType<typeof findUser>>,
-) {
+export async function revokeUserSessions({
+  admin,
+  user,
+}: RevokeUserSessionsProps) {
   await database.transaction(async (transaction) => {
-    await revokeAllSessions(transaction, user.id)
-    await log(transaction, admin, user, 'sessions.revoked')
+    await revokeAllSessions({ transaction, userId: user.id })
+    await log({ transaction, admin, target: user, action: 'sessions.revoked' })
   })
 
   return
+}
+
+export interface DeleteUserProps {
+  admin: UserRow
+  user: Awaited<ReturnType<typeof findUser>>
 }
 
 /**
  * Usunięcie konta z danymi: najpierw koniec subskrypcji w Stripe, potem ON DELETE CASCADE.
  * Wymaga przepisania adresu konta.
  */
-export async function deleteUser(
-  admin: UserRow,
-  user: Awaited<ReturnType<typeof findUser>>,
-) {
+export async function deleteUser({ admin, user }: DeleteUserProps) {
   const isBillingEnabled = billingEnabled()
   if (isBillingEnabled) {
-    await cancelSubscriptionsFor(user.id)
+    await cancelSubscriptionsFor({ userId: user.id })
   }
 
   await database.transaction(async (transaction) => {
-    await log(transaction, admin, user, 'user.deleted', `plan ${user.plan}`)
+    await log({
+      transaction,
+      admin,
+      target: user,
+      action: 'user.deleted',
+      detail: `plan ${user.plan}`,
+    })
     await transaction.delete(users).where(eq(users.id, user.id))
   })
-  cutAccess(user.id)
+  cutAccess({ userId: user.id })
 
   return
 }

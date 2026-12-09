@@ -1,7 +1,11 @@
 import type { UserSettings } from '#/features/settings/data/dto'
 
+export interface TimeZonesProps {
+  current: string
+}
+
 /** Lista stref IANA z przeglądarki; na starszych silnikach przynajmniej bieżąca i UTC. */
-export function timeZones(current: string) {
+export function timeZones({ current }: TimeZonesProps) {
   // Starsze przeglądarki (Safari < 15.4) nie mają supportedValuesOf.
   const formatter = Intl as unknown as {
     supportedValuesOf?: (key: string) => Array<string>
@@ -20,7 +24,11 @@ export type Draft = UserSettings & {
   reminderTime: string
 }
 
-export const toDraft = (userSettings: UserSettings): Draft => ({
+export interface ToDraftProps {
+  userSettings: UserSettings
+}
+
+export const toDraft = ({ userSettings }: ToDraftProps): Draft => ({
   ...userSettings,
   targetHours: String(userSettings.workdayTargetMinutes / 60),
   reminderOn: userSettings.dailyReminderAt !== null,

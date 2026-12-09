@@ -24,27 +24,39 @@ export type AdminFeedbackChangeBody = z.infer<typeof adminFeedbackChangeInput>
 
 const PAGE_SIZE = 25
 
+export interface CreateFeedbackProps {
+  userId: string
+  input: FeedbackBody
+}
+
 /** Nowe zgłoszenie użytkownika; właściciele aplikacji (ADMIN_EMAILS) dostają powiadomienie. */
-export async function createFeedback(userId: string, input: FeedbackBody) {
+export async function createFeedback({ userId, input }: CreateFeedbackProps) {
   const [row] = await database
     .insert(feedback)
     .values({
       userId,
       kind: input.kind,
       message: input.message,
-      page: input.page ? feedbackPage(input.page) : null,
-      userAgent: input.userAgent ? feedbackUserAgent(input.userAgent) : null,
+      page: input.page ? feedbackPage({ path: input.page }) : null,
+      userAgent: input.userAgent
+        ? feedbackUserAgent({ userAgent: input.userAgent })
+        : null,
     })
     .returning()
 
-  await notifyOwners(userId, row!).catch((error: unknown) =>
+  await notifyOwners({ userId, row: row! }).catch((error: unknown) =>
     console.error('[feedback] owner notification failed', error),
   )
 
-  return toFeedback(row!)
+  return toFeedback({ row: row! })
 }
 
-async function notifyOwners(userId: string, row: typeof feedback.$inferSelect) {
+interface NotifyOwnersProps {
+  userId: string
+  row: typeof feedback.$inferSelect
+}
+
+async function notifyOwners({ userId, row }: NotifyOwnersProps) {
   const owners = [...serverEnv.adminEmails]
   const hasNoOwners = owners.length === 0
   if (hasNoOwners) {
@@ -71,36 +83,53 @@ async function notifyOwners(userId: string, row: typeof feedback.$inferSelect) {
       const owner = ownerLocales.find(
         (candidate) => candidate.email.toLowerCase() === to,
       )
-      const locale = owner ? await localeOf(owner.id) : 'en'
+      const locale = owner ? await localeOf({ userId: owner.id }) : 'en'
 
-      await sendEmail(
-        accountEmail('feedbackNew', locale, to, {
-          email: author.email,
-          plan: author.plan,
-          kind: row.kind,
-          page: row.page ?? '—',
-          message: row.message,
-          link: `${serverEnv.appUrl}/app/admin/feedback`,
+      await sendEmail({
+        email: accountEmail({
+          kind: 'feedbackNew',
+          locale,
+          to,
+          variables: {
+            email: author.email,
+            plan: author.plan,
+            kind: row.kind,
+            page: row.page ?? '—',
+            message: row.message,
+            link: `${serverEnv.appUrl}/app/admin/feedback`,
+          },
         }),
-      )
+      })
     }),
   )
 }
 
+export interface ListMyFeedbackProps {
+  userId: string
+}
+
 /** Moje zgłoszenia, od najnowszych. */
-export async function listMyFeedback(userId: string) {
+export async function listMyFeedback({ userId }: ListMyFeedbackProps) {
   const rows = await database
     .select()
     .from(feedback)
     .where(eq(feedback.userId, userId))
     .orderBy(desc(feedback.createdAt))
     .limit(100)
-  const screenshots = await screenshotsOf(rows.map((row) => row.id))
+  const screenshots = await screenshotsOf({
+    feedbackIds: rows.map((row) => row.id),
+  })
 
-  return rows.map((row) => toFeedback(row, screenshots.get(row.id)))
+  return rows.map((row) =>
+    toFeedback({ row, screenshots: screenshots.get(row.id) }),
+  )
 }
 
-const filterWhere = (filter: AdminFeedbackFilterBody): SQL | undefined =>
+interface FilterWhereProps {
+  filter: AdminFeedbackFilterBody
+}
+
+const filterWhere = ({ filter }: FilterWhereProps): SQL | undefined =>
   and(
     filter.status === 'open'
       ? inArray(feedback.status, ['new', 'in_progress'])
@@ -110,9 +139,13 @@ const filterWhere = (filter: AdminFeedbackFilterBody): SQL | undefined =>
     filter.kind ? eq(feedback.kind, filter.kind) : undefined,
   )
 
+export interface ListFeedbackProps {
+  filter: AdminFeedbackFilterBody
+}
+
 /** Skrzynka zgłoszeń (admin): filtry, stronicowanie i liczniki otwartych. */
-export async function listFeedback(filter: AdminFeedbackFilterBody) {
-  const where = filterWhere(filter)
+export async function listFeedback({ filter }: ListFeedbackProps) {
+  const where = filterWhere({ filter })
   const [[total], rows, [open]] = await Promise.all([
     database.select({ n: count() }).from(feedback).where(where),
     database
@@ -130,28 +163,39 @@ export async function listFeedback(filter: AdminFeedbackFilterBody) {
       })
       .from(feedback),
   ])
-  const screenshots = await screenshotsOf(rows.map(({ row }) => row.id))
+  const screenshots = await screenshotsOf({
+    feedbackIds: rows.map(({ row }) => row.id),
+  })
+
+  const items = rows.map(({ row, user }) =>
+    toAdminFeedback({ row, user, screenshots: screenshots.get(row.id) }),
+  )
+  const totalValue = total?.n ?? 0
 
   return {
-    items: rows.map(({ row, user }) =>
-      toAdminFeedback(row, user, screenshots.get(row.id)),
-    ),
-    total: total?.n ?? 0,
+    items,
+    total: totalValue,
     page: filter.page,
     pageSize: PAGE_SIZE,
     open: { new: open?.new ?? 0, inProgress: open?.inProgress ?? 0 },
   }
 }
 
+export interface UpdateFeedbackProps {
+  admin: UserRow
+  id: string
+  change: AdminFeedbackChangeBody
+}
+
 /**
  * Zmiana stanu, odpowiedź albo notatka (admin). Nowa odpowiedź idzie do użytkownika mailem;
  * każda zmiana trafia do dziennika działań.
  */
-export async function updateFeedback(
-  admin: UserRow,
-  id: string,
-  change: AdminFeedbackChangeBody,
-) {
+export async function updateFeedback({
+  admin,
+  id,
+  change,
+}: UpdateFeedbackProps) {
   const { row, user, replied } = await database.transaction(
     async (transaction) => {
       const [found] = await transaction
@@ -181,38 +225,49 @@ export async function updateFeedback(
         .returning()
       const changesStatus = change.status && change.status !== found.row.status
       if (changesStatus) {
-        await log(
+        await log({
           transaction,
           admin,
-          found.user,
-          'feedback.updated',
-          change.status,
-        )
+          target: found.user,
+          action: 'feedback.updated',
+          detail: change.status,
+        })
       }
 
       const sendsReply = replyChanged && change.reply
       if (sendsReply) {
-        await log(transaction, admin, found.user, 'feedback.replied')
+        await log({
+          transaction,
+          admin,
+          target: found.user,
+          action: 'feedback.replied',
+        })
       }
+
+      const wasReplied = replyChanged && Boolean(change.reply)
 
       return {
         row: updated!,
         user: found.user,
-        replied: replyChanged && Boolean(change.reply),
+        replied: wasReplied,
       }
     },
   )
   if (replied) {
-    await notify(user, 'feedbackReply', {
-      message: row.message.slice(0, 500),
-      reply: row.reply ?? '',
-      link: `${serverEnv.appUrl}/app/settings/help`,
+    await notify({
+      user,
+      kind: 'feedbackReply',
+      variables: {
+        message: row.message.slice(0, 500),
+        reply: row.reply ?? '',
+        link: `${serverEnv.appUrl}/app/settings/help`,
+      },
     }).catch((error: unknown) =>
       console.error('[feedback] reply e-mail failed', error),
     )
   }
 
-  const screenshots = await screenshotsOf([row.id])
+  const screenshots = await screenshotsOf({ feedbackIds: [row.id] })
 
-  return toAdminFeedback(row, user, screenshots.get(row.id))
+  return toAdminFeedback({ row, user, screenshots: screenshots.get(row.id) })
 }

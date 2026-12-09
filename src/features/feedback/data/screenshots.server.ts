@@ -31,7 +31,11 @@ type MetaRow = Omit<FeedbackScreenshot, 'contentType'> & {
   contentType: string
 }
 
-const toScreenshot = (row: MetaRow): FeedbackScreenshot => ({
+interface ToScreenshotProps {
+  row: MetaRow
+}
+
+const toScreenshot = ({ row }: ToScreenshotProps): FeedbackScreenshot => ({
   id: row.id,
   contentType: row.contentType as FeedbackScreenshot['contentType'],
   width: row.width,
@@ -39,16 +43,22 @@ const toScreenshot = (row: MetaRow): FeedbackScreenshot => ({
   byteSize: row.byteSize,
 })
 
+export interface AddScreenshotProps {
+  userId: string
+  feedbackId: string
+  bytes: Uint8Array
+}
+
 /**
  * Zrzut do własnego zgłoszenia, tuż po jego wysłaniu (najwyżej 3). Typ i wymiary sprawdzamy
  * z bajtów, a zapisujemy obraz bez metadanych (np. położenia GPS z aparatu w telefonie).
  */
-export async function addScreenshot(
-  userId: string,
-  feedbackId: string,
-  bytes: Uint8Array,
-): Promise<FeedbackScreenshot> {
-  const checked = screenshotProblem(bytes)
+export async function addScreenshot({
+  userId,
+  feedbackId,
+  bytes,
+}: AddScreenshotProps): Promise<FeedbackScreenshot> {
+  const checked = screenshotProblem({ bytes })
   const isRejected = 'problem' in checked
   if (isRejected) {
     throw new ApiError(problemReason[checked.problem], ErrorCode.Validation)
@@ -81,7 +91,7 @@ export async function addScreenshot(
       throw new ApiError('feedback.screenshot_limit', ErrorCode.Conflict)
     }
 
-    const clean = stripScreenshotMetadata(bytes, info.type)
+    const clean = stripScreenshotMetadata({ bytes, type: info.type })
     const [created] = await transaction
       .insert(feedbackAttachments)
       .values({
@@ -94,12 +104,16 @@ export async function addScreenshot(
       })
       .returning(meta)
 
-    return toScreenshot(created!)
+    return toScreenshot({ row: created! })
   })
 }
 
+export interface ScreenshotsOfProps {
+  feedbackIds: ReadonlyArray<string>
+}
+
 /** Opisy zrzutów (bez bajtów) do listy zgłoszeń, pogrupowane po zgłoszeniu. */
-export async function screenshotsOf(feedbackIds: ReadonlyArray<string>) {
+export async function screenshotsOf({ feedbackIds }: ScreenshotsOfProps) {
   const byReport = new Map<string, Array<FeedbackScreenshot>>()
   const hasNone = feedbackIds.length === 0
   if (hasNone) {
@@ -115,19 +129,25 @@ export async function screenshotsOf(feedbackIds: ReadonlyArray<string>) {
   for (const row of rows) {
     const list = byReport.get(row.feedbackId) ?? []
 
-    list.push(toScreenshot(row))
+    list.push(toScreenshot({ row }))
     byReport.set(row.feedbackId, list)
   }
 
   return byReport
 }
 
+export interface ReadScreenshotProps {
+  feedbackId: string
+  screenshotId: string
+  authorId: string | null
+}
+
 /** Bajty zrzutu: autor zgłoszenia (`authorId`) albo admin (`authorId` = null). */
-export async function readScreenshot(
-  feedbackId: string,
-  screenshotId: string,
-  authorId: string | null,
-) {
+export async function readScreenshot({
+  feedbackId,
+  screenshotId,
+  authorId,
+}: ReadScreenshotProps) {
   const [row] = await database
     .select({
       contentType: feedbackAttachments.contentType,

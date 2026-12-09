@@ -49,23 +49,32 @@ export interface TaskInsights {
   extensionMinutes: number
 }
 
-const interval = (timeEntry: Pick<TimeEntry, 'startTime' | 'endTime'>) =>
+interface IntervalProps {
+  timeEntry: Pick<TimeEntry, 'startTime' | 'endTime'>
+}
+
+const interval = ({ timeEntry }: IntervalProps) =>
   timeEntry.startTime && timeEntry.endTime
     ? {
-        start: toMinutes(timeEntry.startTime),
-        end: toMinutes(timeEntry.endTime),
+        start: toMinutes({ time: timeEntry.startTime }),
+        end: toMinutes({ time: timeEntry.endTime }),
       }
     : null
+
+export interface TaskInsightsProps {
+  sessions: ReadonlyArray<TimeEntry>
+  sameDays: ReadonlyArray<TimeEntry>
+}
 
 /**
  * Podsumowanie jednego zadania: czas, sesje, dni pracy i przerwania. `sessions` to wpisy
  * zadania, `sameDays` to wszystkie wpisy z dni, w których przy nim pracowałeś (także inne
  * zadania): z nich wiadomo, co wcisnęło się między sesje.
  */
-export function taskInsights(
-  sessions: ReadonlyArray<TimeEntry>,
-  sameDays: ReadonlyArray<TimeEntry>,
-): TaskInsights | null {
+export function taskInsights({
+  sessions,
+  sameDays,
+}: TaskInsightsProps): TaskInsights | null {
   const hasNoSessions = sessions.length === 0
   if (hasNoSessions) {
     return null
@@ -105,7 +114,7 @@ export function taskInsights(
 
   for (const [date, list] of byDate) {
     const timed = list
-      .map((timeEntry) => ({ s: timeEntry, at: interval(timeEntry) }))
+      .map((timeEntry) => ({ s: timeEntry, at: interval({ timeEntry }) }))
       .filter((point) => point.at !== null)
       .sort((left, right) => left.at!.start - right.at!.start)
 
@@ -122,7 +131,7 @@ export function taskInsights(
           (timeEntry) => timeEntry.workDate === date && !ids.has(timeEntry.id),
         )
         .flatMap((timeEntry) => {
-          const at = interval(timeEntry)
+          const at = interval({ timeEntry })
           if (!at) {
             return []
           }
@@ -175,32 +184,39 @@ export function taskInsights(
   const firstDate = sorted[0]!.workDate
   const lastDate = sorted.at(-1)!.workDate
 
+  const spanDays = diffDays({ from: firstDate, to: lastDate }) + 1
+  const averageSession = Math.round(minutes / sorted.length)
+  const longestSession = Math.max(...durations)
+  const shortestSession = Math.min(...durations)
+  const minutesPerInterruption =
+    gaps.length > 0 ? Math.round(minutes / gaps.length) : null
+  const interruptedBy = [...interrupters.values()].sort(
+    (left, right) => right.minutes - left.minutes,
+  )
+  const overtimeMinutes = sorted.reduce(
+    (accumulator, timeEntry) => accumulator + (timeEntry.overtimeMinutes ?? 0),
+    0,
+  )
+  const extensionMinutes = sorted.reduce(
+    (accumulator, timeEntry) => accumulator + (timeEntry.extensionMinutes ?? 0),
+    0,
+  )
+
   return {
     minutes,
     sessions: sorted.length,
     days,
     firstDate,
     lastDate,
-    spanDays: diffDays(firstDate, lastDate) + 1,
-    averageSession: Math.round(minutes / sorted.length),
-    longestSession: Math.max(...durations),
-    shortestSession: Math.min(...durations),
+    spanDays,
+    averageSession,
+    longestSession,
+    shortestSession,
     gaps,
-    minutesPerInterruption:
-      gaps.length > 0 ? Math.round(minutes / gaps.length) : null,
-    interruptedBy: [...interrupters.values()].sort(
-      (left, right) => right.minutes - left.minutes,
-    ),
-    overtimeMinutes: sorted.reduce(
-      (accumulator, timeEntry) =>
-        accumulator + (timeEntry.overtimeMinutes ?? 0),
-      0,
-    ),
-    extensionMinutes: sorted.reduce(
-      (accumulator, timeEntry) =>
-        accumulator + (timeEntry.extensionMinutes ?? 0),
-      0,
-    ),
+    minutesPerInterruption,
+    interruptedBy,
+    overtimeMinutes,
+    extensionMinutes,
   }
 }
 
@@ -210,6 +226,17 @@ export interface TaskDaySegment<TEntry> {
   start: number
   end: number
   own: boolean
+}
+
+export interface TaskDayTimelineProps<
+  TEntry extends Pick<
+    TimeEntry,
+    'id' | 'workDate' | 'startTime' | 'endTime' | 'durationMinutes'
+  >,
+> {
+  date: string
+  sessions: ReadonlyArray<TEntry>
+  sameDays: ReadonlyArray<TEntry>
 }
 
 /**
@@ -222,19 +249,15 @@ export function taskDayTimeline<
     TimeEntry,
     'id' | 'workDate' | 'startTime' | 'endTime' | 'durationMinutes'
   >,
->(
-  date: string,
-  sessions: ReadonlyArray<TEntry>,
-  sameDays: ReadonlyArray<TEntry>,
-) {
+>({ date, sessions, sameDays }: TaskDayTimelineProps<TEntry>) {
   const own = new Set(sessions.map((session) => session.id))
   const segments: Array<TaskDaySegment<TEntry>> = sameDays.flatMap((sameDay) =>
     sameDay.workDate === date && sameDay.startTime && sameDay.endTime
       ? [
           {
             entry: sameDay,
-            start: toMinutes(sameDay.startTime),
-            end: toMinutes(sameDay.endTime),
+            start: toMinutes({ time: sameDay.startTime }),
+            end: toMinutes({ time: sameDay.endTime }),
             own: own.has(sameDay.id),
           },
         ]
@@ -250,28 +273,30 @@ export function taskDayTimeline<
   )
   const span = Math.max(60, to - from)
 
+  const untimedMinutes = sessions
+    .filter(
+      (session) =>
+        session.workDate === date && !(session.startTime && session.endTime),
+    )
+    .reduce((sum, session) => sum + session.durationMinutes, 0)
+  const place = (minuteRange: MinuteRange) => ({
+    left: ((minuteRange.start - from) / span) * 100,
+    width: (Math.max(1, minuteRange.end - minuteRange.start) / span) * 100,
+  })
+
   return {
     segments,
     from,
     to,
-    untimedMinutes: sessions
-      .filter(
-        (session) =>
-          session.workDate === date && !(session.startTime && session.endTime),
-      )
-      .reduce((sum, session) => sum + session.durationMinutes, 0),
+    untimedMinutes,
     /** Pozycja i szerokość odcinka na osi (w procentach). */
-    place: (minuteRange: MinuteRange) => ({
-      left: ((minuteRange.start - from) / span) * 100,
-      width: (Math.max(1, minuteRange.end - minuteRange.start) / span) * 100,
-    }),
+    place,
   }
 }
 
 export type TaskNoteKind = 'note' | 'overtime' | 'extension'
 
-/** Notatki z sesji zadania (notatka, powód nadgodzin, powód przedłużenia), od najstarszej. */
-export function taskNotes(
+export interface TaskNotesProps {
   sessions: ReadonlyArray<
     Pick<
       TimeEntry,
@@ -284,8 +309,11 @@ export function taskNotes(
       | 'overtimeNote'
       | 'extensionNote'
     >
-  >,
-) {
+  >
+}
+
+/** Notatki z sesji zadania (notatka, powód nadgodzin, powód przedłużenia), od najstarszej. */
+export function taskNotes({ sessions }: TaskNotesProps) {
   return sessions.flatMap((session) =>
     (
       [

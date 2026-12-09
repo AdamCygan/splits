@@ -24,13 +24,13 @@ export function CustomDurationDialog({
   onClose,
   onApply,
 }: CustomDurationDialogProps) {
-  const messages = useMessages(entriesMessages)
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
+  const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
   const id = useId()
   const [value, setValue] = useState('')
   const [submitted, setSubmitted] = useState(false)
-  const minutes = parseDuration(value)
+  const minutes = parseDuration({ raw: value })
   const valid =
     minutes !== null && minutes >= 1 && minutes <= ENTRY_LIMITS.maxMinutes
 

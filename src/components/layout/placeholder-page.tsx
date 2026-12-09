@@ -18,7 +18,7 @@ export function PlaceholderPage({
   description,
   children,
 }: PlaceholderPageProps) {
-  const messages = useMessages(appMessages).placeholders
+  const messages = useMessages({ dictionary: appMessages }).placeholders
 
   return (
     <section className="max-w-3xl space-y-6">

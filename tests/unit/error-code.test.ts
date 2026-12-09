@@ -18,7 +18,7 @@ describe('error codes', () => {
   it.each(serverCodes)(
     'Should turn %s into a status and back into the same code',
     (code) => {
-      expect(errorCodeOf(httpStatusOf(code))).toBe(code)
+      expect(errorCodeOf({ status: httpStatusOf({ code }) })).toBe(code)
     },
   )
 
@@ -27,7 +27,7 @@ describe('error codes', () => {
     [422, ErrorCode.Validation],
     [504, ErrorCode.Server],
   ])('Should map an unlisted status %i to %s', (status, code) => {
-    expect(errorCodeOf(status)).toBe(code)
+    expect(errorCodeOf({ status })).toBe(code)
   })
 
   it('Should treat only server and upstream problems as server side', () => {
@@ -44,7 +44,12 @@ describe('api client failures', () => {
     vi.unstubAllGlobals()
   })
 
-  const respond = (status: number, body: unknown) =>
+  interface RespondProps {
+    status: number
+    body: unknown
+  }
+
+  const respond = ({ status, body }: RespondProps) =>
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
@@ -56,15 +61,21 @@ describe('api client failures', () => {
     )
 
   it('Should describe a problem with its code and a typed reason', async () => {
-    respond(409, {
-      code: 'auth.username_taken',
-      detail: 'Taken',
-      errors: { username: ['Taken'] },
+    respond({
+      status: 409,
+      body: {
+        code: 'auth.username_taken',
+        detail: 'Taken',
+        errors: { username: ['Taken'] },
+      },
     })
-    const result = await apiRequest('/api/v1/x', {
-      method: 'POST',
-      schema: z.undefined(),
-      retryOnUnauthorized: false,
+    const result = await apiRequest({
+      path: '/api/v1/x',
+      options: {
+        method: 'POST',
+        schema: z.undefined(),
+        retryOnUnauthorized: false,
+      },
     })
 
     expect(result).toEqual({
@@ -80,10 +91,16 @@ describe('api client failures', () => {
   })
 
   it('Should keep the server text when a reason is unknown to this version', async () => {
-    respond(400, { code: 'future.reason', detail: 'Something new' })
-    const result = await apiRequest('/api/v1/x', {
-      schema: z.undefined(),
-      retryOnUnauthorized: false,
+    respond({
+      status: 400,
+      body: { code: 'future.reason', detail: 'Something new' },
+    })
+    const result = await apiRequest({
+      path: '/api/v1/x',
+      options: {
+        schema: z.undefined(),
+        retryOnUnauthorized: false,
+      },
     })
 
     expect(
@@ -98,19 +115,25 @@ describe('api client failures', () => {
         throw new TypeError('Failed to fetch')
       }),
     )
-    const result = await apiRequest('/api/v1/x', {
-      schema: z.undefined(),
-      retryOnUnauthorized: false,
+    const result = await apiRequest({
+      path: '/api/v1/x',
+      options: {
+        schema: z.undefined(),
+        retryOnUnauthorized: false,
+      },
     })
 
     expect(result.ok ? null : result.error.code).toBe(ErrorCode.Network)
   })
 
   it('Should report a response that breaks the schema', async () => {
-    respond(200, { unexpected: true })
-    const result = await apiRequest('/api/v1/x', {
-      schema: z.object({ id: z.string() }),
-      retryOnUnauthorized: false,
+    respond({ status: 200, body: { unexpected: true } })
+    const result = await apiRequest({
+      path: '/api/v1/x',
+      options: {
+        schema: z.object({ id: z.string() }),
+        retryOnUnauthorized: false,
+      },
     })
 
     expect(result.ok ? null : result.error.code).toBe(ErrorCode.InvalidResponse)

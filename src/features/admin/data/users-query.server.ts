@@ -41,7 +41,12 @@ export const userFilterInput = z.object({
 
 export type UserFilter = z.infer<typeof userFilterInput>
 
-const escapeLike = (value: string) => value.replace(/[\\%_]/g, '\\$&')
+interface EscapeLikeProps {
+  value: string
+}
+
+const escapeLike = ({ value }: EscapeLikeProps) =>
+  value.replace(/[\\%_]/g, '\\$&')
 
 /** Liczniki wpisów na konto: ile, ostatni dzień pracy i ostatnie dodanie wpisu (aktywność). */
 const entryStats = database
@@ -55,8 +60,12 @@ const entryStats = database
   .groupBy(timeEntries.userId)
   .as('entry_stats')
 
-function whereOf(filter: UserFilter): SQL | undefined {
-  const pattern = filter.q ? `%${escapeLike(filter.q)}%` : null
+interface WhereOfProps {
+  filter: UserFilter
+}
+
+function whereOf({ filter }: WhereOfProps): SQL | undefined {
+  const pattern = filter.q ? `%${escapeLike({ value: filter.q })}%` : null
   const since = filter.inactiveDays
     ? new Date(Date.now() - filter.inactiveDays * DAY)
     : null
@@ -121,12 +130,14 @@ function orderOf({ sort, dir }: UserFilter): Array<SQL> {
   ]
 }
 
+export interface FindUsersProps {
+  filter: UserFilter
+  page: { size: number; number: number } | null
+}
+
 /** Strona listy kont (albo całość do eksportu, gdy `page` = null) z liczbą wszystkich trafień. */
-export async function findUsers(
-  filter: UserFilter,
-  page: { size: number; number: number } | null,
-) {
-  const where = whereOf(filter)
+export async function findUsers({ filter, page }: FindUsersProps) {
+  const where = whereOf({ filter })
   const base = database
     .select({
       user: users,
@@ -149,9 +160,14 @@ export async function findUsers(
       : base.limit(10_000),
   ])
 
+  const totalValue = total?.count ?? 0
+  const items = await describe({
+    rows: rows.map(({ user, ...stats }) => ({ user, stats })),
+  })
+
   return {
-    total: total?.count ?? 0,
-    items: await describe(rows.map(({ user, ...stats }) => ({ user, stats }))),
+    total: totalValue,
+    items,
   }
 }
 
@@ -164,8 +180,12 @@ interface StatsRow {
   } | null
 }
 
+export interface DescribeProps {
+  rows: ReadonlyArray<StatsRow>
+}
+
 /** Wiersze listy: konto + liczniki wpisów i najnowsza subskrypcja (jedno zapytanie na stronę). */
-export async function describe(rows: ReadonlyArray<StatsRow>) {
+export async function describe({ rows }: DescribeProps) {
   const ids = rows.map((statsRow) => statsRow.user.id)
   const subscriptionRows = ids.length
     ? await database
@@ -180,6 +200,28 @@ export async function describe(rows: ReadonlyArray<StatsRow>) {
       (userSubscription) => userSubscription.userId === user.id,
     )
 
+    const hasPassword = user.passwordHash !== null
+    const emailVerified = user.emailVerifiedAt !== null
+    const twoFactor = user.totpEnabledAt !== null
+    const isOwnerValue = isOwner({ user })
+    const disabledAt = isoDate({ date: user.disabledAt })
+    const createdAt = user.createdAt.toISOString()
+    const lastLoginAt = isoDate({ date: user.lastLoginAt })
+    const lastActiveAt = stats?.lastActiveAt
+      ? new Date(stats.lastActiveAt).toISOString()
+      : null
+    const entries = Number(stats?.entries ?? 0)
+    const lastEntryOn = stats?.lastEntryOn ?? null
+    const subscriptionValue = subscription
+      ? {
+          status: subscription.status,
+          plan: subscription.plan,
+          active: ACTIVE_SUBSCRIPTION.includes(subscription.status),
+          currentPeriodEnd: isoDate({ date: subscription.currentPeriodEnd }),
+          cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+        }
+      : null
+
     return {
       id: user.id,
       username: user.username,
@@ -188,33 +230,27 @@ export async function describe(rows: ReadonlyArray<StatsRow>) {
       role: user.role,
       plan: user.plan,
       isDemo: user.isDemo,
-      hasPassword: user.passwordHash !== null,
-      emailVerified: user.emailVerifiedAt !== null,
-      twoFactor: user.totpEnabledAt !== null,
-      isOwner: isOwner(user),
-      disabledAt: isoDate(user.disabledAt),
-      createdAt: user.createdAt.toISOString(),
-      lastLoginAt: isoDate(user.lastLoginAt),
-      lastActiveAt: stats?.lastActiveAt
-        ? new Date(stats.lastActiveAt).toISOString()
-        : null,
-      entries: Number(stats?.entries ?? 0),
-      lastEntryOn: stats?.lastEntryOn ?? null,
-      subscription: subscription
-        ? {
-            status: subscription.status,
-            plan: subscription.plan,
-            active: ACTIVE_SUBSCRIPTION.includes(subscription.status),
-            currentPeriodEnd: isoDate(subscription.currentPeriodEnd),
-            cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-          }
-        : null,
+      hasPassword,
+      emailVerified,
+      twoFactor,
+      isOwner: isOwnerValue,
+      disabledAt,
+      createdAt,
+      lastLoginAt,
+      lastActiveAt,
+      entries,
+      lastEntryOn,
+      subscription: subscriptionValue,
     }
   })
 }
 
+export interface DescribeOneProps {
+  user: UserRow
+}
+
 /** Jedno konto w tym samym kształcie co wiersz listy. */
-export async function describeOne(user: UserRow) {
+export async function describeOne({ user }: DescribeOneProps) {
   const [stats] = await database
     .select({
       entries: count(),
@@ -223,7 +259,7 @@ export async function describeOne(user: UserRow) {
     })
     .from(timeEntries)
     .where(eq(timeEntries.userId, user.id))
-  const [row] = await describe([{ user, stats: stats ?? null }])
+  const [row] = await describe({ rows: [{ user, stats: stats ?? null }] })
 
   return row!
 }

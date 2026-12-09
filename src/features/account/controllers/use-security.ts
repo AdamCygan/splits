@@ -20,25 +20,27 @@ export function useTwoFactorActions({
   onDone,
   onNewCodes,
 }: TwoFactorActionsOptions) {
-  const messages = useMessages(settingsMessages).security
-  const disable = useDataMutation(
-    (identity: IdentityInput) => accountApi.twoFactorDisable(identity),
-    {
+  const messages = useMessages({ dictionary: settingsMessages }).security
+  const disable = useDataMutation({
+    callback: (identity: IdentityInput) =>
+      accountApi.twoFactorDisable(identity),
+    options: {
       invalidate: [keys.security],
       success: messages.disabled,
       onSuccess: onDone,
     },
-  )
-  const regenerate = useDataMutation(
-    (identity: IdentityInput) => accountApi.newRecoveryCodes(identity),
-    {
+  })
+  const regenerate = useDataMutation({
+    callback: (identity: IdentityInput) =>
+      accountApi.newRecoveryCodes(identity),
+    options: {
       invalidate: [keys.security],
       onSuccess: (result) => {
         onDone()
         onNewCodes(result.recoveryCodes)
       },
     },
-  )
+  })
 
   return { disable, regenerate }
 }
@@ -61,29 +63,32 @@ export function useTwoFactorSetup({
   hasPassword,
   onEnabled,
 }: TwoFactorSetupOptions) {
-  const messages = useMessages(settingsMessages).security
+  const messages = useMessages({ dictionary: settingsMessages }).security
   const [secret, setSecret] = useState<{
     secret: string
     otpauthUrl: string
   } | null>(null)
   const [qrCode, setQr] = useState('')
-  const start = useDataMutation(() => accountApi.twoFactorSetup(), {
-    invalidate: [],
-    onSuccess: setSecret,
+  const start = useDataMutation({
+    callback: () => accountApi.twoFactorSetup(),
+    options: {
+      invalidate: [],
+      onSuccess: setSecret,
+    },
   })
-  const enable = useDataMutation(
-    ({ code, password }: TwoFactorEnableInput) =>
+  const enable = useDataMutation({
+    callback: ({ code, password }: TwoFactorEnableInput) =>
       accountApi.twoFactorEnable({
         secret: secret!.secret,
         code,
         password: hasPassword ? password : undefined,
       }),
-    {
+    options: {
       invalidate: [keys.security, keys.sessions],
       success: messages.enabled,
       onSuccess: (result) => onEnabled(result.recoveryCodes),
     },
-  )
+  })
 
   useEffect(() => {
     start.mutate(undefined)
@@ -104,15 +109,21 @@ export function useTwoFactorSetup({
 
 /** Zalogowane urządzenia: lista sesji, wylogowanie jednej albo wszystkich poza bieżącą. */
 export function useDevices() {
-  const messages = useMessages(settingsMessages).security
+  const messages = useMessages({ dictionary: settingsMessages }).security
   const sessions = useQuery(sessionsQuery).data ?? []
-  const revoke = useDataMutation((id: string) => accountApi.revokeSession(id), {
-    invalidate: [keys.sessions],
-    success: messages.signedOut,
+  const revoke = useDataMutation({
+    callback: (id: string) => accountApi.revokeSession(id),
+    options: {
+      invalidate: [keys.sessions],
+      success: messages.signedOut,
+    },
   })
-  const others = useDataMutation(() => accountApi.revokeOtherSessions(), {
-    invalidate: [keys.sessions],
-    success: messages.othersSignedOut,
+  const others = useDataMutation({
+    callback: () => accountApi.revokeOtherSessions(),
+    options: {
+      invalidate: [keys.sessions],
+      success: messages.othersSignedOut,
+    },
   })
 
   return { sessions, revoke, others }

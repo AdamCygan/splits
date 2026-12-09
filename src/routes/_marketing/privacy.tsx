@@ -11,7 +11,7 @@ export const Route = createFileRoute('/_marketing/privacy')({
 
     return seo({
       title: `${legalDocument.title} | ${site.name}`,
-      description: fillLegal(legalDocument.summary, ''),
+      description: fillLegal({ text: legalDocument.summary, date: '' }),
       path: '/privacy',
     })
   },

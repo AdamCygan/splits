@@ -16,8 +16,8 @@ export const Route = createFileRoute('/_marketing')({
 const sections = ['features', 'video', 'pricing', 'faq'] as const
 
 function MarketingLayout() {
-  const messages = useMessages(commonMessages)
-  const home = useMessages(homeMessages)
+  const messages = useMessages({ dictionary: commonMessages })
+  const home = useMessages({ dictionary: homeMessages })
 
   return (
     <div className="flex min-h-dvh flex-col">

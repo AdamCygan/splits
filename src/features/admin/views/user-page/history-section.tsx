@@ -7,7 +7,7 @@ import type { SectionProps } from './account-section'
 
 /** Historia działań administratorów na tym koncie (od najnowszych). */
 export function HistorySection({ viewModel }: SectionProps) {
-  const messages = useMessages(adminMessages)
+  const messages = useMessages({ dictionary: adminMessages })
   const copy = messages.user.history
 
   return (

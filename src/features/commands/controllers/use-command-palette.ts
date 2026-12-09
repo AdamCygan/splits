@@ -67,9 +67,9 @@ type IndexUpdate = number | ((index: number) => number)
  * opcja i obsługa klawiatury. Co jest poleceniem, decyduje `model.ts`.
  */
 export function useCommandPaletteViewModel() {
-  const messages = useMessages(appMessages)
-  const settingsText = useMessages(settingsMessages)
-  const feedbackText = useMessages(feedbackMessages)
+  const messages = useMessages({ dictionary: appMessages })
+  const settingsText = useMessages({ dictionary: settingsMessages })
+  const feedbackText = useMessages({ dictionary: feedbackMessages })
   const format = useFormat()
   const { locale, setLocale } = useI18n()
   const navigate = useNavigate()
@@ -115,7 +115,7 @@ export function useCommandPaletteViewModel() {
 
   // Dane: część tylko przy otwartej palecie, wyszukiwanie od 2 znaków.
   const settings = useQuery(settingsQuery).data
-  const today = todayIn(settings?.timezone)
+  const today = todayIn({ timeZone: settings?.timezone })
   const types = useQuery(taskTypesQuery).data ?? []
   const templates = useQuery(templatesQuery).data ?? []
   const sprints = useQuery(sprintsQuery).data ?? []
@@ -124,7 +124,10 @@ export function useCommandPaletteViewModel() {
   const runningBreak =
     useQuery({ ...runningBreakQuery, enabled: open }).data ?? null
   const recent = useQuery({
-    ...rangeEntriesQuery(addDays(today, -29), today),
+    ...rangeEntriesQuery({
+      from: addDays({ value: today, days: -29 }),
+      to: today,
+    }),
     enabled: open,
   }).data
   const typed = query.trim()
@@ -133,7 +136,7 @@ export function useCommandPaletteViewModel() {
   const searching = debounced.length >= 2 && debounced === typed
   const found = useQuery({
     queryKey: [...entryKeys.all, 'search-all', debounced],
-    queryFn: () => unwrap(entriesApi.searchAll(debounced)),
+    queryFn: () => unwrap({ promise: entriesApi.searchAll(debounced) }),
     enabled: open && searching,
     staleTime: 30_000,
   })
@@ -145,7 +148,7 @@ export function useCommandPaletteViewModel() {
   const endBreak = useEndBreak()
   const workspaces = useWorkspaces()
   const switchWorkspace = useSwitchWorkspace()
-  const workspaceText = useMessages(workspacesMessages)
+  const workspaceText = useMessages({ dictionary: workspacesMessages })
 
   const context: PaletteContext = {
     text: messages,
@@ -163,12 +166,12 @@ export function useCommandPaletteViewModel() {
     },
     locale,
     today,
-    isPro: hasProAccess(user),
+    isPro: hasProAccess({ user }),
     running,
     paused,
     runningBreak,
     templates,
-    currentSprint: currentSprint(sprints, today),
+    currentSprint: currentSprint({ sprints, today }),
     typeOf: (id) => types.find((type) => type.id === id),
     formatMinutes: format.minutes,
     formatDay: (date) => format.day(date),
@@ -179,7 +182,7 @@ export function useCommandPaletteViewModel() {
       resume: (entry) => resume.mutate(entry.id),
       startBreak: () => startBreak.mutate(),
       endBreak: (id) => endBreak.mutate({ id, resume: true }),
-      setTheme,
+      setTheme: (theme) => setTheme({ theme }),
       setClock,
       setLocale: (nextLocale) => void setLocale(nextLocale),
       signOut: () => void signOut().then(() => navigate({ to: '/login' })),
@@ -199,27 +202,38 @@ export function useCommandPaletteViewModel() {
 
   // Zadania: bez tekstu 5 ostatnich z 30 dni, z tekstem wyniki z całej historii (serwer).
   const recentTasks = useMemo(
-    () => aggregateTasks(recent ?? []).slice(0, 5),
+    () => aggregateTasks({ entries: recent ?? [] }).slice(0, 5),
     [recent],
   )
-  const words = queryWords(typed)
+  const words = queryWords({ typed })
   const taskResults: Array<Command> = searching
     ? (found.data ?? []).map((result) =>
-        taskCommand(context, result.entry, 'found', {
-          minutes: result.workedMinutes,
-          finished: result.finished,
-          running: result.running,
-          snippet: result.snippet,
+        taskCommand({
+          context,
+          entry: result.entry,
+          group: 'found',
+          meta: {
+            minutes: result.workedMinutes,
+            finished: result.finished,
+            running: result.running,
+            snippet: result.snippet,
+          },
         }),
       )
     : typed
       ? []
-      : recentTasks.map((task) => taskCommand(context, task.latest, 'tasks'))
-  const results = orderResults([
-    ...taskResults,
-    ...buildCommands(context).filter((command) => matchesWords(command, words)),
-    ...typedCommands(context, typed),
-  ])
+      : recentTasks.map((task) =>
+          taskCommand({ context, entry: task.latest, group: 'tasks' }),
+        )
+  const results = orderResults({
+    list: [
+      ...taskResults,
+      ...buildCommands({ context }).filter((command) =>
+        matchesWords({ command, words }),
+      ),
+      ...typedCommands({ context, typed }),
+    ],
+  })
 
   // Nowa lista wyników (albo ponowne otwarcie) zaczyna od pierwszej opcji już w tym samym
   // renderze, a nie dopiero po efekcie: Enter wciśnięty w międzyczasie nie trafi w starą pozycję.
@@ -286,6 +300,26 @@ export function useCommandPaletteViewModel() {
     }
   }
 
+  const activeCommand = results.at(active)
+  const searchingNow =
+    typed.length >= 2 && (debounced !== typed || found.isFetching)
+  const modifierKeyValue = modifierKey()
+  const optionId = (index: number) => `${listId}-${index}`
+  const openPalette = () => setOpen(true)
+  const showHelp = () => setHelp(true)
+
+  const hideHelp = () => {
+    setHelp(false)
+    setTimeout(() => inputRef.current?.focus(), 0)
+  }
+
+  const onOpened = () => {
+    ranRef.current = false
+    inputRef.current?.focus()
+  }
+
+  const keepFocusAfterClose = () => ranRef.current
+
   return {
     messages,
     open,
@@ -293,33 +327,26 @@ export function useCommandPaletteViewModel() {
     query,
     results,
     active,
-    activeCommand: results.at(active),
+    activeCommand,
     // Także w czasie opóźnienia przed zapytaniem: zamiast „brak wyników” widać „Szukam…”.
-    searchingNow:
-      typed.length >= 2 && (debounced !== typed || found.isFetching),
+    searchingNow,
     listId,
     listRef,
     inputRef,
-    modifierKey: modifierKey(),
-    optionId: (index: number) => `${listId}-${index}`,
+    modifierKey: modifierKeyValue,
+    optionId,
     setQuery,
     setActive,
     onInputKeyDown,
     run,
     close,
-    openPalette: () => setOpen(true),
-    showHelp: () => setHelp(true),
-    hideHelp: () => {
-      setHelp(false)
-      setTimeout(() => inputRef.current?.focus(), 0)
-    },
+    openPalette,
+    showHelp,
+    hideHelp,
     /** Wywoływane przy otwarciu: fokus w polu, licznik uruchomień od zera. */
-    onOpened: () => {
-      ranRef.current = false
-      inputRef.current?.focus()
-    },
+    onOpened,
     /** Czy po zamknięciu zostawić fokus tam, gdzie ustawiło go polecenie. */
-    keepFocusAfterClose: () => ranRef.current,
+    keepFocusAfterClose,
   }
 }
 

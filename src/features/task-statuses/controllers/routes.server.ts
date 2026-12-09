@@ -15,56 +15,70 @@ import {
 
 export const statusRoutes = new Hono<AppEnv>()
   .get('/', async (context) =>
-    context.json(await getStatuses(scopeOf(context))),
+    context.json(await getStatuses({ scope: scopeOf({ context }) })),
   )
   .post('/', async (context) => {
-    const input = await body(context, statusInput)
-    const scope = scopeOf(context)
-    const created = await mirrored(
+    const input = await body({ context, schema: statusInput })
+    const scope = scopeOf({ context })
+    const created = await mirrored({
       scope,
-      applyOf(context),
-      'statuses',
-      null,
-      () => createStatus(scope, input),
-      (taskStatus) => taskStatus.id,
-    )
+      apply: applyOf({ context }),
+      kind: 'statuses',
+      id: null,
+      operation: () => createStatus({ scope, input }),
+      idOf: (taskStatus) => taskStatus.id,
+    })
 
     return context.json(created, 201)
   })
   .put('/order', async (context) => {
-    const { ids } = await body(context, idsInput)
+    const { ids } = await body({ context, schema: idsInput })
 
-    return context.json(await reorderStatuses(scopeOf(context), ids))
+    return context.json(
+      await reorderStatuses({ scope: scopeOf({ context }), ids }),
+    )
   })
   .put('/:id', async (context) => {
-    const input = await body(context, statusInput)
-    const scope = scopeOf(context)
+    const input = await body({ context, schema: statusInput })
+    const scope = scopeOf({ context })
     const id = context.req.param('id')
 
     return context.json(
-      await mirrored(scope, applyOf(context), 'statuses', id, () =>
-        updateStatus(scope, id, input),
-      ),
+      await mirrored({
+        scope,
+        apply: applyOf({ context }),
+        kind: 'statuses',
+        id,
+        operation: () => updateStatus({ scope, id, input }),
+      }),
     )
   })
   .post('/:id/default', async (context) => {
-    const scope = scopeOf(context)
+    const scope = scopeOf({ context })
     const id = context.req.param('id')
 
     return context.json(
-      await mirrored(scope, applyOf(context), 'statuses', id, () =>
-        setDefaultStatus(scope, id),
-      ),
+      await mirrored({
+        scope,
+        apply: applyOf({ context }),
+        kind: 'statuses',
+        id,
+        operation: () => setDefaultStatus({ scope, id }),
+      }),
     )
   })
   .post('/:id/:action{archive|restore}', async (context) => {
     const archived = context.req.param('action') === 'archive'
-    const scope = scopeOf(context)
+    const scope = scopeOf({ context })
     const id = context.req.param('id')
 
     return context.json(
-      await mirrored(scope, applyOf(context), 'statuses', id, () =>
-        setStatusArchived(scope, id, archived),
-      ),
+      await mirrored({
+        scope,
+        apply: applyOf({ context }),
+        kind: 'statuses',
+        id,
+        operation: () => setStatusArchived({ scope, id, archived }),
+      }),
     )
   })

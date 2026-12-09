@@ -13,10 +13,10 @@ import type { LogPageOptions } from '../../controllers/use-log-page'
 export type AdminLogPageProps = LogPageOptions
 
 /** Panel admina → Dziennik zmian (MVVM): filtry w adresie strony, wpisy od najnowszych. */
-export function AdminLogPage(props: AdminLogPageProps) {
-  const messages = useMessages(adminMessages).log
+export function AdminLogPage({ filter, onFilter }: AdminLogPageProps) {
+  const messages = useMessages({ dictionary: adminMessages }).log
   const format = useFormat()
-  const viewModel = useLogPageViewModel(props)
+  const viewModel = useLogPageViewModel({ filter, onFilter })
 
   return (
     <>

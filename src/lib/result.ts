@@ -15,11 +15,23 @@ export interface Failure<TError> {
 }
 export type Result<TError, TValue> = Failure<TError> | Success<TValue>
 
-export const success = <TValue>(value: TValue): Success<TValue> => ({
+export interface SuccessProps<TValue> {
+  value: TValue
+}
+
+export const success = <TValue>({
+  value,
+}: SuccessProps<TValue>): Success<TValue> => ({
   ok: true,
   value,
 })
-export const failure = <TError>(error: TError): Failure<TError> => ({
+export interface FailureProps<TError> {
+  error: TError
+}
+
+export const failure = <TError>({
+  error,
+}: FailureProps<TError>): Failure<TError> => ({
   ok: false,
   error,
 })
@@ -37,32 +49,52 @@ export interface MatchHandlers<TError, TValue, TOut> {
   failure: (error: TError) => TOut
 }
 
-export function match<TError, TValue, TOut>(
-  result: Result<TError, TValue>,
-  handlers: MatchHandlers<TError, TValue, TOut>,
-): TOut {
+export interface MatchProps<TError, TValue, TOut> {
+  result: Result<TError, TValue>
+  handlers: MatchHandlers<TError, TValue, TOut>
+}
+
+export function match<TError, TValue, TOut>({
+  result,
+  handlers,
+}: MatchProps<TError, TValue, TOut>): TOut {
   return result.ok
     ? handlers.success(result.value)
     : handlers.failure(result.error)
 }
 
-export function map<TError, TValue, TOut>(
-  result: Result<TError, TValue>,
-  callback: (value: TValue) => TOut,
-): Result<TError, TOut> {
-  return result.ok ? success(callback(result.value)) : result
+export interface MapProps<TError, TValue, TOut> {
+  result: Result<TError, TValue>
+  callback: (value: TValue) => TOut
 }
 
-export function mapError<TError, TOutError, TValue>(
-  result: Result<TError, TValue>,
-  callback: (error: TError) => TOutError,
-): Result<TOutError, TValue> {
-  return result.ok ? result : failure(callback(result.error))
+export function map<TError, TValue, TOut>({
+  result,
+  callback,
+}: MapProps<TError, TValue, TOut>): Result<TError, TOut> {
+  return result.ok ? success({ value: callback(result.value) }) : result
 }
 
-export function unwrapOr<TError, TValue>(
-  result: Result<TError, TValue>,
-  fallback: TValue,
-): TValue {
+export interface MapErrorProps<TError, TOutError, TValue> {
+  result: Result<TError, TValue>
+  callback: (error: TError) => TOutError
+}
+
+export function mapError<TError, TOutError, TValue>({
+  result,
+  callback,
+}: MapErrorProps<TError, TOutError, TValue>): Result<TOutError, TValue> {
+  return result.ok ? result : failure({ error: callback(result.error) })
+}
+
+export interface UnwrapOrProps<TError, TValue> {
+  result: Result<TError, TValue>
+  fallback: TValue
+}
+
+export function unwrapOr<TError, TValue>({
+  result,
+  fallback,
+}: UnwrapOrProps<TError, TValue>): TValue {
   return result.ok ? result.value : fallback
 }

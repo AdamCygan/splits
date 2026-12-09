@@ -10,7 +10,13 @@ interface Env {
   VITE_POSTHOG_HOST?: string
 }
 
-function url(name: string, value: unknown, fallback?: string): string {
+interface UrlProps {
+  name: string
+  value: unknown
+  fallback?: string
+}
+
+function url({ name, value, fallback }: UrlProps): string {
   const raw = typeof value === 'string' && value !== '' ? value : fallback
   const isMissing = raw === undefined
   if (isMissing) {
@@ -26,22 +32,26 @@ function url(name: string, value: unknown, fallback?: string): string {
   }
 }
 
-const optional = (value: unknown) =>
+interface OptionalProps {
+  value: unknown
+}
+
+const optional = ({ value }: OptionalProps) =>
   typeof value === 'string' && value !== '' ? value : undefined
 
 const source = import.meta.env as Record<string, unknown>
 
 export const environment: Env = {
-  VITE_API_URL: optional(source.VITE_API_URL)
-    ? url('VITE_API_URL', source.VITE_API_URL)
+  VITE_API_URL: optional({ value: source.VITE_API_URL })
+    ? url({ name: 'VITE_API_URL', value: source.VITE_API_URL })
     : '',
-  VITE_APP_URL: url(
-    'VITE_APP_URL',
-    source.VITE_APP_URL,
-    'http://localhost:3000',
-  ),
-  VITE_POSTHOG_KEY: optional(source.VITE_POSTHOG_KEY),
-  VITE_POSTHOG_HOST: optional(source.VITE_POSTHOG_HOST)
-    ? url('VITE_POSTHOG_HOST', source.VITE_POSTHOG_HOST)
+  VITE_APP_URL: url({
+    name: 'VITE_APP_URL',
+    value: source.VITE_APP_URL,
+    fallback: 'http://localhost:3000',
+  }),
+  VITE_POSTHOG_KEY: optional({ value: source.VITE_POSTHOG_KEY }),
+  VITE_POSTHOG_HOST: optional({ value: source.VITE_POSTHOG_HOST })
+    ? url({ name: 'VITE_POSTHOG_HOST', value: source.VITE_POSTHOG_HOST })
     : undefined,
 }

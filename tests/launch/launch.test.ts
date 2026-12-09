@@ -15,9 +15,11 @@ describe('launch check', () => {
   it('Should have real company data and contact emails', () => {
     expect(
       launchProblems({
-        legal,
-        supportEmail: site.supportEmail,
-        appUrl: site.url,
+        input: {
+          legal,
+          supportEmail: site.supportEmail,
+          appUrl: site.url,
+        },
       }),
     ).toEqual([])
   })

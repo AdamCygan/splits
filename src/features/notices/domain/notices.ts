@@ -22,7 +22,9 @@ export function accountNotices({
   }
 
   return [
-    ...(isPaymentProblem(subscriptionStatus) ? (['pastDue'] as const) : []),
+    ...(isPaymentProblem({ status: subscriptionStatus })
+      ? (['pastDue'] as const)
+      : []),
     ...(user.emailVerified ? [] : (['unverified'] as const)),
   ]
 }

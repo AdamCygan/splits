@@ -5,8 +5,12 @@ import type { ApiFailure } from '#/lib/api-client'
 import { useErrorText } from '#/lib/use-error-text'
 import { ErrorCode } from '#/shared/domain/error-code'
 
+interface IsHandledElsewhereProps {
+  failure: ApiFailure
+}
+
 /** Błąd, który pokazuje ktoś inny niż toast: sesja, formularz pod polem. */
-function isHandledElsewhere(failure: ApiFailure) {
+function isHandledElsewhere({ failure }: IsHandledElsewhereProps) {
   switch (failure.code) {
     case ErrorCode.Unauthorized:
       // Koniec sesji: odnowienie albo przejście na logowanie z komunikatem (session.ts).
@@ -29,14 +33,14 @@ export function useFailureHandler() {
 
   return useCallback(
     (error: unknown) => {
-      const failure = failureOf(error)
+      const failure = failureOf({ error })
       if (!failure) {
         toast.error(String(error))
 
         return
       }
 
-      const isQuiet = isHandledElsewhere(failure)
+      const isQuiet = isHandledElsewhere({ failure })
       if (isQuiet) {
         return
       }

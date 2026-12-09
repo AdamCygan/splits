@@ -15,15 +15,19 @@ export function useApplyDialog() {
   const [choice, setChoice] = useState<ApplyTarget>('this')
   const [remember, setRemember] = useState(false)
 
-  useApplyRequests(
-    useCallback((next: ApplyRequest) => {
+  useApplyRequests({
+    onAsk: useCallback((next: ApplyRequest) => {
       setChoice('this')
       setRemember(false)
       setRequest(next)
     }, []),
-  )
+  })
 
-  const finish = (target: ApplyTarget | null) => {
+  interface FinishProps {
+    target: ApplyTarget | null
+  }
+
+  const finish = ({ target }: FinishProps) => {
     if (!request) {
       return
     }
@@ -37,17 +41,23 @@ export function useApplyDialog() {
     setRequest(null)
   }
 
+  const kind = request?.kind ?? null
+  const open = request !== null
+  const currentName = current?.name ?? ''
+  const confirm = () => finish({ target: choice })
+  const cancel = () => finish({ target: null })
+
   return {
-    kind: request?.kind ?? null,
-    open: request !== null,
+    kind,
+    open,
     count: items.length,
-    currentName: current?.name ?? '',
+    currentName,
     choice,
     setChoice,
     remember,
     setRemember,
-    confirm: () => finish(choice),
-    cancel: () => finish(null),
+    confirm,
+    cancel,
   }
 }
 

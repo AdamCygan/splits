@@ -45,8 +45,13 @@ const updatedAt = () =>
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date())
+
+interface PointsProps {
+  name: string
+}
+
 /** SP i podobne wartości: numeric(4,1) zwracany jako liczba (0.5, 13). */
-const points = (name: string) =>
+const points = ({ name }: PointsProps) =>
   numeric(name, { precision: 4, scale: 1, mode: 'number' })
 
 export const userRole = pgEnum('user_role', ['client', 'manager', 'admin'])
@@ -284,7 +289,7 @@ export const storyPointScale = pgTable(
     id: id(),
     userId: userId(),
     workspaceId: workspaceId(),
-    points: points('points').notNull(),
+    points: points({ name: 'points' }).notNull(),
     maxMinutes: integer('max_minutes').notNull(),
   },
   (messages) => [
@@ -323,7 +328,7 @@ export const taskTypes = pgTable(
     storyPointsRequirement: fieldRequirement('story_points_requirement')
       .notNull()
       .default('optional'),
-    defaultStoryPoints: points('default_story_points'),
+    defaultStoryPoints: points({ name: 'default_story_points' }),
     defaultTimeInput: timeInputMode('default_time_input')
       .notNull()
       .default('duration'),
@@ -403,7 +408,7 @@ export const sprints = pgTable(
     goal: text('goal'),
     startsOn: date('starts_on', { mode: 'string' }).notNull(),
     endsOn: date('ends_on', { mode: 'string' }).notNull(),
-    capacityStoryPoints: points('capacity_story_points'),
+    capacityStoryPoints: points({ name: 'capacity_story_points' }),
     fromCadence: boolean('from_cadence').notNull().default(false),
     /** Cele czasowe na rodzaje pracy: [{ taskTypeId, minutes }]. */
     timeGoals: jsonb('time_goals')
@@ -546,7 +551,7 @@ export const timeEntries = pgTable(
     }),
     title: text('title').notNull(),
     link: text('link'),
-    storyPoints: points('story_points'),
+    storyPoints: points({ name: 'story_points' }),
     workDate: date('work_date', { mode: 'string' }).notNull(),
     /** 'HH:MM' albo null, gdy wpis to sam czas trwania. */
     startTime: text('start_time'),
@@ -639,7 +644,7 @@ export const quickTemplates = pgTable(
     askProject: boolean('ask_project').notNull().default(false),
     label: text('label').notNull(),
     title: text('title').notNull(),
-    storyPoints: points('story_points'),
+    storyPoints: points({ name: 'story_points' }),
     defaultDurationMinutes: integer('default_duration_minutes'),
     hotkey: smallint('hotkey'),
     sortOrder: integer('sort_order').notNull().default(0),

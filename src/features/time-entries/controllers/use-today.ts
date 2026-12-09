@@ -42,26 +42,34 @@ export function useTodayViewModel({
   request,
   onRequestDone,
 }: TodayProps) {
-  const messages = useMessages(entriesMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
   const { tag } = useI18n()
   const settings = useQuery(settingsQuery).data
   const user = useCurrentUser()
   const types = useQuery(taskTypesQuery).data ?? []
   const scale = useQuery(scaleQuery).data ?? []
-  const today = todayIn(settings?.timezone)
+  const today = todayIn({ timeZone: settings?.timezone })
 
   // Plan Free: dopisywanie wpisów z ostatnich 30 dni (tyle historii obejmuje Free).
-  const limited = !hasProAccess(user)
-  const minDate = historyStart(today, limited ? FREE_LIMITS.historyDays : null)
-  const workDate = clampWorkDate(date, today, minDate)
+  const limited = !hasProAccess({ user })
+  const minDate = historyStart({
+    today,
+    historyDays: limited ? FREE_LIMITS.historyDays : null,
+  })
+  const workDate = clampWorkDate({ date, today, minDate })
   const isToday = workDate === today
 
-  const entries = useQuery(entriesQuery(workDate))
+  const entries = useQuery(entriesQuery({ workDate }))
   const list: Array<TimeEntry> = entries.data ?? []
 
   // Zadanie z wyszukiwarki albo z palety do wpisania w formularz.
   const [prefill, setPrefill] = useState<EntryPrefill | null>(null)
-  const nextPrefill = (patch: Omit<EntryPrefill, 'key'>) =>
+
+  interface NextPrefillProps {
+    patch: Omit<EntryPrefill, 'key'>
+  }
+
+  const nextPrefill = ({ patch }: NextPrefillProps) =>
     setPrefill((currentPrefill) => ({
       ...patch,
       key: (currentPrefill?.key ?? 0) + 1,
@@ -76,7 +84,7 @@ export function useTodayViewModel({
       return
     }
 
-    nextPrefill({ title: requestedLog, mode: requestedMode })
+    nextPrefill({ patch: { title: requestedLog, mode: requestedMode } })
     onRequestDone?.()
     // Tylko przy nowym poleceniu z adresu.
   }, [requestedLog, requestedMode])
@@ -84,7 +92,12 @@ export function useTodayViewModel({
   // Nagłówki: „Dziś”, „Wczoraj” albo dzień tygodnia; rok tylko, gdy inny niż bieżący.
   const day = new Date(`${workDate}T00:00:00Z`)
   const sameYear = workDate.slice(0, 4) === today.slice(0, 4)
-  const dateText = (options: Intl.DateTimeFormatOptions) =>
+
+  interface DateTextProps {
+    options: Intl.DateTimeFormatOptions
+  }
+
+  const dateText = ({ options }: DateTextProps) =>
     new Intl.DateTimeFormat(tag, {
       ...options,
       year: sameYear ? undefined : 'numeric',
@@ -92,12 +105,26 @@ export function useTodayViewModel({
     }).format(day)
   const heading = isToday
     ? messages.pageTitle
-    : workDate === addDays(today, -1)
+    : workDate === addDays({ value: today, days: -1 })
       ? messages.day.yesterday
       : new Intl.DateTimeFormat(tag, {
           weekday: 'long',
           timeZone: 'UTC',
         }).format(day)
+
+  const dateLabel = dateText({
+    options: { weekday: 'long', month: 'long', day: 'numeric' },
+  })
+  const shortDate = dateText({ options: { month: 'long', day: 'numeric' } })
+  const headingValue = heading.charAt(0).toUpperCase() + heading.slice(1)
+  const totals = dayTotals({
+    entries: list,
+    types,
+    targetMinutes: settings?.workdayTargetMinutes ?? 0,
+    scale,
+  })
+  const useTask = (entry: TimeEntry) => nextPrefill({ patch: { entry } })
+  const changeDate = (next: string) => onDateChange?.(next, today)
 
   return {
     t: messages,
@@ -106,17 +133,17 @@ export function useTodayViewModel({
     isToday,
     limited,
     minDate,
-    dateLabel: dateText({ weekday: 'long', month: 'long', day: 'numeric' }),
-    shortDate: dateText({ month: 'long', day: 'numeric' }),
-    heading: heading.charAt(0).toUpperCase() + heading.slice(1),
-    totals: dayTotals(list, types, settings?.workdayTargetMinutes ?? 0, scale),
+    dateLabel,
+    shortDate,
+    heading: headingValue,
+    totals,
     entries: list,
     entriesPending: entries.isPending,
     prefill,
     templateRequest: request?.template,
     onRequestDone,
-    useTask: (entry: TimeEntry) => nextPrefill({ entry }),
-    changeDate: (next: string) => onDateChange?.(next, today),
+    useTask,
+    changeDate,
   }
 }
 

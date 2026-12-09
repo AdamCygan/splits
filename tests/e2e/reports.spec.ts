@@ -2,8 +2,13 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { expectNoA11yViolations, signInWithSamples } from './helpers'
 
+interface TaskItemsProps {
+  page: Page
+  isMobile: boolean
+}
+
 /** Zadania raportu: wiersze tabeli na komputerze, karty na telefonie. */
-const taskItems = (page: Page, isMobile: boolean) =>
+const taskItems = ({ page, isMobile }: TaskItemsProps) =>
   isMobile
     ? page
         .getByRole('list', { name: 'Tasks', exact: true })
@@ -12,7 +17,10 @@ const taskItems = (page: Page, isMobile: boolean) =>
 
 test.describe('reports: story points and time per task', () => {
   test.beforeEach(async ({ page }) => {
-    await signInWithSamples(page, { subscription: 'active' })
+    await signInWithSamples({
+      page,
+      localeOrOptions: { subscription: 'active' },
+    })
     await page.goto('/app/analytics')
     await expect(
       page.getByRole('heading', { level: 1, name: 'Reports' }),
@@ -24,7 +32,7 @@ test.describe('reports: story points and time per task', () => {
     isMobile,
   }) => {
     await expect(page.getByLabel('Period')).toHaveValue(/^sprint:/)
-    const tasks = taskItems(page, isMobile)
+    const tasks = taskItems({ page, isMobile })
     const refund = tasks.filter({ hasText: 'PAY-139 Refund API endpoint' })
 
     // Dwie sesje tego samego zadania: czas się sumuje, SP liczą się raz.
@@ -34,7 +42,7 @@ test.describe('reports: story points and time per task', () => {
     await expect(tasks.filter({ hasText: 'Sprint planning' })).toContainText(
       'No SP',
     )
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 
   test('Should filter by kind of work and sort by story points', async ({
@@ -44,7 +52,7 @@ test.describe('reports: story points and time per task', () => {
     await page
       .getByRole('combobox', { name: 'Kind of work' })
       .selectOption({ label: 'Code review' })
-    const rows = taskItems(page, isMobile)
+    const rows = taskItems({ page, isMobile })
 
     await expect(rows).toHaveCount(3)
 
@@ -81,7 +89,7 @@ test.describe('reports: story points and time per task', () => {
     isMobile,
   }) => {
     await expect(page.getByText('Estimate vs. real time')).toBeVisible()
-    const tasks = taskItems(page, isMobile)
+    const tasks = taskItems({ page, isMobile })
     const row = tasks.filter({ hasText: 'PAY-142 Payment gateway integration' })
 
     await expect(row.getByText('est. 5h', { exact: true })).toBeVisible()
@@ -118,7 +126,7 @@ test.describe('reports: story points and time per task', () => {
     const dialog = page.getByRole('dialog', { name: 'Edit task' })
 
     await expect(dialog).toContainText('2 sessions, 5h 35m in total')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
     // Zadanie: nowa nazwa trafia do obu sesji, czas zostaje.
     await dialog.getByLabel('Title').fill('PAY-139 Refund API')
@@ -152,7 +160,7 @@ test.describe('reports: story points and time per task', () => {
     await expect(dialog).toContainText('1 session, ')
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
-    const row = taskItems(page, isMobile).filter({
+    const row = taskItems({ page, isMobile }).filter({
       hasText: 'PAY-139 Refund API',
     })
 
@@ -162,7 +170,10 @@ test.describe('reports: story points and time per task', () => {
 
 test.describe('story points per kind of work', () => {
   test.beforeEach(async ({ page }) => {
-    await signInWithSamples(page, { subscription: 'active' })
+    await signInWithSamples({
+      page,
+      localeOrOptions: { subscription: 'active' },
+    })
   })
 
   test('Should require SP for tasks, keep them optional for reviews and hide them for meetings', async ({
@@ -211,7 +222,7 @@ test.describe('story points per kind of work', () => {
 test('Should show real numbers on the Tasks and Sprints pages with links to reports', async ({
   page,
 }) => {
-  await signInWithSamples(page, { subscription: 'active' })
+  await signInWithSamples({ page, localeOrOptions: { subscription: 'active' } })
   await page.getByRole('link', { name: 'Tasks', exact: true }).first().click()
   await expect(
     page.getByRole('heading', { level: 1, name: 'Tasks' }),
@@ -226,14 +237,14 @@ test('Should show real numbers on the Tasks and Sprints pages with links to repo
   ).toBeVisible()
   await page.getByRole('searchbox', { name: 'Search tasks' }).fill('PAY-142')
   await expect(tasks.getByText(/^1 task$/)).toBeVisible()
-  await expectNoA11yViolations(page)
+  await expectNoA11yViolations({ page })
 
   await page.getByRole('link', { name: 'Sprints', exact: true }).first().click()
   await expect(
     page.getByRole('heading', { level: 1, name: 'Sprints' }),
   ).toBeVisible()
   await expect(page.getByRole('progressbar')).toBeVisible()
-  await expectNoA11yViolations(page)
+  await expectNoA11yViolations({ page })
   await page.getByRole('link', { name: 'Open report' }).click()
   await expect(page).toHaveURL(/\/app\/analytics\?sprint=/)
   await expect(

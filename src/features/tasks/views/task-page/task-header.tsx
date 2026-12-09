@@ -20,8 +20,8 @@ export interface TaskHeaderProps {
 
 /** Rodzaj, projekt, SP i stan zadania, tytuł z linkiem oraz akcje. */
 export function TaskHeader({ viewModel }: TaskHeaderProps) {
-  const messages = useMessages(taskViewMessages)
-  const tu = useMessages(entriesMessages).unfinished
+  const messages = useMessages({ dictionary: taskViewMessages })
+  const tu = useMessages({ dictionary: entriesMessages }).unfinished
   const format = useFormat()
   const { locale } = useI18n()
   const { latest, type, project, sp: storyPoints, finishedAt } = viewModel
@@ -50,11 +50,18 @@ export function TaskHeader({ viewModel }: TaskHeaderProps) {
           )}
           {finishedAt ? (
             <Badge tone="success">
-              {fmt(tu.finishedOn, {
-                date: formatDate(locale, new Date(finishedAt), {
-                  day: 'numeric',
-                  month: 'short',
-                }),
+              {fmt({
+                template: tu.finishedOn,
+                variables: {
+                  date: formatDate({
+                    locale,
+                    date: new Date(finishedAt),
+                    options: {
+                      day: 'numeric',
+                      month: 'short',
+                    },
+                  }),
+                },
               })}
             </Badge>
           ) : (
@@ -66,7 +73,7 @@ export function TaskHeader({ viewModel }: TaskHeaderProps) {
         </h1>
         {latest.link && (
           <a
-            href={safeUrl(latest.link)}
+            href={safeUrl({ value: latest.link })}
             target="_blank"
             rel="noreferrer noopener"
             className="mt-1 inline-flex max-w-full items-center gap-1.5 text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline"

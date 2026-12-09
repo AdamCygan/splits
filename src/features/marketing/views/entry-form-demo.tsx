@@ -26,7 +26,12 @@ type FieldSpec =
 
 type FormKind = Exclude<WorkKind, 'meeting'>
 
-function buildForms(copy: Copy, tabLabel: (formKind: FormKind) => string) {
+interface BuildFormsProps {
+  copy: Copy
+  tabLabel: (formKind: FormKind) => string
+}
+
+function buildForms({ copy, tabLabel }: BuildFormsProps) {
   const fieldLabels = copy.fields
   const values = copy.values
 
@@ -219,11 +224,13 @@ function Field({ spec, messages }: FieldProps) {
 }
 
 export function EntryFormDemo() {
-  const messages = useMessages(marketingMessages).formDemo
-  const workTypes = useMessages(commonMessages).workTypes
-  const forms = buildForms(messages, (kind) =>
-    kind === 'custom' ? messages.customTab : workTypes[kind],
-  )
+  const messages = useMessages({ dictionary: marketingMessages }).formDemo
+  const workTypes = useMessages({ dictionary: commonMessages }).workTypes
+  const forms = buildForms({
+    copy: messages,
+    tabLabel: (kind) =>
+      kind === 'custom' ? messages.customTab : workTypes[kind],
+  })
   const [active, setActive] = useState(0)
   const form = forms[active] ?? forms[0]!
 

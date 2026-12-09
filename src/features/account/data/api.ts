@@ -44,44 +44,95 @@ export interface AccountApi {
 
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const accountApi: AccountApi = {
-  me: () => get('/account', userSchema),
-  updateProfile: (input) => send('PUT', '/account/profile', userSchema, input),
+  me: () => get({ path: '/account', schema: userSchema }),
+  updateProfile: (input) =>
+    send({
+      method: 'PUT',
+      path: '/account/profile',
+      schema: userSchema,
+      body: input,
+    }),
   changePassword: (input) =>
-    send('POST', '/account/password', emptyResponse, input),
-  sendDeleteCode: () => send('POST', '/account/delete-code', emptyResponse),
-  deleteAccount: (code) => send('DELETE', '/account', emptyResponse, { code }),
-  security: () => get('/account/security', securityStatusSchema),
-  changeEmail: (input) => send('POST', '/account/email', emptyResponse, input),
+    send({
+      method: 'POST',
+      path: '/account/password',
+      schema: emptyResponse,
+      body: input,
+    }),
+  sendDeleteCode: () =>
+    send({
+      method: 'POST',
+      path: '/account/delete-code',
+      schema: emptyResponse,
+    }),
+  deleteAccount: (code) =>
+    send({
+      method: 'DELETE',
+      path: '/account',
+      schema: emptyResponse,
+      body: { code },
+    }),
+  security: () =>
+    get({ path: '/account/security', schema: securityStatusSchema }),
+  changeEmail: (input) =>
+    send({
+      method: 'POST',
+      path: '/account/email',
+      schema: emptyResponse,
+      body: input,
+    }),
   cancelEmailChange: () =>
-    send('DELETE', '/account/email/pending', emptyResponse),
+    send({
+      method: 'DELETE',
+      path: '/account/email/pending',
+      schema: emptyResponse,
+    }),
   resendVerification: () =>
-    send('POST', '/account/email/verify', emptyResponse),
+    send({
+      method: 'POST',
+      path: '/account/email/verify',
+      schema: emptyResponse,
+    }),
   twoFactorSetup: () =>
-    send(
-      'POST',
-      '/account/2fa/setup',
-      z.object({ secret: z.string(), otpauthUrl: z.string() }),
-    ),
+    send({
+      method: 'POST',
+      path: '/account/2fa/setup',
+      schema: z.object({ secret: z.string(), otpauthUrl: z.string() }),
+    }),
   twoFactorEnable: (input) =>
-    send(
-      'POST',
-      '/account/2fa/enable',
-      z.object({ recoveryCodes: z.array(z.string()) }),
-      input,
-    ),
+    send({
+      method: 'POST',
+      path: '/account/2fa/enable',
+      schema: z.object({ recoveryCodes: z.array(z.string()) }),
+      body: input,
+    }),
   twoFactorDisable: (input) =>
-    send('POST', '/account/2fa/disable', emptyResponse, input),
+    send({
+      method: 'POST',
+      path: '/account/2fa/disable',
+      schema: emptyResponse,
+      body: input,
+    }),
   newRecoveryCodes: (input) =>
-    send(
-      'POST',
-      '/account/2fa/recovery-codes',
-      z.object({ recoveryCodes: z.array(z.string()) }),
-      input,
-    ),
-  sessions: () => get('/account/sessions', z.array(activeSessionSchema)),
+    send({
+      method: 'POST',
+      path: '/account/2fa/recovery-codes',
+      schema: z.object({ recoveryCodes: z.array(z.string()) }),
+      body: input,
+    }),
+  sessions: () =>
+    get({ path: '/account/sessions', schema: z.array(activeSessionSchema) }),
   revokeSession: (id) =>
-    send('DELETE', `/account/sessions/${id}`, emptyResponse),
+    send({
+      method: 'DELETE',
+      path: `/account/sessions/${id}`,
+      schema: emptyResponse,
+    }),
   revokeOtherSessions: () =>
-    send('POST', '/account/sessions/revoke-others', emptyResponse),
-  exportData: () => get('/account/export', z.unknown()),
+    send({
+      method: 'POST',
+      path: '/account/sessions/revoke-others',
+      schema: emptyResponse,
+    }),
+  exportData: () => get({ path: '/account/export', schema: z.unknown() }),
 }

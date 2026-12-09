@@ -4,7 +4,10 @@ import { expectNoA11yViolations, signInWithSamples } from './helpers'
 test.describe('recurring meetings', () => {
   test.beforeEach(async ({ page }) => {
     // Pro: przykładowe konto ma więcej projektów i szablonów, niż pozwala plan Free.
-    await signInWithSamples(page, { subscription: 'active' })
+    await signInWithSamples({
+      page,
+      localeOrOptions: { subscription: 'active' },
+    })
   })
 
   test('Should give the sample daily its own time on Mondays', async ({
@@ -30,7 +33,7 @@ test.describe('recurring meetings', () => {
     await expect(dialog.getByLabel('Start time on Tuesday')).toHaveValue(
       '9:30 AM',
     )
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 
   test('Should show a recurring meeting on Today and log it in one click', async ({

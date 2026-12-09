@@ -12,7 +12,7 @@ describe('feedback rules', () => {
     ['/reset-password#token', '/reset-password'],
     ['', '/'],
   ])('Should keep only the path of %s', (path, expected) => {
-    expect(feedbackPage(path)).toBe(expected)
+    expect(feedbackPage({ path })).toBe(expected)
   })
 
   it.each<[string, ReturnType<typeof feedbackMessageError>]>([
@@ -20,7 +20,7 @@ describe('feedback rules', () => {
     ['It breaks when I pause', null],
     ['x'.repeat(4001), 'tooLong'],
   ])('Should check the length of "%s"', (message, expected) => {
-    expect(feedbackMessageError(message)).toBe(expected)
+    expect(feedbackMessageError({ message })).toBe(expected)
   })
 
   it.each<[string, string]>([
@@ -37,15 +37,15 @@ describe('feedback rules', () => {
       'Firefox 133, macOS',
     ],
   ])('Should describe the browser %#', (userAgent, expected) => {
-    expect(browserLabel(userAgent)).toBe(expected)
+    expect(browserLabel({ userAgent })).toBe(expected)
   })
 
-  it.each<[Parameters<typeof isOpenFeedback>[0], boolean]>([
+  it.each<[Parameters<typeof isOpenFeedback>[0]['status'], boolean]>([
     ['new', true],
     ['in_progress', true],
     ['done', false],
     ['dismissed', false],
   ])('Should treat %s as open: %s', (status, open) => {
-    expect(isOpenFeedback(status)).toBe(open)
+    expect(isOpenFeedback({ status })).toBe(open)
   })
 })

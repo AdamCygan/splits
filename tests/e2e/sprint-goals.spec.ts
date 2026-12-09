@@ -3,7 +3,7 @@ import { expectNoA11yViolations, signInWithSamples } from './helpers'
 
 test.describe('sprints: time goals', () => {
   test.beforeEach(async ({ page }) => {
-    await signInWithSamples(page)
+    await signInWithSamples({ page })
   })
 
   test('Should set a time goal for code review and follow it on the sprint page', async ({
@@ -42,7 +42,7 @@ test.describe('sprints: time goals', () => {
     await dialog
       .getByRole('textbox', { name: 'Time for Meeting' })
       .fill('1h 30m')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(dialog).toHaveCount(0)
     await expect(
@@ -57,6 +57,6 @@ test.describe('sprints: time goals', () => {
     ).toBeVisible()
     await expect(goals).toContainText(/of 6h/)
     await expect(goals).toContainText(/of 1h 30m/)
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 })

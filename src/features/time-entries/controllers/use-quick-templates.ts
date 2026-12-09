@@ -47,7 +47,7 @@ export function useQuickTemplatesViewModel({
   requested,
   onRequestDone,
 }: QuickTemplatesViewModelOptions) {
-  const messages = useMessages(entriesMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
   const templates = useQuery(templatesQuery).data ?? []
   const types = useQuery(taskTypesQuery).data ?? []
@@ -59,17 +59,22 @@ export function useQuickTemplatesViewModel({
   const [picking, setPicking] = useState<Picking | null>(null)
   const typeOf = (id: string) => types.find((type) => type.id === id)
 
-  const apply = useDataMutation(
-    async ({
+  const apply = useDataMutation({
+    callback: async ({
       template,
       at,
       ...choice
     }: TemplateChoice & Picking): R<SavedEntry> => {
-      const plan = templatePlan(template, typeOf(template.taskTypeId), choice, {
-        workDate,
-        now: nowTimeIn(timeZone),
-        at,
-        endsNow: running?.workDate === workDate,
+      const plan = templatePlan({
+        template,
+        type: typeOf(template.taskTypeId),
+        choice,
+        options: {
+          workDate,
+          now: nowTimeIn({ timeZone }),
+          at,
+          endsNow: running?.workDate === workDate,
+        },
       })
       const logsEntry = plan.kind === 'entry'
       if (logsEntry) {
@@ -80,7 +85,7 @@ export function useQuickTemplatesViewModel({
 
       return result.ok ? { ...result, value: result.value.started } : result
     },
-    {
+    options: {
       invalidate: [entryKeys.all],
       success: (entry) => {
         const interrupted = entry.interrupted ?? null
@@ -89,39 +94,42 @@ export function useQuickTemplatesViewModel({
         }
 
         if (interrupted) {
-          return fmt(
-            interrupted.resumed
+          return fmt({
+            template: interrupted.resumed
               ? messages.form.savedPausing
               : messages.form.savedPaused,
-            {
+            variables: {
               name: interrupted.title,
               from: format.time(interrupted.from),
               to: format.time(interrupted.to),
             },
-          )
+          })
         }
 
-        return fmt(messages.templates.logged, {
-          name: entry.title,
-          time: format.minutes(entry.durationMinutes),
+        return fmt({
+          template: messages.templates.logged,
+          variables: {
+            name: entry.title,
+            time: format.minutes(entry.durationMinutes),
+          },
         })
       },
       onSuccess: () => setPicking(null),
     },
-  )
+  })
 
   const use = (template: QuickTemplate, at?: ScheduledMeeting) => {
-    const needs = templateNeeds(
+    const needs = templateNeeds({
       template,
-      typeOf(template.taskTypeId),
+      type: typeOf(template.taskTypeId),
       projects,
       isToday,
-    )
-    const needsDialog = templateNeedsDialog(needs, Boolean(at))
+    })
+    const needsDialog = templateNeedsDialog({ needs, scheduled: Boolean(at) })
     if (needsDialog) {
       setPicking({ template, at })
     } else {
-      apply.mutate({ template, at, ...defaultChoice(template) })
+      apply.mutate({ template, at, ...defaultChoice({ template }) })
     }
   }
 
@@ -173,6 +181,16 @@ export function useQuickTemplatesViewModel({
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  const logAll = (meetings: ReadonlyArray<ScheduledMeeting>) => {
+    for (const scheduledMeeting of meetings) {
+      use(scheduledMeeting.template, scheduledMeeting)
+    }
+  }
+
+  const submitPicked = (choice: TemplateChoice) =>
+    picking && apply.mutate({ ...picking, ...choice })
+  const closePicker = () => setPicking(null)
+
   return {
     t: messages,
     format,
@@ -184,14 +202,9 @@ export function useQuickTemplatesViewModel({
     busy: apply.isPending,
     picking,
     use,
-    logAll: (meetings: ReadonlyArray<ScheduledMeeting>) => {
-      for (const scheduledMeeting of meetings) {
-        use(scheduledMeeting.template, scheduledMeeting)
-      }
-    },
-    submitPicked: (choice: TemplateChoice) =>
-      picking && apply.mutate({ ...picking, ...choice }),
-    closePicker: () => setPicking(null),
+    logAll,
+    submitPicked,
+    closePicker,
   }
 }
 

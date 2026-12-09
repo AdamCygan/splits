@@ -13,27 +13,39 @@ import {
 
 export const templateRoutes = new Hono<AppEnv>()
   .get('/', async (context) =>
-    context.json(await getTemplates(scopeOf(context))),
+    context.json(await getTemplates({ scope: scopeOf({ context }) })),
   )
   .post('/', async (context) => {
-    const input = await body(context, templateInput)
-
-    return context.json(await createTemplate(scopeOf(context), input), 201)
-  })
-  .put('/order', async (context) => {
-    const { ids } = await body(context, idsInput)
-
-    return context.json(await reorderTemplates(scopeOf(context), ids))
-  })
-  .put('/:id', async (context) => {
-    const input = await body(context, templateInput)
+    const input = await body({ context, schema: templateInput })
 
     return context.json(
-      await updateTemplate(scopeOf(context), context.req.param('id'), input),
+      await createTemplate({ scope: scopeOf({ context }), input }),
+      201,
+    )
+  })
+  .put('/order', async (context) => {
+    const { ids } = await body({ context, schema: idsInput })
+
+    return context.json(
+      await reorderTemplates({ scope: scopeOf({ context }), ids }),
+    )
+  })
+  .put('/:id', async (context) => {
+    const input = await body({ context, schema: templateInput })
+
+    return context.json(
+      await updateTemplate({
+        scope: scopeOf({ context }),
+        id: context.req.param('id'),
+        input,
+      }),
     )
   })
   .delete('/:id', async (context) => {
-    await removeTemplate(scopeOf(context), context.req.param('id'))
+    await removeTemplate({
+      scope: scopeOf({ context }),
+      id: context.req.param('id'),
+    })
 
     return context.body(null, 204)
   })

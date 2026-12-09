@@ -21,10 +21,10 @@ export interface DayPageProps {
  * w Raportach: sumy, oś dnia, podział na rodzaje pracy i zadania z notatkami.
  */
 export function DayPage({ date }: DayPageProps) {
-  const messages = useMessages(dayViewMessages)
+  const messages = useMessages({ dictionary: dayViewMessages })
   const format = useFormat()
   const { locale } = useI18n()
-  const viewModel = useDayViewModel(date)
+  const viewModel = useDayViewModel({ date })
   const { span } = viewModel.summary
 
   return (
@@ -62,19 +62,26 @@ export function DayPage({ date }: DayPageProps) {
       <header className="mt-4 mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="type-display text-3xl sm:text-4xl">
-            {formatDate(locale, date, {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
+            {formatDate({
+              locale,
+              date,
+              options: {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              },
             })}
           </h1>
           {(span || viewModel.dayOff) && (
             <p className="mt-2 flex flex-wrap items-center gap-2 text-ink-soft tabular-nums">
               {span &&
-                fmt(messages.stats.dayFrom, {
-                  from: format.time(span.start),
-                  to: format.time(span.end),
+                fmt({
+                  template: messages.stats.dayFrom,
+                  variables: {
+                    from: format.time(span.start),
+                    to: format.time(span.end),
+                  },
                 })}
               {viewModel.dayOff && (
                 <Badge tone="muted">

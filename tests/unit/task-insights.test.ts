@@ -3,7 +3,12 @@ import type { TimeEntry } from '../../src/features/time-entries/data/dto'
 import { taskInsights } from '../../src/features/tasks/domain/task-insights'
 
 let count = 0
-const makeTimeEntry = (over: Partial<TimeEntry>): TimeEntry => ({
+
+interface MakeTimeEntryProps {
+  over: Partial<TimeEntry>
+}
+
+const makeTimeEntry = ({ over }: MakeTimeEntryProps): TimeEntry => ({
   id: `e${++count}`,
   finishedAt: null,
   taskTypeId: 'task',
@@ -31,56 +36,81 @@ const makeTimeEntry = (over: Partial<TimeEntry>): TimeEntry => ({
 describe('task insights', () => {
   it('Should count sessions, days and what interrupted the task', () => {
     const timeEntry = makeTimeEntry({
-      startTime: '09:00',
-      endTime: '09:40',
-      durationMinutes: 40,
+      over: {
+        startTime: '09:00',
+        endTime: '09:40',
+        durationMinutes: 40,
+      },
     })
     const second = makeTimeEntry({
-      startTime: '10:30',
-      endTime: '12:00',
-      durationMinutes: 90,
+      over: {
+        startTime: '10:30',
+        endTime: '12:00',
+        durationMinutes: 90,
+      },
     })
     const third = makeTimeEntry({
-      startTime: '13:00',
-      endTime: '13:30',
-      durationMinutes: 30,
+      over: {
+        startTime: '13:00',
+        endTime: '13:30',
+        durationMinutes: 30,
+      },
     })
     const fourth = makeTimeEntry({
-      workDate: '2026-11-18',
-      durationMinutes: 60,
+      over: {
+        workDate: '2026-11-18',
+        durationMinutes: 60,
+      },
     })
     const hotfix = makeTimeEntry({
-      title: 'Hotfix checkout',
-      taskTypeId: 'extra',
-      startTime: '09:40',
-      endTime: '10:20',
-      durationMinutes: 40,
+      over: {
+        title: 'Hotfix checkout',
+        taskTypeId: 'extra',
+        startTime: '09:40',
+        endTime: '10:20',
+        durationMinutes: 40,
+      },
     })
     const standup = makeTimeEntry({
-      title: 'Stand-up',
-      taskTypeId: 'meeting',
-      startTime: '12:30',
-      endTime: '12:45',
-      durationMinutes: 15,
+      over: {
+        title: 'Stand-up',
+        taskTypeId: 'meeting',
+        startTime: '12:30',
+        endTime: '12:45',
+        durationMinutes: 15,
+      },
     })
     const hotfix2 = makeTimeEntry({
-      title: 'Hotfix checkout',
-      taskTypeId: 'extra',
-      startTime: '12:45',
-      endTime: '13:00',
-      durationMinutes: 15,
+      over: {
+        title: 'Hotfix checkout',
+        taskTypeId: 'extra',
+        startTime: '12:45',
+        endTime: '13:00',
+        durationMinutes: 15,
+      },
     })
     const later = makeTimeEntry({
-      title: 'Other',
-      startTime: '15:00',
-      endTime: '16:00',
-      durationMinutes: 60,
+      over: {
+        title: 'Other',
+        startTime: '15:00',
+        endTime: '16:00',
+        durationMinutes: 60,
+      },
     })
 
-    const insights = taskInsights(
-      [fourth, third, timeEntry, second],
-      [timeEntry, second, third, fourth, hotfix, standup, hotfix2, later],
-    )!
+    const insights = taskInsights({
+      sessions: [fourth, third, timeEntry, second],
+      sameDays: [
+        timeEntry,
+        second,
+        third,
+        fourth,
+        hotfix,
+        standup,
+        hotfix2,
+        later,
+      ],
+    })!
 
     expect(insights).toMatchObject({
       minutes: 220,
@@ -115,8 +145,11 @@ describe('task insights', () => {
   })
 
   it('Should have no interruptions for one session and nothing for no sessions', () => {
-    expect(taskInsights([], [])).toBeNull()
-    const one = taskInsights([makeTimeEntry({ durationMinutes: 45 })], [])!
+    expect(taskInsights({ sessions: [], sameDays: [] })).toBeNull()
+    const one = taskInsights({
+      sessions: [makeTimeEntry({ over: { durationMinutes: 45 } })],
+      sameDays: [],
+    })!
 
     expect(one).toMatchObject({
       sessions: 1,

@@ -6,7 +6,11 @@ import { fmt } from '#/i18n/format'
 import { entriesMessages } from '#/i18n/messages/entries'
 import { useDataMutation } from '#/shared/data/mutations'
 
-export const refOf = (timeEntry: TimeEntry): TaskRef => ({
+export interface RefOfProps {
+  timeEntry: TimeEntry
+}
+
+export const refOf = ({ timeEntry }: RefOfProps): TaskRef => ({
   title: timeEntry.title,
   link: timeEntry.link,
   taskTypeId: timeEntry.taskTypeId,
@@ -19,17 +23,20 @@ export interface FinishTaskInput {
 
 /** Zakończone / z powrotem w toku: wszystkie sesje zadania naraz. */
 export function useFinishTask() {
-  const messages = useMessages(entriesMessages).unfinished
+  const messages = useMessages({ dictionary: entriesMessages }).unfinished
 
-  return useDataMutation(
-    ({ ref, finished }: FinishTaskInput) =>
+  return useDataMutation({
+    callback: ({ ref, finished }: FinishTaskInput) =>
       entriesApi.finishTask(ref, finished),
-    {
+    options: {
       invalidate: [entryKeys.all],
       success: (_unused, { ref, finished }) =>
-        fmt(finished ? messages.finished : messages.reopened, {
-          name: ref.title,
+        fmt({
+          template: finished ? messages.finished : messages.reopened,
+          variables: {
+            name: ref.title,
+          },
         }),
     },
-  )
+  })
 }

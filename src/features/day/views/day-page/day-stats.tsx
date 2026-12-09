@@ -11,10 +11,15 @@ export interface DayStatsProps {
 
 /** Sumy dnia: praca (wobec celu), skupienie, spotkania i przerwy. */
 export function DayStats({ viewModel }: DayStatsProps) {
-  const messages = useMessages(dayViewMessages).stats
+  const messages = useMessages({ dictionary: dayViewMessages }).stats
   const format = useFormat()
   const { summary, target } = viewModel
-  const joined = (parts: Array<string | null>) =>
+
+  interface JoinedProps {
+    parts: Array<string | null>
+  }
+
+  const joined = ({ parts }: JoinedProps) =>
     parts.filter(Boolean).join('; ') || undefined
 
   return (
@@ -22,33 +27,49 @@ export function DayStats({ viewModel }: DayStatsProps) {
       <StatTile
         label={messages.worked}
         value={format.minutes(summary.minutes)}
-        hint={joined([
-          target > 0
-            ? fmt(messages.target, {
-                percent: percentOf(summary.minutes, target),
-                target: format.minutes(target),
-              })
-            : null,
-          summary.overtimeMinutes > 0
-            ? fmt(messages.overtime, {
-                time: format.minutes(summary.overtimeMinutes),
-              })
-            : null,
-        ])}
+        hint={joined({
+          parts: [
+            target > 0
+              ? fmt({
+                  template: messages.target,
+                  variables: {
+                    percent: percentOf({
+                      part: summary.minutes,
+                      total: target,
+                    }),
+                    target: format.minutes(target),
+                  },
+                })
+              : null,
+            summary.overtimeMinutes > 0
+              ? fmt({
+                  template: messages.overtime,
+                  variables: {
+                    time: format.minutes(summary.overtimeMinutes),
+                  },
+                })
+              : null,
+          ],
+        })}
       />
       <StatTile
         label={messages.focus}
         value={format.minutes(summary.focusMinutes)}
-        hint={joined([
-          summary.longestFocus > 0
-            ? fmt(messages.longest, {
-                time: format.minutes(summary.longestFocus),
-              })
-            : null,
-          summary.switches > 0
-            ? format.plural(messages.switches, summary.switches)
-            : null,
-        ])}
+        hint={joined({
+          parts: [
+            summary.longestFocus > 0
+              ? fmt({
+                  template: messages.longest,
+                  variables: {
+                    time: format.minutes(summary.longestFocus),
+                  },
+                })
+              : null,
+            summary.switches > 0
+              ? format.plural(messages.switches, summary.switches)
+              : null,
+          ],
+        })}
       />
       <StatTile
         label={messages.meetings}

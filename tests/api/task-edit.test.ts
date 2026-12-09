@@ -29,27 +29,29 @@ async function task() {
     key: 'PAY',
     color: '#3D3BF3',
   })
-  const today = todayIn('Europe/Warsaw')
+  const today = todayIn({ timeZone: 'Europe/Warsaw' })
   const link = 'https://acme.atlassian.net/browse/PAY-9'
   const sessions = [
-    [addDays(today, -1), 90],
+    [addDays({ value: today, days: -1 }), 90],
     [today, 30],
   ] as const
-  const created = await inSequence(sessions, ([workDate, minutes]) =>
-    apiClient.post('/time-entries', {
-      taskTypeId: type.id,
-      projectId: null,
-      title: 'PAY-9 Old name',
-      link,
-      storyPoints: 2,
-      workDate,
-      startTime: null,
-      endTime: null,
-      durationMinutes: minutes,
-      note: null,
-      running: false,
-    }),
-  )
+  const created = await inSequence({
+    items: sessions,
+    run: ([workDate, minutes]) =>
+      apiClient.post('/time-entries', {
+        taskTypeId: type.id,
+        projectId: null,
+        title: 'PAY-9 Old name',
+        link,
+        storyPoints: 2,
+        workDate,
+        startTime: null,
+        endTime: null,
+        durationMinutes: minutes,
+        note: null,
+        running: false,
+      }),
+  })
 
   expect(created.map((response) => response.status)).toEqual([201, 201])
   const ref = { taskTypeId: type.id, title: 'PAY-9 Old name', link }
@@ -130,7 +132,7 @@ describe('task edit from the report', () => {
 describe('task delete', () => {
   it('Should delete a task from one day or from every day', async () => {
     const { apiClient, ref } = await task()
-    const today = todayIn('Europe/Warsaw')
+    const today = todayIn({ timeZone: 'Europe/Warsaw' })
     const day = await apiClient.post<{ deleted: number }>(
       '/time-entries/task/delete',
       {

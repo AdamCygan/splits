@@ -21,9 +21,12 @@ export function DayStats({ viewModel }: DayStatsProps) {
         label={messages.summary.logged}
         value={
           hasTarget
-            ? fmt(messages.summary.ofTarget, {
-                time: format.minutes(totals.minutes),
-                target: format.minutes(totals.targetMinutes),
+            ? fmt({
+                template: messages.summary.ofTarget,
+                variables: {
+                  time: format.minutes(totals.minutes),
+                  target: format.minutes(totals.targetMinutes),
+                },
               })
             : format.minutes(totals.minutes)
         }

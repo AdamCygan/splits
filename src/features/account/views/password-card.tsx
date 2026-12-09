@@ -12,8 +12,8 @@ export interface PasswordCardProps {
 
 /** Zmiana hasła albo ustawienie pierwszego (konto z Google). */
 export function PasswordCard({ hasPassword }: PasswordCardProps) {
-  const messages = useMessages(settingsMessages).account
-  const viewModel = usePasswordViewModel(hasPassword)
+  const messages = useMessages({ dictionary: settingsMessages }).account
+  const viewModel = usePasswordViewModel({ hasPassword })
 
   return (
     <form noValidate onSubmit={viewModel.submit}>

@@ -55,15 +55,15 @@ export function DayOffDialog({
   max,
   onClose,
 }: DayOffDialogProps) {
-  const messages = useMessages(daysOffMessages)
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: daysOffMessages })
+  const app = useMessages({ dictionary: appMessages })
   const [draft, setDraft] = useState({ ...initial, note: initial.note ?? '' })
   const [submitted, setSubmitted] = useState(false)
 
   const rangeError =
     draft.to < draft.from
       ? messages.dialog.toBeforeFrom
-      : diffDays(draft.from, draft.to) >= 366
+      : diffDays({ from: draft.from, to: draft.to }) >= 366
         ? messages.dialog.tooLong
         : null
 

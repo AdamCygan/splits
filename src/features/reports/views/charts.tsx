@@ -35,7 +35,7 @@ export function ChartCard({
   className,
   children,
 }: ChartCardProps) {
-  const messages = useMessages(reportsMessages).charts
+  const messages = useMessages({ dictionary: reportsMessages }).charts
 
   return (
     <Panel
@@ -54,7 +54,10 @@ export function ChartCard({
           <div
             tabIndex={0}
             role="region"
-            aria-label={fmt(messages.scrollRegion, { title })}
+            aria-label={fmt({
+              template: messages.scrollRegion,
+              variables: { title },
+            })}
             className="relative mt-2 overflow-x-auto rounded-sm"
           >
             {table}
@@ -147,36 +150,61 @@ export function TimeChart({
   className,
   onOpen,
 }: TimeChartProps) {
-  const messages = useMessages(reportsMessages).charts
+  const messages = useMessages({ dictionary: reportsMessages }).charts
   const format = useFormat()
   const { locale } = useI18n()
   const [active, setActive] = useState<number | null>(null)
-  const { unit, buckets } = timeBuckets(entries, from, to)
-  const used = stackOrder(
-    types.filter((taskType) =>
+  const { unit, buckets } = timeBuckets({ entries, from, to })
+  const used = stackOrder({
+    types: types.filter((taskType) =>
       buckets.some((timeBucket) => timeBucket.byType[taskType.id]),
     ),
-  )
+  })
   const max = Math.max(...buckets.map((timeBucket) => timeBucket.minutes), 60)
-  const ticks = hourTicks(max)
+  const ticks = hourTicks({ maxMinutes: max })
   const top = ticks.at(-1)!
-  const label = (timeBucket: (typeof buckets)[number]) =>
+
+  interface LabelProps {
+    timeBucket: (typeof buckets)[number]
+  }
+
+  const label = ({ timeBucket }: LabelProps) =>
     unit === 'day'
       ? format.day(timeBucket.from)
-      : fmt(messages.week, {
-          from: formatDate(locale, timeBucket.from, {
-            day: 'numeric',
-            month: 'short',
-          }),
-          to: formatDate(locale, timeBucket.to, {
-            day: 'numeric',
-            month: 'short',
-          }),
+      : fmt({
+          template: messages.week,
+          variables: {
+            from: formatDate({
+              locale,
+              date: timeBucket.from,
+              options: {
+                day: 'numeric',
+                month: 'short',
+              },
+            }),
+            to: formatDate({
+              locale,
+              date: timeBucket.to,
+              options: {
+                day: 'numeric',
+                month: 'short',
+              },
+            }),
+          },
         })
-  const short = (timeBucket: (typeof buckets)[number]) =>
-    formatDate(locale, timeBucket.from, {
-      day: 'numeric',
-      month: unit === 'day' ? undefined : 'short',
+
+  interface ShortProps {
+    timeBucket: (typeof buckets)[number]
+  }
+
+  const short = ({ timeBucket }: ShortProps) =>
+    formatDate({
+      locale,
+      date: timeBucket.from,
+      options: {
+        day: 'numeric',
+        month: unit === 'day' ? undefined : 'short',
+      },
     })
   const every = Math.ceil(buckets.length / 10)
   const liveId = useId()
@@ -184,7 +212,12 @@ export function TimeChart({
     (last, timeBucket, index) => (timeBucket.minutes > 0 ? index : last),
     0,
   )
-  const breakdown = (timeBucket: (typeof buckets)[number]) =>
+
+  interface BreakdownProps {
+    timeBucket: (typeof buckets)[number]
+  }
+
+  const breakdown = ({ timeBucket }: BreakdownProps) =>
     used
       .filter((taskType) => timeBucket.byType[taskType.id])
       .map((taskType) => ({
@@ -194,10 +227,15 @@ export function TimeChart({
         value: format.minutes(timeBucket.byType[taskType.id]!),
       }))
       .reverse()
-  const describe = (timeBucket: (typeof buckets)[number]) =>
-    `${label(timeBucket)}: ${format.minutes(timeBucket.minutes)}${
+
+  interface DescribeProps {
+    timeBucket: (typeof buckets)[number]
+  }
+
+  const describe = ({ timeBucket }: DescribeProps) =>
+    `${label({ timeBucket })}: ${format.minutes(timeBucket.minutes)}${
       timeBucket.minutes
-        ? `, ${breakdown(timeBucket)
+        ? `, ${breakdown({ timeBucket })
             .map((row) => `${row.label} ${row.value}`)
             .join(', ')}`
         : ''
@@ -237,7 +275,7 @@ export function TimeChart({
             {buckets.map((timeBucket) => (
               <tr key={timeBucket.from} className="border-t border-line">
                 <th scope="row" className="py-1 pr-3 font-normal">
-                  {label(timeBucket)}
+                  {label({ timeBucket })}
                 </th>
                 {used.map((taskType) => (
                   <td key={taskType.id} className="py-1 pr-3 text-right">
@@ -388,13 +426,15 @@ export function TimeChart({
               </ol>
             </div>
             <p id={liveId} aria-live="polite" className="sr-only">
-              {active !== null ? describe(buckets[active]!) : ''}
+              {active !== null
+                ? describe({ timeBucket: buckets[active]! })
+                : ''}
             </p>
             {active !== null && buckets[active]!.minutes > 0 && (
               <Tooltip
                 left={((active + 0.5) / buckets.length) * 100}
-                title={`${label(buckets[active]!)} · ${format.minutes(buckets[active]!.minutes)}`}
-                rows={breakdown(buckets[active]!)}
+                title={`${label({ timeBucket: buckets[active]! })} · ${format.minutes(buckets[active]!.minutes)}`}
+                rows={breakdown({ timeBucket: buckets[active]! })}
                 hint={
                   onOpen
                     ? unit === 'day'
@@ -414,7 +454,7 @@ export function TimeChart({
                 key={timeBucket.from}
                 className="min-w-0 flex-1 text-center"
               >
-                {index % every === 0 ? short(timeBucket) : ''}
+                {index % every === 0 ? short({ timeBucket }) : ''}
               </span>
             ))}
           </div>
@@ -434,24 +474,38 @@ export interface HourHeatmapProps {
  * Tylko wpisy z godzinami od–do.
  */
 export function HourHeatmap({ entries, className }: HourHeatmapProps) {
-  const messages = useMessages(reportsMessages).charts
+  const messages = useMessages({ dictionary: reportsMessages }).charts
   const format = useFormat()
   const { locale } = useI18n()
-  const map = hourHeatmap(entries)
+  const map = hourHeatmap({ entries })
   const hours = Array.from(
     { length: map.lastHour - map.firstHour + 1 },
     (_unused, index) => map.firstHour + index,
   )
   // 2026-11-16 to poniedziałek: z niego bierzemy nazwy dni w języku użytkownika.
   const days = Array.from({ length: 7 }, (_unused, index) =>
-    formatDate(locale, `2026-11-${16 + index}`, { weekday: 'short' }),
+    formatDate({
+      locale,
+      date: `2026-11-${16 + index}`,
+      options: { weekday: 'short' },
+    }),
   )
-  const level = (minutes: number) =>
+
+  interface LevelProps {
+    minutes: number
+  }
+
+  const level = ({ minutes }: LevelProps) =>
     minutes === 0
       ? 0
       : Math.min(4, Math.ceil((minutes / Math.max(1, map.max)) * 4))
   const SHADES = ['var(--muted)', '18%', '40%', '68%', '100%']
-  const fill = (intensity: number) =>
+
+  interface FillProps {
+    intensity: number
+  }
+
+  const fill = ({ intensity }: FillProps) =>
     intensity === 0
       ? SHADES[0]
       : `color-mix(in oklab, var(--wt-task) ${SHADES[intensity]}, var(--surface))`
@@ -482,7 +536,7 @@ export function HourHeatmap({ entries, className }: HourHeatmapProps) {
               key={limit}
               aria-hidden
               className="size-3 rounded-[3px]"
-              style={{ background: fill(limit) }}
+              style={{ background: fill({ intensity: limit }) }}
             />
           ))}
           {messages.hours.more}
@@ -492,7 +546,10 @@ export function HourHeatmap({ entries, className }: HourHeatmapProps) {
       <div
         tabIndex={0}
         role="region"
-        aria-label={fmt(messages.scrollRegion, { title: messages.hours.title })}
+        aria-label={fmt({
+          template: messages.scrollRegion,
+          variables: { title: messages.hours.title },
+        })}
         className="relative overflow-x-auto rounded-sm"
       >
         <table className="w-full border-separate border-spacing-[2px] text-xs">
@@ -523,10 +580,13 @@ export function HourHeatmap({ entries, className }: HourHeatmapProps) {
                 </th>
                 {hours.map((hour) => {
                   const rowItem = row[hour]!
-                  const text = fmt(messages.hours.cell, {
-                    day: days[index]!,
-                    hour: `${hour}:00–${hour + 1}:00`,
-                    time: format.minutes(rowItem),
+                  const text = fmt({
+                    template: messages.hours.cell,
+                    variables: {
+                      day: days[index]!,
+                      hour: `${hour}:00–${hour + 1}:00`,
+                      time: format.minutes(rowItem),
+                    },
                   })
 
                   return (
@@ -534,7 +594,11 @@ export function HourHeatmap({ entries, className }: HourHeatmapProps) {
                       key={hour}
                       title={text}
                       className="h-6 min-w-5 rounded-[3px]"
-                      style={{ background: fill(level(rowItem)) }}
+                      style={{
+                        background: fill({
+                          intensity: level({ minutes: rowItem }),
+                        }),
+                      }}
                     >
                       <span className="sr-only">{text}</span>
                     </td>
@@ -555,9 +619,9 @@ export interface EstimateChartProps {
 
 /** Trafność estymat: o ile zadania wyszły ponad (w prawo) albo poniżej (w lewo) estymaty. */
 export function EstimateChart({ rows }: EstimateChartProps) {
-  const messages = useMessages(reportsMessages).charts
+  const messages = useMessages({ dictionary: reportsMessages }).charts
   const format = useFormat()
-  const misses = estimateMisses(rows)
+  const misses = estimateMisses({ rows })
   const hasNoMisses = misses.length === 0
   if (hasNoMisses) {
     return (
@@ -610,9 +674,12 @@ export function EstimateChart({ rows }: EstimateChartProps) {
                   {estimateMiss.title}
                 </span>
                 <span className="shrink-0 text-ink-soft tabular-nums">
-                  {fmt(messages.estimates.row, {
-                    time: format.minutes(estimateMiss.minutes),
-                    estimate: format.minutes(estimateMiss.estimate),
+                  {fmt({
+                    template: messages.estimates.row,
+                    variables: {
+                      time: format.minutes(estimateMiss.minutes),
+                      estimate: format.minutes(estimateMiss.estimate),
+                    },
                   })}
                 </span>
               </p>
@@ -664,7 +731,7 @@ export function ColumnChart({
   items,
   color = 'var(--wt-task)',
 }: ColumnChartProps) {
-  const messages = useMessages(reportsMessages).charts
+  const messages = useMessages({ dictionary: reportsMessages }).charts
   const max = Math.max(...items.map((item) => item.value), 1)
   // Same zera (np. świeże konto): zamiast pustych słupków krótka informacja.
   const isAllZero = items.every((item) => item.value === 0)

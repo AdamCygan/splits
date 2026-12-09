@@ -29,7 +29,7 @@ export interface TaskSearchProps {
  * linku. Wybrane można kontynuować od razu (nowa sesja z timerem) albo wpisać w formularz.
  */
 export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
-  const messages = useMessages(entriesMessages).search
+  const messages = useMessages({ dictionary: entriesMessages }).search
   const format = useFormat()
   const { locale } = useI18n()
   const id = useId()
@@ -39,28 +39,48 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
   const [active, setActive] = useState(0)
   const [selected, setSelected] = useState<TaskSearchResult | null>(null)
   const deferredQuery = useDeferredValue(query.trim())
-  const search = useQuery(taskSearchQuery(deferredQuery))
+  const search = useQuery(taskSearchQuery({ query: deferredQuery }))
   const results = deferredQuery.length >= 2 ? (search.data ?? []) : []
   const resume = useResumeTask()
   const expanded = open && deferredQuery.length >= 2
 
-  const typeOf = (taskSearchResult: TaskSearchResult) =>
+  interface TypeOfProps {
+    taskSearchResult: TaskSearchResult
+  }
+
+  const typeOf = ({ taskSearchResult }: TypeOfProps) =>
     types.find((type) => type.id === taskSearchResult.entry.taskTypeId)
-  const meta = (taskSearchResult: TaskSearchResult) =>
+
+  interface MetaProps {
+    taskSearchResult: TaskSearchResult
+  }
+
+  const meta = ({ taskSearchResult }: MetaProps) =>
     [
-      typeOf(taskSearchResult)?.name,
-      fmt(messages.last, {
-        date: formatDate(locale, taskSearchResult.lastDate, {
-          day: 'numeric',
-          month: 'short',
-        }),
+      typeOf({ taskSearchResult })?.name,
+      fmt({
+        template: messages.last,
+        variables: {
+          date: formatDate({
+            locale,
+            date: taskSearchResult.lastDate,
+            options: {
+              day: 'numeric',
+              month: 'short',
+            },
+          }),
+        },
       }),
       format.minutes(taskSearchResult.workedMinutes),
     ]
       .filter(Boolean)
       .join(', ')
 
-  const choose = (taskSearchResult: TaskSearchResult | undefined) => {
+  interface ChooseProps {
+    taskSearchResult: TaskSearchResult | undefined
+  }
+
+  const choose = ({ taskSearchResult }: ChooseProps) => {
     if (!taskSearchResult) {
       return
     }
@@ -88,7 +108,7 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
       )
     } else if (picksResult) {
       keyboardEvent.preventDefault()
-      choose(activeResult)
+      choose({ taskSearchResult: activeResult })
     } else if (isEscape) {
       if (expanded) {
         setOpen(false)
@@ -154,7 +174,7 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
                   // mousedown zamiast click: pole nie traci fokusu przed wyborem.
                   onMouseDown={(event) => {
                     event.preventDefault()
-                    choose(result)
+                    choose({ taskSearchResult: result })
                   }}
                   onMouseEnter={() => setActive(index)}
                   className={cn(
@@ -165,14 +185,16 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
                   <span
                     aria-hidden
                     className="mt-1.5 size-2.5 shrink-0 rounded-full"
-                    style={{ background: typeOf(result)?.color }}
+                    style={{
+                      background: typeOf({ taskSearchResult: result })?.color,
+                    }}
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">
                       {result.entry.title}
                     </span>
                     <span className="block truncate text-sm text-ink-soft">
-                      {meta(result)}
+                      {meta({ taskSearchResult: result })}
                     </span>
                   </span>
                   {result.running ? (
@@ -192,19 +214,25 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
       {selected && (
         <div
           role="group"
-          aria-label={fmt(messages.selected, { name: selected.entry.title })}
+          aria-label={fmt({
+            template: messages.selected,
+            variables: { name: selected.entry.title },
+          })}
           className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-muted/40 px-3 py-2.5"
         >
           <span className="min-w-0 flex-1 basis-48">
             <TaskLink
               task={selected.entry}
-              label={fmt(messages.detailsNamed, { name: selected.entry.title })}
+              label={fmt({
+                template: messages.detailsNamed,
+                variables: { name: selected.entry.title },
+              })}
               className="block truncate font-medium"
             >
               {selected.entry.title}
             </TaskLink>
             <span className="block text-sm text-ink-soft">
-              {meta(selected)}
+              {meta({ taskSearchResult: selected })}
               {selected.finished && `, ${messages.doneLower}`}
             </span>
           </span>

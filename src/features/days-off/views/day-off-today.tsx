@@ -15,8 +15,8 @@ export interface DayOffButtonProps {
 
 /** Przycisk „Dzień wolny” w nagłówku Dziś (gdy wybrany dzień nie jest jeszcze wolny). */
 export function DayOffButton({ date }: DayOffButtonProps) {
-  const messages = useMessages(daysOffMessages)
-  const day = useQuery(daysOffQuery(date, date)).data?.[0]
+  const messages = useMessages({ dictionary: daysOffMessages })
+  const day = useQuery(daysOffQuery({ from: date, to: date })).data?.[0]
   const [open, setOpen] = useState(false)
   if (day) {
     return null
@@ -44,8 +44,8 @@ export interface DayOffBannerProps {
 
 /** Baner na Dziś, gdy wybrany dzień jest wolny: rodzaj, notatka, zmiana albo usunięcie. */
 export function DayOffBanner({ date }: DayOffBannerProps) {
-  const messages = useMessages(daysOffMessages)
-  const day = useQuery(daysOffQuery(date, date)).data?.[0]
+  const messages = useMessages({ dictionary: daysOffMessages })
+  const day = useQuery(daysOffQuery({ from: date, to: date })).data?.[0]
   const [editing, setEditing] = useState(false)
   const remove = useRemoveDaysOff({ success: messages.banner.removed })
   if (!day) {
@@ -69,7 +69,10 @@ export function DayOffBanner({ date }: DayOffBannerProps) {
       </span>
       <div className="min-w-0 flex-1">
         <p className="font-semibold">
-          {fmt(messages.banner.title, { kind: messages.kinds[day.kind] })}
+          {fmt({
+            template: messages.banner.title,
+            variables: { kind: messages.kinds[day.kind] },
+          })}
           {day.note && (
             <span className="font-normal text-ink-soft">: {day.note}</span>
           )}

@@ -19,8 +19,8 @@ export interface DeleteAccountCardProps {
 
 /** Strefa zagrożenia: usunięcie konta kodem wysłanym na adres konta. */
 export function DeleteAccountCard({ user }: DeleteAccountCardProps) {
-  const messages = useMessages(settingsMessages).account
-  const viewModel = useDeleteAccountViewModel(user)
+  const messages = useMessages({ dictionary: settingsMessages }).account
+  const viewModel = useDeleteAccountViewModel({ user })
 
   return (
     <SettingsCard
@@ -43,20 +43,22 @@ interface DeleteAccountDialogProps {
 
 /** Krok 1: wysłanie kodu. Krok 2: kod z e-maila i ostateczne usunięcie. */
 function DeleteAccountDialog({ viewModel }: DeleteAccountDialogProps) {
-  const messages = useMessages(settingsMessages).account
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).account
+  const app = useMessages({ dictionary: appMessages })
 
   return (
     <Dialog open onOpenChange={(open) => !open && viewModel.close()}>
       <DialogContent
         size="sm"
         title={messages.deleteTitle}
-        description={fmt(
-          viewModel.codeSent ? messages.codeSent : messages.deleteText,
-          {
+        description={fmt({
+          template: viewModel.codeSent
+            ? messages.codeSent
+            : messages.deleteText,
+          variables: {
             email: viewModel.email,
           },
-        )}
+        })}
         closeLabel={app.actions.close}
         footer={
           <>

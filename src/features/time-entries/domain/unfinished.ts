@@ -11,20 +11,26 @@ export const UNFINISHED_LOOKBACK_DAYS = 14
 /** Najwięcej pozycji na liście „Do dokończenia”. */
 export const UNFINISHED_LIMIT = 6
 
+export interface UnfinishedTasksProps {
+  entries: ReadonlyArray<TimeEntry>
+  today: string
+  kindOf: (taskTypeId: string) => WorkKind | undefined
+}
+
 /**
  * Zadania z poprzednich dni, które nie są zakończone: ostatnia praca w ciągu
  * `UNFINISHED_LOOKBACK_DAYS` dni przed `today`, bez pracy dziś (dzisiejsze są już na liście dnia),
  * bez znacznika „zakończone” i nie z typów spotkań (spotkanie się nie „kontynuuje”).
  * Najświeższe najpierw.
  */
-export function unfinishedTasks(
-  entries: ReadonlyArray<TimeEntry>,
-  today: string,
-  kindOf: (taskTypeId: string) => WorkKind | undefined,
-): Array<UnfinishedTask> {
-  const from = addDays(today, -UNFINISHED_LOOKBACK_DAYS)
+export function unfinishedTasks({
+  entries,
+  today,
+  kindOf,
+}: UnfinishedTasksProps): Array<UnfinishedTask> {
+  const from = addDays({ value: today, days: -UNFINISHED_LOOKBACK_DAYS })
 
-  return aggregateTasks(entries)
+  return aggregateTasks({ entries })
     .filter(
       (task) =>
         task.lastDate < today &&

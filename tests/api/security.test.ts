@@ -23,15 +23,23 @@ interface Session {
 }
 const PASSWORD = 'correct horse 42'
 
-const mailsTo = (to: string) => outbox.filter((email) => email.to === to)
+interface MailsToProps {
+  to: string
+}
+
+const mailsTo = ({ to }: MailsToProps) =>
+  outbox.filter((email) => email.to === to)
 
 afterEach(() => serverEnv.adminEmails.clear())
 
 describe('email confirmation', () => {
   it('Should send a link on sign-up and confirm the address with it', async () => {
-    const { apiClient, email } = await registered('en', { verify: false })
+    const { apiClient, email } = await registered({
+      locale: 'en',
+      verify: false,
+    })
 
-    expect(mailsTo(email).at(-1)?.subject).toBe(
+    expect(mailsTo({ to: email }).at(-1)?.subject).toBe(
       'Confirm your email for Timeblame',
     )
     expect(
@@ -50,7 +58,7 @@ describe('email confirmation', () => {
     const confirmed = await apiClient.post<{ kind: string }>(
       '/auth/email/confirm',
       {
-        token: lastToken(email),
+        token: lastToken({ to: email }),
       },
     )
 
@@ -61,8 +69,11 @@ describe('email confirmation', () => {
     expect((await apiClient.post('/account/email/verify')).status).toBe(409)
     // Link działa tylko raz.
     expect(
-      (await apiClient.post('/auth/email/confirm', { token: lastToken(email) }))
-        .status,
+      (
+        await apiClient.post('/auth/email/confirm', {
+          token: lastToken({ to: email }),
+        })
+      ).status,
     ).toBe(400)
   })
 })
@@ -95,19 +106,19 @@ describe('changing the email address', () => {
     expect(
       (await apiClient.get<{ email: string }>('/account')).body.email,
     ).toBe(email)
-    expect(mailsTo(email).at(-1)?.subject).toBe(
+    expect(mailsTo({ to: email }).at(-1)?.subject).toBe(
       'Your Timeblame email is about to change',
     )
 
     const done = await client().post<{ kind: string }>('/auth/email/confirm', {
-      token: lastToken(next),
+      token: lastToken({ to: next }),
     })
 
     expect(done.body.kind).toBe('changed')
     expect(
       (await apiClient.get<{ email: string }>('/account')).body.email,
     ).toBe(next)
-    expect(mailsTo(email).at(-1)?.subject).toBe(
+    expect(mailsTo({ to: email }).at(-1)?.subject).toBe(
       'Your Timeblame email was changed',
     )
     const relogin = await client().post<Session>('/auth/login', {
@@ -150,7 +161,7 @@ describe('two-step login', () => {
       recoveryCodes: Array<string>
     }>('/account/2fa/enable', {
       secret: setup.body.secret,
-      code: totpAt(setup.body.secret, currentStep()),
+      code: totpAt({ secret: setup.body.secret, step: currentStep() }),
       password: PASSWORD,
     })
 
@@ -211,7 +222,7 @@ describe('two-step login', () => {
     // Krok po tym użytym przy włączaniu (ten sam kod nie działa dwa razy).
     const login = await client().post('/auth/login/2fa', {
       mfaToken: first.body.mfaToken,
-      code: totpAt(secret, currentStep() + 1),
+      code: totpAt({ secret, step: currentStep() + 1 }),
     })
 
     expect(login.status).toBe(200)
@@ -273,11 +284,12 @@ describe('deleting the account', () => {
     const { apiClient, email, username } = await registered()
 
     expect((await apiClient.post('/account/delete-code')).status).toBe(204)
-    expect(mailsTo(email).at(-1)?.subject).toBe(
+    expect(mailsTo({ to: email }).at(-1)?.subject).toBe(
       'Your code to delete your Timeblame account',
     )
     expect(
-      (await apiClient.del('/account', { code: lastDeleteCode(email) })).status,
+      (await apiClient.del('/account', { code: lastDeleteCode({ to: email }) }))
+        .status,
     ).toBe(204)
     const login = await client().post('/auth/login', {
       login: username,
@@ -292,7 +304,7 @@ describe('deleting the account', () => {
 
     await apiClient.post('/account/delete-code')
     const response = await apiClient.del<{ code: string }>('/account', {
-      code: otherCode(lastDeleteCode(email)),
+      code: otherCode({ code: lastDeleteCode({ to: email }) }),
     })
 
     expect([response.status, response.body.code]).toEqual([
@@ -306,7 +318,7 @@ describe('deleting the account', () => {
     const { apiClient, email } = await registered()
 
     await apiClient.post('/account/delete-code')
-    const first = lastDeleteCode(email)
+    const first = lastDeleteCode({ to: email })
 
     await apiClient.post('/account/delete-code')
     const response = await apiClient.del<{ code: string }>('/account', {

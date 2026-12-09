@@ -83,9 +83,11 @@ export function client() {
       'image/',
     )
     if (isImage) {
+      const bodyValue = new Uint8Array(await response.arrayBuffer()) as T
+
       return {
         status: response.status,
-        body: new Uint8Array(await response.arrayBuffer()) as T,
+        body: bodyValue,
         headers: response.headers,
       }
     }
@@ -96,20 +98,26 @@ export function client() {
     return { status: response.status, body: parsed, headers: response.headers }
   }
 
+  const get = <T = unknown>(path: string) => call<T>('GET', path)
+  const post = <T = unknown>(
+    path: string,
+    body?: unknown,
+    headers?: Record<string, string>,
+  ) => call<T>('POST', path, body, headers)
+  const put = <T = unknown>(path: string, body?: unknown) =>
+    call<T>('PUT', path, body)
+  const del = <T = unknown>(path: string, body?: unknown) =>
+    call<T>('DELETE', path, body)
+  const patch = <T = unknown>(path: string, body?: unknown) =>
+    call<T>('PATCH', path, body)
+
   return {
     call,
-    get: <T = unknown>(path: string) => call<T>('GET', path),
-    post: <T = unknown>(
-      path: string,
-      body?: unknown,
-      headers?: Record<string, string>,
-    ) => call<T>('POST', path, body, headers),
-    put: <T = unknown>(path: string, body?: unknown) =>
-      call<T>('PUT', path, body),
-    del: <T = unknown>(path: string, body?: unknown) =>
-      call<T>('DELETE', path, body),
-    patch: <T = unknown>(path: string, body?: unknown) =>
-      call<T>('PATCH', path, body),
+    get,
+    post,
+    put,
+    del,
+    patch,
     cookies,
   }
 }
@@ -119,15 +127,17 @@ export type ApiClient = ReturnType<typeof client>
 let count = 0
 
 export interface RegisteredOptions {
+  locale?: 'en' | 'pl'
   verify?: boolean
   /** Konto Pro (bez limitów planu Free), gdy test sprawdza coś innego niż limity. */
   pro?: boolean
 }
 
-export async function registered(
-  locale: 'en' | 'pl' = 'en',
-  { verify = true, pro = false }: RegisteredOptions = {},
-) {
+export async function registered({
+  locale = 'en',
+  verify = true,
+  pro = false,
+}: RegisteredOptions = {}) {
   const apiClient = client()
   const id = `${Date.now().toString(36)}${count++}`
   const response = await apiClient.post('/auth/register', {
@@ -145,7 +155,7 @@ export async function registered(
   // Jak prawdziwy użytkownik: link z e-maila potwierdza adres (zakupy tego wymagają).
   if (verify) {
     await apiClient.post('/auth/email/confirm', {
-      token: lastToken(`user${id}@example.com`),
+      token: lastToken({ to: `user${id}@example.com` }),
     })
   }
 
@@ -156,7 +166,10 @@ export async function registered(
       .where(sql`lower(${users.email}) = ${`user${id}@example.com`}`)
   }
 
-  return { apiClient, username: `user${id}`, email: `user${id}@example.com` }
+  const username = `user${id}`
+  const email = `user${id}@example.com`
+
+  return { apiClient, username, email }
 }
 
 /** Konto z rolą administratora (zarejestrowane i potwierdzone jak każde inne). */
@@ -171,8 +184,12 @@ export async function registeredAdmin() {
   return account
 }
 
+export interface LastTokenProps {
+  to: string
+}
+
 /** Token z ostatniego linku wysłanego na adres (z lokalnej skrzynki e-maili). */
-export function lastToken(to: string): string {
+export function lastToken({ to }: LastTokenProps): string {
   const mail = [...outbox]
     .reverse()
     .find((email) => email.to === to && /token=/.test(email.text))
@@ -183,8 +200,12 @@ export function lastToken(to: string): string {
   return /token=([\w-]+)/.exec(mail.text)![1]!
 }
 
+export interface LastDeleteCodeProps {
+  to: string
+}
+
 /** Kod usunięcia konta z ostatniego e-maila na adres (6 cyfr w osobnej linii). */
-export function lastDeleteCode(to: string): string {
+export function lastDeleteCode({ to }: LastDeleteCodeProps): string {
   const mail = [...outbox]
     .reverse()
     .find((email) => email.to === to && /delete/i.test(email.subject))
@@ -196,8 +217,12 @@ export function lastDeleteCode(to: string): string {
   return code
 }
 
+export interface OtherCodeProps {
+  code: string
+}
+
 /** Inny poprawny kod niż podany (do sprawdzania odrzucenia złego kodu). */
-export const otherCode = (code: string) =>
+export const otherCode = ({ code }: OtherCodeProps) =>
   String((Number(code) + 1) % 1_000_000).padStart(6, '0')
 
 export async function sample() {

@@ -16,16 +16,24 @@ export interface DaysOffApi {
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const daysOffApi: DaysOffApi = {
   list: (from, to) =>
-    get(
-      `/days-off?${new URLSearchParams({ from, to })}`,
-      z.array(dayOffSchema),
-    ),
+    get({
+      path: `/days-off?${new URLSearchParams({ from, to })}`,
+      schema: z.array(dayOffSchema),
+    }),
   set: (input, apply) =>
-    send('PUT', withApply('/days-off', apply), z.array(dayOffSchema), input),
+    send({
+      method: 'PUT',
+      path: withApply({ path: '/days-off', apply }),
+      schema: z.array(dayOffSchema),
+      body: input,
+    }),
   remove: (from, to, apply) =>
-    send(
-      'DELETE',
-      withApply(`/days-off?${new URLSearchParams({ from, to })}`, apply),
-      emptyResponse,
-    ),
+    send({
+      method: 'DELETE',
+      path: withApply({
+        path: `/days-off?${new URLSearchParams({ from, to })}`,
+        apply,
+      }),
+      schema: emptyResponse,
+    }),
 }

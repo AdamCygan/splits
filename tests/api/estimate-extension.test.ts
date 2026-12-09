@@ -19,7 +19,7 @@ async function setup() {
   const { apiClient } = await registered()
   const types =
     await apiClient.get<Array<{ id: string; kind: string }>>('/task-types')
-  const today = todayIn('Europe/Warsaw')
+  const today = todayIn({ timeZone: 'Europe/Warsaw' })
   const base = {
     projectId: null,
     link: null,
@@ -29,10 +29,13 @@ async function setup() {
     running: false,
   }
 
+  const task = types.body.find((taskType) => taskType.kind === 'task')!.id
+  const meeting = types.body.find((taskType) => taskType.kind === 'meeting')!.id
+
   return {
     apiClient,
-    task: types.body.find((taskType) => taskType.kind === 'task')!.id,
-    meeting: types.body.find((taskType) => taskType.kind === 'meeting')!.id,
+    task,
+    meeting,
     base,
   }
 }

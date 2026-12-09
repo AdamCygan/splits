@@ -14,11 +14,25 @@ export interface TagsApi {
 
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const tagsApi: TagsApi = {
-  list: () => get('/tags', z.array(tagSchema)),
+  list: () => get({ path: '/tags', schema: z.array(tagSchema) }),
   create: (input, apply) =>
-    send('POST', withApply('/tags', apply), tagSchema, input),
+    send({
+      method: 'POST',
+      path: withApply({ path: '/tags', apply }),
+      schema: tagSchema,
+      body: input,
+    }),
   update: (id, input, apply) =>
-    send('PUT', withApply(`/tags/${id}`, apply), tagSchema, input),
+    send({
+      method: 'PUT',
+      path: withApply({ path: `/tags/${id}`, apply }),
+      schema: tagSchema,
+      body: input,
+    }),
   remove: (id, apply) =>
-    send('DELETE', withApply(`/tags/${id}`, apply), emptyResponse),
+    send({
+      method: 'DELETE',
+      path: withApply({ path: `/tags/${id}`, apply }),
+      schema: emptyResponse,
+    }),
 }

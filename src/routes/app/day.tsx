@@ -14,7 +14,7 @@ interface DaySearch {
 export const Route = createFileRoute('/app/day')({
   /** ?date=YYYY-MM-DD: dzień z wykresu w Raportach; bez daty = dziś. */
   validateSearch: (search: Record<string, unknown>): DaySearch =>
-    typeof search.date === 'string' && isValidDate(search.date)
+    typeof search.date === 'string' && isValidDate({ value: search.date })
       ? { date: search.date }
       : {},
   head: () => ({
@@ -28,7 +28,7 @@ export const Route = createFileRoute('/app/day')({
 function DayRoute() {
   const { date } = Route.useSearch()
   const settings = useQuery(settingsQuery).data
-  const day = date ?? todayIn(settings?.timezone)
+  const day = date ?? todayIn({ timeZone: settings?.timezone })
 
   return <DayPage key={day} date={day} />
 }

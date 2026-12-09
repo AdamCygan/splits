@@ -22,7 +22,7 @@ export interface DayTimelineProps {
  * odcinek (dymek ze szczegółami), kliknięcie albo Enter otwiera zadanie.
  */
 export function DayTimeline({ viewModel }: DayTimelineProps) {
-  const messages = useMessages(dayViewMessages).timeline
+  const messages = useMessages({ dictionary: dayViewMessages }).timeline
   const format = useFormat()
   const [active, setActive] = useState<number | null>(null)
   const liveId = useId()
@@ -80,24 +80,36 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
     )
   }
 
-  const axis = timelineAxis(span)
-  const used = stackOrder(
-    viewModel.types.filter((type) =>
+  const axis = timelineAxis({ span })
+  const used = stackOrder({
+    types: viewModel.types.filter((type) =>
       blocks.some((dayBlock) => dayBlock.taskTypeId === type.id),
     ),
-  )
-  const labelOf = (dayBlock: DayBlock) =>
-    fmt(messages.block, {
-      name:
-        dayBlock.kind === 'break'
-          ? messages.break
-          : `${viewModel.typeOf(dayBlock.taskTypeId)?.name ?? ''}: ${dayBlock.title}`,
-      from: format.time(dayBlock.start),
-      to: format.time(dayBlock.end),
-      time: format.minutes(dayBlock.minutes),
+  })
+
+  interface LabelOfProps {
+    dayBlock: DayBlock
+  }
+
+  const labelOf = ({ dayBlock }: LabelOfProps) =>
+    fmt({
+      template: messages.block,
+      variables: {
+        name:
+          dayBlock.kind === 'break'
+            ? messages.break
+            : `${viewModel.typeOf(dayBlock.taskTypeId)?.name ?? ''}: ${dayBlock.title}`,
+        from: format.time(dayBlock.start),
+        to: format.time(dayBlock.end),
+        time: format.minutes(dayBlock.minutes),
+      },
     })
 
-  const minuteAt = (mouseEvent: MouseEvent<HTMLElement>) => {
+  interface MinuteAtProps {
+    mouseEvent: MouseEvent<HTMLElement>
+  }
+
+  const minuteAt = ({ mouseEvent }: MinuteAtProps) => {
     const box = mouseEvent.currentTarget.getBoundingClientRect()
 
     return axis.at((mouseEvent.clientX - box.left) / box.width)
@@ -137,14 +149,24 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
           aria-describedby={liveId}
           className="relative h-14 cursor-pointer rounded-md bg-muted outline-offset-4"
           onPointerMove={(event) => {
-            const blockIndexAtItem = blockIndexAt(blocks, minuteAt(event))
+            const blockIndexAtItem = blockIndexAt({
+              blocks,
+              minute: minuteAt({ mouseEvent: event }),
+            })
 
             setActive(blockIndexAtItem === -1 ? null : blockIndexAtItem)
           }}
           onPointerLeave={() => setActive(null)}
           // Odcinek pod kursorem (także przy dotyku, gdzie nie ma najechania).
           onClick={(event) =>
-            viewModel.openBlock(blocks[blockIndexAt(blocks, minuteAt(event))])
+            viewModel.openBlock(
+              blocks[
+                blockIndexAt({
+                  blocks,
+                  minute: minuteAt({ mouseEvent: event }),
+                })
+              ],
+            )
           }
           onFocus={() => setActive((previousIndex) => previousIndex ?? 0)}
           onBlur={() => setActive(null)}
@@ -201,7 +223,7 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
           ))}
         </div>
         <p id={liveId} aria-live="polite" className="sr-only">
-          {current ? labelOf(current) : ''}
+          {current ? labelOf({ dayBlock: current }) : ''}
         </p>
         {current && (
           <div

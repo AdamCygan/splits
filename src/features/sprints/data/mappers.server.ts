@@ -1,9 +1,13 @@
 import type { Sprint, SprintCadence } from '#/features/sprints/data/dto'
 import type * as schema from '#/server/db/schema'
 
-export const toCadence = (
-  sprintCadenceRow: typeof schema.sprintCadences.$inferSelect | undefined,
-): SprintCadence | null =>
+export interface ToCadenceProps {
+  sprintCadenceRow: typeof schema.sprintCadences.$inferSelect | undefined
+}
+
+export const toCadence = ({
+  sprintCadenceRow,
+}: ToCadenceProps): SprintCadence | null =>
   sprintCadenceRow
     ? {
         lengthDays: sprintCadenceRow.lengthDays,

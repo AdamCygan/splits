@@ -18,12 +18,12 @@ export interface SaveDaysOffOptions {
 
 /** Zapis dni wolnych (nowy zakres albo zmiana istniejącego), z komunikatem o liczbie dni. */
 export function useSaveDaysOff({ replacing, onSaved }: SaveDaysOffOptions) {
-  const messages = useMessages(daysOffMessages)
+  const messages = useMessages({ dictionary: daysOffMessages })
   const format = useFormat()
 
-  return useApplyMutation(
-    'daysOff',
-    async (input: DayOffInput, apply) => {
+  return useApplyMutation({
+    kind: 'daysOff',
+    callback: async (input: DayOffInput, apply) => {
       if (replacing) {
         const removed = await daysOffApi.remove(
           replacing.from,
@@ -37,7 +37,7 @@ export function useSaveDaysOff({ replacing, onSaved }: SaveDaysOffOptions) {
 
       return daysOffApi.set(input, apply)
     },
-    {
+    options: {
       invalidate: [keys.daysOff],
       success: (saved: Array<DayOff>) =>
         saved.length === 0
@@ -45,7 +45,7 @@ export function useSaveDaysOff({ replacing, onSaved }: SaveDaysOffOptions) {
           : format.plural(messages.dialog.saved, saved.length),
       onSuccess: onSaved,
     },
-  )
+  })
 }
 
 export interface RemoveDaysOffOptions {
@@ -55,9 +55,10 @@ export interface RemoveDaysOffOptions {
 
 /** Usunięcie dni wolnych z zakresu (jeden dzień albo cały urlop). */
 export function useRemoveDaysOff({ success, onRemoved }: RemoveDaysOffOptions) {
-  return useApplyMutation(
-    'daysOff',
-    (range: DateRange, apply) => daysOffApi.remove(range.from, range.to, apply),
-    { invalidate: [keys.daysOff], success, onSuccess: onRemoved },
-  )
+  return useApplyMutation({
+    kind: 'daysOff',
+    callback: (range: DateRange, apply) =>
+      daysOffApi.remove(range.from, range.to, apply),
+    options: { invalidate: [keys.daysOff], success, onSuccess: onRemoved },
+  })
 }

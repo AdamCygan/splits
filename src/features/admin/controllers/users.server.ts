@@ -20,32 +20,32 @@ import { ErrorCode } from '#/shared/domain/error-code'
 
 export const userRoutes = new Hono<AppEnv>()
   .get('/users', async (context) => {
-    const input = parse(listInput, context.req.query())
+    const input = parse({ schema: listInput, raw: context.req.query() })
     const { page, ...filter } = input
 
-    return context.json(await listUsers(page, filter))
+    return context.json(await listUsers({ page, filter }))
   })
 
   /** Wszystkie konta z filtrami (do CSV w przeglądarce); eksport trafia do dziennika. */
   .get('/users/export', async (context) => {
     const admin = context.get('admin')!
-    const filter = parse(userFilterInput, context.req.query())
+    const filter = parse({ schema: userFilterInput, raw: context.req.query() })
 
-    return context.json(await exportUsers(admin, filter))
+    return context.json(await exportUsers({ admin, filter }))
   })
 
   /** Szczegóły konta: dane, bezpieczeństwo, zalogowane urządzenia i płatności. */
   .get('/users/:id', async (context) => {
-    const user = await findUser(context.req.param('id'))
+    const user = await findUser({ id: context.req.param('id') })
 
-    return context.json(await getUserDetail(user))
+    return context.json(await getUserDetail({ user }))
   })
 
   /** Zmiana planu, roli albo blokada. Każda zmiana osobno w dzienniku. */
   .patch('/users/:id', async (context) => {
     const admin = context.get('admin')!
-    const user = await findUser(context.req.param('id'))
-    const input = await body(context, patchInput)
+    const user = await findUser({ id: context.req.param('id') })
+    const input = await body({ context, schema: patchInput })
     const self = user.id === admin.id
     const changesOwnAccess =
       self && (input.role !== undefined || input.disabled !== undefined)
@@ -61,20 +61,20 @@ export const userRoutes = new Hono<AppEnv>()
 
     // Właściciela (ADMIN_EMAILS) nie da się zdegradować ani zablokować z panelu.
     const demotesOwner =
-      isOwner(user) && (input.role === 'client' || input.disabled === true)
+      isOwner({ user }) && (input.role === 'client' || input.disabled === true)
     if (demotesOwner) {
       throw new ApiError('admin.owner', ErrorCode.Validation)
     }
 
-    return context.json(await changeUser(admin, user, input))
+    return context.json(await changeUser({ admin, user, input }))
   })
 
   /** Wylogowanie ze wszystkich urządzeń (np. po zgłoszeniu przejęcia konta). */
   .post('/users/:id/revoke-sessions', async (context) => {
     const admin = context.get('admin')!
-    const user = await findUser(context.req.param('id'))
+    const user = await findUser({ id: context.req.param('id') })
 
-    await revokeUserSessions(admin, user)
+    await revokeUserSessions({ admin, user })
 
     return context.body(null, 204)
   })
@@ -85,18 +85,18 @@ export const userRoutes = new Hono<AppEnv>()
    */
   .delete('/users/:id', async (context) => {
     const admin = context.get('admin')!
-    const user = await findUser(context.req.param('id'))
+    const user = await findUser({ id: context.req.param('id') })
     const isSelf = user.id === admin.id
     if (isSelf) {
       throw new ApiError('admin.self', ErrorCode.Validation)
     }
 
-    const isOwnerAccount = isOwner(user)
+    const isOwnerAccount = isOwner({ user })
     if (isOwnerAccount) {
       throw new ApiError('admin.owner', ErrorCode.Validation)
     }
 
-    const input = await body(context, deleteInput)
+    const input = await body({ context, schema: deleteInput })
     const isEmailMismatch =
       input.confirmEmail.toLowerCase() !== user.email.toLowerCase()
     if (isEmailMismatch) {
@@ -107,7 +107,7 @@ export const userRoutes = new Hono<AppEnv>()
       )
     }
 
-    await deleteUser(admin, user)
+    await deleteUser({ admin, user })
 
     return context.body(null, 204)
   })

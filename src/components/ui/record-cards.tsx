@@ -87,10 +87,15 @@ export function SortPicker<TColumn extends string>({
   onSort,
   className,
 }: SortPickerProps<TColumn>) {
-  const messages = useMessages(commonMessages).sort
+  const messages = useMessages({ dictionary: commonMessages }).sort
   const isAscending = direction === 'asc'
   const Icon = isAscending ? ArrowUp : ArrowDown
-  const findOption = (value: string) =>
+
+  interface FindOptionProps {
+    value: string
+  }
+
+  const findOption = ({ value }: FindOptionProps) =>
     options.find((option) => option.value === value)
 
   return (
@@ -102,7 +107,7 @@ export function SortPicker<TColumn extends string>({
         <Select
           value={column}
           onChange={(event) => {
-            const picked = findOption(event.target.value)
+            const picked = findOption({ value: event.target.value })
             if (picked) {
               onSort(picked.value)
             }

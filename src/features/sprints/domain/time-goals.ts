@@ -8,23 +8,32 @@ export interface GoalDraft {
   time: string
 }
 
-export const goalDrafts = (
-  goals: ReadonlyArray<SprintTimeGoal>,
-  minutesLabel: (minutes: number) => string,
-): Array<GoalDraft> =>
+export interface GoalDraftsProps {
+  goals: ReadonlyArray<SprintTimeGoal>
+  minutesLabel: (minutes: number) => string
+}
+
+export const goalDrafts = ({
+  goals,
+  minutesLabel,
+}: GoalDraftsProps): Array<GoalDraft> =>
   goals.map((sprintTimeGoal) => ({
     key: crypto.randomUUID(),
     taskTypeId: sprintTimeGoal.taskTypeId,
     time: minutesLabel(sprintTimeGoal.minutes),
   }))
 
+export interface GoalsFromDraftsProps {
+  rows: ReadonlyArray<GoalDraft>
+}
+
 /** Cele do zapisu albo null, gdy któryś wiersz jest niepoprawny. */
-export function goalsFromDrafts(
-  rows: ReadonlyArray<GoalDraft>,
-): Array<SprintTimeGoal> | null {
+export function goalsFromDrafts({
+  rows,
+}: GoalsFromDraftsProps): Array<SprintTimeGoal> | null {
   const goals = rows.map((goalDraft) => ({
     taskTypeId: goalDraft.taskTypeId,
-    minutes: parseDuration(goalDraft.time) ?? 0,
+    minutes: parseDuration({ raw: goalDraft.time }) ?? 0,
   }))
 
   return goals.every((goal) => goal.taskTypeId && goal.minutes > 0)

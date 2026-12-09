@@ -6,13 +6,22 @@ import { z } from '#/lib/zod'
 import { base } from '#/shared/data/http'
 import type { R } from '#/shared/data/http'
 
+interface AuthProps<T> {
+  path: string
+  schema: z.ZodType<T>
+  body?: unknown
+}
+
 /** Endpointy auth: 401 oznacza złe dane, a nie wygasłą sesję — bez automatycznego odświeżania. */
-const auth = <T>(path: string, schema: z.ZodType<T>, body?: unknown) =>
-  apiRequest(`${base}/auth${path}`, {
-    method: 'POST',
-    schema,
-    body,
-    retryOnUnauthorized: false,
+const auth = <T>({ path, schema, body }: AuthProps<T>) =>
+  apiRequest({
+    path: `${base}/auth${path}`,
+    options: {
+      method: 'POST',
+      schema,
+      body,
+      retryOnUnauthorized: false,
+    },
   })
 
 export interface AuthApi {
@@ -34,25 +43,39 @@ export interface AuthApi {
 
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const authApi: AuthApi = {
-  register: (input) => auth('/register', sessionSchema, input),
-  login: (input) => auth('/login', loginResultSchema, input),
+  register: (input) =>
+    auth({ path: '/register', schema: sessionSchema, body: input }),
+  login: (input) =>
+    auth({ path: '/login', schema: loginResultSchema, body: input }),
   loginWithCode: (mfaToken, code) =>
-    auth('/login/2fa', sessionSchema, { mfaToken, code }),
-  confirmEmail: (token) =>
-    auth(
-      '/email/confirm',
-      z.object({ kind: z.enum(['verified', 'changed']) }),
-      { token },
-    ),
-  restore: () => auth('/refresh', sessionSchema),
-  logout: () => auth('/logout', emptyResponse),
-  forgotPassword: (email) => auth('/forgot-password', emptyResponse, { email }),
-  resetPassword: (token, password) =>
-    auth('/reset-password', emptyResponse, { token, password }),
-  providers: () =>
-    apiRequest(`${base}/auth/providers`, {
-      schema: z.object({ google: z.boolean() }),
-      retryOnUnauthorized: false,
+    auth({
+      path: '/login/2fa',
+      schema: sessionSchema,
+      body: { mfaToken, code },
     }),
-  demo: (input) => auth('/demo', sessionSchema, input),
+  confirmEmail: (token) =>
+    auth({
+      path: '/email/confirm',
+      schema: z.object({ kind: z.enum(['verified', 'changed']) }),
+      body: { token },
+    }),
+  restore: () => auth({ path: '/refresh', schema: sessionSchema }),
+  logout: () => auth({ path: '/logout', schema: emptyResponse }),
+  forgotPassword: (email) =>
+    auth({ path: '/forgot-password', schema: emptyResponse, body: { email } }),
+  resetPassword: (token, password) =>
+    auth({
+      path: '/reset-password',
+      schema: emptyResponse,
+      body: { token, password },
+    }),
+  providers: () =>
+    apiRequest({
+      path: `${base}/auth/providers`,
+      options: {
+        schema: z.object({ google: z.boolean() }),
+        retryOnUnauthorized: false,
+      },
+    }),
+  demo: (input) => auth({ path: '/demo', schema: sessionSchema, body: input }),
 }

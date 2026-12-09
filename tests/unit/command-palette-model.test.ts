@@ -10,7 +10,11 @@ import type { PaletteContext } from '../../src/features/commands/controllers/com
 import { appMessages } from '#/i18n/messages/app'
 import { settingsMessages } from '#/i18n/messages/settings'
 
-const context = (patch: Partial<PaletteContext> = {}): PaletteContext => ({
+interface ContextProps {
+  patch?: Partial<PaletteContext>
+}
+
+const context = ({ patch = {} }: ContextProps = {}): PaletteContext => ({
   text: appMessages.en,
   settingsText: settingsMessages.en,
   feedbackLabel: 'Report a problem or idea',
@@ -52,17 +56,24 @@ const context = (patch: Partial<PaletteContext> = {}): PaletteContext => ({
   ...patch,
 })
 
-const search = (paletteContext: PaletteContext, typed: string) =>
-  orderResults([
-    ...buildCommands(paletteContext).filter((command) =>
-      matchesWords(command, queryWords(typed)),
-    ),
-    ...typedCommands(paletteContext, typed),
-  ]).map((command) => command.id)
+interface SearchProps {
+  paletteContext: PaletteContext
+  typed: string
+}
+
+const search = ({ paletteContext, typed }: SearchProps) =>
+  orderResults({
+    list: [
+      ...buildCommands({ context: paletteContext }).filter((command) =>
+        matchesWords({ command, words: queryWords({ typed }) }),
+      ),
+      ...typedCommands({ context: paletteContext, typed }),
+    ],
+  }).map((command) => command.id)
 
 describe('command palette model', () => {
   it('Should show only everyday commands without a query', () => {
-    const ids = search(context(), '')
+    const ids = search({ paletteContext: context(), typed: '' })
 
     expect(ids).toContain('log')
     expect(ids).toContain('p-today')
@@ -70,29 +81,37 @@ describe('command palette model', () => {
   })
 
   it('Should understand meaning in both languages and diacritics', () => {
-    expect(search(context(), 'create task')[0]).toBe('log')
-    expect(search(context(), 'dodaj zadanie')[0]).toBe('log')
-    expect(search(context(), 'urlop')).toContain('day-off')
-    expect(search(context(), 'wyloguj')).toContain('logout')
+    expect(search({ paletteContext: context(), typed: 'create task' })[0]).toBe(
+      'log',
+    )
+    expect(
+      search({ paletteContext: context(), typed: 'dodaj zadanie' })[0],
+    ).toBe('log')
+    expect(search({ paletteContext: context(), typed: 'urlop' })).toContain(
+      'day-off',
+    )
+    expect(search({ paletteContext: context(), typed: 'wyloguj' })).toContain(
+      'logout',
+    )
   })
 
   it('Should switch to another workspace by name or by the word workspace', () => {
     const paletteContext = context()
 
-    expect(search(paletteContext, 'globex')).toContain('ws-w2')
-    expect(search(paletteContext, 'przestrzen')).toEqual(
+    expect(search({ paletteContext, typed: 'globex' })).toContain('ws-w2')
+    expect(search({ paletteContext, typed: 'przestrzen' })).toEqual(
       expect.arrayContaining(['ws-w2', 'ws-new']),
     )
     // Bieżącej przestrzeni nie ma na liście.
-    expect(search(paletteContext, 'acme')).not.toContain('ws-w1')
-    buildCommands(paletteContext)
+    expect(search({ paletteContext, typed: 'acme' })).not.toContain('ws-w1')
+    buildCommands({ context: paletteContext })
       .find((command) => command.id === 'ws-w2')!
       .run()
     expect(paletteContext.actions.switchWorkspace).toHaveBeenCalledWith('w2')
   })
 
   it('Should put typed-text commands last and turn dates into days', () => {
-    const ids = search(context(), '20.11')
+    const ids = search({ paletteContext: context(), typed: '20.11' })
 
     expect(ids.slice(0, 2)).toEqual(['date-log', 'date-open'])
     expect(ids.slice(-2)).toEqual(['log-titled', 'timer-titled'])
@@ -101,7 +120,7 @@ describe('command palette model', () => {
   it('Should run actions through the context', () => {
     const paletteContext = context()
 
-    buildCommands(paletteContext)
+    buildCommands({ context: paletteContext })
       .find((command) => command.id === 'upgrade')!
       .run()
     expect(paletteContext.actions.go).toHaveBeenCalledWith(
@@ -109,7 +128,7 @@ describe('command palette model', () => {
       undefined,
     )
     expect(
-      buildCommands(context({ isPro: true })).some(
+      buildCommands({ context: context({ patch: { isPro: true } }) }).some(
         (command) => command.id === 'upgrade',
       ),
     ).toBe(false)

@@ -25,11 +25,19 @@ const secret = new TextEncoder().encode(serverEnv.jwtSecret)
 const ISSUER = 'timeblame'
 const AUDIENCE = 'timeblame-web'
 
+export interface SignAccessTokenProps {
+  userId: string
+  sessionId: string
+}
+
 /**
  * Access token z identyfikatorem sesji (rodziny refresh tokenów) w `sid`: dzięki temu
  * trasy konta wiedzą, które urządzenie jest bieżące, bez dostępu do refresh tokenu.
  */
-export async function signAccessToken(userId: string, sessionId: string) {
+export async function signAccessToken({
+  userId,
+  sessionId,
+}: SignAccessTokenProps) {
   const expiresAt = new Date(Date.now() + ACCESS_TOKEN_MINUTES * 60_000)
   const token = await new SignJWT({ sid: sessionId })
     .setProtectedHeader({ alg: 'HS256' })
@@ -49,10 +57,14 @@ export interface AccessClaims {
   sessionId: string | null
 }
 
+export interface VerifyAccessTokenProps {
+  token: string
+}
+
 /** Użytkownik i sesja z ważnego access tokenu albo null. */
-export async function verifyAccessToken(
-  token: string,
-): Promise<AccessClaims | null> {
+export async function verifyAccessToken({
+  token,
+}: VerifyAccessTokenProps): Promise<AccessClaims | null> {
   try {
     const { payload } = await jwtVerify(token, secret, {
       issuer: ISSUER,
@@ -65,16 +77,22 @@ export async function verifyAccessToken(
       return null
     }
 
+    const sessionIdValue = typeof sessionId === 'string' ? sessionId : null
+
     return {
       userId,
-      sessionId: typeof sessionId === 'string' ? sessionId : null,
+      sessionId: sessionIdValue,
     }
   } catch {
     return null
   }
 }
 
-export const sha256 = (value: string) =>
+export interface Sha256Props {
+  value: string
+}
+
+export const sha256 = ({ value }: Sha256Props) =>
   createHash('sha256').update(value).digest('hex')
 
 export const randomToken = () => randomBytes(32).toString('base64url')
@@ -85,18 +103,25 @@ export interface ClientMeta {
   ip: string | null
 }
 
-export async function issueRefreshToken(
-  transaction: Tx,
-  userId: string,
-  meta: ClientMeta,
-  familyId: string = randomUUID(),
-) {
+export interface IssueRefreshTokenProps {
+  transaction: Tx
+  userId: string
+  meta: ClientMeta
+  familyId?: string
+}
+
+export async function issueRefreshToken({
+  transaction,
+  userId,
+  meta,
+  familyId = randomUUID(),
+}: IssueRefreshTokenProps) {
   const token = randomToken()
 
   await transaction.insert(refreshTokens).values({
     userId,
     familyId,
-    tokenHash: sha256(token),
+    tokenHash: sha256({ value: token }),
     expiresAt: new Date(Date.now() + REFRESH_TOKEN_DAYS * 86_400_000),
     userAgent: meta.userAgent?.slice(0, 300) ?? null,
     ip: meta.ip,
@@ -108,19 +133,25 @@ export async function issueRefreshToken(
 export type RotateResult =
   { ok: true; userId: string; familyId: string; token: string } | { ok: false }
 
+export interface RotateRefreshTokenProps {
+  transaction: Tx
+  token: string
+  meta: ClientMeta
+}
+
 /**
  * Rotacja: stary token zostaje unieważniony, a w jego miejsce powstaje nowy z tej samej rodziny.
  * Użycie już unieważnionego tokenu = ktoś go skopiował, więc unieważniamy całą rodzinę.
  */
-export async function rotateRefreshToken(
-  transaction: Tx,
-  token: string,
-  meta: ClientMeta,
-): Promise<RotateResult> {
+export async function rotateRefreshToken({
+  transaction,
+  token,
+  meta,
+}: RotateRefreshTokenProps): Promise<RotateResult> {
   const [row] = await transaction
     .select()
     .from(refreshTokens)
-    .where(eq(refreshTokens.tokenHash, sha256(token)))
+    .where(eq(refreshTokens.tokenHash, sha256({ value: token })))
     .for('update')
   if (!row) {
     return { ok: false }
@@ -144,12 +175,12 @@ export async function rotateRefreshToken(
       successor &&
       Date.now() - row.revokedAt.getTime() <= REFRESH_REUSE_GRACE_MS
     if (isWithinGrace) {
-      const next = await issueRefreshToken(
+      const next = await issueRefreshToken({
         transaction,
-        row.userId,
+        userId: row.userId,
         meta,
-        row.familyId,
-      )
+        familyId: row.familyId,
+      })
 
       return {
         ok: true,
@@ -159,7 +190,7 @@ export async function rotateRefreshToken(
       }
     }
 
-    await revokeFamily(transaction, row.familyId)
+    await revokeFamily({ transaction, familyId: row.familyId })
 
     return { ok: false }
   }
@@ -173,17 +204,25 @@ export async function rotateRefreshToken(
     .update(refreshTokens)
     .set({ revokedAt: new Date() })
     .where(eq(refreshTokens.id, row.id))
-  const next = await issueRefreshToken(
+  const next = await issueRefreshToken({
     transaction,
-    row.userId,
+    userId: row.userId,
     meta,
-    row.familyId,
-  )
+    familyId: row.familyId,
+  })
 
   return { ok: true, userId: row.userId, familyId: row.familyId, token: next }
 }
 
-export async function revokeFamily(transaction: Tx, familyId: string) {
+export interface RevokeFamilyProps {
+  transaction: Tx
+  familyId: string
+}
+
+export async function revokeFamily({
+  transaction,
+  familyId,
+}: RevokeFamilyProps) {
   await transaction
     .update(refreshTokens)
     .set({ revokedAt: new Date() })
@@ -195,22 +234,33 @@ export async function revokeFamily(transaction: Tx, familyId: string) {
     )
 }
 
-export async function revokeToken(transaction: Tx, token: string) {
+export interface RevokeTokenProps {
+  transaction: Tx
+  token: string
+}
+
+export async function revokeToken({ transaction, token }: RevokeTokenProps) {
   const [row] = await transaction
     .select({ familyId: refreshTokens.familyId })
     .from(refreshTokens)
-    .where(eq(refreshTokens.tokenHash, sha256(token)))
+    .where(eq(refreshTokens.tokenHash, sha256({ value: token })))
   if (row) {
-    await revokeFamily(transaction, row.familyId)
+    await revokeFamily({ transaction, familyId: row.familyId })
   }
 }
 
+export interface RevokeOtherSessionsProps {
+  transaction: Tx
+  userId: string
+  keepFamily: string | null
+}
+
 /** Po zmianie hasła: wylogowanie ze wszystkich innych urządzeń (zostaje bieżąca sesja). */
-export async function revokeOtherSessions(
-  transaction: Tx,
-  userId: string,
-  keepFamily: string | null,
-) {
+export async function revokeOtherSessions({
+  transaction,
+  userId,
+  keepFamily,
+}: RevokeOtherSessionsProps) {
   await transaction
     .update(refreshTokens)
     .set({ revokedAt: new Date() })
@@ -225,11 +275,15 @@ export async function revokeOtherSessions(
 
 const MFA_AUDIENCE = 'timeblame-mfa'
 
+export interface SignMfaTokenProps {
+  userId: string
+}
+
 /**
  * Bilet drugiego kroku logowania (5 min): hasło albo Google już przeszło, brakuje kodu 2FA.
  * Nie daje dostępu do API (inny `aud` niż access token).
  */
-export async function signMfaToken(userId: string) {
+export async function signMfaToken({ userId }: SignMfaTokenProps) {
   return new SignJWT({})
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(userId)
@@ -240,7 +294,13 @@ export async function signMfaToken(userId: string) {
     .sign(secret)
 }
 
-export async function verifyMfaToken(token: string): Promise<string | null> {
+export interface VerifyMfaTokenProps {
+  token: string
+}
+
+export async function verifyMfaToken({
+  token,
+}: VerifyMfaTokenProps): Promise<string | null> {
   try {
     const { payload } = await jwtVerify(token, secret, {
       issuer: ISSUER,
@@ -254,8 +314,16 @@ export async function verifyMfaToken(token: string): Promise<string | null> {
   }
 }
 
+export interface RevokeAllSessionsProps {
+  transaction: Tx
+  userId: string
+}
+
 /** Unieważnia wszystkie sesje użytkownika (wszystkie rodziny refresh tokenów). */
-export async function revokeAllSessions(transaction: Tx, userId: string) {
+export async function revokeAllSessions({
+  transaction,
+  userId,
+}: RevokeAllSessionsProps) {
   await transaction
     .update(refreshTokens)
     .set({ revokedAt: new Date() })

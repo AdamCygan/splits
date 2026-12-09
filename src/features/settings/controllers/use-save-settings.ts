@@ -12,26 +12,35 @@ import { markSetupStep } from './setup-progress'
 
 /** Zapis dnia pracy (cel, dni, zaokrąglanie, przypomnienia); sprinty liczą się od nowa. */
 export function useSaveWorkday() {
-  const app = useMessages(appMessages)
+  const app = useMessages({ dictionary: appMessages })
   const { data: current } = useQuery(settingsQuery)
 
-  return useApplyMutation('workday', settingsApi.update, {
-    invalidate: [keys.settings, keys.sprints],
-    success: app.status.saved,
-    onSuccess: () => markSetupStep('workday'),
-    // Sama strefa, początek tygodnia czy przypomnienie należą do konta: wtedy nie pytamy.
-    asks: (next) => !current || workdayChanged(current, next),
+  return useApplyMutation({
+    kind: 'workday',
+    callback: settingsApi.update,
+    options: {
+      invalidate: [keys.settings, keys.sprints],
+      success: app.status.saved,
+      onSuccess: () => markSetupStep({ step: 'workday' }),
+      // Sama strefa, początek tygodnia czy przypomnienie należą do konta: wtedy nie pytamy.
+      asks: (next) =>
+        !current || workdayChanged({ before: current, after: next }),
+    },
   })
 }
 
-/** Zapis szablonu podsumowania zadania (null = domyślny szablon dla języka). */
-export function useSaveSummaryTemplate(settings: UserSettings) {
-  const messages = useMessages(settingsMessages).summaries
+export interface SaveSummaryTemplateProps {
+  settings: UserSettings
+}
 
-  return useApplyMutation(
-    'workday',
-    (template: string | null, apply) =>
+/** Zapis szablonu podsumowania zadania (null = domyślny szablon dla języka). */
+export function useSaveSummaryTemplate({ settings }: SaveSummaryTemplateProps) {
+  const messages = useMessages({ dictionary: settingsMessages }).summaries
+
+  return useApplyMutation({
+    kind: 'workday',
+    callback: (template: string | null, apply) =>
       settingsApi.update({ ...settings, summaryTemplate: template }, apply),
-    { invalidate: [keys.settings], success: messages.saved },
-  )
+    options: { invalidate: [keys.settings], success: messages.saved },
+  })
 }

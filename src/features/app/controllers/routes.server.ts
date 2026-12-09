@@ -9,7 +9,7 @@ import type { AppEnv } from '#/server/http/context'
  * na ustawienia (strefa czasowa). Tu serwer zna strefę, więc wszystko wraca naraz.
  */
 export const bootstrapRoutes = new Hono<AppEnv>().get('/', async (context) => {
-  const scope = scopeOf(context)
+  const scope = scopeOf({ context })
 
-  return context.json(await getBootstrap(scope))
+  return context.json(await getBootstrap({ scope }))
 })

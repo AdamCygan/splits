@@ -26,11 +26,12 @@ export function ScheduleFields({
   errors,
   durationMissing,
 }: ScheduleFieldsProps) {
-  const messages = useMessages(settingsMessages).templates.schedule
+  const messages = useMessages({ dictionary: settingsMessages }).templates
+    .schedule
   const { locale } = useI18n()
   const id = useId()
-  const short = weekdayNames(locale, 'short')
-  const long = weekdayNames(locale, 'long')
+  const short = weekdayNames({ locale, style: 'short' })
+  const long = weekdayNames({ locale, style: 'long' })
   const order = Array.from(
     { length: 7 },
     (_unused, index) => (weekStartsOn + index) % 7,
@@ -118,7 +119,10 @@ export function ScheduleFields({
                   <TimeField
                     id={`${id}-time-${day}`}
                     label={long[day]!}
-                    ariaLabel={fmt(messages.dayTime, { day: long[day]! })}
+                    ariaLabel={fmt({
+                      template: messages.dayTime,
+                      variables: { day: long[day]! },
+                    })}
                     value={value.times[day] ?? value.time}
                     error={errors?.dayTimes[day] ?? null}
                     onChange={(time) =>

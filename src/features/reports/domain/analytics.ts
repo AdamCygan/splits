@@ -18,10 +18,20 @@ const KIND_ORDER = [
   'meeting',
 ] as const
 
-export function stackOrder<T extends Pick<TaskType, 'kind' | 'sortOrder'>>(
-  types: ReadonlyArray<T>,
-): Array<T> {
-  const rank = (key: string) => {
+export interface StackOrderProps<
+  T extends Pick<TaskType, 'kind' | 'sortOrder'>,
+> {
+  types: ReadonlyArray<T>
+}
+
+export function stackOrder<T extends Pick<TaskType, 'kind' | 'sortOrder'>>({
+  types,
+}: StackOrderProps<T>): Array<T> {
+  interface RankProps {
+    key: string
+  }
+
+  const rank = ({ key }: RankProps) => {
     const index = KIND_ORDER.indexOf(key as (typeof KIND_ORDER)[number])
 
     return index === -1 ? KIND_ORDER.indexOf('custom') : index
@@ -29,7 +39,8 @@ export function stackOrder<T extends Pick<TaskType, 'kind' | 'sortOrder'>>(
 
   return [...types].sort(
     (left, right) =>
-      rank(left.kind) - rank(right.kind) || left.sortOrder - right.sortOrder,
+      rank({ key: left.kind }) - rank({ key: right.kind }) ||
+      left.sortOrder - right.sortOrder,
   )
 }
 
@@ -41,31 +52,41 @@ export interface TimeBucket {
   byType: Record<string, number>
 }
 
+interface MondayOfProps {
+  date: string
+}
+
 /** Poniedziałek tygodnia, w którym jest `date`. */
-const mondayOf = (date: string) => addDays(date, -((weekday(date) + 6) % 7))
+const mondayOf = ({ date }: MondayOfProps) =>
+  addDays({ value: date, days: -((weekday({ value: date }) + 6) % 7) })
+
+export interface TimeBucketsProps {
+  entries: ReadonlyArray<
+    Pick<TimeEntry, 'workDate' | 'taskTypeId' | 'durationMinutes'>
+  >
+  from: string
+  to: string
+}
 
 /**
  * Czas w okresie podzielony na dni (do 31 dni) albo tygodnie (dłuższe okresy),
  * z rozbiciem na typy pracy. Puste dni też są kubełkami, żeby oś czasu była ciągła.
  */
-export function timeBuckets(
-  entries: ReadonlyArray<
-    Pick<TimeEntry, 'workDate' | 'taskTypeId' | 'durationMinutes'>
-  >,
-  from: string,
-  to: string,
-): { unit: 'day' | 'week'; buckets: Array<TimeBucket> } {
-  const days = diffDays(from, to) + 1
+export function timeBuckets({ entries, from, to }: TimeBucketsProps): {
+  unit: 'day' | 'week'
+  buckets: Array<TimeBucket>
+} {
+  const days = diffDays({ from, to }) + 1
   const unit = days > 31 ? 'week' : 'day'
   const buckets: Array<TimeBucket> = []
-  const start = unit === 'week' ? mondayOf(from) : from
+  const start = unit === 'week' ? mondayOf({ date: from }) : from
 
   for (
     let index = start;
     index <= to;
-    index = addDays(index, unit === 'week' ? 7 : 1)
+    index = addDays({ value: index, days: unit === 'week' ? 7 : 1 })
   ) {
-    const end = unit === 'week' ? addDays(index, 6) : index
+    const end = unit === 'week' ? addDays({ value: index, days: 6 }) : index
 
     buckets.push({
       from: index,
@@ -76,7 +97,8 @@ export function timeBuckets(
   }
 
   for (const part of entries) {
-    const key = unit === 'week' ? mondayOf(part.workDate) : part.workDate
+    const key =
+      unit === 'week' ? mondayOf({ date: part.workDate }) : part.workDate
     const bucket = buckets.find((timeBucket) => timeBucket.from === key)
     if (!bucket) {
       continue
@@ -90,13 +112,15 @@ export function timeBuckets(
   return { unit, buckets }
 }
 
+export interface HourHeatmapProps {
+  entries: ReadonlyArray<Pick<TimeEntry, 'workDate' | 'startTime' | 'endTime'>>
+}
+
 /**
  * Kiedy pracujesz: minuty w siatce dzień tygodnia (0 = poniedziałek) × godzina.
  * Liczą się tylko wpisy z godzinami od–do, rozłożone na pełne godziny, w które wpadają.
  */
-export function hourHeatmap(
-  entries: ReadonlyArray<Pick<TimeEntry, 'workDate' | 'startTime' | 'endTime'>>,
-): {
+export function hourHeatmap({ entries }: HourHeatmapProps): {
   cells: Array<Array<number>>
   max: number
   firstHour: number
@@ -111,9 +135,9 @@ export function hourHeatmap(
       continue
     }
 
-    const day = (weekday(part.workDate) + 6) % 7
-    const start = toMinutes(startTime)
-    const end = toMinutes(endTime)
+    const day = (weekday({ value: part.workDate }) + 6) % 7
+    const start = toMinutes({ time: startTime })
+    const end = toMinutes({ time: endTime })
 
     for (
       let index = Math.floor(start / 60);
@@ -133,11 +157,15 @@ export function hourHeatmap(
     row.flatMap((minutes, hour) => (minutes > 0 ? [hour] : [])),
   )
 
+  const max = Math.max(0, ...cells.flat())
+  const firstHour = used.length ? Math.min(...used) : 8
+  const lastHour = used.length ? Math.max(...used) : 17
+
   return {
     cells,
-    max: Math.max(0, ...cells.flat()),
-    firstHour: used.length ? Math.min(...used) : 8,
-    lastHour: used.length ? Math.max(...used) : 17,
+    max,
+    firstHour,
+    lastHour,
   }
 }
 
@@ -150,13 +178,18 @@ export interface EstimateMiss {
   diff: number
 }
 
-/** Zadania z estymatą, od największego rozjazdu (ponad albo poniżej). */
-export function estimateMisses(
+export interface EstimateMissesProps {
   rows: ReadonlyArray<
     Pick<TaskRow, 'key' | 'title' | 'minutes' | 'estimateMinutes'>
-  >,
+  >
+  limit?: number
+}
+
+/** Zadania z estymatą, od największego rozjazdu (ponad albo poniżej). */
+export function estimateMisses({
+  rows,
   limit = 8,
-): Array<EstimateMiss> {
+}: EstimateMissesProps): Array<EstimateMiss> {
   return rows
     .flatMap((row) =>
       row.estimateMinutes === null
@@ -175,8 +208,12 @@ export function estimateMisses(
     .slice(0, limit)
 }
 
+export interface HourTicksProps {
+  maxMinutes: number
+}
+
 /** „Ładne” wartości osi Y w godzinach: 0 i 3–4 równe kroki do co najmniej `max` minut. */
-export function hourTicks(maxMinutes: number): Array<number> {
+export function hourTicks({ maxMinutes }: HourTicksProps): Array<number> {
   const hours = Math.max(1, maxMinutes / 60)
   const step =
     [1, 2, 4, 5, 8, 10, 20, 25, 40, 50, 100].find(

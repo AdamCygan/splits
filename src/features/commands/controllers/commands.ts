@@ -176,36 +176,62 @@ export interface PaletteWorkspaces {
   createLabel: string
 }
 
+export interface QueryWordsProps {
+  typed: string
+}
+
 /** Słowa zapytania bez wielkości liter i polskich znaków. */
-export const queryWords = (typed: string) =>
-  foldText(typed).split(/\s+/).filter(Boolean)
+export const queryWords = ({ typed }: QueryWordsProps) =>
+  foldText({ text: typed }).split(/\s+/).filter(Boolean)
+
+export interface MatchesWordsProps {
+  command: Command
+  words: ReadonlyArray<string>
+}
 
 /** Czy polecenie pasuje do zapytania: każde słowo w nazwie, podpowiedzi albo synonimach. */
-export function matchesWords(command: Command, words: ReadonlyArray<string>) {
+export function matchesWords({ command, words }: MatchesWordsProps) {
   const hasNoWords = words.length === 0
   if (hasNoWords) {
     return !command.onlyWhenSearching
   }
 
-  const hay = foldText(
-    `${command.label} ${command.hint ?? ''} ${command.keywords ?? ''}`,
-  )
+  const hay = foldText({
+    text: `${command.label} ${command.hint ?? ''} ${command.keywords ?? ''}`,
+  })
 
   return words.every((word) => hay.includes(word))
 }
 
+export interface OrderResultsProps {
+  list: ReadonlyArray<Command>
+  limit?: number
+}
+
 /** Wyniki w stałej kolejności grup (ORDER), najwyżej `limit`. */
-export const orderResults = (list: ReadonlyArray<Command>, limit = 60) =>
+export const orderResults = ({ list, limit = 60 }: OrderResultsProps) =>
   ORDER.flatMap((group) =>
     list.filter((command) => command.group === group),
   ).slice(0, limit)
 
+export interface BuildCommandsProps {
+  context: PaletteContext
+}
+
 /** Stałe polecenia palety: teraz trwa, nowy wpis, akcje, dni, strony, ustawienia, preferencje. */
-export function buildCommands(context: PaletteContext): Array<Command> {
+export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
   const { text, actions } = context
   const commands = text.commands
-  const go = (to: string, search?: Record<string, string>) => () =>
-    actions.go(to, search)
+
+  interface GoProps {
+    to: string
+    search?: Record<string, string>
+  }
+
+  const go =
+    ({ to, search }: GoProps) =>
+    () =>
+      actions.go(to, search)
   const list: Array<Command> = []
 
   // Teraz trwa: timer, przerwa i wstrzymane zadania na samej górze.
@@ -215,7 +241,10 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       {
         id: 'timer-pause',
         group: 'timer',
-        label: fmt(commands.pause, { title: running.title }),
+        label: fmt({
+          template: commands.pause,
+          variables: { title: running.title },
+        }),
         icon: Pause,
         keywords: KEYWORDS.pause,
         run: () => actions.pause(running),
@@ -223,7 +252,10 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       {
         id: 'timer-stop',
         group: 'timer',
-        label: fmt(commands.stop, { title: running.title }),
+        label: fmt({
+          template: commands.stop,
+          variables: { title: running.title },
+        }),
         icon: Square,
         keywords: KEYWORDS.stop,
         run: () => actions.stop(running),
@@ -246,7 +278,10 @@ export function buildCommands(context: PaletteContext): Array<Command> {
     list.push({
       id: `resume-${timeEntry.id}`,
       group: 'timer',
-      label: fmt(commands.resume, { title: timeEntry.title }),
+      label: fmt({
+        template: commands.resume,
+        variables: { title: timeEntry.title },
+      }),
       icon: Play,
       keywords: KEYWORDS.resume,
       run: () => actions.resume(timeEntry),
@@ -262,7 +297,7 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       hint: commands.logTimeHint,
       icon: Plus,
       keywords: KEYWORDS.log,
-      run: go('/app', { log: '' }),
+      run: go({ to: '/app', search: { log: '' } }),
     },
     {
       id: 'timer',
@@ -270,7 +305,7 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       label: commands.timer,
       icon: Timer,
       keywords: KEYWORDS.timer,
-      run: go('/app', { mode: 'timer' }),
+      run: go({ to: '/app', search: { mode: 'timer' } }),
     },
   )
 
@@ -291,7 +326,10 @@ export function buildCommands(context: PaletteContext): Array<Command> {
     list.push({
       id: `tpl-${template.id}`,
       group: 'actions',
-      label: fmt(commands.template, { name: template.title }),
+      label: fmt({
+        template: commands.template,
+        variables: { name: template.title },
+      }),
       hint: [
         template.defaultDurationMinutes !== null
           ? context.formatMinutes(template.defaultDurationMinutes)
@@ -303,12 +341,12 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       icon: Zap,
       color: type?.color,
       keywords: `${KEYWORDS.template} ${type?.name ?? ''}`,
-      run: go('/app', { template: template.id }),
+      run: go({ to: '/app', search: { template: template.id } }),
     })
   }
 
   // Dni: wczoraj (po wpisaniu); wpisana data daje swój dzień w `typedCommands`.
-  const yesterday = addDays(context.today, -1)
+  const yesterday = addDays({ value: context.today, days: -1 })
 
   list.push(
     {
@@ -318,7 +356,7 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       icon: CalendarDays,
       keywords: KEYWORDS.day,
       onlyWhenSearching: true,
-      run: go('/app', { date: yesterday }),
+      run: go({ to: '/app', search: { date: yesterday } }),
     },
     {
       id: 'yesterday-open',
@@ -327,7 +365,7 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       icon: CalendarDays,
       keywords: KEYWORDS.day,
       onlyWhenSearching: true,
-      run: go('/app/day', { date: yesterday }),
+      run: go({ to: '/app/day', search: { date: yesterday } }),
     },
   )
 
@@ -338,28 +376,28 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       label: text.nav.today,
       icon: Clock,
       keywords: 'today home dzis',
-      run: go('/app'),
+      run: go({ to: '/app' }),
     },
     {
       id: 'p-tasks',
       label: text.nav.tasks,
       icon: ListTodo,
       keywords: KEYWORDS.tasks,
-      run: go('/app/tasks'),
+      run: go({ to: '/app/tasks' }),
     },
     {
       id: 'p-sprints',
       label: text.nav.sprints,
       icon: CalendarRange,
       keywords: 'sprints sprinty',
-      run: go('/app/sprints'),
+      run: go({ to: '/app/sprints' }),
     },
     {
       id: 'p-reports',
       label: text.nav.reports,
       icon: BarChart3,
       keywords: KEYWORDS.report,
-      run: go('/app/analytics'),
+      run: go({ to: '/app/analytics' }),
     },
   ]
   const sprint = context.currentSprint
@@ -372,7 +410,7 @@ export function buildCommands(context: PaletteContext): Array<Command> {
         icon: BarChart3,
         keywords: KEYWORDS.report,
         onlyWhenSearching: true,
-        run: go('/app/analytics', { sprint: sprint.id }),
+        run: go({ to: '/app/analytics', search: { sprint: sprint.id } }),
       },
       {
         id: 'sprint-tasks',
@@ -381,7 +419,7 @@ export function buildCommands(context: PaletteContext): Array<Command> {
         icon: ListTodo,
         keywords: KEYWORDS.tasks,
         onlyWhenSearching: true,
-        run: go('/app/tasks', { sprint: sprint.id }),
+        run: go({ to: '/app/tasks', search: { sprint: sprint.id } }),
       },
     )
   }
@@ -393,7 +431,7 @@ export function buildCommands(context: PaletteContext): Array<Command> {
     icon: Download,
     keywords: KEYWORDS.export,
     onlyWhenSearching: true,
-    run: go('/app/analytics'),
+    run: go({ to: '/app/analytics' }),
   })
   list.push(...pages.map((page) => ({ ...page, group: 'pages' as const })))
 
@@ -407,7 +445,7 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       icon,
       keywords: `settings ustawienia ${key}`,
       onlyWhenSearching: true,
-      run: go(to),
+      run: go({ to }),
     })
   }
 
@@ -418,7 +456,7 @@ export function buildCommands(context: PaletteContext): Array<Command> {
     icon: CalendarOff,
     keywords: KEYWORDS.dayOff,
     onlyWhenSearching: true,
-    run: go('/app/settings/days-off'),
+    run: go({ to: '/app/settings/days-off' }),
   })
 
   // Przestrzenie: przełączenie na inną i nowa przestrzeń.
@@ -432,8 +470,11 @@ export function buildCommands(context: PaletteContext): Array<Command> {
     list.push({
       id: `ws-${paletteWorkspace.id}`,
       group: 'actions',
-      label: fmt(context.workspaces.switchLabel, {
-        name: paletteWorkspace.name,
+      label: fmt({
+        template: context.workspaces.switchLabel,
+        variables: {
+          name: paletteWorkspace.name,
+        },
       }),
       hint: paletteWorkspace.shortcut ?? undefined,
       icon: Briefcase,
@@ -470,7 +511,7 @@ export function buildCommands(context: PaletteContext): Array<Command> {
       icon: CreditCard,
       keywords: KEYWORDS.upgrade,
       onlyWhenSearching: true,
-      run: go('/app/settings/plan'),
+      run: go({ to: '/app/settings/plan' }),
     })
   }
 
@@ -493,7 +534,10 @@ export function buildCommands(context: PaletteContext): Array<Command> {
     list.push({
       id: `clock-${preference}`,
       group: 'preferences',
-      label: fmt(commands.clock, { name: text.menu.clocks[preference] }),
+      label: fmt({
+        template: commands.clock,
+        variables: { name: text.menu.clocks[preference] },
+      }),
       icon: Clock,
       keywords: KEYWORDS.clock,
       onlyWhenSearching: true,
@@ -507,7 +551,10 @@ export function buildCommands(context: PaletteContext): Array<Command> {
     list.push({
       id: `lang-${locale}`,
       group: 'preferences',
-      label: fmt(commands.language, { name: localeNames[locale] }),
+      label: fmt({
+        template: commands.language,
+        variables: { name: localeNames[locale] },
+      }),
       icon: Languages,
       keywords: KEYWORDS.language,
       onlyWhenSearching: true,
@@ -546,91 +593,126 @@ export interface TaskCommandMeta {
   snippet?: string | null
 }
 
+export interface TaskCommandProps {
+  context: PaletteContext
+  entry: TimeEntry
+  group: Extract<Group, 'tasks' | 'found'>
+  meta?: TaskCommandMeta
+}
+
 /** Zadanie jako polecenie: Enter otwiera stronę zadania, Ctrl+Enter kontynuuje pracę. */
-export function taskCommand(
-  context: PaletteContext,
-  entry: TimeEntry,
-  group: Extract<Group, 'tasks' | 'found'>,
-  meta: TaskCommandMeta = {},
-): Command {
+export function taskCommand({
+  context,
+  entry,
+  group,
+  meta = {},
+}: TaskCommandProps): Command {
   const commands = context.text.commands
 
-  return {
-    id: `t-${taskGroupKey(entry)}`,
-    group,
-    label: entry.title,
-    hint: [
-      meta.running
-        ? commands.running
-        : meta.finished
-          ? commands.finished
-          : null,
-      meta.minutes !== undefined
-        ? fmt(commands.taskMeta, {
+  const id = `t-${taskGroupKey({ entry })}`
+  const hint = [
+    meta.running ? commands.running : meta.finished ? commands.finished : null,
+    meta.minutes !== undefined
+      ? fmt({
+          template: commands.taskMeta,
+          variables: {
             date: context.formatDay(entry.workDate),
             time: context.formatMinutes(meta.minutes),
-          })
-        : context.formatDay(entry.workDate),
-    ]
-      .filter(Boolean)
-      .join(' · '),
-    detail: meta.snippet ?? undefined,
+          },
+        })
+      : context.formatDay(entry.workDate),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const detail = meta.snippet ?? undefined
+  const color = context.typeOf(entry.taskTypeId)?.color
+  const run = () =>
+    context.actions.go('/app/task', {
+      type: entry.taskTypeId,
+      title: entry.title,
+      ...(entry.link ? { link: entry.link } : {}),
+    })
+  const alt = () => context.actions.resume(entry)
+
+  return {
+    id,
+    group,
+    label: entry.title,
+    hint,
+    detail,
     icon: ListTodo,
-    color: context.typeOf(entry.taskTypeId)?.color,
-    run: () =>
-      context.actions.go('/app/task', {
-        type: entry.taskTypeId,
-        title: entry.title,
-        ...(entry.link ? { link: entry.link } : {}),
-      }),
-    alt: () => context.actions.resume(entry),
+    color,
+    run,
+    alt,
   }
 }
 
+export interface TypedCommandsProps {
+  context: PaletteContext
+  typed: string
+}
+
 /** Polecenia z wpisanego tekstu: nowy wpis lub timer z tym tytułem i dzień, gdy to data. */
-export function typedCommands(
-  context: PaletteContext,
-  typed: string,
-): Array<Command> {
+export function typedCommands({
+  context,
+  typed,
+}: TypedCommandsProps): Array<Command> {
   if (!typed) {
     return []
   }
 
   const commands = context.text.commands
-  const go = (to: string, search?: Record<string, string>) => () =>
-    context.actions.go(to, search)
+
+  interface GoParams {
+    to: string
+    search?: Record<string, string>
+  }
+
+  const go =
+    ({ to, search }: GoParams) =>
+    () =>
+      context.actions.go(to, search)
   const list: Array<Command> = [
     {
       id: 'log-titled',
       group: 'new',
-      label: fmt(commands.logTitled, { title: typed }),
+      label: fmt({ template: commands.logTitled, variables: { title: typed } }),
       icon: Plus,
-      run: go('/app', { log: typed }),
+      run: go({ to: '/app', search: { log: typed } }),
     },
     {
       id: 'timer-titled',
       group: 'new',
-      label: fmt(commands.timerTitled, { title: typed }),
+      label: fmt({
+        template: commands.timerTitled,
+        variables: { title: typed },
+      }),
       icon: Timer,
-      run: go('/app', { log: typed, mode: 'timer' }),
+      run: go({ to: '/app', search: { log: typed, mode: 'timer' } }),
     },
   ]
-  const date = parseDateQuery(typed, context.today)
+  const date = parseDateQuery({ raw: typed, today: context.today })
   if (date) {
     list.push(
       {
         id: 'date-log',
         group: 'days',
-        label: fmt(commands.dayLog, { date: context.formatDay(date) }),
+        label: fmt({
+          template: commands.dayLog,
+          variables: { date: context.formatDay(date) },
+        }),
         icon: CalendarDays,
-        run: go('/app', date === context.today ? {} : { date }),
+        run: go({ to: '/app', search: date === context.today ? {} : { date } }),
       },
       {
         id: 'date-open',
         group: 'days',
-        label: fmt(commands.dayOpen, { date: context.formatDay(date) }),
+        label: fmt({
+          template: commands.dayOpen,
+          variables: { date: context.formatDay(date) },
+        }),
         icon: CalendarDays,
-        run: go('/app/day', { date }),
+        run: go({ to: '/app/day', search: { date } }),
       },
     )
   }

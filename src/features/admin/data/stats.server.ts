@@ -10,14 +10,23 @@ import { ACTIVE_SUBSCRIPTION, DAY } from './shared.server'
 import { monthlyRecurring } from '../domain/admin'
 
 export async function getStats() {
-  const since = (days: number) => new Date(Date.now() - days * DAY)
+  interface SinceProps {
+    days: number
+  }
+
+  const since = ({ days }: SinceProps) => new Date(Date.now() - days * DAY)
   const real = eq(users.isDemo, false)
-  const activeSince = (days: number) =>
+
+  interface ActiveSinceProps {
+    days: number
+  }
+
+  const activeSince = ({ days }: ActiveSinceProps) =>
     database
       .select({ count: countDistinct(timeEntries.userId) })
       .from(timeEntries)
       .innerJoin(users, eq(users.id, timeEntries.userId))
-      .where(and(real, gte(timeEntries.createdAt, since(days))))
+      .where(and(real, gte(timeEntries.createdAt, since({ days }))))
   const net = sql`${payments.amount} - ${payments.amountRefunded}`
   const [
     [totals],
@@ -33,8 +42,8 @@ export async function getStats() {
     database
       .select({
         users: count(),
-        new7: sql<number>`count(*) filter (where ${users.createdAt} >= ${since(7)})::int`,
-        new30: sql<number>`count(*) filter (where ${users.createdAt} >= ${since(30)})::int`,
+        new7: sql<number>`count(*) filter (where ${users.createdAt} >= ${since({ days: 7 })})::int`,
+        new30: sql<number>`count(*) filter (where ${users.createdAt} >= ${since({ days: 30 })})::int`,
         free: sql<number>`count(*) filter (where ${users.plan} = 'free')::int`,
         pro: sql<number>`count(*) filter (where ${users.plan} = 'pro')::int`,
         lifetime: sql<number>`count(*) filter (where ${users.plan} = 'lifetime')::int`,
@@ -43,8 +52,8 @@ export async function getStats() {
       .from(users)
       .where(real),
     database.$count(users, eq(users.isDemo, true)),
-    activeSince(7),
-    activeSince(30),
+    activeSince({ days: 7 }),
+    activeSince({ days: 30 }),
     database
       .select({ active: count() })
       .from(subscriptions)
@@ -56,9 +65,9 @@ export async function getStats() {
     database
       .select({
         currency: payments.currency,
-        last30: sql<number>`coalesce(sum(${net}) filter (where ${payments.paidAt} >= ${since(30)}), 0)::int`,
-        last365: sql<number>`coalesce(sum(${net}) filter (where ${payments.paidAt} >= ${since(365)}), 0)::int`,
-        refunded365: sql<number>`coalesce(sum(${payments.amountRefunded}) filter (where ${payments.paidAt} >= ${since(365)}), 0)::int`,
+        last30: sql<number>`coalesce(sum(${net}) filter (where ${payments.paidAt} >= ${since({ days: 30 })}), 0)::int`,
+        last365: sql<number>`coalesce(sum(${net}) filter (where ${payments.paidAt} >= ${since({ days: 365 })}), 0)::int`,
+        refunded365: sql<number>`coalesce(sum(${payments.amountRefunded}) filter (where ${payments.paidAt} >= ${since({ days: 365 })}), 0)::int`,
       })
       .from(payments)
       .groupBy(payments.currency)
@@ -69,7 +78,7 @@ export async function getStats() {
         count: count(),
       })
       .from(users)
-      .where(and(real, gte(users.createdAt, since(13))))
+      .where(and(real, gte(users.createdAt, since({ days: 13 }))))
       .groupBy(sql`1`)
       .orderBy(sql`1`),
     // Pro płacone teraz (aktywne i w okresie próbnym), z podziałem na okres i rezygnacje.
@@ -83,13 +92,22 @@ export async function getStats() {
       .where(inArray(subscriptions.status, ['active', 'trialing'])),
   ])
 
+  const active7Value = active7?.count ?? 0
+  const active30Value = active30?.count ?? 0
+  const activeSubscriptions = subscriptionStats?.active ?? 0
+  const paymentProblems = problems?.count ?? 0
+  const mrr = monthlyRecurring({
+    monthly: billing?.monthly ?? 0,
+    yearly: billing?.yearly ?? 0,
+  })
+
   return {
     ...totals!,
     demo,
-    active7: active7?.count ?? 0,
-    active30: active30?.count ?? 0,
-    activeSubscriptions: subscriptionStats?.active ?? 0,
-    paymentProblems: problems?.count ?? 0,
+    active7: active7Value,
+    active30: active30Value,
+    activeSubscriptions,
+    paymentProblems,
     revenue,
     signups,
     subscriptions: {
@@ -98,6 +116,6 @@ export async function getStats() {
       cancelling: billing?.cancelling ?? 0,
     },
     /** Miesięczny przychód z aktywnych subskrypcji Pro (centy USD, z VAT, bez rabatów). */
-    mrr: monthlyRecurring(billing?.monthly ?? 0, billing?.yearly ?? 0),
+    mrr,
   }
 }

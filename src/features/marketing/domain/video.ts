@@ -1,18 +1,25 @@
 import type { Locale } from '#/i18n/config'
 
+export interface PromoVideoFilesProps {
+  locale: Locale
+}
+
 /**
  * Pliki filmu promocyjnego per język. Generuje je marketing/video/render.py (out/promo-{lang}-*),
  * kopie dla strony leżą w public/media jako timeblame-{lang}-*. Nowa nazwa pliku przy każdej
  * zmianie filmu: /media ma cache na 30 dni. Teksty (tytuł, opis, transkrypcja) są w słowniku marketing.
  */
-export function promoVideoFiles(locale: Locale) {
+export function promoVideoFiles({ locale }: PromoVideoFilesProps) {
   const base = `/media/timeblame-${locale}`
+
+  const src = `${base}-voice.mp4`
+  const captions = `${base}-voice.vtt`
 
   return {
     /** Wersja z lektorem (voiceover.py → out/promo-{lang}-web-voice.mp4). */
-    src: `${base}-voice.mp4`,
+    src,
     /** Napisy z tekstu lektora (voiceover.py → promo-{lang}.vtt). */
-    captions: `${base}-voice.vtt`,
+    captions,
     poster: {
       avif: `${base}-poster-1280.avif`,
       avifMedium: `${base}-poster-800.avif`,

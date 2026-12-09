@@ -19,39 +19,65 @@ export class ApiError extends Error {
   ) {
     super(reason)
     this.name = 'ApiError'
-    this.status = httpStatusOf(code)
+    this.status = httpStatusOf({ code })
   }
 }
 
 export const notFound = () => new ApiError('not_found', ErrorCode.NotFound)
-export const invalid = (field?: string) =>
+export interface InvalidProps {
+  field?: string
+}
+
+export const invalid = ({ field }: InvalidProps = {}) =>
   new ApiError('validation.invalid', ErrorCode.Validation, field)
-export const conflict = (reason: ErrorReason, field?: string) =>
+export interface ConflictProps {
+  reason: ErrorReason
+  field?: string
+}
+
+export const conflict = ({ reason, field }: ConflictProps) =>
   new ApiError(reason, ErrorCode.Conflict, field)
 
+export interface ProblemProps {
+  locale: Locale
+  reason: ErrorReason
+  code: ServerErrorCode
+  fields?: Array<string>
+  traceId?: string
+}
+
 /** Problem Details: `code` na łączu to szczegółowy powód, a rodzaj błędu wynika ze statusu. */
-export function problem(
-  locale: Locale,
-  reason: ErrorReason,
-  code: ServerErrorCode,
-  fields: Array<string> = [],
-  traceId?: string,
-) {
+export function problem({
+  locale,
+  reason,
+  code,
+  fields = [],
+  traceId,
+}: ProblemProps) {
   const message = errorMessages[locale][reason]
+
+  const status = httpStatusOf({ code })
+  const errors = Object.fromEntries(fields.map((field) => [field, [message]]))
 
   return {
     type: 'about:blank',
     title: message,
-    status: httpStatusOf(code),
+    status,
     detail: message,
     code: reason,
-    errors: Object.fromEntries(fields.map((field) => [field, [message]])),
+    errors,
     traceId,
   }
 }
 
+export interface FromDatabaseErrorProps {
+  error: unknown
+}
+
 /** Naruszenia ograniczeń w Postgresie (np. równoległe żądania) zamieniamy na czytelne błędy. */
-export function fromDatabaseError(error: unknown): ApiError | null {
+export function fromDatabaseError({
+  error,
+}: FromDatabaseErrorProps): ApiError | null {
   const postgres =
     (error as { cause?: { code?: string; constraint?: string } }).cause ??
     (error as { code?: string; constraint?: string })
@@ -60,30 +86,30 @@ export function fromDatabaseError(error: unknown): ApiError | null {
     const character = postgres.constraint ?? ''
     const isUsernameTaken = character.includes('username')
     if (isUsernameTaken) {
-      return conflict('auth.username_taken', 'username')
+      return conflict({ reason: 'auth.username_taken', field: 'username' })
     }
 
     const isEmailTaken = character.includes('email')
     if (isEmailTaken) {
-      return conflict('auth.email_taken', 'email')
+      return conflict({ reason: 'auth.email_taken', field: 'email' })
     }
 
     const isHotkeyTaken = character.includes('hotkey')
     if (isHotkeyTaken) {
-      return conflict('hotkey_taken', 'hotkey')
+      return conflict({ reason: 'hotkey_taken', field: 'hotkey' })
     }
 
     const isProjectKeyTaken = character === 'projects_key_key'
     if (isProjectKeyTaken) {
-      return conflict('key_taken', 'key')
+      return conflict({ reason: 'key_taken', field: 'key' })
     }
 
     const isNameTaken = character.includes('name')
     if (isNameTaken) {
-      return conflict('name_taken', 'name')
+      return conflict({ reason: 'name_taken', field: 'name' })
     }
 
-    return conflict('validation.invalid')
+    return conflict({ reason: 'validation.invalid' })
   }
 
   const isInvalidValue =

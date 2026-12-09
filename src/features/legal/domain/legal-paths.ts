@@ -22,8 +22,13 @@ export const legalPaths: Record<
   accessibility: '/accessibility',
 }
 
+export interface FillLegalProps {
+  text: string
+  date: string
+}
+
 /** {pole} → wartość z config/legal.ts; {date} = data wejścia w życie w języku strony. */
-export function fillLegal(text: string, date: string) {
+export function fillLegal({ text, date }: FillLegalProps) {
   return text.replace(/\{(\w+)\}/g, (match, key: string) =>
     key === 'date'
       ? date

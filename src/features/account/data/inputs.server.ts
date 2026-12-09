@@ -3,7 +3,7 @@ import { identity, password, trimmed } from '#/server/http/inputs'
 import { z } from 'zod'
 
 export const profileInput = z.object({
-  displayName: trimmed(1, LIMITS.displayName),
+  displayName: trimmed({ min: 1, max: LIMITS.displayName }),
 })
 
 export const emailChangeInput = z.object({

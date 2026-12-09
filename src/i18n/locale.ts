@@ -24,6 +24,10 @@ export const getLocale = createIsomorphicFn()
     return isLocale(value) ? value : defaultLocale
   })
 
-export function persistLocale(locale: Locale) {
+export interface PersistLocaleProps {
+  locale: Locale
+}
+
+export function persistLocale({ locale }: PersistLocaleProps) {
   document.cookie = `${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=31536000; SameSite=Lax`
 }

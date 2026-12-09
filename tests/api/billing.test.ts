@@ -73,8 +73,12 @@ interface InvoiceListParams {
   customer: string
 }
 
+interface StripeInvoiceProps {
+  customer: string
+}
+
 /** Faktura roczna Pro w formacie Stripe (kwota w centach, data w sekundach). */
-const stripeInvoice = (customer: string) => ({
+const stripeInvoice = ({ customer }: StripeInvoiceProps) => ({
   id: `in_${customer}`,
   number: 'PH-0001',
   created: Date.UTC(2026, 10, 20) / 1000,
@@ -107,7 +111,7 @@ const fake = {
   webhooks: real.webhooks,
   invoices: {
     list: async ({ customer }: InvoiceListParams) => ({
-      data: [stripeInvoice(customer)],
+      data: [stripeInvoice({ customer })],
     }),
   },
   prices: {
@@ -149,7 +153,9 @@ const fake = {
           payment_status: 'unpaid',
         })
 
-        return { id, url: `https://checkout.stripe.com/c/pay/${id}` }
+        const url = `https://checkout.stripe.com/c/pay/${id}`
+
+        return { id, url }
       },
       retrieve: async (id: string) => {
         const session = state.sessions.get(id)
@@ -193,8 +199,8 @@ const fake = {
   },
 }
 
-setStripeClient(fake as unknown as Stripe)
-afterAll(() => setStripeClient(null))
+setStripeClient({ fake: fake as unknown as Stripe })
+afterAll(() => setStripeClient({ fake: null }))
 
 interface StripeEvent {
   id: string
@@ -202,8 +208,13 @@ interface StripeEvent {
   data: { object: unknown }
 }
 
+interface WebhookProps {
+  event: StripeEvent
+  secret?: string
+}
+
 /** Wysyła zdarzenie do webhooka z poprawnym (albo złym) podpisem Stripe-Signature. */
-async function webhook(event: StripeEvent, secret = SECRET) {
+async function webhook({ event, secret = SECRET }: WebhookProps) {
   const payload = JSON.stringify({
     object: 'event',
     api_version: '2026-10-28.endive',
@@ -225,13 +236,17 @@ async function webhook(event: StripeEvent, secret = SECRET) {
   })
 }
 
-function makeSub(
-  userId: string,
-  customer: string,
-  patch: Partial<Sub> = {},
-): Sub {
+interface MakeSubProps {
+  userId: string
+  customer: string
+  patch?: Partial<Sub>
+}
+
+function makeSub({ userId, customer, patch = {} }: MakeSubProps): Sub {
+  const idValue = `sub_${++count}`
+
   return {
-    id: `sub_${++count}`,
+    id: idValue,
     customer,
     status: 'active',
     metadata: { userId, plan: 'pro' },
@@ -262,10 +277,12 @@ interface Billing {
   }
 }
 
+interface BuyProProps {
+  price?: Sub['items']['data'][number]['price']
+}
+
 /** Konto po zakupie Pro: koszyk → Checkout → webhook checkout.session.completed. */
-async function buyPro(
-  price: Sub['items']['data'][number]['price'] = PRICES.year,
-) {
+async function buyPro({ price = PRICES.year }: BuyProProps = {}) {
   const { apiClient } = await registered()
   const me = await apiClient.get<{ id: string }>('/account')
   const checkout = await apiClient.post<{ url: string }>('/billing/checkout', {
@@ -273,9 +290,13 @@ async function buyPro(
   })
   const sessionId = /cs_test_\d+/.exec(checkout.body.url)![0]
   const customer = state.customers.at(-1)!.id
-  const subscription = makeSub(me.body.id, customer, {
-    items: {
-      data: [{ price, quantity: 1, current_period_end: nextYear }],
+  const subscription = makeSub({
+    userId: me.body.id,
+    customer,
+    patch: {
+      items: {
+        data: [{ price, quantity: 1, current_period_end: nextYear }],
+      },
     },
   })
 
@@ -286,16 +307,18 @@ async function buyPro(
     payment_status: 'paid',
   })
   const response = await webhook({
-    id: `evt_${++count}`,
-    type: 'checkout.session.completed',
-    data: {
-      object: {
-        id: sessionId,
-        object: 'checkout.session',
-        mode: 'subscription',
-        client_reference_id: me.body.id,
-        subscription: subscription.id,
-        customer,
+    event: {
+      id: `evt_${++count}`,
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: sessionId,
+          object: 'checkout.session',
+          mode: 'subscription',
+          client_reference_id: me.body.id,
+          subscription: subscription.id,
+          customer,
+        },
       },
     },
   })
@@ -461,8 +484,8 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
       ...subscription,
       cancel_at_period_end: true,
     })
-    expect((await webhook(event)).body).toEqual({ received: true })
-    expect((await webhook(event)).body).toEqual({
+    expect((await webhook({ event })).body).toEqual({ received: true })
+    expect((await webhook({ event })).body).toEqual({
       received: true,
       duplicate: true,
     })
@@ -476,7 +499,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
     ['the monthly price', PRICES.month, 'month'],
     ['the old yearly price from before the new pricing', PRICES.legacy, 'year'],
   ])('Should turn Pro on for %s', async (_unused, price, interval) => {
-    const { apiClient } = await buyPro(price)
+    const { apiClient } = await buyPro({ price })
 
     expect((await apiClient.get<{ plan: string }>('/account')).body.plan).toBe(
       'pro',
@@ -487,14 +510,14 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
   })
 
   it('Should reject webhooks with a wrong signature', async () => {
-    const response = await webhook(
-      {
+    const response = await webhook({
+      event: {
         id: `evt_${++count}`,
         type: 'checkout.session.completed',
         data: { object: {} },
       },
-      'whsec_someone_else',
-    )
+      secret: 'whsec_someone_else',
+    })
 
     expect(response.status).toBe(400)
     const unsigned = await client().post('/stripe/webhook', { id: 'evt_x' })
@@ -510,9 +533,11 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
       status: 'canceled',
     })
     await webhook({
-      id: `evt_${++count}`,
-      type: 'customer.subscription.deleted',
-      data: { object: { id: subscription.id, object: 'subscription' } },
+      event: {
+        id: `evt_${++count}`,
+        type: 'customer.subscription.deleted',
+        data: { object: { id: subscription.id, object: 'subscription' } },
+      },
     })
     expect((await apiClient.get<{ plan: string }>('/account')).body.plan).toBe(
       'free',
@@ -530,9 +555,11 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
       status: 'past_due',
     })
     await webhook({
-      id: `evt_${++count}`,
-      type: 'customer.subscription.updated',
-      data: { object: { id: subscription.id, object: 'subscription' } },
+      event: {
+        id: `evt_${++count}`,
+        type: 'customer.subscription.updated',
+        data: { object: { id: subscription.id, object: 'subscription' } },
+      },
     })
     expect((await apiClient.get<{ plan: string }>('/account')).body.plan).toBe(
       'pro',
@@ -552,7 +579,10 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
       },
     )
     const sessionId = /cs_test_\d+/.exec(checkout.body.url)![0]
-    const subscription = makeSub(me.body.id, state.customers.at(-1)!.id)
+    const subscription = makeSub({
+      userId: me.body.id,
+      customer: state.customers.at(-1)!.id,
+    })
 
     state.subscriptions.set(subscription.id, subscription)
     state.sessions.set(sessionId, {
@@ -581,13 +611,20 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
       `https://billing.stripe.com/p/session/${customer}`,
     )
     await apiClient.post('/account/delete-code')
-    await apiClient.del('/account', { code: lastDeleteCode(me.body.email) })
+    await apiClient.del('/account', {
+      code: lastDeleteCode({ to: me.body.email }),
+    })
     expect(state.canceled).toContain(subscription.id)
   })
 
   it('Should end Pro and the subscription after a full refund, not a partial one', async () => {
     const { apiClient, sub: subscription, customer } = await buyPro()
-    const charge = (refunded: boolean) => ({
+
+    interface ChargeProps {
+      refunded: boolean
+    }
+
+    const charge = ({ refunded }: ChargeProps) => ({
       id: `evt_${++count}`,
       type: 'charge.refunded',
       data: {
@@ -602,13 +639,17 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
       },
     })
 
-    expect((await webhook(charge(false))).status).toBe(200)
+    expect((await webhook({ event: charge({ refunded: false }) })).status).toBe(
+      200,
+    )
     expect(state.canceled).not.toContain(subscription.id)
     expect((await apiClient.get<{ plan: string }>('/account')).body.plan).toBe(
       'pro',
     )
 
-    expect((await webhook(charge(true))).status).toBe(200)
+    expect((await webhook({ event: charge({ refunded: true }) })).status).toBe(
+      200,
+    )
     expect(state.canceled).toContain(subscription.id)
     expect((await apiClient.get<{ plan: string }>('/account')).body.plan).toBe(
       'free',
@@ -625,7 +666,13 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
     const { apiClient, customer } = await buyPro()
     const me = await apiClient.get<{ id: string }>('/account')
     const chargeId = `ch_revenue_${++count}`
-    const charge = (type: string, refunded: number) => ({
+
+    interface ChargeParams {
+      type: string
+      refunded: number
+    }
+
+    const charge = ({ type, refunded }: ChargeParams) => ({
       id: `evt_${++count}`,
       type,
       data: {
@@ -643,8 +690,10 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
       },
     })
 
-    await webhook(charge('charge.succeeded', 0))
-    await webhook(charge('charge.refunded', 1000))
+    await webhook({ event: charge({ type: 'charge.succeeded', refunded: 0 }) })
+    await webhook({
+      event: charge({ type: 'charge.refunded', refunded: 1000 }),
+    })
     const [row] = await database
       .select()
       .from(payments)
@@ -669,7 +718,12 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
     const old = new Date(Date.now() - 60 * 86_400_000)
       .toISOString()
       .slice(0, 10)
-    const entry = (workDate: string) => ({
+
+    interface EntryProps {
+      workDate: string
+    }
+
+    const entry = ({ workDate }: EntryProps) => ({
       taskTypeId: types.body[0]!.id,
       projectId: null,
       title: `Task ${workDate}`,
@@ -684,17 +738,19 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
     })
 
     // Starszego wpisu Free nie doda (limit 30 dni), ale może go mieć z czasów Pro.
-    expect((await apiClient.post('/time-entries', entry(old))).status).toBe(403)
+    expect(
+      (await apiClient.post('/time-entries', entry({ workDate: old }))).status,
+    ).toBe(403)
     await database
       .update(users)
       .set({ plan: 'pro' })
       .where(sql`lower(${users.email}) = ${email}`)
-    await apiClient.post('/time-entries', entry(old))
+    await apiClient.post('/time-entries', entry({ workDate: old }))
     await database
       .update(users)
       .set({ plan: 'free' })
       .where(sql`lower(${users.email}) = ${email}`)
-    await apiClient.post('/time-entries', entry(today))
+    await apiClient.post('/time-entries', entry({ workDate: today }))
     const range = await apiClient.get<Array<{ workDate: string }>>(
       `/time-entries?from=2000-01-01&to=${today}`,
     )
@@ -709,12 +765,16 @@ describe('planForPrice', () => {
   it('Should keep Pro for an older price that lost its lookup key', () => {
     expect(
       planForPrice({
-        id: 'price_old',
-        lookup_key: null,
-        metadata: { plan: 'pro' },
+        price: {
+          id: 'price_old',
+          lookup_key: null,
+          metadata: { plan: 'pro' },
+        },
       }),
     ).toBe('pro')
-    expect(planForPrice({ id: 'price_other', lookup_key: null })).toBeNull()
+    expect(
+      planForPrice({ price: { id: 'price_other', lookup_key: null } }),
+    ).toBeNull()
   })
 
   it('Should list the Stripe invoices of the customer with links to the files', async () => {

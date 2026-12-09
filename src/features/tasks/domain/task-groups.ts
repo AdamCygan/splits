@@ -18,22 +18,31 @@ export interface TaskAggregate {
   running: boolean
 }
 
+export interface IsLaterSessionProps {
+  entry: TimeEntry
+  otherEntry: TimeEntry
+}
+
 /** Czy sesja `a` jest późniejsza od `b`: dzień, potem godzina startu, potem kolejność dodania. */
-export const isLaterSession = (entry: TimeEntry, otherEntry: TimeEntry) =>
+export const isLaterSession = ({ entry, otherEntry }: IsLaterSessionProps) =>
   entry.workDate !== otherEntry.workDate
     ? entry.workDate > otherEntry.workDate
     : (entry.startTime ?? '') !== (otherEntry.startTime ?? '')
       ? (entry.startTime ?? '') > (otherEntry.startTime ?? '')
       : entry.createdAt > otherEntry.createdAt
 
+export interface GroupEntriesByTaskProps {
+  entries: ReadonlyArray<TimeEntry>
+}
+
 /** Sesje pogrupowane po zadaniu, w kolejności pierwszego wystąpienia. */
-export function groupEntriesByTask(
-  entries: ReadonlyArray<TimeEntry>,
-): Map<string, Array<TimeEntry>> {
+export function groupEntriesByTask({
+  entries,
+}: GroupEntriesByTaskProps): Map<string, Array<TimeEntry>> {
   const groups = new Map<string, Array<TimeEntry>>()
 
   for (const timeEntry of entries) {
-    const key = taskGroupKey(timeEntry)
+    const key = taskGroupKey({ entry: timeEntry })
     const list = groups.get(key)
     if (list) {
       list.push(timeEntry)
@@ -45,30 +54,44 @@ export function groupEntriesByTask(
   return groups
 }
 
+export interface AggregateTasksProps {
+  entries: ReadonlyArray<TimeEntry>
+}
+
 /** Zadania z sesji, od ostatnio ruszanego. */
-export function aggregateTasks(
-  entries: ReadonlyArray<TimeEntry>,
-): Array<TaskAggregate> {
-  return [...groupEntriesByTask(entries)]
+export function aggregateTasks({
+  entries,
+}: AggregateTasksProps): Array<TaskAggregate> {
+  return [...groupEntriesByTask({ entries })]
     .map(([key, sessions]) => {
       const latest = sessions.reduce((accumulator, timeEntry) =>
-        isLaterSession(timeEntry, accumulator) ? timeEntry : accumulator,
+        isLaterSession({ entry: timeEntry, otherEntry: accumulator })
+          ? timeEntry
+          : accumulator,
       )
+
+      const workedMinutes = sessions.reduce(
+        (accumulator, timeEntry) => accumulator + timeEntry.durationMinutes,
+        0,
+      )
+      const finished = sessions.some(
+        (timeEntry) => timeEntry.finishedAt !== null,
+      )
+      const runningValue = sessions.some((timeEntry) => timeEntry.running)
 
       return {
         key,
         latest,
         sessions,
-        workedMinutes: sessions.reduce(
-          (accumulator, timeEntry) => accumulator + timeEntry.durationMinutes,
-          0,
-        ),
+        workedMinutes,
         lastDate: latest.workDate,
-        finished: sessions.some((timeEntry) => timeEntry.finishedAt !== null),
-        running: sessions.some((timeEntry) => timeEntry.running),
+        finished,
+        running: runningValue,
       }
     })
-    .sort((left, right) => (isLaterSession(left.latest, right.latest) ? -1 : 1))
+    .sort((left, right) =>
+      isLaterSession({ entry: left.latest, otherEntry: right.latest }) ? -1 : 1,
+    )
 }
 
 /** Zadanie na liście dnia: sesje chronologicznie i fakty pokazywane na karcie. */
@@ -89,44 +112,66 @@ export interface DayTaskGroup {
   estimateMinutes: number | null
 }
 
+export interface DayTaskGroupsProps {
+  entries: ReadonlyArray<TimeEntry>
+}
+
 /**
  * Wpisy dnia pogrupowane w zadania (ten sam link albo typ i tytuł). Sesje w zadaniu idą
  * chronologicznie, a zadania od ostatnio ruszanego (działające na górze).
  */
-export function dayTaskGroups(
-  entries: ReadonlyArray<TimeEntry>,
-): Array<DayTaskGroup> {
-  const order = (timeEntry: TimeEntry) =>
+export function dayTaskGroups({
+  entries,
+}: DayTaskGroupsProps): Array<DayTaskGroup> {
+  interface OrderProps {
+    timeEntry: TimeEntry
+  }
+
+  const order = ({ timeEntry }: OrderProps) =>
     `${timeEntry.startTime ?? '99:99'}|${timeEntry.createdAt}`
-  const lastAdded = (list: ReadonlyArray<TimeEntry>) =>
+
+  interface LastAddedProps {
+    list: ReadonlyArray<TimeEntry>
+  }
+
+  const lastAdded = ({ list }: LastAddedProps) =>
     list.reduce(
       (max, timeEntry) =>
         timeEntry.createdAt > max ? timeEntry.createdAt : max,
       '',
     )
 
-  return [...groupEntriesByTask(entries)]
+  return [...groupEntriesByTask({ entries })]
     .map(([key, list]) => {
       const sessions = [...list].sort((left, right) =>
-        order(left).localeCompare(order(right)),
+        order({ timeEntry: left }).localeCompare(order({ timeEntry: right })),
       )
       const running = sessions.find((timeEntry) => timeEntry.running)
+
+      const latestValue = sessions.at(-1)!
+      const paused = !running && sessions.some((timeEntry) => timeEntry.paused)
+      const doneMinutes = sessions.reduce(
+        (accumulator, timeEntry) => accumulator + timeEntry.durationMinutes,
+        0,
+      )
+      const storyPoints = maxOf({
+        values: sessions.map((timeEntry) => timeEntry.storyPoints),
+      })
+      const estimateMinutes = maxOf({
+        values: sessions.map((timeEntry) => timeEntry.estimateMinutes),
+      })
+      const addedAt = lastAdded({ list: sessions })
 
       return {
         key,
         sessions,
-        latest: sessions.at(-1)!,
+        latest: latestValue,
         running,
-        paused: !running && sessions.some((timeEntry) => timeEntry.paused),
-        doneMinutes: sessions.reduce(
-          (accumulator, timeEntry) => accumulator + timeEntry.durationMinutes,
-          0,
-        ),
-        storyPoints: maxOf(sessions.map((timeEntry) => timeEntry.storyPoints)),
-        estimateMinutes: maxOf(
-          sessions.map((timeEntry) => timeEntry.estimateMinutes),
-        ),
-        addedAt: lastAdded(sessions),
+        paused,
+        doneMinutes,
+        storyPoints,
+        estimateMinutes,
+        addedAt,
       }
     })
     .sort(

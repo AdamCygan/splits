@@ -5,10 +5,15 @@ import type { AdminFeedback, Feedback, FeedbackScreenshot } from './dto'
 type Row = typeof schema.feedback.$inferSelect
 type UserRow = typeof schema.users.$inferSelect
 
-export const toFeedback = (
-  row: Row,
-  screenshots: Array<FeedbackScreenshot> = [],
-): Feedback => ({
+export interface ToFeedbackProps {
+  row: Row
+  screenshots?: Array<FeedbackScreenshot>
+}
+
+export const toFeedback = ({
+  row,
+  screenshots = [],
+}: ToFeedbackProps): Feedback => ({
   id: row.id,
   kind: row.kind as FeedbackKind,
   message: row.message,
@@ -20,12 +25,18 @@ export const toFeedback = (
   screenshots,
 })
 
-export const toAdminFeedback = (
-  row: Row,
-  user: Pick<UserRow, 'id' | 'email' | 'displayName' | 'plan'>,
-  screenshots: Array<FeedbackScreenshot> = [],
-): AdminFeedback => ({
-  ...toFeedback(row, screenshots),
+export interface ToAdminFeedbackProps {
+  row: Row
+  user: Pick<UserRow, 'id' | 'email' | 'displayName' | 'plan'>
+  screenshots?: Array<FeedbackScreenshot>
+}
+
+export const toAdminFeedback = ({
+  row,
+  user,
+  screenshots = [],
+}: ToAdminFeedbackProps): AdminFeedback => ({
+  ...toFeedback({ row, screenshots }),
   userAgent: row.userAgent,
   note: row.note,
   updatedAt: row.updatedAt.toISOString(),

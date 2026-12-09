@@ -22,34 +22,57 @@ export interface TemplateChoice {
   minutes: number | null
 }
 
+export interface TemplateNeedsProps {
+  template: QuickTemplate
+  type: TaskType | undefined
+  projects: ReadonlyArray<Project>
+  isToday: boolean
+}
+
 /** Czego brakuje, żeby szablon zapisał wpis jednym kliknięciem. */
-export function templateNeeds(
-  template: QuickTemplate,
-  type: TaskType | undefined,
-  projects: ReadonlyArray<Project>,
-  isToday: boolean,
-) {
+export function templateNeeds({
+  template,
+  type,
+  projects,
+  isToday,
+}: TemplateNeedsProps) {
+  const project = template.askProject && projects.length > 0
+  const durationValue = !isToday && template.defaultDurationMinutes === null
+  const link = type?.linkRequirement === 'required'
+  const note = type?.descriptionRequirement === 'required'
+
   return {
-    project: template.askProject && projects.length > 0,
+    project,
     // Szablon bez czasu włącza timer, a timer działa tylko dziś: wcześniej trzeba podać czas.
-    duration: !isToday && template.defaultDurationMinutes === null,
-    link: type?.linkRequirement === 'required',
-    note: type?.descriptionRequirement === 'required',
+    duration: durationValue,
+    link,
+    note,
   }
 }
 
+export interface TemplateNeedsDialogProps {
+  needs: ReturnType<typeof templateNeeds>
+  scheduled: boolean
+}
+
 /** Czy szablon trzeba najpierw uzupełnić w oknie (spotkanie z harmonogramu ma już godziny). */
-export function templateNeedsDialog(
-  needs: ReturnType<typeof templateNeeds>,
-  scheduled: boolean,
-) {
+export function templateNeedsDialog({
+  needs,
+  scheduled,
+}: TemplateNeedsDialogProps) {
   return (
     needs.project || needs.link || needs.note || (needs.duration && !scheduled)
   )
 }
 
+export interface DefaultChoiceProps {
+  template: QuickTemplate
+}
+
 /** Wybór bez okna: projekt z szablonu, reszta pusta. */
-export const defaultChoice = (template: QuickTemplate): TemplateChoice => ({
+export const defaultChoice = ({
+  template,
+}: DefaultChoiceProps): TemplateChoice => ({
   projectId: template.projectId,
   link: null,
   note: null,
@@ -72,22 +95,29 @@ export interface TemplatePlanOptions {
   endsNow?: boolean
 }
 
+export interface TemplatePlanProps {
+  template: QuickTemplate
+  type: TaskType | undefined
+  choice: TemplateChoice
+  options: TemplatePlanOptions
+}
+
 /**
  * Wpis z szablonu. Spotkanie z harmonogramu (`at`) dostaje godziny od–do; szablon
  * z czasem to wpis z czasem trwania; bez czasu startuje timer od `now`.
  */
-export function templatePlan(
-  template: QuickTemplate,
-  type: TaskType | undefined,
-  choice: TemplateChoice,
-  options: TemplatePlanOptions,
-): TemplatePlan {
+export function templatePlan({
+  template,
+  type,
+  choice,
+  options,
+}: TemplatePlanProps): TemplatePlan {
   const base = {
     taskTypeId: template.taskTypeId,
     projectId: choice.projectId,
     title: template.title,
     link: choice.link,
-    storyPoints: spForType(type, template.storyPoints),
+    storyPoints: spForType({ type, value: template.storyPoints }),
     workDate: options.workDate,
     note: choice.note,
   }
@@ -109,7 +139,8 @@ export function templatePlan(
         ...finished,
         startTime: at.start,
         endTime: at.end,
-        durationMinutes: minutesBetween(at.start, at.end) ?? duration ?? 0,
+        durationMinutes:
+          minutesBetween({ start: at.start, end: at.end }) ?? duration ?? 0,
       },
     }
   }
@@ -119,7 +150,7 @@ export function templatePlan(
     return { kind: 'timer', input: { ...base, startTime: options.now } }
   }
 
-  const startsAt = toMinutes(options.now) - duration
+  const startsAt = toMinutes({ time: options.now }) - duration
   const fitsToday = startsAt >= 0
   const isJustFinished = options.endsNow === true && fitsToday
   if (isJustFinished) {
@@ -128,7 +159,7 @@ export function templatePlan(
       input: {
         ...base,
         ...finished,
-        startTime: fromMinutes(startsAt),
+        startTime: fromMinutes({ minutes: startsAt }),
         endTime: options.now,
         durationMinutes: duration,
       },

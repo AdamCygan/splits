@@ -20,5 +20,7 @@ export function useSiteSession() {
     }
   }, [user])
 
-  return { user, signOut: () => void signOut() }
+  const signOutValue = () => void signOut()
+
+  return { user, signOut: signOutValue }
 }

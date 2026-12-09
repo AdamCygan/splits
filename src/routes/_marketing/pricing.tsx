@@ -20,7 +20,7 @@ export const Route = createFileRoute('/_marketing/pricing')({
 })
 
 function PricingPage() {
-  const messages = useMessages(marketingMessages)
+  const messages = useMessages({ dictionary: marketingMessages })
 
   return (
     <>

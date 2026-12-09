@@ -55,7 +55,7 @@ export function NoteEditor({
   onValueChange: (next: string) => void
   headingLevel?: 1 | 2 | 3 | 4 | 5 | 6
 }) {
-  const messages = useMessages(entriesMessages).noteEditor
+  const messages = useMessages({ dictionary: entriesMessages }).noteEditor
   const ref = useRef<HTMLTextAreaElement>(null)
   const pending = useRef<{ start: number; end: number } | null>(null)
   const [preview, setPreview] = useState(false)
@@ -74,7 +74,11 @@ export function NoteEditor({
     element.setSelectionRange(selection.start, selection.end)
   }, [value])
 
-  function apply(next: TextState) {
+  interface ApplyProps {
+    next: TextState
+  }
+
+  function apply({ next }: ApplyProps) {
     const element = ref.current
     if (!element) {
       return
@@ -124,19 +128,23 @@ export function NoteEditor({
     }
   }
 
-  function run(action: Action) {
+  interface RunProps {
+    action: Action
+  }
+
+  function run({ action }: RunProps) {
     const element = ref.current
     if (!element) {
       return
     }
 
-    apply(
-      action.run({
+    apply({
+      next: action.run({
         value: element.value,
         start: element.selectionStart,
         end: element.selectionEnd,
       }),
-    )
+    })
   }
 
   const actions: Array<Action> = [
@@ -144,64 +152,71 @@ export function NoteEditor({
       id: 'heading',
       icon: Heading,
       label: messages.heading,
-      run: (textState) => toggleLinePrefix(textState, '## '),
+      run: (textState) => toggleLinePrefix({ textState, prefix: '## ' }),
     },
     {
       id: 'bold',
       icon: Bold,
       label: messages.bold,
       keys: 'B',
-      run: (textState) => toggleWrap(textState, '**', messages.boldText),
+      run: (textState) =>
+        toggleWrap({ textState, marker: '**', placeholder: messages.boldText }),
     },
     {
       id: 'italic',
       icon: Italic,
       label: messages.italic,
       keys: 'I',
-      run: (textState) => toggleWrap(textState, '_', messages.italicText),
+      run: (textState) =>
+        toggleWrap({
+          textState,
+          marker: '_',
+          placeholder: messages.italicText,
+        }),
     },
     {
       id: 'bullets',
       icon: List,
       label: messages.bullets,
-      run: (textState) => toggleLinePrefix(textState, '- '),
+      run: (textState) => toggleLinePrefix({ textState, prefix: '- ' }),
     },
     {
       id: 'numbers',
       icon: ListOrdered,
       label: messages.numbers,
-      run: (textState) => toggleLinePrefix(textState, '1. '),
+      run: (textState) => toggleLinePrefix({ textState, prefix: '1. ' }),
     },
     {
       id: 'checklist',
       icon: ListChecks,
       label: messages.checklist,
-      run: (textState) => toggleLinePrefix(textState, '- [ ] '),
+      run: (textState) => toggleLinePrefix({ textState, prefix: '- [ ] ' }),
     },
     {
       id: 'indent',
       icon: IndentIncrease,
       label: messages.indent,
-      run: (textState) => indentList(textState, 1) ?? textState,
+      run: (textState) => indentList({ textState, direction: 1 }) ?? textState,
     },
     {
       id: 'outdent',
       icon: IndentDecrease,
       label: messages.outdent,
-      run: (textState) => indentList(textState, -1) ?? textState,
+      run: (textState) => indentList({ textState, direction: -1 }) ?? textState,
     },
     {
       id: 'code',
       icon: Code,
       label: messages.code,
       keys: 'E',
-      run: (textState) => toggleWrap(textState, '`', messages.codeText),
+      run: (textState) =>
+        toggleWrap({ textState, marker: '`', placeholder: messages.codeText }),
     },
     {
       id: 'codeBlock',
       icon: SquareCode,
       label: messages.codeBlock,
-      run: (textState) => insertCodeBlock(textState),
+      run: (textState) => insertCodeBlock({ textState }),
     },
   ]
 
@@ -226,10 +241,13 @@ export function NoteEditor({
       !keyboardEvent.ctrlKey &&
       !keyboardEvent.metaKey
     if (isPlainTab) {
-      const next = indentList(state, keyboardEvent.shiftKey ? -1 : 1)
+      const next = indentList({
+        textState: state,
+        direction: keyboardEvent.shiftKey ? -1 : 1,
+      })
       if (next) {
         keyboardEvent.preventDefault()
-        apply(next)
+        apply({ next })
       }
 
       return
@@ -242,10 +260,10 @@ export function NoteEditor({
       !keyboardEvent.ctrlKey &&
       !keyboardEvent.metaKey
     if (isPlainEnter) {
-      const next = continueList(state)
+      const next = continueList({ textState: state })
       if (next) {
         keyboardEvent.preventDefault()
-        apply(next)
+        apply({ next })
       }
 
       return
@@ -262,7 +280,7 @@ export function NoteEditor({
       )
       if (action) {
         keyboardEvent.preventDefault()
-        run(action)
+        run({ action })
       }
     }
   }
@@ -341,7 +359,7 @@ export function NoteEditor({
               onFocus={() => setFocusIndex(index)}
               // Przycisk nie zabiera fokusu z pola, więc zaznaczenie zostaje na miejscu.
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => run(action)}
+              onClick={() => run({ action })}
               className={toolButton}
             >
               <Icon aria-hidden className="size-4" />
@@ -398,7 +416,7 @@ export function NoteEditor({
             aria-hidden
             className={cn(EDITOR_TEXT, 'pointer-events-none text-ink')}
           >
-            {markdownLines(value).map((line, index) => (
+            {markdownLines({ text: value }).map((line, index) => (
               <EditorLine key={index} line={line} />
             ))}
           </div>

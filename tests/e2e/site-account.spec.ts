@@ -31,7 +31,7 @@ test.describe('account on the public site', () => {
   test('Should show the account menu on the home page after signing in', async ({
     page,
   }) => {
-    await signInWithSamples(page)
+    await signInWithSamples({ page })
     // Panel zdążył przywrócić sesję (wtedy przeglądarka zapamiętuje, że jest zalogowana).
     await expect(
       page.getByRole('heading', { level: 1, name: 'Today' }),
@@ -53,10 +53,10 @@ test.describe('account on the public site', () => {
     // Motyw i format godziny są tylko w panelu.
     await expect(sheet.getByRole('radiogroup')).toHaveCount(0)
     await expect(sheet.getByRole('group', { name: 'Language' })).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await page.keyboard.press('Escape')
 
-    await chooseAccountAction(page, 'Log out')
+    await chooseAccountAction({ page, name: 'Log out' })
     await expect(header.getByRole('link', { name: 'Log in' })).toBeVisible()
   })
 
@@ -65,7 +65,7 @@ test.describe('account on the public site', () => {
     isMobile,
   }) => {
     test.skip(!isMobile, 'The phone layout opens the menu as a sheet')
-    await signInWithSamples(page)
+    await signInWithSamples({ page })
     await page.getByRole('button', { name: 'Account menu' }).click()
     const sheet = page.getByRole('dialog')
     const logOut = sheet.getByRole('button', { name: 'Log out' })
@@ -74,6 +74,6 @@ test.describe('account on the public site', () => {
     await expect(logOut).toBeInViewport()
     await sheet.locator('label').filter({ hasText: 'Dark' }).click()
     await expect(page.locator('html')).toHaveClass(/dark/)
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 })

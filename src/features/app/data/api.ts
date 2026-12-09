@@ -10,5 +10,5 @@ export interface AppApi {
 
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const appApi: AppApi = {
-  bootstrap: () => get('/bootstrap', bootstrapSchema),
+  bootstrap: () => get({ path: '/bootstrap', schema: bootstrapSchema }),
 }

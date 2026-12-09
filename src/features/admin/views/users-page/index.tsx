@@ -10,9 +10,9 @@ import type { UsersPageOptions } from '../../controllers/use-users-page'
 export type AdminUsersPageProps = UsersPageOptions
 
 /** Panel admina → Użytkownicy (MVVM): liczby, filtry z adresu strony i lista kont. */
-export function AdminUsersPage(props: AdminUsersPageProps) {
-  const messages = useMessages(adminMessages)
-  const viewModel = useUsersPageViewModel(props)
+export function AdminUsersPage({ filter, onFilter }: AdminUsersPageProps) {
+  const messages = useMessages({ dictionary: adminMessages })
+  const viewModel = useUsersPageViewModel({ filter, onFilter })
 
   return (
     <>

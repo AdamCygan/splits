@@ -4,7 +4,7 @@ import { settingsMessages } from '#/i18n/messages/settings'
 
 /** Kolory palety z nazwami w języku użytkownika (dla ColorPicker i czytników ekranu). */
 export function usePalette() {
-  const names = useMessages(settingsMessages).colors
+  const names = useMessages({ dictionary: settingsMessages }).colors
 
   return PALETTE.map((swatch) => ({
     value: swatch.value,
@@ -12,11 +12,13 @@ export function usePalette() {
   }))
 }
 
+export interface WithCurrentProps {
+  swatches: ReturnType<typeof usePalette>
+  current: string
+}
+
 /** Jeśli zapisany kolor spoza palety — dokładamy go, żeby nie zniknął z wyboru. */
-export function withCurrent(
-  swatches: ReturnType<typeof usePalette>,
-  current: string,
-) {
+export function withCurrent({ swatches, current }: WithCurrentProps) {
   return swatches.some(
     (swatch) => swatch.value.toLowerCase() === current.toLowerCase(),
   )

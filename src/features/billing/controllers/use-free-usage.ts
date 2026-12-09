@@ -18,10 +18,13 @@ export function useFreeUsage() {
   }
 
   return freeUsage({
-    projects: splitArchived(projects).active.length,
-    quickTemplates: templates.length,
-    statuses: splitArchived(statuses).active.length,
-    customWorkTypes: types.filter((type) => !type.isSystem && !type.archivedAt)
-      .length,
+    counts: {
+      projects: splitArchived({ items: projects }).active.length,
+      quickTemplates: templates.length,
+      statuses: splitArchived({ items: statuses }).active.length,
+      customWorkTypes: types.filter(
+        (type) => !type.isSystem && !type.archivedAt,
+      ).length,
+    },
   })
 }

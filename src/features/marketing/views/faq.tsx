@@ -4,7 +4,7 @@ import { marketingMessages } from '#/i18n/messages/marketing'
 
 /** Pytania i odpowiedzi; te same dane trafiają do FAQPage (structured-data.ts). */
 export function Faq() {
-  const items = useMessages(marketingMessages).faq.items
+  const items = useMessages({ dictionary: marketingMessages }).faq.items
 
   return (
     <div className="divide-y divide-line border-y border-line">

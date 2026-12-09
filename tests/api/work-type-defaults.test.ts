@@ -20,7 +20,7 @@ const editable = ({
 
 describe('Work type default title', () => {
   it('Should save the default title of a built-in type and start empty', async () => {
-    const { apiClient } = await registered('en')
+    const { apiClient } = await registered({ locale: 'en' })
     const types = (await apiClient.get<Array<TaskType>>('/task-types')).body
     const review = types.find((type) => type.kind === 'code_review')!
 
@@ -42,7 +42,7 @@ describe('Work type default title', () => {
   })
 
   it('Should reject a default title longer than an entry title', async () => {
-    const { apiClient } = await registered('en')
+    const { apiClient } = await registered({ locale: 'en' })
     const types = (await apiClient.get<Array<TaskType>>('/task-types')).body
     const review = types.find((type) => type.kind === 'code_review')!
     const tooLong = await apiClient.put(`/task-types/${review.id}`, {

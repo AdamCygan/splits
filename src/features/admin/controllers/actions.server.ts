@@ -7,8 +7,8 @@ import { parse } from '#/server/http/inputs'
 export const actionRoutes = new Hono<AppEnv>().get(
   '/actions',
   async (context) => {
-    const input = parse(actionsInput, context.req.query())
+    const input = parse({ schema: actionsInput, raw: context.req.query() })
 
-    return context.json(await listActions(input))
+    return context.json(await listActions({ input }))
   },
 )

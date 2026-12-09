@@ -33,17 +33,22 @@ export function TimeInput({
   onChange: (value: string) => void
 }) {
   const { tag } = useI18n()
-  const messages = useMessages(commonMessages).time
-  const twelve = uses12h(tag, useClockPref())
+  const messages = useMessages({ dictionary: commonMessages }).time
+  const twelve = uses12h({ tag, preference: useClockPref() })
   // Tekst w trakcie edycji; null = pokazujemy sformatowaną wartość.
   const [draft, setDraft] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
 
-  const shown = draft ?? displayTime(value, twelve)
-  const parsed = parseTime(value)
+  const shown = draft ?? displayTime({ value, twelve })
+  const parsed = parseTime({ raw: value })
 
-  const commit = (text: string) => onChange(parseTime(text) ?? text)
+  interface CommitProps {
+    text: string
+  }
+
+  const commit = ({ text }: CommitProps) =>
+    onChange(parseTime({ raw: text }) ?? text)
 
   useEffect(() => {
     if (!open) {
@@ -52,10 +57,11 @@ export function TimeInput({
 
     // Lista przewija się do wybranej godziny (albo najbliższej).
     const id = requestAnimationFrame(() => {
-      const target = parsed ?? fromMinutes(9 * 60)
+      const target = parsed ?? fromMinutes({ minutes: 9 * 60 })
       const slot = SLOTS.reduce((best, slotOption) =>
-        Math.abs(toMinutes(slotOption) - toMinutes(target)) <
-        Math.abs(toMinutes(best) - toMinutes(target))
+        Math.abs(
+          toMinutes({ time: slotOption }) - toMinutes({ time: target }),
+        ) < Math.abs(toMinutes({ time: best }) - toMinutes({ time: target }))
           ? slotOption
           : best,
       )
@@ -80,17 +86,17 @@ export function TimeInput({
           title={messages.hint}
           value={shown}
           onFocus={(event) => {
-            setDraft(displayTime(value, twelve))
+            setDraft(displayTime({ value, twelve }))
             props.onFocus?.(event)
           }}
           onChange={(event) => {
             setDraft(event.target.value)
-            commit(event.target.value)
+            commit({ text: event.target.value })
           }}
           onBlur={(event) => {
             const hasDraft = draft !== null
             if (hasDraft) {
-              commit(draft)
+              commit({ text: draft })
             }
 
             setDraft(null)
@@ -103,11 +109,13 @@ export function TimeInput({
               event.preventDefault()
               const step =
                 (event.shiftKey ? 60 : 5) * (event.key === 'ArrowUp' ? 1 : -1)
-              const base = parsed ? toMinutes(parsed) : 9 * 60 - step
-              const next = fromMinutes(Math.round((base + step) / 5) * 5)
+              const base = parsed ? toMinutes({ time: parsed }) : 9 * 60 - step
+              const next = fromMinutes({
+                minutes: Math.round((base + step) / 5) * 5,
+              })
 
               onChange(next)
-              setDraft(displayTime(next, twelve))
+              setDraft(displayTime({ value: next, twelve }))
             }
 
             props.onKeyDown?.(event)
@@ -149,7 +157,7 @@ export function TimeInput({
                 }}
                 className="block w-full rounded-lg px-3 py-1.5 text-left text-sm tabular-nums hover:bg-muted aria-pressed:bg-[var(--selected)] aria-pressed:text-[var(--on-selected)]"
               >
-                {displayTime(slot, twelve)}
+                {displayTime({ value: slot, twelve })}
               </button>
             ))}
           </div>

@@ -3,7 +3,7 @@ import { expectNoA11yViolations, signInWithSamples } from './helpers'
 
 test.describe('log time: find a task and continue it', () => {
   test.beforeEach(async ({ page }) => {
-    await signInWithSamples(page)
+    await signInWithSamples({ page })
     await page.goto('/app')
     await expect(
       page.getByRole('heading', { level: 1, name: 'Today' }),
@@ -20,7 +20,7 @@ test.describe('log time: find a task and continue it', () => {
 
     // Zadanie z poprzedniego sprintu jest zakończone, a mimo to da się je znaleźć.
     await expect(option).toContainText('Done')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
     await search.press('ArrowDown')
     await option.click()

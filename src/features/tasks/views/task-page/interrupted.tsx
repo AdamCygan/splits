@@ -11,7 +11,7 @@ export interface InterruptedProps {
 
 /** Co wpisało się między sesje: zbiorczo wg zadania, a pod spodem każda luka po kolei. */
 export function Interrupted({ viewModel }: InterruptedProps) {
-  const messages = useMessages(taskViewMessages).interrupted
+  const messages = useMessages({ dictionary: taskViewMessages }).interrupted
   const format = useFormat()
   const { locale } = useI18n()
   const { insights } = viewModel
@@ -60,14 +60,21 @@ export function Interrupted({ viewModel }: InterruptedProps) {
             {insights.gaps.map((taskGap) => (
               <li key={`${taskGap.date}-${taskGap.from}`}>
                 <span className="tabular-nums">
-                  {fmt(messages.gapLine, {
-                    date: formatDate(locale, taskGap.date, {
-                      day: 'numeric',
-                      month: 'short',
-                    }),
-                    from: format.time(taskGap.from),
-                    to: format.time(taskGap.to),
-                    time: format.minutes(taskGap.minutes),
+                  {fmt({
+                    template: messages.gapLine,
+                    variables: {
+                      date: formatDate({
+                        locale,
+                        date: taskGap.date,
+                        options: {
+                          day: 'numeric',
+                          month: 'short',
+                        },
+                      }),
+                      from: format.time(taskGap.from),
+                      to: format.time(taskGap.to),
+                      time: format.minutes(taskGap.minutes),
+                    },
                   })}
                 </span>
                 <span className="text-ink-soft">

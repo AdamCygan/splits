@@ -15,19 +15,40 @@ export interface StatusesApi {
 
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const statusesApi: StatusesApi = {
-  list: () => get('/task-statuses', z.array(statusSchema)),
+  list: () => get({ path: '/task-statuses', schema: z.array(statusSchema) }),
   create: (input, apply) =>
-    send('POST', withApply('/task-statuses', apply), statusSchema, input),
+    send({
+      method: 'POST',
+      path: withApply({ path: '/task-statuses', apply }),
+      schema: statusSchema,
+      body: input,
+    }),
   update: (id, input, apply) =>
-    send('PUT', withApply(`/task-statuses/${id}`, apply), statusSchema, input),
+    send({
+      method: 'PUT',
+      path: withApply({ path: `/task-statuses/${id}`, apply }),
+      schema: statusSchema,
+      body: input,
+    }),
   reorder: (ids) =>
-    send('PUT', '/task-statuses/order', z.array(statusSchema), { ids }),
+    send({
+      method: 'PUT',
+      path: '/task-statuses/order',
+      schema: z.array(statusSchema),
+      body: { ids },
+    }),
   setDefault: (id, apply) =>
-    send(
-      'POST',
-      withApply(`/task-statuses/${id}/default`, apply),
-      z.array(statusSchema),
-    ),
+    send({
+      method: 'POST',
+      path: withApply({ path: `/task-statuses/${id}/default`, apply }),
+      schema: z.array(statusSchema),
+    }),
   setArchived: (id, archived, apply) =>
-    archive('task-statuses', id, archived, statusSchema, apply),
+    archive({
+      resource: 'task-statuses',
+      id,
+      archived,
+      schema: statusSchema,
+      apply,
+    }),
 }

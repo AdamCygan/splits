@@ -15,12 +15,21 @@ interface Scoped {
   workspaceId: AnyPgColumn
 }
 
+export interface InScopeProps {
+  table: Scoped
+  scope: Scope
+}
+
 /** Warunek: wiersz należy do konta i do bieżącej przestrzeni. */
-export const inScope = (table: Scoped, scope: Scope) =>
+export const inScope = ({ table, scope }: InScopeProps) =>
   and(eq(table.userId, scope.userId), eq(table.workspaceId, scope.workspaceId))!
 
+export interface OwnerProps {
+  scope: Scope
+}
+
 /** Kolumny właściciela dla nowego wiersza. */
-export const owner = (scope: Scope) => ({
+export const owner = ({ scope }: OwnerProps) => ({
   userId: scope.userId,
   workspaceId: scope.workspaceId,
 })

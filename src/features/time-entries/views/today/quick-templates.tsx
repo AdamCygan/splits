@@ -3,10 +3,18 @@ import { ScheduledToday } from './scheduled-today'
 import { useQuickTemplatesViewModel } from '../../controllers/use-quick-templates'
 
 /** Szybkie szablony nad formularzem i zaplanowane na dziś spotkania. */
-export function QuickTemplates(
-  props: Parameters<typeof useQuickTemplatesViewModel>[0],
-) {
-  const viewModel = useQuickTemplatesViewModel(props)
+export function QuickTemplates({
+  workDate,
+  isToday,
+  requested,
+  onRequestDone,
+}: Parameters<typeof useQuickTemplatesViewModel>[0]) {
+  const viewModel = useQuickTemplatesViewModel({
+    workDate,
+    isToday,
+    requested,
+    onRequestDone,
+  })
   const { t: messages, format } = viewModel
   const hasNoTemplates = viewModel.templates.length === 0
   if (hasNoTemplates) {

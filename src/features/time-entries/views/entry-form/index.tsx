@@ -21,7 +21,16 @@ export type { EntryFormProps } from '../../controllers/use-entry-form'
  * notatki, sposób podawania czasu); stan, walidacja i zapis są w `useEntryFormViewModel`,
  * a przejścia szkicu w `model.ts`.
  */
-export function EntryForm(props: EntryFormProps) {
+export function EntryForm({
+  workDate,
+  entry,
+  formId,
+  hideSubmit,
+  focusNotes,
+  onSaved,
+  copyOf,
+  prefill,
+}: EntryFormProps) {
   // Szkic startuje z domyślnymi wartościami typu, więc czekamy na typy, skalę i projekty.
   const isNotReady = !useEntryFormReady()
   if (isNotReady) {
@@ -38,7 +47,18 @@ export function EntryForm(props: EntryFormProps) {
     )
   }
 
-  return <EntryFormView {...props} />
+  return (
+    <EntryFormView
+      workDate={workDate}
+      entry={entry}
+      formId={formId}
+      hideSubmit={hideSubmit}
+      focusNotes={focusNotes}
+      onSaved={onSaved}
+      copyOf={copyOf}
+      prefill={prefill}
+    />
+  )
 }
 
 function EntryFormView(props: EntryFormProps) {

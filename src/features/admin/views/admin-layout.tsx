@@ -14,8 +14,8 @@ import { adminStatsQuery } from '../data/queries'
  * 2FA dla adminów (ADMIN_REQUIRE_2FA), zamiast treści wyjaśnienie, co zrobić.
  */
 export function AdminLayout() {
-  const messages = useMessages(adminMessages)
-  const feedback = useMessages(feedbackMessages)
+  const messages = useMessages({ dictionary: adminMessages })
+  const feedback = useMessages({ dictionary: feedbackMessages })
   const access = useQuery(adminStatsQuery)
   const openReports = useQuery(adminFeedbackOpenQuery).data?.new ?? 0
   // Strona konta należy do zakładki „Użytkownicy”.
@@ -23,7 +23,7 @@ export function AdminLayout() {
     select: (location) => location.pathname.startsWith('/app/admin/log'),
   })
   const blocked =
-    failureOf(access.error)?.reason === 'admin.two_factor_required'
+    failureOf({ error: access.error })?.reason === 'admin.two_factor_required'
   if (blocked) {
     return <TwoFactorRequired />
   }
@@ -46,7 +46,10 @@ export function AdminLayout() {
           {openReports > 0 && (
             <span className="ml-1.5 rounded-full bg-[var(--wt-extra)] px-1.5 py-0.5 text-xs font-semibold text-white">
               <span className="sr-only">
-                {fmt(feedback.admin.newBadge, { count: openReports })}
+                {fmt({
+                  template: feedback.admin.newBadge,
+                  variables: { count: openReports },
+                })}
               </span>
               <span aria-hidden>{openReports}</span>
             </span>

@@ -1,8 +1,10 @@
-export function move<T>(
-  list: ReadonlyArray<T>,
-  from: number,
-  to: number,
-): Array<T> {
+export interface MoveProps<T> {
+  list: ReadonlyArray<T>
+  from: number
+  to: number
+}
+
+export function move<T>({ list, from, to }: MoveProps<T>): Array<T> {
   const copy = [...list]
   const [item] = copy.splice(from, 1)
 

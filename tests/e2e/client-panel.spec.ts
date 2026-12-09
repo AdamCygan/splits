@@ -7,7 +7,11 @@ import {
   signInWithSamples,
 } from './helpers'
 
-const notices = (page: Page) =>
+interface NoticesProps {
+  page: Page
+}
+
+const notices = ({ page }: NoticesProps) =>
   page.getByRole('region', { name: 'Account notices' })
 
 test.describe('confirm email page', () => {
@@ -20,7 +24,7 @@ test.describe('confirm email page', () => {
     ).toBeVisible()
     await expect(page.getByText(/This link is incomplete/)).toBeVisible()
     await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 
   test('Should reject an unknown or used link', async ({ page }) => {
@@ -31,7 +35,7 @@ test.describe('confirm email page', () => {
     await expect(
       page.getByText(/This link has expired or was already used/),
     ).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 })
 
@@ -39,27 +43,30 @@ test.describe('unconfirmed email', () => {
   test('Should show a notice, send a new link and confirm the address with it', async ({
     page,
   }) => {
-    const { email } = await signInWithSamples(page, { emailVerified: false })
+    const { email } = await signInWithSamples({
+      page,
+      localeOrOptions: { emailVerified: false },
+    })
 
-    await expect(notices(page)).toContainText(
+    await expect(notices({ page })).toContainText(
       `Confirm your email address: we sent a link to ${email}.`,
     )
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
-    await notices(page)
+    await notices({ page })
       .getByRole('button', { name: 'Send the link again' })
       .click()
     await expect(page.getByText(`New link sent to ${email}`)).toBeVisible()
 
-    await page.goto(await lastLink(page, email))
+    await page.goto(await lastLink({ page, to: email }))
     await expect(
       page.getByRole('heading', { level: 1, name: 'Email address confirmed' }),
     ).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await page.getByRole('link', { name: 'Open Timeblame' }).click()
     await expect(page).toHaveURL(/\/app$/)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expect(notices(page)).toHaveCount(0)
+    await expect(notices({ page })).toHaveCount(0)
   })
 })
 
@@ -67,22 +74,28 @@ test.describe('failed payment', () => {
   test('Should show a notice with a way to update the payment', async ({
     page,
   }) => {
-    await signInWithSamples(page, { subscription: 'past_due' })
-    await expect(notices(page)).toContainText(
+    await signInWithSamples({
+      page,
+      localeOrOptions: { subscription: 'past_due' },
+    })
+    await expect(notices({ page })).toContainText(
       'Your last payment didn’t go through.',
     )
     await expect(
-      notices(page).getByRole('button', { name: 'Update payment' }),
+      notices({ page }).getByRole('button', { name: 'Update payment' }),
     ).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 
   test('Should show no notice while the subscription is active', async ({
     page,
   }) => {
-    await signInWithSamples(page, { subscription: 'active' })
+    await signInWithSamples({
+      page,
+      localeOrOptions: { subscription: 'active' },
+    })
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expect(notices(page)).toHaveCount(0)
+    await expect(notices({ page })).toHaveCount(0)
   })
 })
 
@@ -90,7 +103,7 @@ test.describe('account email', () => {
   test('Should keep the email read-only and change it through a link sent to the new address', async ({
     page,
   }) => {
-    const { email } = await signInWithSamples(page)
+    const { email } = await signInWithSamples({ page })
     const next = `new-${email}`
 
     await page.goto('/app/settings/account')
@@ -104,7 +117,7 @@ test.describe('account email', () => {
 
     await dialog.getByRole('button', { name: 'Send confirmation link' }).click()
     await expect(dialog.getByText('Enter a valid email address.')).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await dialog.getByLabel('New email address').fill(next)
     await dialog.getByRole('button', { name: 'Send confirmation link' }).click()
     await expect(dialog).toHaveCount(0)
@@ -114,7 +127,7 @@ test.describe('account email', () => {
     // Dopóki nowy adres nie jest potwierdzony, konto używa starego.
     await expect(field).toHaveValue(email)
 
-    await page.goto(await lastLink(page, next))
+    await page.goto(await lastLink({ page, to: next }))
     await expect(
       page.getByRole('heading', { level: 1, name: 'Email address changed' }),
     ).toBeVisible()
@@ -126,7 +139,7 @@ test.describe('account email', () => {
   })
 
   test('Should let the user cancel a pending change', async ({ page }) => {
-    const { email } = await signInWithSamples(page)
+    const { email } = await signInWithSamples({ page })
 
     await page.goto('/app/settings/account')
     await page.getByRole('button', { name: 'Change email address' }).click()
@@ -143,7 +156,7 @@ test.describe('deleting the account', () => {
   test('Should delete the account only with the code sent by email', async ({
     page,
   }) => {
-    const { email } = await signInWithSamples(page)
+    const { email } = await signInWithSamples({ page })
 
     await page.goto('/app/settings/account')
     await page.getByRole('button', { name: 'Delete my account' }).click()
@@ -154,9 +167,9 @@ test.describe('deleting the account', () => {
     await expect(
       dialog.getByText(`We sent a code to ${email}. It works for 15 minutes.`),
     ).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
-    const code = await lastCode(page, email)
+    const code = await lastCode({ page, to: email })
     const wrong = String((Number(code) + 1) % 1_000_000).padStart(6, '0')
     const input = dialog.getByLabel('Code from the email')
 
@@ -199,7 +212,12 @@ test.describe('invoices', () => {
   ]
 
   // Płatności (Stripe) są w e2e wyłączone: odpowiedzi API podstawiamy w przeglądarce.
-  async function withBilling(page: Page, list: Array<unknown>) {
+  interface WithBillingProps {
+    page: Page
+    list: Array<unknown>
+  }
+
+  async function withBilling({ page, list }: WithBillingProps) {
     await page.route('**/api/v1/billing', (route) =>
       route.fulfill({
         json: {
@@ -224,8 +242,11 @@ test.describe('invoices', () => {
     page,
     isMobile,
   }) => {
-    await signInWithSamples(page, { subscription: 'active' })
-    await withBilling(page, invoices)
+    await signInWithSamples({
+      page,
+      localeOrOptions: { subscription: 'active' },
+    })
+    await withBilling({ page, list: invoices })
     await page.goto('/app/settings/plan')
     const caption = 'Your invoices, newest first'
     // Komputer: tabela (pierwszy wiersz to nagłówki); telefon: karty.
@@ -248,12 +269,15 @@ test.describe('invoices', () => {
     await expect(
       table.getByRole('link', { name: 'View invoice PH-0002' }),
     ).toHaveAttribute('href', 'https://invoice.stripe.com/i/in_2')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 
   test('Should explain when there are no invoices yet', async ({ page }) => {
-    await signInWithSamples(page, { subscription: 'active' })
-    await withBilling(page, [])
+    await signInWithSamples({
+      page,
+      localeOrOptions: { subscription: 'active' },
+    })
+    await withBilling({ page, list: [] })
     await page.goto('/app/settings/plan')
     await expect(
       page.getByText(
@@ -263,7 +287,7 @@ test.describe('invoices', () => {
   })
 
   test('Should hide invoices when payments are off', async ({ page }) => {
-    await signInWithSamples(page)
+    await signInWithSamples({ page })
     await page.goto('/app/settings/plan')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Invoices' })).toHaveCount(0)

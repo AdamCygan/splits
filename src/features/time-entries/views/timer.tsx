@@ -32,13 +32,13 @@ import { useEffect, useState } from 'react'
  * Licznik ma role="timer" (czytniki nie ogłaszają każdej sekundy), a tytuł karty pokazuje czas.
  */
 export function TimerBar() {
-  const messages = useMessages(entriesMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
   const running = useQuery(runningQuery).data
   const paused = useQuery(pausedQuery).data ?? []
   const types = useQuery(taskTypesQuery).data ?? []
   const type = types.find((workType) => workType.id === running?.taskTypeId)
-  const seconds = useElapsed(running)
+  const seconds = useElapsed({ entry: running })
   const stop = useStopTimer()
   const pause = usePauseTimer()
   const resume = useResumeTask()
@@ -59,7 +59,7 @@ export function TimerBar() {
 
     const base = document.title.replace(/^● [\d:]+ · /, '')
 
-    document.title = `● ${formatClock(seconds)} · ${base}`
+    document.title = `● ${formatClock({ seconds })} · ${base}`
 
     return () => {
       document.title = document.title.replace(/^● [\d:]+ · /, '')
@@ -87,7 +87,8 @@ export function TimerBar() {
   }
 
   const waiting = paused.filter(
-    (pausedEntry) => taskGroupKey(pausedEntry) !== taskGroupKey(running),
+    (pausedEntry) =>
+      taskGroupKey({ entry: pausedEntry }) !== taskGroupKey({ entry: running }),
   )
 
   return (
@@ -111,7 +112,10 @@ export function TimerBar() {
             type="button"
             onClick={() => setEditing(true)}
             title={messages.timer.edit}
-            aria-label={fmt(messages.timer.editNamed, { name: running.title })}
+            aria-label={fmt({
+              template: messages.timer.editNamed,
+              variables: { name: running.title },
+            })}
             className="group/title -mx-1 flex max-w-full items-center gap-1.5 rounded px-1 text-left text-sm font-semibold hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
           >
             <span className="truncate">{running.title}</span>
@@ -123,18 +127,21 @@ export function TimerBar() {
           <p className="truncate text-xs text-white/70">
             {type?.name}
             {running.startTime &&
-              ` · ${fmt(messages.timer.since, { time: format.time(running.startTime) })}`}
+              ` · ${fmt({ template: messages.timer.since, variables: { time: format.time(running.startTime) } })}`}
             <RunningProgress entry={running} />
           </p>
         </div>
         <span
           role="timer"
-          aria-label={fmt(messages.timer.elapsed, {
-            time: formatClock(seconds),
+          aria-label={fmt({
+            template: messages.timer.elapsed,
+            variables: {
+              time: formatClock({ seconds }),
+            },
           })}
           className="font-mono text-lg font-semibold tabular-nums sm:text-xl"
         >
-          {formatClock(seconds)}
+          {formatClock({ seconds })}
         </span>
         <div className="flex shrink-0 gap-2">
           <Button
@@ -206,11 +213,12 @@ interface PausedBarProps {
 
 /** Nic nie działa, ale są wstrzymane zadania: „Wznów” albo „Gotowe” jednym kliknięciem. */
 function PausedBar({ paused }: PausedBarProps) {
-  const messages = useMessages(entriesMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
   const types = useQuery(taskTypesQuery).data ?? []
   const timeZone = useQuery(settingsQuery).data?.timezone
-  const today = useQuery(entriesQuery(todayIn(timeZone))).data ?? []
+  const today =
+    useQuery(entriesQuery({ workDate: todayIn({ timeZone }) })).data ?? []
   const resume = useResumeTask()
   const dismiss = useDismissPaused()
   const busy = resume.isPending || dismiss.isPending
@@ -226,7 +234,10 @@ function PausedBar({ paused }: PausedBarProps) {
             (workType) => workType.id === timeEntry.taskTypeId,
           )
           const minutes = today
-            .filter((entry) => taskGroupKey(entry) === taskGroupKey(timeEntry))
+            .filter(
+              (entry) =>
+                taskGroupKey({ entry }) === taskGroupKey({ entry: timeEntry }),
+            )
             .reduce((sum, entry) => sum + entry.durationMinutes, 0)
 
           return (
@@ -246,8 +257,11 @@ function PausedBar({ paused }: PausedBarProps) {
                 </p>
                 <p className="truncate text-xs text-ink-soft">
                   {messages.timer.paused} · {type?.name} ·{' '}
-                  {fmt(messages.timer.todayTotal, {
-                    time: format.minutes(minutes),
+                  {fmt({
+                    template: messages.timer.todayTotal,
+                    variables: {
+                      time: format.minutes(minutes),
+                    },
                   })}
                 </p>
               </div>
@@ -286,9 +300,9 @@ interface RunningProgressProps {
 
 /** „≈ 1,9 z 5 SP” na pasku timera: ile zadania już zrobione wg przepracowanego czasu. */
 function RunningProgress({ entry }: RunningProgressProps) {
-  const messages = useMessages(entriesMessages).progress
+  const messages = useMessages({ dictionary: entriesMessages }).progress
   const format = useFormat()
-  const taskProgress = useTaskProgress(entry)
+  const taskProgress = useTaskProgress({ entry })
   if (!taskProgress) {
     return null
   }
@@ -297,9 +311,12 @@ function RunningProgress({ entry }: RunningProgressProps) {
     <>
       {' · '}
       <span className="font-semibold text-white">
-        {fmt(messages.short, {
-          earned: format.number(taskProgress.earned),
-          sp: format.sp(taskProgress.sp),
+        {fmt({
+          template: messages.short,
+          variables: {
+            earned: format.number(taskProgress.earned),
+            sp: format.sp(taskProgress.sp),
+          },
         })}
       </span>
     </>

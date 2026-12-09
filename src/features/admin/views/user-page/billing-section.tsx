@@ -11,7 +11,7 @@ import type { SectionProps } from './account-section'
 
 /** Subskrypcja, link do klienta w Stripe i faktury (ładowane na żądanie, z wpisem w dzienniku). */
 export function BillingSection({ viewModel }: SectionProps) {
-  const messages = useMessages(adminMessages).user.billing
+  const messages = useMessages({ dictionary: adminMessages }).user.billing
   const { locale } = useI18n()
   const user = viewModel.user
   const hasNoBilling = !user || user.isDemo
@@ -20,7 +20,13 @@ export function BillingSection({ viewModel }: SectionProps) {
   }
 
   const subscription = user.subscription
-  const day = (value: string) => formatDate(locale, new Date(value))
+
+  interface DayProps {
+    value: string
+  }
+
+  const day = ({ value }: DayProps) =>
+    formatDate({ locale, date: new Date(value) })
 
   return (
     <Panel title={messages.title}>
@@ -35,7 +41,7 @@ export function BillingSection({ viewModel }: SectionProps) {
                 <>
                   <Badge
                     tone={
-                      isPaymentProblem(subscription.status)
+                      isPaymentProblem({ status: subscription.status })
                         ? 'warning'
                         : subscription.active
                           ? 'success'
@@ -46,14 +52,14 @@ export function BillingSection({ viewModel }: SectionProps) {
                       subscription.status}
                   </Badge>
                   {subscription.currentPeriodEnd &&
-                    fmt(
-                      subscription.cancelAtPeriodEnd
+                    fmt({
+                      template: subscription.cancelAtPeriodEnd
                         ? messages.ends
                         : messages.renews,
-                      {
-                        date: day(subscription.currentPeriodEnd),
+                      variables: {
+                        date: day({ value: subscription.currentPeriodEnd }),
                       },
-                    )}
+                    })}
                 </>
               ) : (
                 messages.none

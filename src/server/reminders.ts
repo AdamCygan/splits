@@ -15,10 +15,18 @@ import { serverEnv } from './env'
 /** Przypomnienie przychodzi najpóźniej tyle po ustawionej godzinie (np. po przerwie serwera). */
 const LATE_LIMIT_MINUTES = 180
 
-const minutesOf = (time: string) => {
+interface MinutesOfProps {
+  time: string
+}
+
+const minutesOf = ({ time }: MinutesOfProps) => {
   const [hours, minutes] = time.split(':').map(Number)
 
   return hours! * 60 + minutes!
+}
+
+export interface RunRemindersProps {
+  now?: Date
 }
 
 /**
@@ -28,7 +36,9 @@ const minutesOf = (time: string) => {
  * cel dnia to suma celów przestrzeni, w których dziś jest dzień roboczy (i nie dzień wolny),
  * a wpisany czas to suma ze wszystkich przestrzeni.
  */
-export async function runReminders(now = new Date()) {
+export async function runReminders({
+  now = new Date(),
+}: RunRemindersProps = {}) {
   const rows = await database
     .select({
       user: users,
@@ -50,7 +60,7 @@ export async function runReminders(now = new Date()) {
 
   for (const { user, settings } of rows) {
     const zone = settings.timezone
-    const today = todayIn(zone, now)
+    const today = todayIn({ timeZone: zone, at: now })
     const wasSentToday = settings.reminderSentOn === today
     if (wasSentToday) {
       continue
@@ -65,7 +75,7 @@ export async function runReminders(now = new Date()) {
       .from(workspaceSettings)
       .where(eq(workspaceSettings.userId, user.id))
     const working = days.filter((day) =>
-      day.workingDays.includes(weekday(today)),
+      day.workingDays.includes(weekday({ value: today })),
     )
     const hasNoWorkspaces = working.length === 0
     if (hasNoWorkspaces) {
@@ -73,7 +83,8 @@ export async function runReminders(now = new Date()) {
     }
 
     const late =
-      minutesOf(nowTimeIn(zone, now)) - minutesOf(settings.dailyReminderAt!)
+      minutesOf({ time: nowTimeIn({ timeZone: zone, at: now }) }) -
+      minutesOf({ time: settings.dailyReminderAt! })
     const isOutsideWindow = late < 0 || late > LATE_LIMIT_MINUTES
     if (isOutsideWindow) {
       continue
@@ -125,14 +136,19 @@ export async function runReminders(now = new Date()) {
 
     const locale = settings.locale === 'pl' ? 'pl' : 'en'
 
-    await sendEmail(
-      accountEmail('reminder', locale, user.email, {
-        name: user.displayName,
-        logged: formatMinutes(locale, logged),
-        target: formatMinutes(locale, target),
-        link: `${serverEnv.appUrl}/app`,
+    await sendEmail({
+      email: accountEmail({
+        kind: 'reminder',
+        locale,
+        to: user.email,
+        variables: {
+          name: user.displayName,
+          logged: formatMinutes({ locale, total: logged }),
+          target: formatMinutes({ locale, total: target }),
+          link: `${serverEnv.appUrl}/app`,
+        },
       }),
-    )
+    })
     sent += 1
   }
 

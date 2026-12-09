@@ -58,25 +58,34 @@ export interface DaySummary {
   byType: Array<{ taskTypeId: string; minutes: number }>
 }
 
+export interface DaySummaryProps {
+  entries: ReadonlyArray<TimeEntry>
+  breaks: ReadonlyArray<WorkBreak>
+  types: ReadonlyArray<Pick<TaskType, 'id' | 'kind' | 'storyPointsRequirement'>>
+}
+
 /**
  * Podsumowanie jednego dnia: sumy, oś godzin (praca i przerwy), zadania i podział na typy.
  * `entries` i `breaks` są z tego samego dnia; spotkania rozpoznajemy po rodzaju typu pracy.
  */
-export function daySummary(
-  entries: ReadonlyArray<TimeEntry>,
-  breaks: ReadonlyArray<WorkBreak>,
-  types: ReadonlyArray<
-    Pick<TaskType, 'id' | 'kind' | 'storyPointsRequirement'>
-  >,
-): DaySummary {
+export function daySummary({
+  entries,
+  breaks,
+  types,
+}: DaySummaryProps): DaySummary {
   const kind = new Map(types.map((type) => [type.id, type.kind]))
   const isMeeting = (timeEntry: TimeEntry) =>
     kind.get(timeEntry.taskTypeId) === 'meeting'
-  const tasks = groupTasks(entries, types).sort(
+  const tasks = groupTasks({ entries, types }).sort(
     (left, right) =>
       right.minutes - left.minutes || left.title.localeCompare(right.title),
   )
-  const sum = (list: ReadonlyArray<Pick<TimeEntry, 'durationMinutes'>>) =>
+
+  interface SumProps {
+    list: ReadonlyArray<Pick<TimeEntry, 'durationMinutes'>>
+  }
+
+  const sum = ({ list }: SumProps) =>
     list.reduce((total, entry) => total + entry.durationMinutes, 0)
   const meetings = entries.filter(isMeeting)
 
@@ -86,23 +95,23 @@ export function daySummary(
     ...entries.filter(timed).map((timeEntry) => ({
       id: timeEntry.id,
       kind: 'work' as const,
-      start: toMinutes(timeEntry.startTime!),
+      start: toMinutes({ time: timeEntry.startTime! }),
       end: Math.max(
-        toMinutes(timeEntry.endTime!),
-        toMinutes(timeEntry.startTime!),
+        toMinutes({ time: timeEntry.endTime! }),
+        toMinutes({ time: timeEntry.startTime! }),
       ),
       minutes: timeEntry.durationMinutes,
       taskTypeId: timeEntry.taskTypeId,
       title: timeEntry.title,
-      taskKey: taskGroupKey(timeEntry),
+      taskKey: taskGroupKey({ entry: timeEntry }),
     })),
     ...breaks.filter(timed).map((workBreak) => ({
       id: workBreak.id,
       kind: 'break' as const,
-      start: toMinutes(workBreak.startTime!),
+      start: toMinutes({ time: workBreak.startTime! }),
       end: Math.max(
-        toMinutes(workBreak.endTime!),
-        toMinutes(workBreak.startTime!),
+        toMinutes({ time: workBreak.endTime! }),
+        toMinutes({ time: workBreak.startTime! }),
       ),
       minutes: workBreak.durationMinutes,
       taskTypeId: null,
@@ -156,81 +165,101 @@ export function daySummary(
     .map(([taskTypeId, minutes]) => ({ taskTypeId, minutes }))
     .sort((left, right) => right.minutes - left.minutes)
 
+  const minutesValue = sum({ list: entries })
+  const focusMinutes = sum({ list: entries }) - sum({ list: meetings })
+  const meetingMinutes = sum({ list: meetings })
+  const overtimeMinutes = entries.reduce(
+    (accumulator, timeEntry) => accumulator + (timeEntry.overtimeMinutes ?? 0),
+    0,
+  )
+  const extensionMinutes = entries.reduce(
+    (accumulator, timeEntry) => accumulator + (timeEntry.extensionMinutes ?? 0),
+    0,
+  )
+  const breakMinutes = sum({ list: breaks })
+  const untimedMinutes = sum({
+    list: entries.filter((timeEntry) => !timed(timeEntry)),
+  })
+  const untimed = entries
+    .filter((timeEntry) => !timed(timeEntry))
+    .map((timeEntry) => ({
+      id: timeEntry.id,
+      title: timeEntry.title,
+      taskTypeId: timeEntry.taskTypeId,
+      minutes: timeEntry.durationMinutes,
+      taskKey: taskGroupKey({ entry: timeEntry }),
+    }))
+    .sort((left, right) => right.minutes - left.minutes)
+  const span =
+    blocks.length > 0
+      ? {
+          start: Math.min(...blocks.map((dayBlock) => dayBlock.start)),
+          end: Math.max(...blocks.map((dayBlock) => dayBlock.end)),
+        }
+      : null
+
   return {
-    minutes: sum(entries),
-    focusMinutes: sum(entries) - sum(meetings),
-    meetingMinutes: sum(meetings),
+    minutes: minutesValue,
+    focusMinutes,
+    meetingMinutes,
     meetings: meetings.length,
-    overtimeMinutes: entries.reduce(
-      (accumulator, timeEntry) =>
-        accumulator + (timeEntry.overtimeMinutes ?? 0),
-      0,
-    ),
-    extensionMinutes: entries.reduce(
-      (accumulator, timeEntry) =>
-        accumulator + (timeEntry.extensionMinutes ?? 0),
-      0,
-    ),
-    breakMinutes: sum(breaks),
+    overtimeMinutes,
+    extensionMinutes,
+    breakMinutes,
     breaks: breaks.length,
     longestFocus,
     switches,
-    untimedMinutes: sum(entries.filter((timeEntry) => !timed(timeEntry))),
-    untimed: entries
-      .filter((timeEntry) => !timed(timeEntry))
-      .map((timeEntry) => ({
-        id: timeEntry.id,
-        title: timeEntry.title,
-        taskTypeId: timeEntry.taskTypeId,
-        minutes: timeEntry.durationMinutes,
-        taskKey: taskGroupKey(timeEntry),
-      }))
-      .sort((left, right) => right.minutes - left.minutes),
-    span:
-      blocks.length > 0
-        ? {
-            start: Math.min(...blocks.map((dayBlock) => dayBlock.start)),
-            end: Math.max(...blocks.map((dayBlock) => dayBlock.end)),
-          }
-        : null,
+    untimedMinutes,
+    untimed,
+    span,
     blocks,
     tasks,
     byType,
   }
 }
 
+export interface TimelineAxisProps {
+  span: MinuteRange
+}
+
 /**
  * Oś dnia: pełne godziny od początku do końca pracy (co najmniej godzina), znaczniki
  * co 1, 2 albo 3 godziny (zależnie od długości dnia) i pozycja minuty w procentach.
  */
-export function timelineAxis(span: MinuteRange) {
+export function timelineAxis({ span }: TimelineAxisProps) {
   const from = Math.floor(span.start / 60) * 60
   const to = Math.max(from + 60, Math.ceil(span.end / 60) * 60)
   const hours = (to - from) / 60
   const step = hours > 12 ? 3 : hours > 8 ? 2 : 1
 
+  const ticks = Array.from(
+    { length: Math.floor(hours / step) + 1 },
+    (_unused, index) => from + index * step * 60,
+  )
+  const percentAt = (minute: number) => ((minute - from) / (to - from)) * 100
+  const at = (fraction: number) => from + fraction * (to - from)
+
   return {
     from,
     to,
-    ticks: Array.from(
-      { length: Math.floor(hours / step) + 1 },
-      (_unused, index) => from + index * step * 60,
-    ),
+    ticks,
     /** Pozycja minuty dnia na osi (0–100%). */
-    x: (minute: number) => ((minute - from) / (to - from)) * 100,
+    x: percentAt,
     /** Minuta dnia w miejscu ułamka szerokości osi (0–1). */
-    at: (fraction: number) => from + fraction * (to - from),
+    at,
   }
+}
+
+export interface BlockIndexAtProps {
+  blocks: ReadonlyArray<MinuteRange>
+  minute: number
 }
 
 /**
  * Indeks odcinka osi, w który trafia minuta (−1 = przerwa między odcinkami). Gdy odcinki
  * zachodzą na siebie (spotkanie w trakcie sesji), wygrywa późniejszy, bo jest rysowany na wierzchu.
  */
-export function blockIndexAt(
-  blocks: ReadonlyArray<MinuteRange>,
-  minute: number,
-) {
+export function blockIndexAt({ blocks, minute }: BlockIndexAtProps) {
   for (let index = blocks.length - 1; index >= 0; index -= 1) {
     const { start, end } = blocks.at(index)!
     const isInside = minute >= start && minute <= end
@@ -242,13 +271,18 @@ export function blockIndexAt(
   return -1
 }
 
+export interface SessionsOfTaskProps<TEntry extends TimeEntry> {
+  entries: ReadonlyArray<TEntry>
+  key: string
+}
+
 /** Sesje zadania od najwcześniejszej; wpisy bez godzin na końcu. */
-export const sessionsOfTask = <TEntry extends TimeEntry>(
-  entries: ReadonlyArray<TEntry>,
-  key: string,
-): Array<TEntry> =>
+export const sessionsOfTask = <TEntry extends TimeEntry>({
+  entries,
+  key,
+}: SessionsOfTaskProps<TEntry>): Array<TEntry> =>
   entries
-    .filter((timeEntry) => taskGroupKey(timeEntry) === key)
+    .filter((timeEntry) => taskGroupKey({ entry: timeEntry }) === key)
     .sort((left, right) =>
       (left.startTime ?? '99').localeCompare(right.startTime ?? '99'),
     )

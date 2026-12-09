@@ -34,8 +34,14 @@ export function seo({
   image ??= locale === 'pl' ? site.ogImagePl : site.ogImage
   const common = commonMessages[locale]
   const pageDescription = description ?? common.seo.description
-  const url = absoluteUrl(path)
-  const imageUrl = absoluteUrl(image)
+  const url = absoluteUrl({ path })
+  const imageUrl = absoluteUrl({ path: image })
+
+  const links = noindex ? [] : [{ rel: 'canonical', href: url }]
+  const scripts = jsonLd.map((data) => ({
+    type: 'application/ld+json',
+    children: JSON.stringify(data),
+  }))
 
   return {
     meta: [
@@ -62,10 +68,7 @@ export function seo({
       { name: 'twitter:description', content: pageDescription },
       { name: 'twitter:image', content: imageUrl },
     ],
-    links: noindex ? [] : [{ rel: 'canonical', href: url }],
-    scripts: jsonLd.map((data) => ({
-      type: 'application/ld+json',
-      children: JSON.stringify(data),
-    })),
+    links,
+    scripts,
   }
 }

@@ -5,5 +5,5 @@ import { keys } from '#/shared/data/query-keys'
 
 export const statusesQuery = queryOptions({
   queryKey: keys.statuses,
-  queryFn: () => unwrap(statusesApi.list()),
+  queryFn: () => unwrap({ promise: statusesApi.list() }),
 })

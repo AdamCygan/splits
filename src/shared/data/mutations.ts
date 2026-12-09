@@ -13,19 +13,24 @@ interface MutationOptions<TVars, TData> {
   onSuccess?: (data: TData, variables: TVars) => void
 }
 
+export interface DataMutationProps<TVars, TData> {
+  callback: (variables: TVars) => R<TData>
+  options: MutationOptions<TVars, TData>
+}
+
 /**
  * Mutacja na warstwie danych: Result → wyjątek dla TanStack Query, odświeżenie danych,
  * toast z potwierdzeniem. Błędy pól (fieldErrors) zostają dla formularza; inne błędy dostają toast.
  */
-export function useDataMutation<TVars, TData>(
-  callback: (variables: TVars) => R<TData>,
-  options: MutationOptions<TVars, TData>,
-) {
+export function useDataMutation<TVars, TData>({
+  callback,
+  options,
+}: DataMutationProps<TVars, TData>) {
   const queryClient = useQueryClient()
   const handleFailure = useFailureHandler()
 
   return useMutation({
-    mutationFn: (variables: TVars) => unwrap(callback(variables)),
+    mutationFn: (variables: TVars) => unwrap({ promise: callback(variables) }),
     onSuccess: async (result, variables) => {
       await Promise.all(
         options.invalidate.map((queryKey) =>
@@ -46,12 +51,17 @@ export function useDataMutation<TVars, TData>(
   })
 }
 
+export interface MutationFieldErrorProps {
+  error: unknown
+  field: string
+}
+
 /** Błąd konkretnego pola z nieudanej mutacji (do wyświetlenia pod polem). */
-export function mutationFieldError(
-  error: unknown,
-  field: string,
-): string | null {
-  const failure = failureOf(error)
+export function mutationFieldError({
+  error,
+  field,
+}: MutationFieldErrorProps): string | null {
+  const failure = failureOf({ error })
   if (!failure) {
     return null
   }

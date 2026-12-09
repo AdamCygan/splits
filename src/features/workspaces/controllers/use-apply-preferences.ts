@@ -7,15 +7,19 @@ export function useApplyPreferences() {
   const { prefs } = useWorkspaces()
   const save = useSavePrefs()
 
+  const rows = APPLY_KINDS.map((kind) => ({
+    kind,
+    value: applyPreference({ prefs: prefs.apply, kind }),
+  }))
+  const set = (kind: ApplyKind, value: ApplyPreference) =>
+    save.mutate({ apply: { [kind]: value } })
+  const setAskDaily = (askDaily: boolean) => save.mutate({ askDaily })
+
   return {
-    rows: APPLY_KINDS.map((kind) => ({
-      kind,
-      value: applyPreference(prefs.apply, kind),
-    })),
-    set: (kind: ApplyKind, value: ApplyPreference) =>
-      save.mutate({ apply: { [kind]: value } }),
+    rows,
+    set,
     askDaily: prefs.askDaily,
-    setAskDaily: (askDaily: boolean) => save.mutate({ askDaily }),
+    setAskDaily,
     saving: save.isPending,
   }
 }

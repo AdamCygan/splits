@@ -11,32 +11,51 @@ import * as schema from '#/server/db/schema'
 import { conflict, notFound } from '#/server/http/errors'
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm'
 
-export const activeStatuses = (transaction: Tx, scope: Scope) =>
-  countRows(
-    transaction
+export interface ActiveStatusesProps {
+  transaction: Tx
+  scope: Scope
+}
+
+export const activeStatuses = ({ transaction, scope }: ActiveStatusesProps) =>
+  countRows({
+    rows: transaction
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.taskStatuses)
       .where(
         and(
-          inScope(schema.taskStatuses, scope),
+          inScope({ table: schema.taskStatuses, scope }),
           isNull(schema.taskStatuses.archivedAt),
         ),
       ),
-  )
+  })
 
-export const listStatuses = (transaction: Tx, scope: Scope) =>
+export interface ListStatusesProps {
+  transaction: Tx
+  scope: Scope
+}
+
+export const listStatuses = ({ transaction, scope }: ListStatusesProps) =>
   transaction
     .select()
     .from(schema.taskStatuses)
-    .where(inScope(schema.taskStatuses, scope))
+    .where(inScope({ table: schema.taskStatuses, scope }))
     .orderBy(asc(schema.taskStatuses.sortOrder))
 
-export async function ownStatus(transaction: Tx, scope: Scope, id: string) {
+export interface OwnStatusProps {
+  transaction: Tx
+  scope: Scope
+  id: string
+}
+
+export async function ownStatus({ transaction, scope, id }: OwnStatusProps) {
   const [row] = await transaction
     .select()
     .from(schema.taskStatuses)
     .where(
-      and(eq(schema.taskStatuses.id, id), inScope(schema.taskStatuses, scope)),
+      and(
+        eq(schema.taskStatuses.id, id),
+        inScope({ table: schema.taskStatuses, scope }),
+      ),
     )
   if (!row) {
     throw notFound()
@@ -45,11 +64,16 @@ export async function ownStatus(transaction: Tx, scope: Scope, id: string) {
   return row
 }
 
+export interface AssertNotLastInCategoryProps {
+  transaction: Tx
+  status: typeof schema.taskStatuses.$inferSelect
+}
+
 /** Każda grupa (do zrobienia / w trakcie / gotowe) musi mieć choć jeden aktywny status. */
-export async function assertNotLastInCategory(
-  transaction: Tx,
-  status: typeof schema.taskStatuses.$inferSelect,
-) {
+export async function assertNotLastInCategory({
+  transaction,
+  status,
+}: AssertNotLastInCategoryProps) {
   const [row] = await transaction
     .select({ n: sql<number>`count(*)::int` })
     .from(schema.taskStatuses)
@@ -63,39 +87,54 @@ export async function assertNotLastInCategory(
     )
   const isUnused = (row?.n ?? 0) === 0
   if (isUnused) {
-    throw conflict('status.last_in_category')
+    throw conflict({ reason: 'status.last_in_category' })
   }
 }
 
-const freeStatusSlot = (transaction: Tx, scope: Scope) =>
-  assertFreeSlot(
-    scope.userId,
-    () => activeStatuses(transaction, scope),
-    FREE_LIMITS.statuses,
-    'plan.limit_statuses',
-  )
+interface FreeStatusSlotProps {
+  transaction: Tx
+  scope: Scope
+}
+
+const freeStatusSlot = ({ transaction, scope }: FreeStatusSlotProps) =>
+  assertFreeSlot({
+    userId: scope.userId,
+    count: () => activeStatuses({ transaction, scope }),
+    limit: FREE_LIMITS.statuses,
+    code: 'plan.limit_statuses',
+  })
+
+export interface GetStatusesProps {
+  scope: Scope
+}
 
 /** Statusy konta w ustalonej kolejności. */
-export async function getStatuses(scope: Scope) {
-  return (await listStatuses(database, scope)).map(toStatus)
+export async function getStatuses({ scope }: GetStatusesProps) {
+  return (await listStatuses({ transaction: database, scope })).map(toStatus)
+}
+
+export interface CreateStatusProps {
+  scope: Scope
+  input: TaskStatusInput
 }
 
 /** Nowy status na końcu listy (unikalna nazwa, limit planu Free). */
-export async function createStatus(scope: Scope, input: TaskStatusInput) {
+export async function createStatus({ scope, input }: CreateStatusProps) {
   const row = await database.transaction(async (transaction) => {
-    await freeStatusSlot(transaction, scope)
-    const all = await listStatuses(transaction, scope)
+    await freeStatusSlot({ transaction, scope })
+    const all = await listStatuses({ transaction, scope })
     const isNameTaken = all.some(
       (existingStatus) =>
-        lowerName(existingStatus.name) === lowerName(input.name),
+        lowerName({ value: existingStatus.name }) ===
+        lowerName({ value: input.name }),
     )
     if (isNameTaken) {
-      throw conflict('name_taken', 'name')
+      throw conflict({ reason: 'name_taken', field: 'name' })
     }
 
     const [created] = await transaction
       .insert(schema.taskStatuses)
-      .values({ ...input, ...owner(scope), sortOrder: all.length })
+      .values({ ...input, ...owner({ scope }), sortOrder: all.length })
       .returning()
 
     return created!
@@ -104,39 +143,47 @@ export async function createStatus(scope: Scope, input: TaskStatusInput) {
   return toStatus(row)
 }
 
-/** Nowa kolejność statusów (wszystkie id konta). */
-export async function reorderStatuses(scope: Scope, ids: Array<string>) {
-  const rows = await database.transaction(async (transaction) => {
-    await reorder(transaction, schema.taskStatuses, scope, ids)
+export interface ReorderStatusesProps {
+  scope: Scope
+  ids: Array<string>
+}
 
-    return listStatuses(transaction, scope)
+/** Nowa kolejność statusów (wszystkie id konta). */
+export async function reorderStatuses({ scope, ids }: ReorderStatusesProps) {
+  const rows = await database.transaction(async (transaction) => {
+    await reorder({ transaction, table: schema.taskStatuses, scope, ids })
+
+    return listStatuses({ transaction, scope })
   })
 
   return rows.map(toStatus)
 }
 
+export interface UpdateStatusProps {
+  scope: Scope
+  id: string
+  input: TaskStatusInput
+}
+
 /** Zmiana statusu; w każdej kategorii musi zostać co najmniej jeden aktywny. */
-export async function updateStatus(
-  scope: Scope,
-  id: string,
-  input: TaskStatusInput,
-) {
+export async function updateStatus({ scope, id, input }: UpdateStatusProps) {
   const row = await database.transaction(async (transaction) => {
-    const status = await ownStatus(transaction, scope, id)
-    const all = await listStatuses(transaction, scope)
+    const status = await ownStatus({ transaction, scope, id })
+    const all = await listStatuses({ transaction, scope })
     const isNameTaken = all.some(
       (existingStatus) =>
         existingStatus.id !== id &&
-        lowerName(existingStatus.name) === lowerName(input.name),
+        lowerName({ value: existingStatus.name }) ===
+          lowerName({ value: input.name }),
     )
     if (isNameTaken) {
-      throw conflict('name_taken', 'name')
+      throw conflict({ reason: 'name_taken', field: 'name' })
     }
 
     const changesActiveCategory =
       status.category !== input.category && !status.archivedAt
     if (changesActiveCategory) {
-      await assertNotLastInCategory(transaction, status)
+      await assertNotLastInCategory({ transaction, status })
     }
 
     const [updated] = await transaction
@@ -151,10 +198,15 @@ export async function updateStatus(
   return toStatus(row)
 }
 
+export interface SetDefaultStatusProps {
+  scope: Scope
+  id: string
+}
+
 /** Status domyślny dla nowych zadań (dokładnie jeden). */
-export async function setDefaultStatus(scope: Scope, id: string) {
+export async function setDefaultStatus({ scope, id }: SetDefaultStatusProps) {
   const rows = await database.transaction(async (transaction) => {
-    const status = await ownStatus(transaction, scope, id)
+    const status = await ownStatus({ transaction, scope, id })
     if (status.archivedAt) {
       throw notFound()
     }
@@ -162,41 +214,47 @@ export async function setDefaultStatus(scope: Scope, id: string) {
     await transaction
       .update(schema.taskStatuses)
       .set({ isDefault: false })
-      .where(inScope(schema.taskStatuses, scope))
+      .where(inScope({ table: schema.taskStatuses, scope }))
     await transaction
       .update(schema.taskStatuses)
       .set({ isDefault: true })
       .where(eq(schema.taskStatuses.id, id))
 
-    return listStatuses(transaction, scope)
+    return listStatuses({ transaction, scope })
   })
 
   return rows.map(toStatus)
+}
+
+export interface SetStatusArchivedProps {
+  scope: Scope
+  id: string
+  archived: boolean
 }
 
 /**
  * Archiwizacja albo przywrócenie. Systemowego ani domyślnego nie archiwizujemy;
  * przywrócenie liczy się do limitu planu Free.
  */
-export async function setStatusArchived(
-  scope: Scope,
-  id: string,
-  archived: boolean,
-) {
+export async function setStatusArchived({
+  scope,
+  id,
+  archived,
+}: SetStatusArchivedProps) {
   const row = await database.transaction(async (transaction) => {
-    const status = await ownStatus(transaction, scope, id)
+    const status = await ownStatus({ transaction, scope, id })
     if (archived) {
       if (status.isSystem) {
-        throw conflict('status.system_archive')
+        throw conflict({ reason: 'status.system_archive' })
       }
 
       if (status.isDefault) {
-        throw conflict('status.default_archive')
+        throw conflict({ reason: 'status.default_archive' })
       }
 
-      await assertNotLastInCategory(transaction, status)
+      await assertNotLastInCategory({ transaction, status })
     } else if (status.archivedAt) {
-      await freeStatusSlot(transaction, scope)
+      await freeStatusSlot({ transaction, scope })
     }
 
     const [updated] = await transaction

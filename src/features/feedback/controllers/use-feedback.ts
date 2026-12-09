@@ -53,7 +53,7 @@ async function sendWithScreenshots({ input, screenshots }: FeedbackSubmission) {
     }
   }
 
-  return success({ feedback: sent.value, failed })
+  return success({ value: { feedback: sent.value, failed } })
 }
 
 /**
@@ -61,7 +61,7 @@ async function sendWithScreenshots({ input, screenshots }: FeedbackSubmission) {
  * dołączenie strony i przeglądarki, wysyłka.
  */
 export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
-  const messages = useMessages(feedbackMessages).dialog
+  const messages = useMessages({ dictionary: feedbackMessages }).dialog
   const format = useFormat()
   const [kind, setKind] = useState<FeedbackKind>(initialKind)
   const [message, setMessage] = useState('')
@@ -69,9 +69,9 @@ export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
   const [submitted, setSubmitted] = useState(false)
   const [screenshots, setScreenshots] = useState<Array<PickedScreenshot>>([])
   const [screenshotError, setScreenshotError] = useState<string | null>(null)
-  const page = feedbackPage(window.location.pathname)
-  const userAgent = feedbackUserAgent(navigator.userAgent)
-  const error = feedbackMessageError(message)
+  const page = feedbackPage({ path: window.location.pathname })
+  const userAgent = feedbackUserAgent({ userAgent: navigator.userAgent })
+  const error = feedbackMessageError({ message })
 
   // Podglądy to adresy blob: zwalniamy je, gdy okno znika.
   const previews = useRef(screenshots)
@@ -86,7 +86,11 @@ export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
     [],
   )
 
-  const addScreenshots = async (files: ReadonlyArray<Blob>) => {
+  interface AddScreenshotsProps {
+    files: ReadonlyArray<Blob>
+  }
+
+  const addScreenshots = async ({ files }: AddScreenshotsProps) => {
     setScreenshotError(null)
     const room = SCREENSHOT_LIMITS.perReport - screenshots.length
     const images = files.filter((file) => file.type.startsWith('image/'))
@@ -98,14 +102,17 @@ export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
     const isOverLimit = images.length > room
     if (isOverLimit) {
       setScreenshotError(
-        fmt(messages.screenshots.limit, { max: SCREENSHOT_LIMITS.perReport }),
+        fmt({
+          template: messages.screenshots.limit,
+          variables: { max: SCREENSHOT_LIMITS.perReport },
+        }),
       )
     }
 
     const picked: Array<PickedScreenshot> = []
 
     for (const file of images.slice(0, Math.max(0, room))) {
-      const compressed = await compressScreenshot(file)
+      const compressed = await compressScreenshot({ file })
       if (!compressed) {
         setScreenshotError(messages.screenshots.unreadable)
         continue
@@ -133,13 +140,16 @@ export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
     })
   }
 
-  const send = useDataMutation(sendWithScreenshots, {
-    invalidate: [feedbackKeys.mine],
-    success: (result) =>
-      result.failed > 0
-        ? format.plural(messages.screenshots.partlySent, result.failed)
-        : messages.sent,
-    onSuccess: onSent,
+  const send = useDataMutation({
+    callback: sendWithScreenshots,
+    options: {
+      invalidate: [feedbackKeys.mine],
+      success: (result) =>
+        result.failed > 0
+          ? format.plural(messages.screenshots.partlySent, result.failed)
+          : messages.sent,
+      onSuccess: onSent,
+    },
   })
 
   const submit = () => {
@@ -160,6 +170,12 @@ export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
     })
   }
 
+  const browser = browserLabel({ userAgent })
+  const errorValue = submitted && error ? messages[error] : null
+  const canAddScreenshot = screenshots.length < SCREENSHOT_LIMITS.perReport
+  const addScreenshotsValue = (files: ReadonlyArray<Blob>) =>
+    void addScreenshots({ files })
+
   return {
     kind,
     setKind,
@@ -168,12 +184,12 @@ export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
     withContext,
     setWithContext,
     page,
-    browser: browserLabel(userAgent),
-    error: submitted && error ? messages[error] : null,
+    browser,
+    error: errorValue,
     screenshots,
     screenshotError,
-    canAddScreenshot: screenshots.length < SCREENSHOT_LIMITS.perReport,
-    addScreenshots: (files: ReadonlyArray<Blob>) => void addScreenshots(files),
+    canAddScreenshot,
+    addScreenshots: addScreenshotsValue,
     removeScreenshot,
     sending: send.isPending,
     submit,

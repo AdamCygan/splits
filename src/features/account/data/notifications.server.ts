@@ -28,8 +28,12 @@ type UserRow = typeof users.$inferSelect
 
 export const EMAIL_TOKEN_HOURS = 24
 
+export interface LocaleOfProps {
+  userId: string
+}
+
 /** Język e-maili: z ustawień konta (domyślnie angielski). */
-export async function localeOf(userId: string): Promise<Locale> {
+export async function localeOf({ userId }: LocaleOfProps): Promise<Locale> {
   const [row] = await database
     .select({ locale: userSettings.locale })
     .from(userSettings)
@@ -38,35 +42,57 @@ export async function localeOf(userId: string): Promise<Locale> {
   return row?.locale === 'pl' ? 'pl' : 'en'
 }
 
-const link = (path: string) => `${serverEnv.appUrl}${path}`
+interface LinkProps {
+  path: string
+}
+
+const link = ({ path }: LinkProps) => `${serverEnv.appUrl}${path}`
+
+export interface NotifyProps {
+  user: Pick<UserRow, 'id' | 'email' | 'displayName' | 'isDemo'>
+  kind: Parameters<typeof accountEmail>[0]['kind']
+  variables?: Record<string, string>
+  to?: string
+}
 
 /** E-mail o koncie z imieniem, linkiem do ustawień bezpieczeństwa i adresem wsparcia. */
-export async function notify(
-  user: Pick<UserRow, 'id' | 'email' | 'displayName' | 'isDemo'>,
-  kind: Parameters<typeof accountEmail>[0],
-  variables: Record<string, string> = {},
+export async function notify({
+  user,
+  kind,
+  variables = {},
   to = user.email,
-) {
+}: NotifyProps) {
   if (user.isDemo) {
     return
   }
 
-  await sendEmail(
-    accountEmail(kind, await localeOf(user.id), to, {
-      name: user.displayName,
-      link: link('/forgot-password'),
-      support: site.supportEmail,
-      ...variables,
+  await sendEmail({
+    email: accountEmail({
+      kind,
+      locale: await localeOf({ userId: user.id }),
+      to,
+      variables: {
+        name: user.displayName,
+        link: link({ path: '/forgot-password' }),
+        support: site.supportEmail,
+        ...variables,
+      },
     }),
-  )
+  })
+}
+
+export interface SendEmailConfirmationProps {
+  transaction: Tx
+  user: Pick<UserRow, 'id' | 'email' | 'displayName' | 'isDemo'>
+  newEmail: string | null
 }
 
 /** Link potwierdzający adres (rejestracja) albo nowy adres (zmiana e-maila), ważny 24 h. */
-export async function sendEmailConfirmation(
-  transaction: Tx,
-  user: Pick<UserRow, 'id' | 'email' | 'displayName' | 'isDemo'>,
-  newEmail: string | null,
-) {
+export async function sendEmailConfirmation({
+  transaction,
+  user,
+  newEmail,
+}: SendEmailConfirmationProps) {
   // Poprzednie niewykorzystane linki tego rodzaju przestają działać.
   const purpose = newEmail ? 'email_change' : 'email_verification'
 
@@ -85,40 +111,55 @@ export async function sendEmailConfirmation(
   await transaction.insert(authTokens).values({
     userId: user.id,
     purpose,
-    tokenHash: sha256(token),
+    tokenHash: sha256({ value: token }),
     newEmail,
     expiresAt: new Date(Date.now() + EMAIL_TOKEN_HOURS * 3_600_000),
   })
-  const url = link(`/confirm-email?token=${token}`)
+  const url = link({ path: `/confirm-email?token=${token}` })
   if (newEmail) {
-    await notify(user, 'emailChange', { link: url }, newEmail)
-    await notify(user, 'emailChangeNotice', {
-      email: newEmail,
-      link: link('/app/settings/account'),
+    await notify({
+      user,
+      kind: 'emailChange',
+      variables: { link: url },
+      to: newEmail,
+    })
+    await notify({
+      user,
+      kind: 'emailChangeNotice',
+      variables: {
+        email: newEmail,
+        link: link({ path: '/app/settings/account' }),
+      },
     })
   } else {
-    await notify(user, 'verify', { link: url })
+    await notify({ user, kind: 'verify', variables: { link: url } })
   }
+}
+
+export interface SecondFactorProps {
+  transaction: Tx
+  user: UserRow
+  code: string
 }
 
 /**
  * Kod drugiego kroku: 6 cyfr z aplikacji albo kod zapasowy (jednorazowy).
  * Zapisuje zużyty krok TOTP albo usuwa kod zapasowy; zwraca false przy złym kodzie.
  */
-export async function useSecondFactor(
-  transaction: Tx,
-  user: UserRow,
-  code: string,
-): Promise<boolean> {
+export async function useSecondFactor({
+  transaction,
+  user,
+  code,
+}: SecondFactorProps): Promise<boolean> {
   if (!user.totpSecret) {
     return false
   }
 
-  const step = verifyTotp(
-    decryptSecret(user.totpSecret),
+  const step = verifyTotp({
+    secret: decryptSecret({ stored: user.totpSecret }),
     code,
-    user.totpLastStep,
-  )
+    lastStep: user.totpLastStep,
+  })
   const isValidCode = step !== null
   if (isValidCode) {
     await transaction
@@ -154,25 +195,34 @@ export interface IdentityProof {
   code?: string | null
 }
 
+export interface ConfirmIdentityProps {
+  transaction: Tx
+  user: UserRow
+  input: IdentityProof
+}
+
 /**
  * Potwierdzenie tożsamości przed zmianą wrażliwych ustawień: hasło (jeśli konto je ma)
  * i kod 2FA (jeśli włączone). Konto tylko z Google bez 2FA przechodzi samą sesją.
  */
-export async function confirmIdentity(
-  transaction: Tx,
-  user: UserRow,
-  input: IdentityProof,
-) {
+export async function confirmIdentity({
+  transaction,
+  user,
+  input,
+}: ConfirmIdentityProps) {
   const isWrongPassword =
     user.passwordHash &&
-    !(await verifyPassword(input.password ?? '', user.passwordHash))
+    !(await verifyPassword({
+      password: input.password ?? '',
+      stored: user.passwordHash,
+    }))
   if (isWrongPassword) {
     throw new ApiError('auth.wrong_password', ErrorCode.Validation, 'password')
   }
 
   const isWrongSecondFactor =
     user.totpEnabledAt &&
-    !(await useSecondFactor(transaction, user, input.code ?? ''))
+    !(await useSecondFactor({ transaction, user, code: input.code ?? '' }))
   if (isWrongSecondFactor) {
     throw new ApiError('auth.invalid_code', ErrorCode.Validation, 'code')
   }
@@ -180,18 +230,28 @@ export async function confirmIdentity(
 
 export const DELETE_CODE_MINUTES = 15
 
+interface DeletionHashProps {
+  userId: string
+  code: string
+}
+
 /** Kod usunięcia konta nie musi być unikalny między kontami: haszujemy go z id konta. */
-const deletionHash = (userId: string, code: string) =>
-  sha256(`account_deletion:${userId}:${code}`)
+const deletionHash = ({ userId, code }: DeletionHashProps) =>
+  sha256({ value: `account_deletion:${userId}:${code}` })
+
+export interface SendDeletionCodeProps {
+  transaction: Tx
+  user: Pick<UserRow, 'id' | 'email' | 'displayName' | 'isDemo'>
+}
 
 /**
  * Kod do usunięcia konta (6 cyfr, ważny 15 minut) na adres konta. Wcześniejsze kody
  * przestają działać. Potwierdza, że usuwa właściciel skrzynki, także konta bez hasła.
  */
-export async function sendDeletionCode(
-  transaction: Tx,
-  user: Pick<UserRow, 'id' | 'email' | 'displayName' | 'isDemo'>,
-) {
+export async function sendDeletionCode({
+  transaction,
+  user,
+}: SendDeletionCodeProps) {
   await transaction
     .update(authTokens)
     .set({ usedAt: new Date() })
@@ -207,21 +267,31 @@ export async function sendDeletionCode(
   await transaction.insert(authTokens).values({
     userId: user.id,
     purpose: 'account_deletion',
-    tokenHash: deletionHash(user.id, code),
+    tokenHash: deletionHash({ userId: user.id, code }),
     expiresAt: new Date(Date.now() + DELETE_CODE_MINUTES * 60_000),
   })
-  await notify(user, 'deleteCode', {
-    code,
-    minutes: String(DELETE_CODE_MINUTES),
+  await notify({
+    user,
+    kind: 'deleteCode',
+    variables: {
+      code,
+      minutes: String(DELETE_CODE_MINUTES),
+    },
   })
 }
 
+export interface ConsumeDeletionCodeProps {
+  transaction: Tx
+  userId: string
+  code: string
+}
+
 /** Zużywa kod usunięcia konta; zły, zużyty albo przeterminowany kod = błąd pola `code`. */
-export async function consumeDeletionCode(
-  transaction: Tx,
-  userId: string,
-  code: string,
-) {
+export async function consumeDeletionCode({
+  transaction,
+  userId,
+  code,
+}: ConsumeDeletionCodeProps) {
   const [row] = await transaction
     .update(authTokens)
     .set({ usedAt: new Date() })
@@ -229,7 +299,7 @@ export async function consumeDeletionCode(
       and(
         eq(authTokens.userId, userId),
         eq(authTokens.purpose, 'account_deletion'),
-        eq(authTokens.tokenHash, deletionHash(userId, code.trim())),
+        eq(authTokens.tokenHash, deletionHash({ userId, code: code.trim() })),
         isNull(authTokens.usedAt),
         gt(authTokens.expiresAt, new Date()),
       ),
@@ -240,8 +310,12 @@ export async function consumeDeletionCode(
   }
 }
 
+export interface PendingEmailOfProps {
+  userId: string
+}
+
 /** Adres czekający na potwierdzenie (zmiana e-maila), jeśli link jeszcze działa. */
-export async function pendingEmailOf(userId: string) {
+export async function pendingEmailOf({ userId }: PendingEmailOfProps) {
   const [pending] = await database
     .select({ email: authTokens.newEmail })
     .from(authTokens)
@@ -259,10 +333,14 @@ export async function pendingEmailOf(userId: string) {
   return pending?.email ?? null
 }
 
+export interface SecurityStatusProps {
+  user: UserRow
+}
+
 /** Stan bezpieczeństwa konta (ustawienia klienta i panel admina). */
-export async function securityStatus(user: UserRow) {
+export async function securityStatus({ user }: SecurityStatusProps) {
   const [pendingEmail, [google]] = await Promise.all([
-    pendingEmailOf(user.id),
+    pendingEmailOf({ userId: user.id }),
     database
       .select({ id: externalLogins.providerUserId })
       .from(externalLogins)
@@ -274,18 +352,31 @@ export async function securityStatus(user: UserRow) {
       ),
   ])
 
+  const emailVerified = user.emailVerifiedAt !== null
+  const twoFactor = user.totpEnabledAt !== null
+  const googleValue = Boolean(google)
+  const hasPassword = user.passwordHash !== null
+
   return {
-    emailVerified: user.emailVerifiedAt !== null,
+    emailVerified,
     pendingEmail,
-    twoFactor: user.totpEnabledAt !== null,
+    twoFactor,
     recoveryCodesLeft: user.recoveryCodes.length,
-    google: Boolean(google),
-    hasPassword: user.passwordHash !== null,
+    google: googleValue,
+    hasPassword,
   }
 }
 
+export interface CancelPendingEmailProps {
+  transaction: Tx
+  userId: string
+}
+
 /** Anuluje oczekującą zmianę e-maila; zwraca adres, na który czekała (albo null). */
-export async function cancelPendingEmail(transaction: Tx, userId: string) {
+export async function cancelPendingEmail({
+  transaction,
+  userId,
+}: CancelPendingEmailProps) {
   const rows = await transaction
     .update(authTokens)
     .set({ usedAt: new Date() })
@@ -301,8 +392,16 @@ export async function cancelPendingEmail(transaction: Tx, userId: string) {
   return rows.at(-1)?.email ?? null
 }
 
+export interface DisableTwoFactorProps {
+  transaction: Tx
+  userId: string
+}
+
 /** Wyłącza logowanie dwuetapowe razem z kodami zapasowymi. */
-export function disableTwoFactor(transaction: Tx, userId: string) {
+export function disableTwoFactor({
+  transaction,
+  userId,
+}: DisableTwoFactorProps) {
   return transaction
     .update(users)
     .set({
@@ -314,23 +413,34 @@ export function disableTwoFactor(transaction: Tx, userId: string) {
     .where(eq(users.id, userId))
 }
 
+export interface SessionsOfProps {
+  userId: string
+  currentFamily: string | null
+}
+
 /** Zalogowane urządzenia konta; `currentHash` = refresh token bieżącego urządzenia. */
-export async function sessionsOf(userId: string, currentFamily: string | null) {
+export async function sessionsOf({ userId, currentFamily }: SessionsOfProps) {
   const rows = await database
     .select()
     .from(refreshTokens)
     .where(eq(refreshTokens.userId, userId))
     .orderBy(asc(refreshTokens.createdAt))
 
-  return activeSessions(rows, currentFamily)
+  return activeSessions({ rows, currentFamily })
+}
+
+export interface RevokeSessionProps {
+  transaction: Tx
+  userId: string
+  familyId: string
 }
 
 /** Wylogowuje jedno urządzenie (rodzinę refresh tokenów); true, jeśli było aktywne. */
-export async function revokeSession(
-  transaction: Tx,
-  userId: string,
-  familyId: string,
-) {
+export async function revokeSession({
+  transaction,
+  userId,
+  familyId,
+}: RevokeSessionProps) {
   const rows = await transaction
     .update(refreshTokens)
     .set({ revokedAt: new Date() })

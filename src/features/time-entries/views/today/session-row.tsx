@@ -22,9 +22,9 @@ interface RunningClockProps {
 
 /** Czas działającego odcinka (role="timer", bez ogłaszania co sekundę). */
 function RunningClock({ entry }: RunningClockProps) {
-  const seconds = useElapsed(entry)
+  const seconds = useElapsed({ entry })
 
-  return <span role="timer">{formatClock(seconds)}</span>
+  return <span role="timer">{formatClock({ seconds })}</span>
 }
 
 export interface SessionRowProps {
@@ -38,8 +38,8 @@ export interface SessionRowProps {
  * nadgodzin i przedłużenia, edycja, menu „⋯” i notatki pod spodem.
  */
 export function SessionRow({ entry, task, viewModel }: SessionRowProps) {
-  const messages = useMessages(entriesMessages)
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
+  const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
   const interval =
     entry.startTime && (entry.endTime || entry.running)
@@ -47,9 +47,12 @@ export function SessionRow({ entry, task, viewModel }: SessionRowProps) {
         ? format.timeRange(entry.startTime, entry.endTime)
         : `${format.time(entry.startTime)}–…`
       : null
-  const label = fmt(messages.list.sessionLabel, {
-    name: entry.title,
-    interval: interval ?? format.minutes(entry.durationMinutes),
+  const label = fmt({
+    template: messages.list.sessionLabel,
+    variables: {
+      name: entry.title,
+      interval: interval ?? format.minutes(entry.durationMinutes),
+    },
   })
 
   return (
@@ -72,15 +75,21 @@ export function SessionRow({ entry, task, viewModel }: SessionRowProps) {
         </span>
         {entry.overtimeMinutes !== null && (
           <Badge tone="warning">
-            {fmt(messages.form.overtime.badge, {
-              time: format.minutes(entry.overtimeMinutes),
+            {fmt({
+              template: messages.form.overtime.badge,
+              variables: {
+                time: format.minutes(entry.overtimeMinutes),
+              },
             })}
           </Badge>
         )}
         {entry.extensionMinutes !== null && (
           <Badge tone="muted">
-            {fmt(messages.extension.badge, {
-              time: format.minutes(entry.extensionMinutes),
+            {fmt({
+              template: messages.extension.badge,
+              variables: {
+                time: format.minutes(entry.extensionMinutes),
+              },
             })}
           </Badge>
         )}

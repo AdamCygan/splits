@@ -17,9 +17,9 @@ export interface EntryListProps {
 
 /** Wpisy dnia jako karty zadań i okna otwierane z nich (jedno naraz). */
 export function EntryList({ entries }: EntryListProps) {
-  const messages = useMessages(entriesMessages)
-  const app = useMessages(appMessages)
-  const viewModel = useEntryListViewModel(entries)
+  const messages = useMessages({ dictionary: entriesMessages })
+  const app = useMessages({ dictionary: appMessages })
+  const viewModel = useEntryListViewModel({ entries })
   const { dialog } = viewModel
   const deleting = dialog?.kind === 'delete' ? dialog.entry : null
   const deletingTask = dialog?.kind === 'deleteTask' ? dialog.group : null
@@ -66,7 +66,10 @@ export function EntryList({ entries }: EntryListProps) {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && viewModel.close()}
-        title={fmt(messages.list.deleteTitle, { name: deleting?.title ?? '' })}
+        title={fmt({
+          template: messages.list.deleteTitle,
+          variables: { name: deleting?.title ?? '' },
+        })}
         description={messages.list.deleteText}
         confirmLabel={app.actions.delete}
         cancelLabel={app.actions.cancel}

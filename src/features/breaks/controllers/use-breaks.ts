@@ -15,8 +15,12 @@ import { useDataMutation } from '#/shared/data/mutations'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
+interface BreakSecondsProps {
+  running: WorkBreak | null | undefined
+}
+
 /** Sekundy trwającej przerwy, odświeżane co sekundę. */
-function useBreakSeconds(running: WorkBreak | null | undefined) {
+function useBreakSeconds({ running }: BreakSecondsProps) {
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
@@ -36,30 +40,42 @@ function useBreakSeconds(running: WorkBreak | null | undefined) {
   return Math.max(0, Math.floor((now - Date.parse(running.startedAt)) / 1000))
 }
 
+export interface BreakDayProps {
+  date: string
+}
+
 /** Przerwy z dnia: wykorzystane minuty (z trwającą), limit z ustawień i trwająca przerwa. */
-export function useBreakDay(date: string) {
-  const list = useQuery(breaksQuery(date)).data ?? []
+export function useBreakDay({ date }: BreakDayProps) {
+  const list = useQuery(breaksQuery({ date })).data ?? []
   const running = useQuery(runningBreakQuery).data ?? null
   const limit = useQuery(settingsQuery).data?.breakMinutes ?? 30
-  const seconds = useBreakSeconds(running)
+  const seconds = useBreakSeconds({ running })
   const finished = list
     .filter((workBreak) => !workBreak.running)
     .reduce((sum, workBreak) => sum + workBreak.durationMinutes, 0)
   const live =
     running && running.workDate === date ? Math.floor(seconds / 60) : 0
 
-  return { list, running, limit, used: finished + live, seconds }
+  const used = finished + live
+
+  return { list, running, limit, used, seconds }
 }
 
 export function useStartBreak() {
-  const messages = useMessages(entriesMessages).breaks
+  const messages = useMessages({ dictionary: entriesMessages }).breaks
 
-  return useDataMutation(() => breaksApi.start(), {
-    invalidate: [breakKeys.all, entryKeys.all],
-    success: (result) =>
-      result.paused
-        ? fmt(messages.startedPaused, { name: result.paused.title })
-        : messages.started,
+  return useDataMutation({
+    callback: () => breaksApi.start(),
+    options: {
+      invalidate: [breakKeys.all, entryKeys.all],
+      success: (result) =>
+        result.paused
+          ? fmt({
+              template: messages.startedPaused,
+              variables: { name: result.paused.title },
+            })
+          : messages.started,
+    },
   })
 }
 
@@ -70,24 +86,32 @@ interface EndBreakInput {
 }
 
 export function useEndBreak() {
-  const messages = useMessages(entriesMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
 
-  return useDataMutation(
-    ({ id, resume }: EndBreakInput) => breaksApi.end(id, resume),
-    {
+  return useDataMutation({
+    callback: ({ id, resume }: EndBreakInput) => breaksApi.end(id, resume),
+    options: {
       invalidate: [breakKeys.all, entryKeys.all],
       success: (result) =>
-        fmt(messages.breaks.ended, {
-          time: format.minutes(result.break.durationMinutes),
+        fmt({
+          template: messages.breaks.ended,
+          variables: {
+            time: format.minutes(result.break.durationMinutes),
+          },
         }),
       onSuccess: (result) => {
         if (result.resumed) {
-          toast(fmt(messages.timer.resumed, { name: result.resumed.title }))
+          toast(
+            fmt({
+              template: messages.timer.resumed,
+              variables: { name: result.resumed.title },
+            }),
+          )
         }
       },
     },
-  )
+  })
 }
 
 interface BreakUpdate {
@@ -102,28 +126,40 @@ export interface BreakListActionsOptions {
 
 /** Ręczne dodanie, poprawka i usunięcie przerwy z listy dnia. */
 export function useBreakListActions({ onAdded }: BreakListActionsOptions) {
-  const messages = useMessages(entriesMessages).breaks
+  const messages = useMessages({ dictionary: entriesMessages }).breaks
   const format = useFormat()
-  const add = useDataMutation((input: WorkBreakInput) => breaksApi.add(input), {
-    invalidate: [breakKeys.all],
-    success: (added) =>
-      fmt(messages.added, { time: format.minutes(added.durationMinutes) }),
-    onSuccess: onAdded,
-  })
-  const update = useDataMutation(
-    ({ id, input }: BreakUpdate) => breaksApi.update(id, input),
-    {
+  const add = useDataMutation({
+    callback: (input: WorkBreakInput) => breaksApi.add(input),
+    options: {
       invalidate: [breakKeys.all],
-      success: (updated) =>
-        fmt(messages.updated, {
-          time: format.minutes(updated.durationMinutes),
+      success: (added) =>
+        fmt({
+          template: messages.added,
+          variables: { time: format.minutes(added.durationMinutes) },
         }),
       onSuccess: onAdded,
     },
-  )
-  const remove = useDataMutation((id: string) => breaksApi.remove(id), {
-    invalidate: [breakKeys.all],
-    success: messages.removed,
+  })
+  const update = useDataMutation({
+    callback: ({ id, input }: BreakUpdate) => breaksApi.update(id, input),
+    options: {
+      invalidate: [breakKeys.all],
+      success: (updated) =>
+        fmt({
+          template: messages.updated,
+          variables: {
+            time: format.minutes(updated.durationMinutes),
+          },
+        }),
+      onSuccess: onAdded,
+    },
+  })
+  const remove = useDataMutation({
+    callback: (id: string) => breaksApi.remove(id),
+    options: {
+      invalidate: [breakKeys.all],
+      success: messages.removed,
+    },
   })
 
   return { add, update, remove }

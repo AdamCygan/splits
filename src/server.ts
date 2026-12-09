@@ -21,16 +21,18 @@ const COMPRESSIBLE =
 
 const nonces = new AsyncLocalStorage<string>()
 
-registerNonceStore(nonces)
+registerNonceStore({ store: nonces })
 
 /** Vite w trybie dev wstrzykuje własne skrypty bez nonce'a, więc CSP tylko w buildzie. */
 const enforceCsp = import.meta.env.PROD
 
-function finalize(
-  request: Request,
-  response: Response,
-  nonce: string,
-): Response {
+interface FinalizeProps {
+  request: Request
+  response: Response
+  nonce: string
+}
+
+function finalize({ request, response, nonce }: FinalizeProps): Response {
   const headers = new Headers(response.headers)
 
   for (const [name, value] of Object.entries(PAGE_SECURITY_HEADERS)) {
@@ -92,6 +94,6 @@ export default createServerEntry({
       handler.fetch(request, ...rest),
     )
 
-    return finalize(request, response, nonce)
+    return finalize({ request, response, nonce })
   },
 })

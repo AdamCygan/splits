@@ -11,7 +11,11 @@ import {
   taskStatus,
 } from '../../src/features/tasks/domain/task-list'
 
-const row = (over: Partial<TaskRow>): { row: TaskRow } => ({
+interface RowProps {
+  over: Partial<TaskRow>
+}
+
+const row = ({ over }: RowProps): { row: TaskRow } => ({
   row: {
     key: over.title ?? 'x',
     title: 'x',
@@ -37,14 +41,35 @@ const row = (over: Partial<TaskRow>): { row: TaskRow } => ({
 
 describe('task list', () => {
   const items = [
-    row({ title: 'A', taskTypeId: 'review', minutes: 30, last: '2026-11-25' }),
-    row({ title: 'B', taskTypeId: 'task', minutes: 300, last: '2026-11-20' }),
-    row({ title: 'C', taskTypeId: 'review', minutes: 45, last: '2026-11-20' }),
+    row({
+      over: {
+        title: 'A',
+        taskTypeId: 'review',
+        minutes: 30,
+        last: '2026-11-25',
+      },
+    }),
+    row({
+      over: {
+        title: 'B',
+        taskTypeId: 'task',
+        minutes: 300,
+        last: '2026-11-20',
+      },
+    }),
+    row({
+      over: {
+        title: 'C',
+        taskTypeId: 'review',
+        minutes: 45,
+        last: '2026-11-20',
+      },
+    }),
   ]
 
   it('Should group by kind of work, most time first, keeping the order inside', () => {
     expect(
-      groupTaskList(items, 'kind').map((taskGroup) => [
+      groupTaskList({ items, by: 'kind' }).map((taskGroup) => [
         taskGroup.key,
         taskGroup.minutes,
         taskGroup.items.map((item) => item.row.title),
@@ -57,9 +82,9 @@ describe('task list', () => {
 
   it('Should group by the day of last work, newest first, or not at all', () => {
     expect(
-      groupTaskList(items, 'day').map((taskGroup) => taskGroup.key),
+      groupTaskList({ items, by: 'day' }).map((taskGroup) => taskGroup.key),
     ).toEqual(['2026-11-25', '2026-11-20'])
-    expect(groupTaskList(items, 'none')).toEqual([
+    expect(groupTaskList({ items, by: 'none' })).toEqual([
       { key: 'all', items, minutes: 375 },
     ])
   })
@@ -67,13 +92,15 @@ describe('task list', () => {
   it('Should know done, running and in-progress tasks for the status filter', () => {
     const finished = new Set(['A'])
 
-    expect(taskStatus(items[0]!.row, finished)).toBe('done')
-    expect(taskStatus({ key: 'A', running: true }, finished)).toBe('running')
-    expect(taskStatus(items[1]!.row, finished)).toBe('open')
-    expect(matchesStatus('running', 'open')).toBe(true)
-    expect(matchesStatus('done', 'open')).toBe(false)
-    expect(matchesStatus('done', 'done')).toBe(true)
-    expect(matchesStatus('open', 'all')).toBe(true)
+    expect(taskStatus({ row: items[0]!.row, finished })).toBe('done')
+    expect(taskStatus({ row: { key: 'A', running: true }, finished })).toBe(
+      'running',
+    )
+    expect(taskStatus({ row: items[1]!.row, finished })).toBe('open')
+    expect(matchesStatus({ status: 'running', filter: 'open' })).toBe(true)
+    expect(matchesStatus({ status: 'done', filter: 'open' })).toBe(false)
+    expect(matchesStatus({ status: 'done', filter: 'done' })).toBe(true)
+    expect(matchesStatus({ status: 'open', filter: 'all' })).toBe(true)
   })
 })
 
@@ -117,40 +144,46 @@ describe('task list filters and period', () => {
     const filters = { ...NO_TASK_FILTERS, query: 'ph-12' }
 
     expect(
-      filterTaskRows(rows, filters, new Set()).map(
+      filterTaskRows({ rows, filters, finished: new Set() }).map(
         (filterTaskRow) => filterTaskRow.row.key,
       ),
     ).toEqual(['a'])
-    expect(matchesTaskQuery(rows[1]!.row, 'review')).toBe(true)
+    expect(matchesTaskQuery({ row: rows[1]!.row, query: 'review' })).toBe(true)
   })
 
   it('Should filter by type, estimate and status', () => {
     expect(
-      filterTaskRows(rows, { ...NO_TASK_FILTERS, typeId: 't2' }, new Set()),
+      filterTaskRows({
+        rows,
+        filters: { ...NO_TASK_FILTERS, typeId: 't2' },
+        finished: new Set(),
+      }),
     ).toHaveLength(1)
     expect(
-      filterTaskRows(
+      filterTaskRows({
         rows,
-        { ...NO_TASK_FILTERS, estimate: 'over' },
-        new Set(),
-      )[0]?.row.key,
+        filters: { ...NO_TASK_FILTERS, estimate: 'over' },
+        finished: new Set(),
+      })[0]?.row.key,
     ).toBe('a')
     expect(
-      filterTaskRows(
+      filterTaskRows({
         rows,
-        { ...NO_TASK_FILTERS, status: 'done' },
-        new Set(['b']),
-      )[0]?.row.key,
+        filters: { ...NO_TASK_FILTERS, status: 'done' },
+        finished: new Set(['b']),
+      })[0]?.row.key,
     ).toBe('b')
   })
 
   it('Should count filters that differ from the defaults', () => {
-    expect(activeFilterCount(NO_TASK_FILTERS, 'd30')).toBe(0)
+    expect(activeFilterCount({ filters: NO_TASK_FILTERS, choice: 'd30' })).toBe(
+      0,
+    )
     expect(
-      activeFilterCount(
-        { ...NO_TASK_FILTERS, typeId: 'x', status: 'open' },
-        'd90',
-      ),
+      activeFilterCount({
+        filters: { ...NO_TASK_FILTERS, typeId: 'x', status: 'open' },
+        choice: 'd90',
+      }),
     ).toBe(3)
   })
 
@@ -159,40 +192,48 @@ describe('task list filters and period', () => {
 
     expect(
       taskPeriodRange({
-        choice: 'd30',
-        sprint: undefined,
-        today,
-        oldest: null,
-        freeDays: null,
+        options: {
+          choice: 'd30',
+          sprint: undefined,
+          today,
+          oldest: null,
+          freeDays: null,
+        },
       }),
     ).toEqual({ from: '2026-10-29', to: today })
     expect(
       taskPeriodRange({
-        choice: 'd90',
-        sprint: undefined,
-        today,
-        oldest: '2026-10-29',
-        freeDays: 30,
+        options: {
+          choice: 'd90',
+          sprint: undefined,
+          today,
+          oldest: '2026-10-29',
+          freeDays: 30,
+        },
       }).from,
     ).toBe('2026-10-29')
     const sprint = { startsOn: '2026-10-01', endsOn: '2026-12-10' }
 
     expect(
       taskPeriodRange({
-        choice: 'sprint:s',
-        sprint,
-        today,
-        oldest: '2026-10-29',
-        freeDays: 30,
+        options: {
+          choice: 'sprint:s',
+          sprint,
+          today,
+          oldest: '2026-10-29',
+          freeDays: 30,
+        },
       }),
     ).toEqual({ from: '2026-10-29', to: today })
     expect(
       taskPeriodRange({
-        choice: 'sprint:s',
-        sprint,
-        today,
-        oldest: null,
-        freeDays: null,
+        options: {
+          choice: 'sprint:s',
+          sprint,
+          today,
+          oldest: null,
+          freeDays: null,
+        },
       }).from,
     ).toBe('2026-10-01')
   })

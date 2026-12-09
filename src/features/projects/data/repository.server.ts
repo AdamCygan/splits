@@ -11,89 +11,127 @@ import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm'
 import type { ProjectInput } from './dto'
 import { toProject } from './mappers.server'
 
-export async function ownProject(transaction: Tx, scope: Scope, id: string) {
+export interface OwnProjectProps {
+  transaction: Tx
+  scope: Scope
+  id: string
+}
+
+export async function ownProject({ transaction, scope, id }: OwnProjectProps) {
   const [row] = await transaction
     .select({ id: schema.projects.id })
     .from(schema.projects)
-    .where(and(eq(schema.projects.id, id), inScope(schema.projects, scope)))
+    .where(
+      and(
+        eq(schema.projects.id, id),
+        inScope({ table: schema.projects, scope }),
+      ),
+    )
 
   return row
 }
 
-export const activeProjects = (transaction: Tx, scope: Scope) =>
-  countRows(
-    transaction
+export interface ActiveProjectsProps {
+  transaction: Tx
+  scope: Scope
+}
+
+export const activeProjects = ({ transaction, scope }: ActiveProjectsProps) =>
+  countRows({
+    rows: transaction
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.projects)
       .where(
         and(
-          inScope(schema.projects, scope),
+          inScope({ table: schema.projects, scope }),
           isNull(schema.projects.archivedAt),
         ),
       ),
-  )
+  })
 
 interface ProjectIdentity {
   name: string
   key: string | null
 }
 
-export async function assertProjectUnique(
-  transaction: Tx,
-  scope: Scope,
-  input: ProjectIdentity,
-  exceptId?: string,
-) {
+export interface AssertProjectUniqueProps {
+  transaction: Tx
+  scope: Scope
+  input: ProjectIdentity
+  exceptId?: string
+}
+
+export async function assertProjectUnique({
+  transaction,
+  scope,
+  input,
+  exceptId,
+}: AssertProjectUniqueProps) {
   const others = await transaction
     .select()
     .from(schema.projects)
     .where(
       and(
-        inScope(schema.projects, scope),
+        inScope({ table: schema.projects, scope }),
         exceptId ? ne(schema.projects.id, exceptId) : undefined,
       ),
     )
   const isNameTaken = others.some(
-    (other) => lowerName(other.name) === lowerName(input.name),
+    (other) =>
+      lowerName({ value: other.name }) === lowerName({ value: input.name }),
   )
   if (isNameTaken) {
-    throw conflict('name_taken', 'name')
+    throw conflict({ reason: 'name_taken', field: 'name' })
   }
 
   const isKeyTaken =
     input.key && others.some((other) => other.key === input.key)
   if (isKeyTaken) {
-    throw conflict('key_taken', 'key')
+    throw conflict({ reason: 'key_taken', field: 'key' })
   }
 }
 
-const freeProjectSlot = (transaction: Tx, scope: Scope) =>
-  assertFreeSlot(
-    scope.userId,
-    () => activeProjects(transaction, scope),
-    FREE_LIMITS.projects,
-    'plan.limit_projects',
-  )
+interface FreeProjectSlotProps {
+  transaction: Tx
+  scope: Scope
+}
+
+const freeProjectSlot = ({ transaction, scope }: FreeProjectSlotProps) =>
+  assertFreeSlot({
+    userId: scope.userId,
+    count: () => activeProjects({ transaction, scope }),
+    limit: FREE_LIMITS.projects,
+    code: 'plan.limit_projects',
+  })
+
+export interface ListProjectsProps {
+  scope: Scope
+}
 
 /** Projekty konta, alfabetycznie. */
-export async function listProjects(scope: Scope) {
+export async function listProjects({ scope }: ListProjectsProps) {
   const rows = await database
     .select()
     .from(schema.projects)
-    .where(inScope(schema.projects, scope))
+    .where(inScope({ table: schema.projects, scope }))
     .orderBy(asc(schema.projects.name))
 
   return rows.map(toProject)
 }
 
+export interface CreateProjectProps {
+  scope: Scope
+  input: ProjectInput
+}
+
 /** Nowy projekt (unikalna nazwa i klucz, limit planu Free). */
-export async function createProject(scope: Scope, input: ProjectInput) {
+export async function createProject({ scope, input }: CreateProjectProps) {
   const row = await database.transaction(async (transaction) => {
-    await freeProjectSlot(transaction, scope)
-    await assertProjectUnique(transaction, scope, input)
+    await freeProjectSlot({ transaction, scope })
+    await assertProjectUnique({ transaction, scope, input })
     const [created] = await transaction
       .insert(schema.projects)
-      .values({ ...input, ...owner(scope) })
+      .values({ ...input, ...owner({ scope }) })
       .returning()
 
     return created!
@@ -102,18 +140,20 @@ export async function createProject(scope: Scope, input: ProjectInput) {
   return toProject(row)
 }
 
-export async function updateProject(
-  scope: Scope,
-  id: string,
-  input: ProjectInput,
-) {
+export interface UpdateProjectProps {
+  scope: Scope
+  id: string
+  input: ProjectInput
+}
+
+export async function updateProject({ scope, id, input }: UpdateProjectProps) {
   const row = await database.transaction(async (transaction) => {
-    const isForeignProject = !(await ownProject(transaction, scope, id))
+    const isForeignProject = !(await ownProject({ transaction, scope, id }))
     if (isForeignProject) {
       throw notFound()
     }
 
-    await assertProjectUnique(transaction, scope, input, id)
+    await assertProjectUnique({ transaction, scope, input, exceptId: id })
     const [updated] = await transaction
       .update(schema.projects)
       .set(input)
@@ -126,13 +166,22 @@ export async function updateProject(
   return toProject(row)
 }
 
+export interface SetProjectArchivedProps {
+  scope: Scope
+  id: string
+  archived: boolean
+}
+
 /** Archiwizacja albo przywrócenie; przywrócenie liczy się do limitu planu Free. */
-export async function setProjectArchived(
-  scope: Scope,
-  id: string,
-  archived: boolean,
-) {
-  const mine = and(eq(schema.projects.id, id), inScope(schema.projects, scope))
+export async function setProjectArchived({
+  scope,
+  id,
+  archived,
+}: SetProjectArchivedProps) {
+  const mine = and(
+    eq(schema.projects.id, id),
+    inScope({ table: schema.projects, scope }),
+  )
   const row = await database.transaction(async (transaction) => {
     const [project] = await transaction
       .select({ archivedAt: schema.projects.archivedAt })
@@ -144,7 +193,7 @@ export async function setProjectArchived(
 
     const isRestoring = !archived && project.archivedAt
     if (isRestoring) {
-      await freeProjectSlot(transaction, scope)
+      await freeProjectSlot({ transaction, scope })
     }
 
     const [updated] = await transaction

@@ -15,7 +15,7 @@ export interface TaskTimelineProps {
  * miejsca. Zakres osi: od najwcześniejszego do najpóźniejszego wpisu z godzinami tego dnia.
  */
 export function TaskTimeline({ viewModel }: TaskTimelineProps) {
-  const messages = useMessages(taskViewMessages).timeline
+  const messages = useMessages({ dictionary: taskViewMessages }).timeline
   const format = useFormat()
   if (!viewModel.insights) {
     return null
@@ -25,11 +25,11 @@ export function TaskTimeline({ viewModel }: TaskTimelineProps) {
     <Panel title={messages.title} lead={messages.lead}>
       <ol className="space-y-4">
         {viewModel.insights.days.map((day) => {
-          const line = taskDayTimeline(
-            day.date,
-            viewModel.sessions,
-            viewModel.sameDays,
-          )
+          const line = taskDayTimeline({
+            date: day.date,
+            sessions: viewModel.sessions,
+            sameDays: viewModel.sameDays,
+          })
 
           return (
             <li key={day.date}>
@@ -48,15 +48,21 @@ export function TaskTimeline({ viewModel }: TaskTimelineProps) {
                     {line.segments.map((taskDaySegment) => {
                       const entry = taskDaySegment.entry
                       const label = taskDaySegment.own
-                        ? fmt(messages.session, {
-                            name: entry.title,
-                            from: format.time(taskDaySegment.start),
-                            to: format.time(taskDaySegment.end),
-                            time: format.minutes(entry.durationMinutes),
+                        ? fmt({
+                            template: messages.session,
+                            variables: {
+                              name: entry.title,
+                              from: format.time(taskDaySegment.start),
+                              to: format.time(taskDaySegment.end),
+                              time: format.minutes(entry.durationMinutes),
+                            },
                           })
-                        : fmt(messages.other, {
-                            name: `${viewModel.typeOf(entry.taskTypeId)?.name ?? ''} ${entry.title}`.trim(),
-                            time: format.minutes(entry.durationMinutes),
+                        : fmt({
+                            template: messages.other,
+                            variables: {
+                              name: `${viewModel.typeOf(entry.taskTypeId)?.name ?? ''} ${entry.title}`.trim(),
+                              time: format.minutes(entry.durationMinutes),
+                            },
                           })
                       const { left, width } = line.place(taskDaySegment)
 
@@ -92,8 +98,11 @@ export function TaskTimeline({ viewModel }: TaskTimelineProps) {
               )}
               {line.untimedMinutes > 0 && (
                 <p className="mt-1 text-xs text-ink-soft">
-                  {fmt(messages.untimed, {
-                    time: format.minutes(line.untimedMinutes),
+                  {fmt({
+                    template: messages.untimed,
+                    variables: {
+                      time: format.minutes(line.untimedMinutes),
+                    },
                   })}
                 </p>
               )}

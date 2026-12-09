@@ -14,11 +14,15 @@ const appPages = [
   '/app/settings/account',
 ]
 
+interface WatchViolationsProps {
+  page: Page
+}
+
 /**
  * Naruszenia CSP zgłoszone przez przeglądarkę: komunikaty w konsoli i zdarzenia
  * securitypolicyviolation (np. zablokowane eval, którego Chrome nie wypisuje w konsoli).
  */
-function watchViolations(page: Page) {
+function watchViolations({ page }: WatchViolationsProps) {
   const found: Array<string> = []
 
   page.on('console', (message) => {
@@ -51,21 +55,27 @@ test.describe('security headers', () => {
     expect(policy).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]{16,}'/)
     expect(policy).toContain("frame-ancestors 'none'")
     expect(policy).not.toContain('unsafe-eval')
-    const nonceOf = (value: string | undefined) =>
+    interface NonceOfProps {
+      value: string | undefined
+    }
+
+    const nonceOf = ({ value }: NonceOfProps) =>
       /'nonce-([^']+)'/.exec(value ?? '')?.[1]
 
-    expect(nonceOf(policy)).not.toBe(
-      nonceOf((await second!.allHeaders())['content-security-policy']),
+    expect(nonceOf({ value: policy })).not.toBe(
+      nonceOf({
+        value: (await second!.allHeaders())['content-security-policy'],
+      }),
     )
     expect((await first!.allHeaders())['strict-transport-security']).toBe(
       'max-age=63072000; includeSubDomains',
     )
   })
 
-  testEach(publicPages)(
+  testEach({ cases: publicPages })(
     'Should load %s without CSP violations',
     async (path, page) => {
-      const violations = watchViolations(page)
+      const violations = watchViolations({ page })
 
       await page.goto(path)
       await expect(page.locator('main').first()).toBeVisible()
@@ -74,11 +84,11 @@ test.describe('security headers', () => {
     },
   )
 
-  testEach(appPages)(
+  testEach({ cases: appPages })(
     'Should load %s without CSP violations',
     async (path, page) => {
-      await signInWithSamples(page)
-      const violations = watchViolations(page)
+      await signInWithSamples({ page })
+      const violations = watchViolations({ page })
 
       await page.goto(path)
       await expect(page.locator('main').first()).toBeVisible()
@@ -88,7 +98,7 @@ test.describe('security headers', () => {
   )
 
   test('Should block an injected inline script', async ({ page }) => {
-    const violations = watchViolations(page)
+    const violations = watchViolations({ page })
 
     await page.goto('/')
     await page.evaluate(() => {

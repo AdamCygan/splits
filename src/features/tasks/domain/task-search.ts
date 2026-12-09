@@ -7,18 +7,28 @@ import type { TaskAggregate } from './task-groups'
 
 export const TASK_SEARCH_LIMIT = 8
 
+export interface LikePatternProps {
+  query: string
+}
+
 /** Wzorzec ILIKE z tekstu użytkownika: % i _ są zwykłymi znakami. */
-export const likePattern = (query: string) =>
+export const likePattern = ({ query }: LikePatternProps) =>
   `%${query.trim().replace(/[\\%_]/g, (character) => `\\${character}`)}%`
+
+export interface GroupSearchResultsProps {
+  entries: ReadonlyArray<TimeEntry>
+}
 
 /**
  * Wyniki wyszukiwania zadań: sesje zgrupowane jak w raportach (link albo typ + tytuł),
  * najświeższa sesja, łączny czas, czy zakończone i czy właśnie trwa. Najnowsze najpierw.
  */
-export function groupSearchResults(
-  entries: ReadonlyArray<TimeEntry>,
-): Array<TaskSearchResult> {
-  return aggregateTasks(entries).slice(0, TASK_SEARCH_LIMIT).map(toSearchResult)
+export function groupSearchResults({
+  entries,
+}: GroupSearchResultsProps): Array<TaskSearchResult> {
+  return aggregateTasks({ entries })
+    .slice(0, TASK_SEARCH_LIMIT)
+    .map(toSearchResult)
 }
 
 const toSearchResult = (task: TaskAggregate): TaskSearchResult => ({
@@ -30,8 +40,12 @@ const toSearchResult = (task: TaskAggregate): TaskSearchResult => ({
   running: task.running,
 })
 
+export interface SearchWordsProps {
+  query: string
+}
+
 /** Słowa zapytania (bez duplikatów, najwyżej 6), małymi literami. */
-export function searchWords(query: string) {
+export function searchWords({ query }: SearchWordsProps) {
   return [
     ...new Set(
       query
@@ -43,8 +57,12 @@ export function searchWords(query: string) {
   ].slice(0, 6)
 }
 
+interface PlainProps {
+  note: string
+}
+
 /** Notatka jako zwykły tekst: bez znaczników Markdown, w jednej linii. */
-const plain = (note: string) =>
+const plain = ({ note }: PlainProps) =>
   note
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/^\s*(?:[-*+]\s+\[[ xX]\]|[-*+]|\d+\.|#{1,6}|>)\s*/gm, '')
@@ -52,9 +70,14 @@ const plain = (note: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
+export interface NoteSnippetProps {
+  note: string
+  words: ReadonlyArray<string>
+}
+
 /** Fragment notatki wokół pierwszego trafionego słowa, np. „…retry policy for 5xx…”. */
-export function noteSnippet(note: string, words: ReadonlyArray<string>) {
-  const text = plain(note)
+export function noteSnippet({ note, words }: NoteSnippetProps) {
+  const text = plain({ note })
   const lower = text.toLocaleLowerCase()
   const at = words
     .map((word) => lower.indexOf(word))
@@ -76,17 +99,23 @@ export type RankedSearchResult = TaskSearchResult & {
   snippet: string | null
 }
 
+export interface RankSearchResultsProps {
+  entries: ReadonlyArray<TimeEntry>
+  query: string
+  limit?: number
+}
+
 /**
  * Wyszukiwarka palety (Ctrl+K): każde słowo musi wystąpić w tytule, linku albo notatce
  * którejś sesji zadania. Najwyżej: wszystkie słowa w tytule, potem w tytule lub linku,
  * potem w notatkach; w ramach grupy najświeższe najpierw.
  */
-export function rankSearchResults(
-  entries: ReadonlyArray<TimeEntry>,
-  query: string,
+export function rankSearchResults({
+  entries,
+  query,
   limit = 12,
-): Array<RankedSearchResult> {
-  const words = searchWords(query)
+}: RankSearchResultsProps): Array<RankedSearchResult> {
+  const words = searchWords({ query })
   const hasNoWords = words.length === 0
   if (hasNoWords) {
     return []
@@ -100,7 +129,7 @@ export function rankSearchResults(
 
   // aggregateTasks zwraca zadania od ostatnio ruszanego; sort niżej jest stabilny,
   // więc w obrębie tej samej punktacji ta kolejność zostaje.
-  for (const task of aggregateTasks(entries)) {
+  for (const task of aggregateTasks({ entries })) {
     const title = task.latest.title.toLocaleLowerCase()
     const link = (task.latest.link ?? '').toLocaleLowerCase()
     const notes = task.sessions.map(notesOf).join('\n').toLocaleLowerCase()
@@ -116,7 +145,9 @@ export function rankSearchResults(
     )
     // Fragment z najświeższej sesji, której notatka zawiera któreś słowo.
     const withNote = [...task.sessions]
-      .sort((left, right) => (isLaterSession(left, right) ? -1 : 1))
+      .sort((left, right) =>
+        isLaterSession({ entry: left, otherEntry: right }) ? -1 : 1,
+      )
       .map(notesOf)
       .find((text) =>
         words.some((word) => text.toLocaleLowerCase().includes(word)),
@@ -126,7 +157,8 @@ export function rankSearchResults(
       score: inTitle ? 3 : inHead ? 2 : 1,
       result: {
         ...toSearchResult(task),
-        snippet: !inHead && withNote ? noteSnippet(withNote, words) : null,
+        snippet:
+          !inHead && withNote ? noteSnippet({ note: withNote, words }) : null,
       },
     })
   }

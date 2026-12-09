@@ -13,9 +13,21 @@ export interface ProjectsApi {
 
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const projectsApi: ProjectsApi = {
-  list: () => get('/projects', z.array(projectSchema)),
-  create: (input) => send('POST', '/projects', projectSchema, input),
-  update: (id, input) => send('PUT', `/projects/${id}`, projectSchema, input),
+  list: () => get({ path: '/projects', schema: z.array(projectSchema) }),
+  create: (input) =>
+    send({
+      method: 'POST',
+      path: '/projects',
+      schema: projectSchema,
+      body: input,
+    }),
+  update: (id, input) =>
+    send({
+      method: 'PUT',
+      path: `/projects/${id}`,
+      schema: projectSchema,
+      body: input,
+    }),
   setArchived: (id, archived) =>
-    archive('projects', id, archived, projectSchema),
+    archive({ resource: 'projects', id, archived, schema: projectSchema }),
 }

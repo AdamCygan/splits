@@ -12,8 +12,8 @@ import { promoVideoFiles, promoVideoMeta } from '../domain/video'
 export function VideoSection() {
   const [playing, setPlaying] = useState(false)
   const { locale } = useI18n()
-  const messages = useMessages(marketingMessages).video
-  const { src: videoSource, poster, captions } = promoVideoFiles(locale)
+  const messages = useMessages({ dictionary: marketingMessages }).video
+  const { src: videoSource, poster, captions } = promoVideoFiles({ locale })
   const sizes = '(min-width: 1152px) 1104px, 100vw'
 
   return (
@@ -28,7 +28,9 @@ export function VideoSection() {
             autoPlay
             playsInline
             muted={!promoVideoMeta.hasVoice}
-            onEnded={() => track('promo_video_completed', { locale })}
+            onEnded={() =>
+              track({ event: 'promo_video_completed', properties: { locale } })
+            }
             aria-label={messages.name}
             aria-describedby="video-transcript"
           >
@@ -45,7 +47,7 @@ export function VideoSection() {
             type="button"
             onClick={() => {
               setPlaying(true)
-              track('promo_video_played', { locale })
+              track({ event: 'promo_video_played', properties: { locale } })
             }}
             className="group relative block size-full cursor-pointer"
           >

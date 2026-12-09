@@ -14,8 +14,8 @@ export interface EmailChangeDialogProps {
 
 /** Nowy adres + potwierdzenie tożsamości; serwer wysyła link na nowy adres. */
 export function EmailChangeDialog({ viewModel }: EmailChangeDialogProps) {
-  const messages = useMessages(settingsMessages)
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages })
+  const app = useMessages({ dictionary: appMessages })
 
   return (
     <Dialog open onOpenChange={(open) => !open && viewModel.close()}>

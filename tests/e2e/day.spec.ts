@@ -3,7 +3,7 @@ import { expectNoA11yViolations, signInWithSamples } from './helpers'
 
 test.describe('reports: day details', () => {
   test.beforeEach(async ({ page }) => {
-    await signInWithSamples(page)
+    await signInWithSamples({ page })
     await page.goto('/app/analytics')
     await expect(
       page.getByRole('heading', { level: 1, name: 'Reports' }),
@@ -38,7 +38,7 @@ test.describe('reports: day details', () => {
     await expect(
       page.getByRole('region', { name: 'Where the time went' }),
     ).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
     // Oś dnia: strzałki wybierają sesję, Enter otwiera jej zadanie.
     const timeline = page.getByRole('group', { name: /Day timeline/ })

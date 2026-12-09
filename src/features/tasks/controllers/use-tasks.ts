@@ -57,9 +57,12 @@ export function useTasksViewModel({
   const types = useQuery(taskTypesQuery).data ?? []
   const scale = useQuery(scaleQuery).data ?? []
   const allSprints = useQuery(sprintsQuery).data ?? []
-  const today = todayIn(settings?.timezone)
-  const isFree = !hasProAccess(user)
-  const oldest = historyStart(today, isFree ? FREE_LIMITS.historyDays : null)
+  const today = todayIn({ timeZone: settings?.timezone })
+  const isFree = !hasProAccess({ user })
+  const oldest = historyStart({
+    today,
+    historyDays: isFree ? FREE_LIMITS.historyDays : null,
+  })
 
   const [choice, setChoice] = useState<TaskPeriodChoice>(
     initialSprint ? `sprint:${initialSprint}` : 'd30',
@@ -77,43 +80,53 @@ export function useTasksViewModel({
   const resume = useResumeTask()
 
   // Sprinty, które już się zaczęły (najnowsze pierwsze); w Free tylko te z ostatnich 30 dni.
-  const sprintOptions = startedSprints(allSprints, today, oldest).slice(0, 26)
+  const sprintOptions = startedSprints({
+    sprints: allSprints,
+    today,
+    oldest,
+  }).slice(0, 26)
   const sprint = choice.startsWith('sprint:')
     ? allSprints.find((allSprint) => `sprint:${allSprint.id}` === choice)
     : undefined
   const { from, to } = taskPeriodRange({
-    choice,
-    sprint,
-    today,
-    oldest,
-    freeDays: isFree ? FREE_LIMITS.historyDays : null,
+    options: {
+      choice,
+      sprint,
+      today,
+      oldest,
+      freeDays: isFree ? FREE_LIMITS.historyDays : null,
+    },
   })
-  const entries = useQuery(rangeEntriesQuery(from, to))
+  const entries = useQuery(rangeEntriesQuery({ from, to }))
 
   const { rows, latest, finished } = useMemo(() => {
     const list = entries.data ?? []
     // Ostatnia sesja zadania: z niej startuje „Kontynuuj” i podsumowanie.
-    const tasks = aggregateTasks(list)
+    const tasks = aggregateTasks({ entries: list })
+
+    const sortedRows = sortRows({
+      rows: groupTasks({ entries: list, types }),
+      by: sort,
+      direction: sort === 'title' ? 'asc' : 'desc',
+    }).map((row) => ({ row, estimate: estimateOf({ row, scale }) }))
+    const latestByKey = new Map(
+      tasks.map((taskAggregate) => [taskAggregate.key, taskAggregate.latest]),
+    )
+    const finishedKeys = new Set(
+      tasks
+        .filter((taskAggregate) => taskAggregate.finished)
+        .map((taskAggregate) => taskAggregate.key),
+    )
 
     return {
-      rows: sortRows(
-        groupTasks(list, types),
-        sort,
-        sort === 'title' ? 'asc' : 'desc',
-      ).map((row) => ({ row, estimate: estimateOf(row, scale) })),
-      latest: new Map(
-        tasks.map((taskAggregate) => [taskAggregate.key, taskAggregate.latest]),
-      ),
-      finished: new Set(
-        tasks
-          .filter((taskAggregate) => taskAggregate.finished)
-          .map((taskAggregate) => taskAggregate.key),
-      ),
+      rows: sortedRows,
+      latest: latestByKey,
+      finished: finishedKeys,
     }
   }, [entries.data, types, scale, sort])
 
   const allFilters: TaskFilters = { ...filters, query }
-  const filtered = filterTaskRows(rows, allFilters, finished)
+  const filtered = filterTaskRows({ rows, filters: allFilters, finished })
   const visible = filtered.slice(0, limit)
   const estimated = filtered.filter(
     (listedTask) => listedTask.estimate !== null,
@@ -129,80 +142,110 @@ export function useTasksViewModel({
     setLimit(PAGE)
   }
 
+  const choiceValue = isFree && !sprint ? 'd30' : choice
+  const activeFilters = activeFilterCount({ filters: allFilters, choice })
+  const filtering = Boolean(
+    query ||
+    filters.typeId ||
+    filters.estimate !== 'all' ||
+    filters.status !== 'all',
+  )
+  const usedTypes = types.filter((type) =>
+    rows.some((row) => row.row.taskTypeId === type.id),
+  )
+  const groups = groupTaskList({ items: visible, by: grouping })
+  const longest = Math.max(
+    1,
+    ...visible.map((listedTask) => listedTask.row.minutes),
+  )
+  const totals = totalsOf({
+    rows: filtered.map((listedTask) => listedTask.row),
+  })
+  const spTotal = filtered.reduce(
+    (sum, listedTask) => sum + (listedTask.row.storyPoints ?? 0),
+    0,
+  )
+  const doneCount = filtered.filter(
+    (listedTask) => taskStatus({ row: listedTask.row, finished }) === 'done',
+  ).length
+  const overCount = estimated.filter(
+    (listedTask) => listedTask.estimate?.status === 'over',
+  ).length
+  const hasMore = filtered.length > limit
+  const moreCount = Math.min(PAGE, filtered.length - limit)
+  const latestOf = (row: TaskRow) => latest.get(row.key)
+  const statusOf = (row: TaskRow) => taskStatus({ row, finished })
+
+  const setSearchValue = (value: string) => {
+    setSearch(value)
+    setLimit(PAGE)
+  }
+
+  const setChoiceValue = (next: TaskPeriodChoice) => {
+    setChoice(next)
+    setLimit(PAGE)
+    onSprintChange?.(next.startsWith('sprint:') ? next.slice(7) : undefined)
+  }
+
+  const toggleFilters = () =>
+    setFiltersOpen((currentFiltersOpen) => !currentFiltersOpen)
+
+  const clearFilters = () => {
+    setSearch('')
+    setFilters(NO_TASK_FILTERS)
+  }
+
+  const showMore = () => setLimit((currentLimit) => currentLimit + PAGE)
+  const resumeValue = (entry: TimeEntry) => resume.mutate(entry.id)
+  const closeSummary = () => setSummarizing(null)
+  const closeDelete = () => setDeletingTask(null)
+
   return {
     today,
     isFree,
     sprint,
     sprintOptions,
-    choice: isFree && !sprint ? 'd30' : choice,
+    choice: choiceValue,
     search,
     filters,
     grouping,
     sort,
     filtersOpen,
-    activeFilters: activeFilterCount(allFilters, choice),
-    filtering: Boolean(
-      query ||
-      filters.typeId ||
-      filters.estimate !== 'all' ||
-      filters.status !== 'all',
-    ),
+    activeFilters,
+    filtering,
     pending: entries.isPending,
-    usedTypes: types.filter((type) =>
-      rows.some((row) => row.row.taskTypeId === type.id),
-    ),
+    usedTypes,
     filtered,
     visible,
-    groups: groupTaskList(visible, grouping),
-    longest: Math.max(
-      1,
-      ...visible.map((listedTask) => listedTask.row.minutes),
-    ),
-    totals: totalsOf(filtered.map((listedTask) => listedTask.row)),
-    spTotal: filtered.reduce(
-      (sum, listedTask) => sum + (listedTask.row.storyPoints ?? 0),
-      0,
-    ),
-    doneCount: filtered.filter(
-      (listedTask) => taskStatus(listedTask.row, finished) === 'done',
-    ).length,
+    groups,
+    longest,
+    totals,
+    spTotal,
+    doneCount,
     estimatedCount: estimated.length,
-    overCount: estimated.filter(
-      (listedTask) => listedTask.estimate?.status === 'over',
-    ).length,
-    hasMore: filtered.length > limit,
-    moreCount: Math.min(PAGE, filtered.length - limit),
+    overCount,
+    hasMore,
+    moreCount,
     resumeBusy: resume.isPending,
     summarizing,
     deletingTask,
     typeOf,
-    latestOf: (row: TaskRow) => latest.get(row.key),
-    statusOf: (row: TaskRow) => taskStatus(row, finished),
+    latestOf,
+    statusOf,
     // akcje
-    setSearch: (value: string) => {
-      setSearch(value)
-      setLimit(PAGE)
-    },
+    setSearch: setSearchValue,
     setFilter,
-    setChoice: (next: TaskPeriodChoice) => {
-      setChoice(next)
-      setLimit(PAGE)
-      onSprintChange?.(next.startsWith('sprint:') ? next.slice(7) : undefined)
-    },
+    setChoice: setChoiceValue,
     setGrouping,
     setSort,
-    toggleFilters: () =>
-      setFiltersOpen((currentFiltersOpen) => !currentFiltersOpen),
-    clearFilters: () => {
-      setSearch('')
-      setFilters(NO_TASK_FILTERS)
-    },
-    showMore: () => setLimit((currentLimit) => currentLimit + PAGE),
-    resume: (entry: TimeEntry) => resume.mutate(entry.id),
+    toggleFilters,
+    clearFilters,
+    showMore,
+    resume: resumeValue,
     summarize: setSummarizing,
-    closeSummary: () => setSummarizing(null),
+    closeSummary,
     askDelete: setDeletingTask,
-    closeDelete: () => setDeletingTask(null),
+    closeDelete,
   }
 }
 

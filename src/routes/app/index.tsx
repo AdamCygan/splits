@@ -16,7 +16,7 @@ export const Route = createFileRoute('/app/')({
    * ?log=tytuł&mode=timer oraz ?template=id: polecenia z palety (Ctrl+K), wykonywane raz.
    */
   validateSearch: (search: Record<string, unknown>): TodaySearch => ({
-    ...(typeof search.date === 'string' && isValidDate(search.date)
+    ...(typeof search.date === 'string' && isValidDate({ value: search.date })
       ? { date: search.date }
       : {}),
     ...(typeof search.log === 'string'

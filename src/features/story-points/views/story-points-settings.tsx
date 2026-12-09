@@ -28,7 +28,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 
 export function StoryPointSettings() {
-  const messages = useMessages(settingsMessages)
+  const messages = useMessages({ dictionary: settingsMessages })
 
   return (
     <div>
@@ -48,19 +48,24 @@ interface ScaleEditorProps {
 }
 
 function ScaleEditor({ scale }: ScaleEditorProps) {
-  const messages = useMessages(settingsMessages).storyPoints
+  const messages = useMessages({ dictionary: settingsMessages }).storyPoints
   const format = useFormat()
-  const [rows, setRows] = useState(() => toRows(scale))
+  const [rows, setRows] = useState(() => toRows({ steps: scale }))
   const [submitted, setSubmitted] = useState(false)
   const [announcer, announce] = useAnnouncer()
 
-  useEffect(() => setRows(toRows(scale)), [scale])
+  useEffect(() => setRows(toRows({ steps: scale })), [scale])
 
   const save = useSaveScale()
 
   const parsed = rows.map(parseRow)
-  const issues = validateScale(parsed)
-  const issuesAt = (index: number) =>
+  const issues = validateScale({ steps: parsed })
+
+  interface IssuesAtProps {
+    index: number
+  }
+
+  const issuesAt = ({ index }: IssuesAtProps) =>
     issues.filter(
       (issue): issue is Extract<ScaleIssue, { index: number }> =>
         'index' in issue && issue.index === index,
@@ -72,28 +77,44 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
       scale.map(({ points, maxMinutes }) => ({ points, maxMinutes })),
     )
 
-  useUnsavedWarning(dirty)
+  useUnsavedWarning({ dirty })
 
   // Przedziały liczone po posortowaniu (tak jak w raportach).
   const sortedLimits = [...parsed].sort(
     (left, right) => left.points - right.points,
   )
 
-  const rangeLabel = (points: number, maxMinutes: number) => {
+  interface RangeLabelProps {
+    points: number
+    maxMinutes: number
+  }
+
+  const rangeLabel = ({ points, maxMinutes }: RangeLabelProps) => {
     const index = sortedLimits.findIndex(
       (sortedLimit) => sortedLimit.points === points,
     )
     const min = index > 0 ? sortedLimits[index - 1]!.maxMinutes : 0
 
     return index <= 0
-      ? fmt(messages.rangeFirst, { max: format.minutes(maxMinutes) })
-      : fmt(messages.range, {
-          min: format.minutes(min),
-          max: format.minutes(maxMinutes),
+      ? fmt({
+          template: messages.rangeFirst,
+          variables: { max: format.minutes(maxMinutes) },
+        })
+      : fmt({
+          template: messages.range,
+          variables: {
+            min: format.minutes(min),
+            max: format.minutes(maxMinutes),
+          },
         })
   }
 
-  const update = (key: number, patch: Partial<Row>) =>
+  interface UpdateProps {
+    key: number
+    patch: Partial<Row>
+  }
+
+  const update = ({ key, patch }: UpdateProps) =>
     setRows(rows.map((row) => (row.key === key ? { ...row, ...patch } : row)))
 
   const onSubmit = (formEvent: FormEvent) => {
@@ -117,7 +138,7 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
                 type="button"
                 variant="outline"
                 onClick={() => {
-                  setRows(toRows(scalePresets[name]))
+                  setRows(toRows({ steps: scalePresets[name] }))
                   announce(messages.presetApplied)
                 }}
               >
@@ -150,7 +171,7 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
         {/* Lista zamiast tabeli: na telefonie wiersz zawija się w dwie linie bez poziomego przewijania. */}
         <ol className="divide-y divide-line border-t border-line">
           {rows.map((row, index) => {
-            const rowIssues = submitted ? issuesAt(index) : []
+            const rowIssues = submitted ? issuesAt({ index }) : []
             const errorId = `scale-row-${row.key}-error`
             const parsedStep = parsed[index]!
             const pointsInvalid = rowIssues.some(
@@ -180,12 +201,18 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
                     'w-full',
                     pointsInvalid && 'border-destructive',
                   )}
-                  aria-label={fmt(messages.pointsLabel, { n: index + 1 })}
+                  aria-label={fmt({
+                    template: messages.pointsLabel,
+                    variables: { n: index + 1 },
+                  })}
                   aria-invalid={pointsInvalid || undefined}
                   aria-describedby={describedBy}
                   value={row.points}
                   onChange={(event) =>
-                    update(row.key, { points: event.target.value })
+                    update({
+                      key: row.key,
+                      patch: { points: event.target.value },
+                    })
                   }
                 />
                 <div className="flex min-w-0 items-center gap-1.5">
@@ -197,12 +224,18 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
                       'w-16 px-2.5',
                       timeInvalid && 'border-destructive',
                     )}
-                    aria-label={fmt(messages.hoursLabel, { n: index + 1 })}
+                    aria-label={fmt({
+                      template: messages.hoursLabel,
+                      variables: { n: index + 1 },
+                    })}
                     aria-invalid={timeInvalid || undefined}
                     aria-describedby={describedBy}
                     value={row.hours}
                     onChange={(event) =>
-                      update(row.key, { hours: event.target.value })
+                      update({
+                        key: row.key,
+                        patch: { hours: event.target.value },
+                      })
                     }
                   />
                   <span aria-hidden className="text-sm text-ink-soft">
@@ -218,12 +251,18 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
                       'w-16 px-2.5',
                       timeInvalid && 'border-destructive',
                     )}
-                    aria-label={fmt(messages.minutesLabel, { n: index + 1 })}
+                    aria-label={fmt({
+                      template: messages.minutesLabel,
+                      variables: { n: index + 1 },
+                    })}
                     aria-invalid={timeInvalid || undefined}
                     aria-describedby={describedBy}
                     value={row.minutes}
                     onChange={(event) =>
-                      update(row.key, { minutes: event.target.value })
+                      update({
+                        key: row.key,
+                        patch: { minutes: event.target.value },
+                      })
                     }
                   />
                   <span aria-hidden className="text-sm text-ink-soft">
@@ -233,7 +272,10 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
                 <p className="col-start-2 row-start-2 text-sm text-ink-soft sm:col-start-3 sm:row-start-1 sm:self-center">
                   {Number.isFinite(parsedStep.points) &&
                   parsedStep.maxMinutes > 0
-                    ? rangeLabel(parsedStep.points, parsedStep.maxMinutes)
+                    ? rangeLabel({
+                        points: parsedStep.points,
+                        maxMinutes: parsedStep.maxMinutes,
+                      })
                     : '—'}
                 </p>
                 <Button
@@ -242,7 +284,10 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
                   size="icon"
                   className="col-start-3 row-start-1 size-11 sm:col-start-4"
                   disabled={rows.length === 1}
-                  aria-label={fmt(messages.remove, { sp: `${row.points} SP` })}
+                  aria-label={fmt({
+                    template: messages.remove,
+                    variables: { sp: `${row.points} SP` },
+                  })}
                   onClick={() =>
                     setRows(rows.filter((otherRow) => otherRow.key !== row.key))
                   }
@@ -279,12 +324,14 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
 
             setRows([
               ...rows,
-              ...toRows([
-                {
-                  points: Math.max(1, Math.ceil(last.points * 1.6)),
-                  maxMinutes: Math.max(60, last.maxMinutes * 2),
-                },
-              ]),
+              ...toRows({
+                steps: [
+                  {
+                    points: Math.max(1, Math.ceil(last.points * 1.6)),
+                    maxMinutes: Math.max(60, last.maxMinutes * 2),
+                  },
+                ],
+              }),
             ])
           }}
         >
@@ -308,7 +355,10 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
               <p className="text-sm text-ink-soft">
                 {Number.isFinite(sortedLimit.points) &&
                 sortedLimit.maxMinutes > 0
-                  ? rangeLabel(sortedLimit.points, sortedLimit.maxMinutes)
+                  ? rangeLabel({
+                      points: sortedLimit.points,
+                      maxMinutes: sortedLimit.maxMinutes,
+                    })
                   : '—'}
               </p>
             </li>
@@ -320,7 +370,7 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
         dirty={dirty}
         saving={save.isPending}
         onDiscard={() => {
-          setRows(toRows(scale))
+          setRows(toRows({ steps: scale }))
           setSubmitted(false)
         }}
       />

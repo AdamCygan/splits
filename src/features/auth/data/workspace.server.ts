@@ -6,17 +6,25 @@ import type { Scope } from '#/server/db/scope'
 import { seedWorkspace } from '#/server/seed-data'
 import { defaultWorkspaceName } from '#/features/workspaces/domain/workspaces'
 
+export interface CreateAccountDataProps {
+  transaction: Tx
+  userId: string
+  locale: Locale
+  timezone: string
+  withSamples?: boolean
+}
+
 /**
  * Dane startowe nowego konta: ustawienia konta i pierwsza przestrzeń z konfiguracją
  * (te same dane, które widział tryb demo).
  */
-export async function createAccountData(
-  transaction: Tx,
-  userId: string,
-  locale: Locale,
-  timezone: string,
+export async function createAccountData({
+  transaction,
+  userId,
+  locale,
+  timezone,
   withSamples = false,
-) {
+}: CreateAccountDataProps) {
   await transaction.insert(schema.userSettings).values({
     userId,
     weekStartsOn: 1,
@@ -26,34 +34,51 @@ export async function createAccountData(
   })
   const [workspace] = await transaction
     .insert(schema.workspaces)
-    .values({ userId, name: defaultWorkspaceName(locale), color: '#3D3BF3' })
+    .values({
+      userId,
+      name: defaultWorkspaceName({ locale }),
+      color: '#3D3BF3',
+    })
     .returning()
 
-  await seedWorkspaceData(
+  await seedWorkspaceData({
     transaction,
-    { userId, workspaceId: workspace!.id },
+    scope: { userId, workspaceId: workspace!.id },
     locale,
     timezone,
     withSamples,
-  )
+  })
 
   return workspace!
 }
 
+export interface SeedWorkspaceDataProps {
+  transaction: Tx
+  scope: Scope
+  locale: Locale
+  timezone: string
+  withSamples?: boolean
+}
+
 /** Konfiguracja startowa przestrzeni: ustawienia dnia, skala SP, rodzaje pracy, statusy, kadencja. */
-export async function seedWorkspaceData(
-  transaction: Tx,
-  scope: Scope,
-  locale: Locale,
-  timezone: string,
+export async function seedWorkspaceData({
+  transaction,
+  scope,
+  locale,
+  timezone,
   withSamples = false,
-) {
-  const workspace = seedWorkspace(locale, withSamples, timezone)
-  const own = <T extends object>(rows: Array<T>) =>
-    rows.map((row) => ({ ...row, ...owner(scope) }))
+}: SeedWorkspaceDataProps) {
+  const workspace = seedWorkspace({ locale, withSamples, timezone })
+
+  interface OwnProps<T extends object> {
+    rows: Array<T>
+  }
+
+  const own = <T extends object>({ rows }: OwnProps<T>) =>
+    rows.map((row) => ({ ...row, ...owner({ scope }) }))
 
   await transaction.insert(schema.workspaceSettings).values({
-    ...owner(scope),
+    ...owner({ scope }),
     workdayTargetMinutes: workspace.settings.workdayTargetMinutes,
     workingDays: workspace.settings.workingDays,
     timeRoundingMinutes: workspace.settings.timeRoundingMinutes,
@@ -62,15 +87,15 @@ export async function seedWorkspaceData(
   })
   await transaction
     .insert(schema.storyPointScale)
-    .values(own(workspace.spScale))
+    .values(own({ rows: workspace.spScale }))
   await transaction.insert(schema.taskTypes).values(
-    own(workspace.taskTypes).map((row) => ({
+    own({ rows: workspace.taskTypes }).map((row) => ({
       ...row,
       archivedAt: row.archivedAt ? new Date(row.archivedAt) : null,
     })),
   )
   await transaction.insert(schema.taskStatuses).values(
-    own(workspace.statuses).map((row) => ({
+    own({ rows: workspace.statuses }).map((row) => ({
       ...row,
       archivedAt: row.archivedAt ? new Date(row.archivedAt) : null,
     })),
@@ -79,12 +104,12 @@ export async function seedWorkspaceData(
   if (workspace.cadence) {
     await transaction
       .insert(schema.sprintCadences)
-      .values({ ...owner(scope), ...workspace.cadence })
+      .values({ ...owner({ scope }), ...workspace.cadence })
   }
 
   if (workspace.projects.length) {
     await transaction.insert(schema.projects).values(
-      own(workspace.projects).map((row) => ({
+      own({ rows: workspace.projects }).map((row) => ({
         ...row,
         archivedAt: row.archivedAt ? new Date(row.archivedAt) : null,
       })),
@@ -92,19 +117,19 @@ export async function seedWorkspaceData(
   }
 
   if (workspace.tags.length) {
-    await transaction.insert(schema.tags).values(own(workspace.tags))
+    await transaction.insert(schema.tags).values(own({ rows: workspace.tags }))
   }
 
   if (workspace.templates.length) {
     await transaction
       .insert(schema.quickTemplates)
-      .values(own(workspace.templates))
+      .values(own({ rows: workspace.templates }))
   }
 
   const entries = workspace.entries ?? []
   if (entries.length) {
     await transaction.insert(schema.timeEntries).values(
-      own(entries).map((entry) => ({
+      own({ rows: entries }).map((entry) => ({
         ...entry,
         startedAt: entry.startedAt ? new Date(entry.startedAt) : null,
         createdAt: new Date(entry.createdAt),

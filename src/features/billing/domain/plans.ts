@@ -32,15 +32,23 @@ export const plans: ReadonlyArray<Plan> = [
   { id: 'pro', name: 'Pro' },
 ]
 
-export const planById = (id: PlanId) => plans.find((plan) => plan.id === id)!
+export interface PlanByIdProps {
+  id: PlanId
+}
+
+export const planById = ({ id }: PlanByIdProps) =>
+  plans.find((plan) => plan.id === id)!
+
+export interface HasProAccessProps {
+  user: { plan: string; role: string } | null | undefined
+}
 
 /**
  * Pełny dostęp do funkcji Pro: płatny plan (Pro, Lifetime) albo konto administratora.
  * Administrator nie płaci za własną aplikację, a jego plan w bazie zostaje bez zmian.
  */
-export const hasProAccess = (
-  user: { plan: string; role: string } | null | undefined,
-) => !!user && (user.plan !== 'free' || user.role === 'admin')
+export const hasProAccess = ({ user }: HasProAccessProps) =>
+  !!user && (user.plan !== 'free' || user.role === 'admin')
 
 /**
  * Limity planu Free (egzekwowane też przez API). Free pokazuje wszystkie ekrany, ale na krótkim
@@ -59,8 +67,13 @@ export const FREE_LIMITS = {
   statuses: 4,
 } as const
 
+export interface RenewalDateProps {
+  interval: BillingInterval
+  from?: Date
+}
+
 /** Dzień, w którym kończy się okres opłacony dziś. */
-export function renewalDate(interval: BillingInterval, from = new Date()) {
+export function renewalDate({ interval, from = new Date() }: RenewalDateProps) {
   const months = interval === 'year' ? 12 : 1
   const date = new Date(from)
   const day = date.getDate()
@@ -75,7 +88,12 @@ export function renewalDate(interval: BillingInterval, from = new Date()) {
   return date
 }
 
-export function formatPrice(amount: number, tag: string) {
+export interface FormatPriceProps {
+  amount: number
+  tag: string
+}
+
+export function formatPrice({ amount, tag }: FormatPriceProps) {
   return new Intl.NumberFormat(tag, {
     style: 'currency',
     currency: 'USD',
@@ -108,8 +126,12 @@ const USAGE_KEYS: ReadonlyArray<FreeUsageKey> = [
   'customWorkTypes',
 ]
 
+export interface FreeUsageProps {
+  counts: FreeUsageCounts
+}
+
 /** Wykorzystanie limitów planu Free, w stałej kolejności (do paska na stronie planu). */
-export const freeUsage = (counts: FreeUsageCounts): Array<FreeUsageRow> =>
+export const freeUsage = ({ counts }: FreeUsageProps): Array<FreeUsageRow> =>
   USAGE_KEYS.map((key) => ({
     key,
     used: counts[key],

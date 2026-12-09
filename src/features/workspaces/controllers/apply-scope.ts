@@ -15,11 +15,15 @@ interface AskDetail extends ApplyRequest {
   handled: boolean
 }
 
+export interface AskApplyProps {
+  kind: ApplyKind
+}
+
 /**
  * Pyta (oknem), czy zmiana ma trafić tylko do bieżącej przestrzeni, czy do wszystkich.
  * null = użytkownik zrezygnował. Bez okna na stronie (np. w testach) zostaje bieżąca.
  */
-export function askApply(kind: ApplyKind) {
+export function askApply({ kind }: AskApplyProps) {
   return new Promise<ApplyTarget | null>((resolve) => {
     const detail: AskDetail = { kind, resolve, handled: false }
 
@@ -31,8 +35,12 @@ export function askApply(kind: ApplyKind) {
   })
 }
 
+export interface ApplyRequestsProps {
+  onAsk: (request: ApplyRequest) => void
+}
+
 /** Nasłuch pytań „gdzie zastosować” (okno w układzie panelu). */
-export function useApplyRequests(onAsk: (request: ApplyRequest) => void) {
+export function useApplyRequests({ onAsk }: ApplyRequestsProps) {
   useEffect(() => {
     const listener = (event: Event) => {
       const detail = (event as CustomEvent<AskDetail>).detail
@@ -61,8 +69,11 @@ export function useApplyTarget() {
       }
 
       return (
-        resolveApply(data.prefs.apply, kind, data.items.length) ??
-        askApply(kind)
+        resolveApply({
+          prefs: data.prefs.apply,
+          kind,
+          workspaceCount: data.items.length,
+        }) ?? askApply({ kind })
       )
     },
     [data],

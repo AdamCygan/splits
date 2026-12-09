@@ -45,13 +45,24 @@ export const toBreak = (row: Row): WorkBreak => ({
   resumeEntryId: row.resumeEntryId,
 })
 
-export const mine = (scope: Scope) => inScope(schema.breaks, scope)
+export interface MineProps {
+  scope: Scope
+}
 
-export async function ownBreak(transaction: Tx, scope: Scope, id: string) {
+export const mine = ({ scope }: MineProps) =>
+  inScope({ table: schema.breaks, scope })
+
+export interface OwnBreakProps {
+  transaction: Tx
+  scope: Scope
+  id: string
+}
+
+export async function ownBreak({ transaction, scope, id }: OwnBreakProps) {
   const [row] = await transaction
     .select()
     .from(schema.breaks)
-    .where(and(mine(scope), eq(schema.breaks.id, id)))
+    .where(and(mine({ scope }), eq(schema.breaks.id, id)))
     .for('update')
   if (!row) {
     throw notFound()
@@ -60,35 +71,45 @@ export async function ownBreak(transaction: Tx, scope: Scope, id: string) {
   return row
 }
 
+export interface ListBreaksProps {
+  scope: Scope
+  date: z.infer<typeof dateQuery>['date']
+}
+
 /** Przerwy z dnia (?date=), od najwcześniejszej. */
-export async function listBreaks(
-  scope: Scope,
-  date: z.infer<typeof dateQuery>['date'],
-) {
+export async function listBreaks({ scope, date }: ListBreaksProps) {
   const rows = await database
     .select()
     .from(schema.breaks)
-    .where(and(mine(scope), eq(schema.breaks.workDate, date)))
+    .where(and(mine({ scope }), eq(schema.breaks.workDate, date)))
     .orderBy(asc(schema.breaks.createdAt))
 
   return rows.map(toBreak)
 }
 
+export interface GetRunningBreakProps {
+  scope: Scope
+}
+
 /** Trwająca przerwa albo null. */
-export async function getRunningBreak(scope: Scope) {
+export async function getRunningBreak({ scope }: GetRunningBreakProps) {
   const [row] = await database
     .select()
     .from(schema.breaks)
-    .where(and(mine(scope), eq(schema.breaks.running, true)))
+    .where(and(mine({ scope }), eq(schema.breaks.running, true)))
 
   return row ? toBreak(row) : null
+}
+
+export interface StartBreakProps {
+  scope: Scope
 }
 
 /**
  * Start przerwy: działający timer zadania zostaje wstrzymany (jak „Wstrzymaj”), a przerwa
  * zapamiętuje je, żeby „Koniec przerwy” mogło je od razu wznowić.
  */
-export async function startBreak(scope: Scope) {
+export async function startBreak({ scope }: StartBreakProps) {
   const result = await database.transaction(async (transaction) => {
     const [running] = await transaction
       .select()
@@ -105,14 +126,14 @@ export async function startBreak(scope: Scope) {
       throw new ApiError('break.running', ErrorCode.Conflict)
     }
 
-    const timezone = await userTimezone(transaction, scope)
-    const paused = await stopRunning(transaction, scope, timezone)
+    const timezone = await userTimezone({ transaction, scope })
+    const paused = await stopRunning({ transaction, scope, timezone })
     const [started] = await transaction
       .insert(schema.breaks)
       .values({
-        ...owner(scope),
-        workDate: todayIn(timezone),
-        startTime: nowTimeIn(timezone),
+        ...owner({ scope }),
+        workDate: todayIn({ timeZone: timezone }),
+        startTime: nowTimeIn({ timeZone: timezone }),
         running: true,
         startedAt: new Date(),
         resumeEntryId: paused?.id ?? null,
@@ -122,47 +143,65 @@ export async function startBreak(scope: Scope) {
     return { started: started!, paused }
   })
 
+  const breakValue = toBreak(result.started)
+  const pausedValue = result.paused ? toEntry(result.paused) : null
+
   return {
-    break: toBreak(result.started),
-    paused: result.paused ? toEntry(result.paused) : null,
+    break: breakValue,
+    paused: pausedValue,
   }
 }
 
+export interface EndBreakProps {
+  scope: Scope
+  id: string
+  resume: z.infer<typeof breakEndInput>['resume']
+}
+
 /** Koniec przerwy: czas liczony od startu (co najmniej minuta); opcjonalnie wznawia zadanie. */
-export async function endBreak(
-  scope: Scope,
-  id: string,
-  resume: z.infer<typeof breakEndInput>['resume'],
-) {
+export async function endBreak({ scope, id, resume }: EndBreakProps) {
   const result = await database.transaction(async (transaction) => {
-    const row = await ownBreak(transaction, scope, id)
+    const row = await ownBreak({ transaction, scope, id })
     if (!row.running) {
       return { ended: row, resumed: null }
     }
 
-    const timezone = await userTimezone(transaction, scope)
+    const timezone = await userTimezone({ transaction, scope })
     const [ended] = await transaction
       .update(schema.breaks)
-      .set(breakEndValues(row, timezone))
+      .set(breakEndValues({ row, timezone }))
       .where(eq(schema.breaks.id, row.id))
       .returning()
     const resumed =
       resume && row.resumeEntryId
-        ? (await resumeEntry(transaction, scope, row.resumeEntryId)).started
+        ? (
+            await resumeEntry({
+              transaction,
+              account: scope,
+              id: row.resumeEntryId,
+            })
+          ).started
         : null
 
     return { ended: ended!, resumed }
   })
 
+  const breakValue = toBreak(result.ended)
+  const resumedValue = result.resumed ? toEntry(result.resumed) : null
+
   return {
-    break: toBreak(result.ended),
-    resumed: result.resumed ? toEntry(result.resumed) : null,
+    break: breakValue,
+    resumed: resumedValue,
   }
+}
+
+interface BreakMinutesProps {
+  input: z.infer<typeof breakInput>
 }
 
 /** Przerwa dopisana po fakcie (czas trwania albo godziny od–do). */
 /** Minuty przerwy z formularza: godziny od–do mają pierwszeństwo przed czasem trwania. */
-function breakMinutes(input: z.infer<typeof breakInput>) {
+function breakMinutes({ input }: BreakMinutesProps) {
   const hasTimes = input.startTime || input.endTime
   if (!hasTimes) {
     return input.durationMinutes
@@ -170,42 +209,50 @@ function breakMinutes(input: z.infer<typeof breakInput>) {
 
   const between =
     input.startTime && input.endTime
-      ? minutesBetween(input.startTime, input.endTime)
+      ? minutesBetween({ start: input.startTime, end: input.endTime })
       : null
   const isInvalidSpan = between === null || between < 1
   if (isInvalidSpan) {
-    throw invalid('endTime')
+    throw invalid({ field: 'endTime' })
   }
 
   return between
 }
 
-async function assertNotFuture(
-  transaction: Tx,
-  scope: Scope,
-  workDate: string,
-) {
-  const timezone = await userTimezone(transaction, scope)
-  const isFutureDate = workDate > todayIn(timezone)
+interface AssertNotFutureProps {
+  transaction: Tx
+  scope: Scope
+  workDate: string
+}
+
+async function assertNotFuture({
+  transaction,
+  scope,
+  workDate,
+}: AssertNotFutureProps) {
+  const timezone = await userTimezone({ transaction, scope })
+  const isFutureDate = workDate > todayIn({ timeZone: timezone })
   if (isFutureDate) {
-    throw invalid('workDate')
+    throw invalid({ field: 'workDate' })
   }
 }
 
-export async function addBreak(
-  scope: Scope,
-  input: z.infer<typeof breakInput>,
-) {
+export interface AddBreakProps {
+  scope: Scope
+  input: z.infer<typeof breakInput>
+}
+
+export async function addBreak({ scope, input }: AddBreakProps) {
   const row = await database.transaction(async (transaction) => {
-    await assertNotFuture(transaction, scope, input.workDate)
+    await assertNotFuture({ transaction, scope, workDate: input.workDate })
     const [created] = await transaction
       .insert(schema.breaks)
       .values({
-        ...owner(scope),
+        ...owner({ scope }),
         workDate: input.workDate,
         startTime: input.startTime,
         endTime: input.endTime,
-        durationMinutes: breakMinutes(input),
+        durationMinutes: breakMinutes({ input }),
       })
       .returning()
 
@@ -215,27 +262,29 @@ export async function addBreak(
   return toBreak(row)
 }
 
+export interface UpdateBreakProps {
+  scope: Scope
+  id: string
+  input: z.infer<typeof breakInput>
+}
+
 /** Poprawka zapisanej przerwy (godziny albo czas trwania); trwającą najpierw trzeba zakończyć. */
-export async function updateBreak(
-  scope: Scope,
-  id: string,
-  input: z.infer<typeof breakInput>,
-) {
+export async function updateBreak({ scope, id, input }: UpdateBreakProps) {
   const row = await database.transaction(async (transaction) => {
-    const current = await ownBreak(transaction, scope, id)
+    const current = await ownBreak({ transaction, scope, id })
     const isRunning = current.running
     if (isRunning) {
-      throw conflict('break.running')
+      throw conflict({ reason: 'break.running' })
     }
 
-    await assertNotFuture(transaction, scope, input.workDate)
+    await assertNotFuture({ transaction, scope, workDate: input.workDate })
     const [updated] = await transaction
       .update(schema.breaks)
       .set({
         workDate: input.workDate,
         startTime: input.startTime,
         endTime: input.endTime,
-        durationMinutes: breakMinutes(input),
+        durationMinutes: breakMinutes({ input }),
       })
       .where(eq(schema.breaks.id, current.id))
       .returning()
@@ -246,9 +295,14 @@ export async function updateBreak(
   return toBreak(row)
 }
 
-export async function removeBreak(scope: Scope, id: string) {
+export interface RemoveBreakProps {
+  scope: Scope
+  id: string
+}
+
+export async function removeBreak({ scope, id }: RemoveBreakProps) {
   await database.transaction(async (transaction) => {
-    const row = await ownBreak(transaction, scope, id)
+    const row = await ownBreak({ transaction, scope, id })
 
     await transaction.delete(schema.breaks).where(eq(schema.breaks.id, row.id))
   })

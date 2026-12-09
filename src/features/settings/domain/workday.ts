@@ -7,15 +7,17 @@ import { groupTasks } from '#/features/reports/domain/report'
 import { dayPoints } from '#/features/story-points/domain/sp-scale'
 import type { ScaleStepDraft } from '#/features/story-points/domain/sp-scale'
 
+export interface ClampWorkDateProps {
+  date: string | undefined
+  today: string
+  minDate: string | null
+}
+
 /**
  * Dzień, który pokazuje strona Dziś: z adresu, ale nie z przyszłości i nie starszy niż
  * pozwala plan (Free: ostatnie `historyDays` dni). `minDate` null = bez limitu.
  */
-export function clampWorkDate(
-  date: string | undefined,
-  today: string,
-  minDate: string | null,
-) {
+export function clampWorkDate({ date, today, minDate }: ClampWorkDateProps) {
   const isUnknownOrFuture = !date || date > today
   if (isUnknownOrFuture) {
     return today
@@ -24,32 +26,56 @@ export function clampWorkDate(
   return minDate !== null && date < minDate ? minDate : date
 }
 
+export interface HistoryStartProps {
+  today: string
+  historyDays: number | null
+}
+
 /** Najstarszy dzień do dopisania wpisów przy limicie historii (null = bez limitu). */
-export const historyStart = (today: string, historyDays: number | null) =>
-  historyDays === null ? null : addDays(today, -(historyDays - 1))
+export const historyStart = ({ today, historyDays }: HistoryStartProps) =>
+  historyDays === null
+    ? null
+    : addDays({ value: today, days: -(historyDays - 1) })
+
+export interface DayTotalsProps {
+  entries: ReadonlyArray<TimeEntry>
+  types: ReadonlyArray<TaskType>
+  targetMinutes: number
+  scale?: ReadonlyArray<ScaleStepDraft>
+}
 
 /**
  * Liczby nad listą dnia: czas, SP zrobione tego dnia (czas każdego zadania przeliczony skalą,
  * najwyżej SP zadania), wpisy i postęp do celu.
  */
-export function dayTotals(
-  entries: ReadonlyArray<TimeEntry>,
-  types: ReadonlyArray<TaskType>,
-  targetMinutes: number,
-  scale: ReadonlyArray<ScaleStepDraft> = [],
-) {
+export function dayTotals({
+  entries,
+  types,
+  targetMinutes,
+  scale = [],
+}: DayTotalsProps) {
   const minutes = entries.reduce(
     (sum, timeEntry) => sum + timeEntry.durationMinutes,
     0,
   )
 
+  const storyPoints = dayPoints({
+    tasks: groupTasks({ entries, types }),
+    scale,
+  })
+  const progress = percentOf({
+    part: minutes,
+    total: targetMinutes,
+    limit: true,
+  })
+
   return {
     minutes,
-    storyPoints: dayPoints(groupTasks(entries, types), scale),
+    storyPoints,
     entries: entries.length,
     targetMinutes,
     /** Procent celu dnia (0–100); 0, gdy cel jest wyłączony. */
-    progress: percentOf(minutes, targetMinutes, true),
+    progress,
   }
 }
 
@@ -62,8 +88,13 @@ export const WORKSPACE_DAY_FIELDS = [
   'summaryTemplate',
 ] as const satisfies ReadonlyArray<keyof UserSettings>
 
+export interface WorkdayChangedProps {
+  before: UserSettings
+  after: UserSettings
+}
+
 /** Czy zapis zmienia coś w dniu pracy przestrzeni (wtedy pytamy, gdzie zastosować). */
-export function workdayChanged(before: UserSettings, after: UserSettings) {
+export function workdayChanged({ before, after }: WorkdayChangedProps) {
   return WORKSPACE_DAY_FIELDS.some(
     (field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]),
   )

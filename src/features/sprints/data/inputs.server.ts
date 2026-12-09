@@ -9,12 +9,12 @@ export const cadenceInput = z.object({
     .min(LIMITS.sprintLengthDays.min)
     .max(LIMITS.sprintLengthDays.max),
   anchorDate: day,
-  namePattern: trimmed(1, LIMITS.sprintName),
+  namePattern: trimmed({ min: 1, max: LIMITS.sprintName }),
   autoCreate: z.boolean(),
 })
 
 export const sprintInput = z.object({
-  name: trimmed(1, LIMITS.sprintName),
+  name: trimmed({ min: 1, max: LIMITS.sprintName }),
   goal: z.string().trim().max(LIMITS.sprintGoal).nullable(),
   startsOn: day,
   endsOn: day,

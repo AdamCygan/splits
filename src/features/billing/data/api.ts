@@ -20,19 +20,30 @@ export interface BillingApi {
 
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const billingApi: BillingApi = {
-  status: () => get('/billing', billingSchema),
+  status: () => get({ path: '/billing', schema: billingSchema }),
   checkout: (interval) =>
-    send('POST', '/billing/checkout', z.object({ url: z.url() }), {
-      plan: 'pro',
-      interval,
+    send({
+      method: 'POST',
+      path: '/billing/checkout',
+      schema: z.object({ url: z.url() }),
+      body: {
+        plan: 'pro',
+        interval,
+      },
     }),
   sync: (sessionId) =>
-    send(
-      'POST',
-      '/billing/sync',
-      z.object({ plan: planSchema, paid: z.boolean() }),
-      { sessionId },
-    ),
-  portal: () => send('POST', '/billing/portal', z.object({ url: z.url() })),
-  invoices: () => get('/billing/invoices', z.array(invoiceSchema)),
+    send({
+      method: 'POST',
+      path: '/billing/sync',
+      schema: z.object({ plan: planSchema, paid: z.boolean() }),
+      body: { sessionId },
+    }),
+  portal: () =>
+    send({
+      method: 'POST',
+      path: '/billing/portal',
+      schema: z.object({ url: z.url() }),
+    }),
+  invoices: () =>
+    get({ path: '/billing/invoices', schema: z.array(invoiceSchema) }),
 }

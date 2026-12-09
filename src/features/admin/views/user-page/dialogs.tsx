@@ -10,8 +10,8 @@ import type { SectionProps } from './account-section'
 
 /** Potwierdzenia: blokada, wyłączenie 2FA (z powodem) i usunięcie (z adresem konta). */
 export function UserDialogs({ viewModel }: SectionProps) {
-  const messages = useMessages(adminMessages)
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: adminMessages })
+  const app = useMessages({ dictionary: appMessages })
   const user = viewModel.user
   if (!user) {
     return null
@@ -25,7 +25,10 @@ export function UserDialogs({ viewModel }: SectionProps) {
       <ConfirmDialog
         open={viewModel.dialog === 'block'}
         onOpenChange={close}
-        title={fmt(messages.confirmBlock.title, { name })}
+        title={fmt({
+          template: messages.confirmBlock.title,
+          variables: { name },
+        })}
         description={messages.confirmBlock.text}
         confirmLabel={messages.user.account.block}
         cancelLabel={app.actions.cancel}
@@ -37,7 +40,10 @@ export function UserDialogs({ viewModel }: SectionProps) {
       <Dialog open={viewModel.dialog === 'twoFactor'} onOpenChange={close}>
         <DialogContent
           size="sm"
-          title={fmt(messages.user.security.disable2faTitle, { name })}
+          title={fmt({
+            template: messages.user.security.disable2faTitle,
+            variables: { name },
+          })}
           description={messages.user.security.disable2faText}
           closeLabel={app.actions.close}
           footer={
@@ -84,7 +90,10 @@ export function UserDialogs({ viewModel }: SectionProps) {
       <Dialog open={viewModel.dialog === 'delete'} onOpenChange={close}>
         <DialogContent
           size="sm"
-          title={fmt(messages.user.danger.confirmTitle, { name })}
+          title={fmt({
+            template: messages.user.danger.confirmTitle,
+            variables: { name },
+          })}
           description={messages.user.danger.confirmText}
           closeLabel={app.actions.close}
           footer={

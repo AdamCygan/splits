@@ -16,8 +16,8 @@ const chips = [
  * Czysty HTML/CSS (bez obrazków), więc nie spowalnia LCP. Dla czytników jeden opis (role="img").
  */
 export function HeroVisual() {
-  const messages = useMessages(marketingMessages).heroVisual
-  const types = useMessages(commonMessages).workTypes
+  const messages = useMessages({ dictionary: marketingMessages }).heroVisual
+  const types = useMessages({ dictionary: commonMessages }).workTypes
   const format = useFormat()
 
   return (
@@ -78,7 +78,10 @@ export function HeroVisual() {
               }
             >
               <Clock className="size-4 text-ink-soft" />
-              {fmt(messages.log, { time: format.minutes(minutes) })}
+              {fmt({
+                template: messages.log,
+                variables: { time: format.minutes(minutes) },
+              })}
             </p>
           ))}
           <p className="flex items-center gap-2.5 px-2.5 py-1.5 text-sm font-medium">

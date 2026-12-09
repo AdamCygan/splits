@@ -8,8 +8,12 @@ import { FeedbackInbox } from '#/features/feedback/views/feedback-inbox'
 
 const STATUS_FILTERS: ReadonlyArray<string> = [...FEEDBACK_STATUSES, 'open']
 
+interface ParseFilterProps {
+  search: Record<string, unknown>
+}
+
 /** Filtry skrzynki z adresu strony; domyślnie otwarte zgłoszenia. */
-const parseFilter = (search: Record<string, unknown>): AdminFeedbackFilter => ({
+const parseFilter = ({ search }: ParseFilterProps): AdminFeedbackFilter => ({
   status:
     search.status === 'all'
       ? undefined
@@ -23,7 +27,7 @@ const parseFilter = (search: Record<string, unknown>): AdminFeedbackFilter => ({
 })
 
 export const Route = createFileRoute('/app/admin/feedback')({
-  validateSearch: (search: Record<string, unknown>) => parseFilter(search),
+  validateSearch: (search: Record<string, unknown>) => parseFilter({ search }),
   component: AdminFeedbackRoute,
 })
 

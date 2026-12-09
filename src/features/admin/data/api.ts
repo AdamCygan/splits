@@ -44,36 +44,72 @@ export interface AdminApi {
 
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const adminApi: AdminApi = {
-  stats: () => get('/admin/stats', adminStatsSchema),
+  stats: () => get({ path: '/admin/stats', schema: adminStatsSchema }),
   users: (filter) =>
-    get(
-      `/admin/users${queryString({ ...filter, page: filter.page && filter.page > 1 ? filter.page : undefined })}`,
-      adminUserPageSchema,
-    ),
+    get({
+      path: `/admin/users${queryString({ params: { ...filter, page: filter.page && filter.page > 1 ? filter.page : undefined } })}`,
+      schema: adminUserPageSchema,
+    }),
   exportUsers: (filter) =>
-    get(
-      `/admin/users/export${queryString({ ...filter, page: undefined })}`,
-      z.array(adminUserSchema),
-    ),
-  user: (id) => get(`/admin/users/${id}`, adminUserDetailSchema),
+    get({
+      path: `/admin/users/export${queryString({ params: { ...filter, page: undefined } })}`,
+      schema: z.array(adminUserSchema),
+    }),
+  user: (id) =>
+    get({ path: `/admin/users/${id}`, schema: adminUserDetailSchema }),
   updateUser: (id, change) =>
-    send('PATCH', `/admin/users/${id}`, adminUserSchema, change),
+    send({
+      method: 'PATCH',
+      path: `/admin/users/${id}`,
+      schema: adminUserSchema,
+      body: change,
+    }),
   revokeSessions: (id) =>
-    send('POST', `/admin/users/${id}/revoke-sessions`, emptyResponse),
+    send({
+      method: 'POST',
+      path: `/admin/users/${id}/revoke-sessions`,
+      schema: emptyResponse,
+    }),
   revokeSession: (id, sessionId) =>
-    send('DELETE', `/admin/users/${id}/sessions/${sessionId}`, emptyResponse),
+    send({
+      method: 'DELETE',
+      path: `/admin/users/${id}/sessions/${sessionId}`,
+      schema: emptyResponse,
+    }),
   resendVerification: (id) =>
-    send('POST', `/admin/users/${id}/email/verify`, emptyResponse),
+    send({
+      method: 'POST',
+      path: `/admin/users/${id}/email/verify`,
+      schema: emptyResponse,
+    }),
   cancelEmailChange: (id) =>
-    send('DELETE', `/admin/users/${id}/email/pending`, emptyResponse),
+    send({
+      method: 'DELETE',
+      path: `/admin/users/${id}/email/pending`,
+      schema: emptyResponse,
+    }),
   disableTwoFactor: (id, reason) =>
-    send('POST', `/admin/users/${id}/2fa/disable`, emptyResponse, { reason }),
-  invoices: (id) => get(`/admin/users/${id}/invoices`, z.array(invoiceSchema)),
+    send({
+      method: 'POST',
+      path: `/admin/users/${id}/2fa/disable`,
+      schema: emptyResponse,
+      body: { reason },
+    }),
+  invoices: (id) =>
+    get({
+      path: `/admin/users/${id}/invoices`,
+      schema: z.array(invoiceSchema),
+    }),
   deleteUser: (id, confirmEmail) =>
-    send('DELETE', `/admin/users/${id}`, emptyResponse, { confirmEmail }),
+    send({
+      method: 'DELETE',
+      path: `/admin/users/${id}`,
+      schema: emptyResponse,
+      body: { confirmEmail },
+    }),
   actions: (filter) =>
-    get(
-      `/admin/actions${queryString({ ...filter, page: filter.page && filter.page > 1 ? filter.page : undefined })}`,
-      adminActionPageSchema,
-    ),
+    get({
+      path: `/admin/actions${queryString({ params: { ...filter, page: filter.page && filter.page > 1 ? filter.page : undefined } })}`,
+      schema: adminActionPageSchema,
+    }),
 }

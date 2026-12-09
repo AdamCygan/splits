@@ -12,7 +12,7 @@ export function ShortcutsHelp({
   modifierKey: module,
   onBack,
 }: ShortcutsHelpProps) {
-  const messages = useMessages(appMessages).commands
+  const messages = useMessages({ dictionary: appMessages }).commands
   const rows: Array<[string, string]> = [
     [`${module} K`, messages.keys.palette],
     ['Alt 1–9', messages.keys.template],

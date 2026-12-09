@@ -10,7 +10,11 @@ import {
   yearlyFreeMonths,
 } from '../../src/features/billing/domain/plans'
 
-const isoDate = (date: Date) =>
+interface IsoDateProps {
+  date: Date
+}
+
+const isoDate = ({ date }: IsoDateProps) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
 describe('pricing', () => {
@@ -43,13 +47,13 @@ describe('pricing', () => {
     expect(isBillingInterval(value)).toBe(expected)
   })
 
-  it.each<[string, Parameters<typeof hasProAccess>[0], boolean]>([
+  it.each<[string, Parameters<typeof hasProAccess>[0]['user'], boolean]>([
     ['free', { plan: 'free', role: 'user' }, false],
     ['pro', { plan: 'pro', role: 'user' }, true],
     ['lifetime', { plan: 'lifetime', role: 'user' }, true],
     ['admin', { plan: 'free', role: 'admin' }, true],
   ])('Should decide Pro access for a %s account', (_unused, user, expected) => {
-    expect(hasProAccess(user)).toBe(expected)
+    expect(hasProAccess({ user })).toBe(expected)
   })
 })
 
@@ -61,9 +65,11 @@ describe('renewal date', () => {
     ['a year later', 'year', '2026-11-27', '2027-11-27'],
     ['on 28 February after a leap day', 'year', '2028-02-29', '2029-02-28'],
   ])('Should renew %s', (_unused, interval, from, expected) => {
-    expect(isoDate(renewalDate(interval, new Date(`${from}T12:00:00`)))).toBe(
-      expected,
-    )
+    expect(
+      isoDate({
+        date: renewalDate({ interval, from: new Date(`${from}T12:00:00`) }),
+      }),
+    ).toBe(expected)
   })
 })
 
@@ -71,10 +77,12 @@ describe('free plan usage', () => {
   it('Should show how much of each Free limit is used', () => {
     expect(
       freeUsage({
-        projects: 1,
-        quickTemplates: 1,
-        statuses: 4,
-        customWorkTypes: 0,
+        counts: {
+          projects: 1,
+          quickTemplates: 1,
+          statuses: 4,
+          customWorkTypes: 0,
+        },
       }),
     ).toEqual([
       { key: 'projects', used: 1, limit: 1, full: true },

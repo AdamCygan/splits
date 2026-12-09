@@ -19,10 +19,9 @@ import type { TaskPageProps } from '../../controllers/use-task'
  * Strona jednego zadania (widok w MVVM): ile zajęło, w ilu sesjach i dniach, jak często
  * coś odrywało od niego pracę i co to było, notatki, a pod spodem edycja zadania i sesji.
  */
-export function TaskPage(props: TaskPageProps) {
-  const messages = useMessages(taskViewMessages)
-  const viewModel = useTaskViewModel(props)
-  const { task } = props
+export function TaskPage({ task, onRename }: TaskPageProps) {
+  const messages = useMessages({ dictionary: taskViewMessages })
+  const viewModel = useTaskViewModel({ task, onRename })
   const back = (
     <Link
       to="/app/tasks"

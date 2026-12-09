@@ -49,9 +49,11 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 
 const { frontendApi: data } = await import('../support/frontend-api')
 
-async function value<T>(
-  promise: Promise<{ ok: true; value: T } | { ok: false; error: unknown }>,
-): Promise<T> {
+interface ValueProps<T> {
+  promise: Promise<{ ok: true; value: T } | { ok: false; error: unknown }>
+}
+
+async function value<T>({ promise }: ValueProps<T>): Promise<T> {
   const result = await promise
   if (!result.ok) {
     throw new Error(`Expected success, got ${JSON.stringify(result.error)}`)
@@ -60,10 +62,12 @@ async function value<T>(
   return result.value
 }
 
+interface ErrorCodeProps {
+  promise: Promise<{ ok: boolean; error?: { reason: string | null } }>
+}
+
 /** Szczegółowy powód błędu (ApiFailure.reason), np. 'auth.username_taken'. */
-async function errorCode(
-  promise: Promise<{ ok: boolean; error?: { reason: string | null } }>,
-) {
+async function errorCode({ promise }: ErrorCodeProps) {
   const result = await promise
 
   expect(result.ok).toBe(false)
@@ -71,8 +75,12 @@ async function errorCode(
   return result.error?.reason
 }
 
+interface GoalsSprintProps {
+  timeGoals: Array<SprintTimeGoal>
+}
+
 /** Sprint z celami czasu (daty daleko w przyszłości, żeby nie wejść na kadencję). */
-const goalsSprint = (timeGoals: Array<SprintTimeGoal>) => ({
+const goalsSprint = ({ timeGoals }: GoalsSprintProps) => ({
   name: 'Goals',
   goal: null,
   startsOn: '2031-03-01',
@@ -81,8 +89,14 @@ const goalsSprint = (timeGoals: Array<SprintTimeGoal>) => ({
   timeGoals,
 })
 
+interface DailyTemplateProps {
+  taskTypeId: string
+}
+
 /** Codzienne spotkanie z różną godziną w poniedziałek i wtorek. */
-const dailyTemplate = (taskTypeId: string): QuickTemplateInput => ({
+const dailyTemplate = ({
+  taskTypeId,
+}: DailyTemplateProps): QuickTemplateInput => ({
   label: 'Daily',
   taskTypeId,
   title: 'Daily stand-up',
@@ -97,8 +111,12 @@ const dailyTemplate = (taskTypeId: string): QuickTemplateInput => ({
   ],
 })
 
+interface OvertimeEntryProps {
+  taskTypeId: string
+}
+
 /** Wpis z 90 minutami nadgodzin w 2,5-godzinnej pracy dodatkowej. */
-const overtimeEntry = (taskTypeId: string): TimeEntryInput => ({
+const overtimeEntry = ({ taskTypeId }: OvertimeEntryProps): TimeEntryInput => ({
   taskTypeId,
   projectId: null,
   title: 'Checkout hotfix',
@@ -118,7 +136,7 @@ const overtimeEntry = (taskTypeId: string): TimeEntryInput => ({
 })
 
 const extraWorkTypeId = async () =>
-  (await value(data.taskTypes.list())).find(
+  (await value({ promise: data.taskTypes.list() })).find(
     (taskType) => taskType.kind === 'additional_work',
   )!.id
 
@@ -131,14 +149,14 @@ beforeAll(() => {
 beforeEach(async () => {
   count++
   jar.clear()
-  const session = await value(
-    data.auth.register({
+  const session = await value({
+    promise: data.auth.register({
       username: `tester${stamp}${count}`,
       email: `tester${stamp}${count}@example.com`,
       password: 'correct horse 1',
       locale: 'en',
     }),
-  )
+  })
 
   // Odpowiedź niesie konto, ale żadnego tokenu (BFF).
   expect(Object.keys(session).sort()).toEqual([
@@ -147,10 +165,14 @@ beforeEach(async () => {
     'user',
   ])
   // Kontrakt sprawdzamy na koncie Pro; limity planu Free mają osobny test.
-  await setPlan('pro')
+  await setPlan({ plan: 'pro' })
 })
 
-const setPlan = (plan: 'free' | 'pro') =>
+interface SetPlanProps {
+  plan: 'free' | 'pro'
+}
+
+const setPlan = ({ plan }: SetPlanProps) =>
   database
     .update(users)
     .set({ plan })
@@ -159,32 +181,35 @@ const setPlan = (plan: 'free' | 'pro') =>
 describe('API contract (frontend adapter against the real server)', () => {
   it('Should reject a duplicate username and a wrong password', async () => {
     expect(
-      await errorCode(
-        data.auth.register({
+      await errorCode({
+        promise: data.auth.register({
           username: `TESTER${stamp}${count}`,
           email: 'x@example.com',
           password: 'abcdefghij1',
           locale: 'en',
         }),
-      ),
+      }),
     ).toBe('auth.username_taken')
     expect(
-      await errorCode(
-        data.auth.login({ login: `tester${stamp}${count}`, password: 'nope' }),
-      ),
+      await errorCode({
+        promise: data.auth.login({
+          login: `tester${stamp}${count}`,
+          password: 'nope',
+        }),
+      }),
     ).toBe('auth.invalid_credentials')
-    const session = await value(
-      data.auth.login({
+    const session = await value({
+      promise: data.auth.login({
         login: `Tester${stamp}${count}@example.com`,
         password: 'correct horse 1',
       }),
-    )
+    })
 
     expect(session).toMatchObject({ user: { hasPassword: true } })
   })
 
   it('Should create the default workspace on sign-up', async () => {
-    const types = await value(data.taskTypes.list())
+    const types = await value({ promise: data.taskTypes.list() })
 
     expect(
       types.map((taskType) => [taskType.kind, taskType.storyPointsRequirement]),
@@ -196,126 +221,154 @@ describe('API contract (frontend adapter against the real server)', () => {
       ['meeting', 'hidden'],
     ])
     expect(
-      (await value(data.statuses.list())).filter(
+      (await value({ promise: data.statuses.list() })).filter(
         (taskStatus) => taskStatus.isDefault,
       ),
     ).toHaveLength(1)
     expect(
-      (await value(data.spScale.get())).map(
+      (await value({ promise: data.spScale.get() })).map(
         (spScaleStep) => spScaleStep.points,
       ),
     ).toEqual([0.5, 1, 2, 3, 5, 8, 13])
-    expect((await value(data.settings.get())).timezone).toBe('UTC')
-    expect((await value(data.sprints.list())).length).toBeGreaterThanOrEqual(2)
+    expect((await value({ promise: data.settings.get() })).timezone).toBe('UTC')
+    expect(
+      (await value({ promise: data.sprints.list() })).length,
+    ).toBeGreaterThanOrEqual(2)
   })
 
   it('Should keep custom work types unique and valid', async () => {
-    const base = (await value(data.taskTypes.list()))[1]!
+    const base = (await value({ promise: data.taskTypes.list() }))[1]!
 
-    await inSequence(numbered(3), (index) =>
-      value(data.taskTypes.create({ ...base, name: `Custom ${index}` })),
-    )
+    await inSequence({
+      items: numbered({ count: 3 }),
+      run: (index) =>
+        value({
+          promise: data.taskTypes.create({ ...base, name: `Custom ${index}` }),
+        }),
+    })
     expect(
-      await errorCode(data.taskTypes.create({ ...base, name: 'custom 1' })),
+      await errorCode({
+        promise: data.taskTypes.create({ ...base, name: 'custom 1' }),
+      }),
     ).toBe('name_taken')
     expect(
-      await errorCode(
-        data.taskTypes.update(base.id, {
+      await errorCode({
+        promise: data.taskTypes.update(base.id, {
           ...base,
           storyPointsRequirement: 'required',
           defaultStoryPoints: null,
         }),
-      ),
+      }),
     ).toBe('validation.invalid')
   })
 
   it('Should hold a Free account to its limits', async () => {
-    await setPlan('free')
-    const base = (await value(data.taskTypes.list()))[1]!
+    await setPlan({ plan: 'free' })
+    const base = (await value({ promise: data.taskTypes.list() }))[1]!
 
     expect(
-      await errorCode(data.taskTypes.create({ ...base, name: 'Custom' })),
+      await errorCode({
+        promise: data.taskTypes.create({ ...base, name: 'Custom' }),
+      }),
     ).toBe('plan.limit_custom_types')
 
-    await value(
-      data.projects.create({ name: 'Payments', key: 'PAY', color: '#3D3BF3' }),
-    )
+    await value({
+      promise: data.projects.create({
+        name: 'Payments',
+        key: 'PAY',
+        color: '#3D3BF3',
+      }),
+    })
     expect(
-      await errorCode(
-        data.projects.create({ name: 'Search', key: 'SRCH', color: '#3D3BF3' }),
-      ),
+      await errorCode({
+        promise: data.projects.create({
+          name: 'Search',
+          key: 'SRCH',
+          color: '#3D3BF3',
+        }),
+      }),
     ).toBe('plan.limit_projects')
 
-    const type = (await value(data.taskTypes.list()))[0]!
-    const existing = (await value(data.templates.list())).length
+    const type = (await value({ promise: data.taskTypes.list() }))[0]!
+    const existing = (await value({ promise: data.templates.list() })).length
 
-    await inSequence(numbered(Math.max(0, 2 - existing)), (index) =>
-      value(
-        data.templates.create({
-          ...dailyTemplate(type.id),
-          label: `T${index}`,
+    await inSequence({
+      items: numbered({ count: Math.max(0, 2 - existing) }),
+      run: (index) =>
+        value({
+          promise: data.templates.create({
+            ...dailyTemplate({ taskTypeId: type.id }),
+            label: `T${index}`,
+          }),
         }),
-      ),
-    )
+    })
     expect(
-      await errorCode(
-        data.templates.create({ ...dailyTemplate(type.id), label: 'Third' }),
-      ),
+      await errorCode({
+        promise: data.templates.create({
+          ...dailyTemplate({ taskTypeId: type.id }),
+          label: 'Third',
+        }),
+      }),
     ).toBe('plan.limit_templates')
 
     expect(
-      await errorCode(
-        data.statuses.create({
+      await errorCode({
+        promise: data.statuses.create({
           name: 'Blocked',
           category: 'in_progress',
           color: '#E5603B',
         }),
-      ),
+      }),
     ).toBe('plan.limit_statuses')
 
-    const settings = await value(data.settings.get())
+    const settings = await value({ promise: data.settings.get() })
 
     expect(
-      await errorCode(
-        data.settings.update({ ...settings, dailyReminderAt: '17:00' }),
-      ),
+      await errorCode({
+        promise: data.settings.update({
+          ...settings,
+          dailyReminderAt: '17:00',
+        }),
+      }),
     ).toBe('plan.pro_feature')
   })
 
   it('Should protect default and system statuses', async () => {
-    const statuses = await value(data.statuses.list())
+    const statuses = await value({ promise: data.statuses.list() })
     const definition = statuses.find((taskStatus) => taskStatus.isDefault)!
 
     expect(
-      await errorCode(data.statuses.setArchived(definition.id, true)),
+      await errorCode({
+        promise: data.statuses.setArchived(definition.id, true),
+      }),
     ).toMatch(/^status\./)
-    const created = await value(
-      data.statuses.create({
+    const created = await value({
+      promise: data.statuses.create({
         name: 'Blocked',
         category: 'in_progress',
         color: '#E5603B',
       }),
-    )
+    })
 
-    await value(data.statuses.setDefault(created.id))
-    const after = await value(data.statuses.list())
+    await value({ promise: data.statuses.setDefault(created.id) })
+    const after = await value({ promise: data.statuses.list() })
 
     expect(
       after
         .filter((taskStatus) => taskStatus.isDefault)
         .map((taskStatus) => taskStatus.id),
     ).toEqual([created.id])
-    const reordered = await value(
-      data.statuses.reorder(
+    const reordered = await value({
+      promise: data.statuses.reorder(
         [...after].reverse().map((taskStatus) => taskStatus.id),
       ),
-    )
+    })
 
     expect(reordered[0]!.id).toBe(after.at(-1)!.id)
   })
 
   it('Should reject overlapping and inverted sprints', async () => {
-    await value(data.sprints.setCadence(null))
+    await value({ promise: data.sprints.setCadence(null) })
     const input = {
       name: 'Manual',
       goal: null,
@@ -325,37 +378,39 @@ describe('API contract (frontend adapter against the real server)', () => {
       timeGoals: [],
     }
 
-    await value(data.sprints.create(input))
+    await value({ promise: data.sprints.create(input) })
     expect(
-      await errorCode(
-        data.sprints.create({
+      await errorCode({
+        promise: data.sprints.create({
           ...input,
           startsOn: '2030-01-14',
           endsOn: '2030-01-20',
         }),
-      ),
+      }),
     ).toBe('sprint.overlap')
     expect(
-      await errorCode(
-        data.sprints.create({
+      await errorCode({
+        promise: data.sprints.create({
           ...input,
           startsOn: '2030-02-10',
           endsOn: '2030-02-01',
         }),
-      ),
+      }),
     ).toBe('sprint.dates')
   })
 
   it('Should store time goals per kind of work on a sprint', async () => {
-    await value(data.sprints.setCadence(null))
-    const [type] = await value(data.taskTypes.list())
-    const input = goalsSprint([{ taskTypeId: type!.id, minutes: 360 }])
-    const created = await value(data.sprints.create(input))
+    await value({ promise: data.sprints.setCadence(null) })
+    const [type] = await value({ promise: data.taskTypes.list() })
+    const input = goalsSprint({
+      timeGoals: [{ taskTypeId: type!.id, minutes: 360 }],
+    })
+    const created = await value({ promise: data.sprints.create(input) })
 
     expect(created.timeGoals).toEqual([{ taskTypeId: type!.id, minutes: 360 }])
-    const updated = await value(
-      data.sprints.update(created.id, { ...input, timeGoals: [] }),
-    )
+    const updated = await value({
+      promise: data.sprints.update(created.id, { ...input, timeGoals: [] }),
+    })
 
     expect(updated.timeGoals).toEqual([])
   })
@@ -374,41 +429,41 @@ describe('API contract (frontend adapter against the real server)', () => {
     ],
     ['zero minutes', (typeId) => [{ taskTypeId: typeId, minutes: 0 }]],
   ])('Should reject a sprint time goal with %s', async (_case, goals) => {
-    await value(data.sprints.setCadence(null))
-    const [type] = await value(data.taskTypes.list())
-    const input = goalsSprint([])
-    const created = await value(data.sprints.create(input))
+    await value({ promise: data.sprints.setCadence(null) })
+    const [type] = await value({ promise: data.taskTypes.list() })
+    const input = goalsSprint({ timeGoals: [] })
+    const created = await value({ promise: data.sprints.create(input) })
 
     expect(
-      await errorCode(
-        data.sprints.update(created.id, {
+      await errorCode({
+        promise: data.sprints.update(created.id, {
           ...input,
           timeGoals: goals(type!.id),
         }),
-      ),
+      }),
     ).toBe('validation.invalid')
   })
 
   it('Should not delete sprints that the cadence recreates', async () => {
-    await value(
-      data.sprints.setCadence({
+    await value({
+      promise: data.sprints.setCadence({
         lengthDays: 14,
         anchorDate: '2026-01-05',
         namePattern: 'Sprint {n}',
         autoCreate: true,
       }),
-    )
-    const sprints = await value(data.sprints.list())
+    })
+    const sprints = await value({ promise: data.sprints.list() })
     const fromCadence = sprints.find((sprint) => sprint.fromCadence)!
 
     expect(fromCadence.name).toBe('Sprint 1')
-    expect(await errorCode(data.sprints.remove(fromCadence.id))).toBe(
-      'sprint.cadence_delete',
-    )
+    expect(
+      await errorCode({ promise: data.sprints.remove(fromCadence.id) }),
+    ).toBe('sprint.cadence_delete')
   })
 
   it('Should keep hotkeys unique and projects keyed', async () => {
-    const type = (await value(data.taskTypes.list()))[0]!
+    const type = (await value({ promise: data.taskTypes.list() }))[0]!
     const input = {
       label: 'Standup',
       taskTypeId: type.id,
@@ -421,30 +476,42 @@ describe('API contract (frontend adapter against the real server)', () => {
       schedule: [],
     }
 
-    await value(data.templates.create(input))
+    await value({ promise: data.templates.create(input) })
     expect(
-      await errorCode(data.templates.create({ ...input, label: 'Other' })),
+      await errorCode({
+        promise: data.templates.create({ ...input, label: 'Other' }),
+      }),
     ).toBe('hotkey_taken')
-    await value(
-      data.projects.create({ name: 'Payments', key: 'PAY', color: '#3D3BF3' }),
-    )
+    await value({
+      promise: data.projects.create({
+        name: 'Payments',
+        key: 'PAY',
+        color: '#3D3BF3',
+      }),
+    })
     expect(
-      await errorCode(
-        data.projects.create({ name: 'Other', key: 'PAY', color: '#3D3BF3' }),
-      ),
+      await errorCode({
+        promise: data.projects.create({
+          name: 'Other',
+          key: 'PAY',
+          color: '#3D3BF3',
+        }),
+      }),
     ).toBe('key_taken')
   })
 
   it('Should store a recurring template with its own time per day', async () => {
-    const type = (await value(data.taskTypes.list()))[0]!
-    const created = await value(data.templates.create(dailyTemplate(type.id)))
+    const type = (await value({ promise: data.taskTypes.list() }))[0]!
+    const created = await value({
+      promise: data.templates.create(dailyTemplate({ taskTypeId: type.id })),
+    })
 
     // Zapisane w kolejności dni tygodnia.
     expect(created.schedule).toEqual([
       { day: 1, time: '10:00' },
       { day: 2, time: '09:30' },
     ])
-    const listed = await value(data.templates.list())
+    const listed = await value({ promise: data.templates.list() })
 
     expect(
       listed.find((quickTemplate) => quickTemplate.id === created.id)!.schedule,
@@ -465,22 +532,29 @@ describe('API contract (frontend adapter against the real server)', () => {
     ['with a day out of range', { schedule: [{ day: 7, time: '10:00' }] }],
     ['with a wrong hour', { schedule: [{ day: 1, time: '25:00' }] }],
   ])('Should reject a recurring template %s', async (_case, bad) => {
-    const type = (await value(data.taskTypes.list()))[0]!
+    const type = (await value({ promise: data.taskTypes.list() }))[0]!
 
     expect(
-      await errorCode(
-        data.templates.create({ ...dailyTemplate(type.id), ...bad }),
-      ),
+      await errorCode({
+        promise: data.templates.create({
+          ...dailyTemplate({ taskTypeId: type.id }),
+          ...bad,
+        }),
+      }),
     ).toBe('validation.invalid')
   })
 
   it('Should store an any-project template without a fixed project', async () => {
-    const type = (await value(data.taskTypes.list()))[1]!
-    const project = await value(
-      data.projects.create({ name: 'Repo A', key: null, color: '#3D3BF3' }),
-    )
-    const created = await value(
-      data.templates.create({
+    const type = (await value({ promise: data.taskTypes.list() }))[1]!
+    const project = await value({
+      promise: data.projects.create({
+        name: 'Repo A',
+        key: null,
+        color: '#3D3BF3',
+      }),
+    })
+    const created = await value({
+      promise: data.templates.create({
         label: 'Review',
         taskTypeId: type.id,
         title: 'Code review',
@@ -491,43 +565,43 @@ describe('API contract (frontend adapter against the real server)', () => {
         hotkey: null,
         schedule: [],
       }),
-    )
+    })
 
     expect(created.askProject).toBe(true)
     expect(created.projectId).toBeNull()
-    const fixed = await value(
-      data.templates.update(created.id, {
+    const fixed = await value({
+      promise: data.templates.update(created.id, {
         ...created,
         projectId: project.id,
         askProject: false,
       }),
-    )
+    })
 
     expect(fixed).toMatchObject({ askProject: false, projectId: project.id })
   })
 
   it('Should validate the story point scale', async () => {
     expect(
-      await errorCode(
-        data.spScale.replace([
+      await errorCode({
+        promise: data.spScale.replace([
           { points: 3, maxMinutes: 60 },
           { points: 5, maxMinutes: 30 },
         ]),
-      ),
+      }),
     ).toBe('scale.invalid')
-    const saved = await value(
-      data.spScale.replace([
+    const saved = await value({
+      promise: data.spScale.replace([
         { points: 2, maxMinutes: 120 },
         { points: 3, maxMinutes: 240 },
       ]),
-    )
+    })
 
     expect(saved.map((spScaleStep) => spScaleStep.points)).toEqual([2, 3])
   })
 
   it('Should store overtime with its description', async () => {
-    const input = overtimeEntry(await extraWorkTypeId())
-    const created = await value(data.entries.create(input))
+    const input = overtimeEntry({ taskTypeId: await extraWorkTypeId() })
+    const created = await value({ promise: data.entries.create(input) })
 
     expect(created).toMatchObject({
       durationMinutes: 150,
@@ -535,13 +609,13 @@ describe('API contract (frontend adapter against the real server)', () => {
       overtimeNote: 'Rolled back the cache change.',
     })
     // Zdjęcie nadgodzin czyści też opis.
-    const cleared = await value(
-      data.entries.update(created.id, {
+    const cleared = await value({
+      promise: data.entries.update(created.id, {
         ...input,
         overtimeMinutes: null,
         overtimeNote: null,
       }),
-    )
+    })
 
     expect(cleared).toMatchObject({ overtimeMinutes: null, overtimeNote: null })
   })
@@ -567,15 +641,15 @@ describe('API contract (frontend adapter against the real server)', () => {
       },
     ],
   ])('Should reject overtime %s', async (_case, bad) => {
-    const input = overtimeEntry(await extraWorkTypeId())
+    const input = overtimeEntry({ taskTypeId: await extraWorkTypeId() })
 
-    expect(await errorCode(data.entries.create({ ...input, ...bad }))).toBe(
-      'validation.invalid',
-    )
+    expect(
+      await errorCode({ promise: data.entries.create({ ...input, ...bad }) }),
+    ).toBe('validation.invalid')
   })
 
   it('Should store entries with notes, SP rules per work type and ranges', async () => {
-    const types = await value(data.taskTypes.list())
+    const types = await value({ promise: data.taskTypes.list() })
     const review = types.find((taskType) => taskType.kind === 'code_review')!
     const meeting = types.find((taskType) => taskType.kind === 'meeting')!
     const input = {
@@ -596,64 +670,70 @@ describe('API contract (frontend adapter against the real server)', () => {
       extensionNote: null,
       running: false,
     }
-    const created = await value(data.entries.create(input))
+    const created = await value({ promise: data.entries.create(input) })
 
     expect(created.note).toBeNull()
     expect(created.storyPoints).toBeNull()
-    const updated = await value(
-      data.entries.update(created.id, {
+    const updated = await value({
+      promise: data.entries.update(created.id, {
         ...input,
         storyPoints: 0.5,
         note: 'Asked for a test.',
       }),
-    )
+    })
 
     expect(updated).toMatchObject({
       note: 'Asked for a test.',
       storyPoints: 0.5,
     })
     expect(
-      (await value(data.entries.list('2026-11-02'))).map(
+      (await value({ promise: data.entries.list('2026-11-02') })).map(
         (timeEntry) => timeEntry.id,
       ),
     ).toEqual([created.id])
-    expect(await errorCode(data.entries.create({ ...input, link: null }))).toBe(
-      'validation.invalid',
-    )
     expect(
-      await errorCode(
-        data.entries.create({
+      await errorCode({
+        promise: data.entries.create({ ...input, link: null }),
+      }),
+    ).toBe('validation.invalid')
+    expect(
+      await errorCode({
+        promise: data.entries.create({
           ...input,
           taskTypeId: meeting.id,
           link: null,
           storyPoints: 1,
         }),
-      ),
+      }),
     ).toBe('validation.invalid')
-    await value(
-      data.entries.create({
+    await value({
+      promise: data.entries.create({
         ...input,
         taskTypeId: meeting.id,
         link: null,
         title: 'Planning',
         workDate: '2026-11-04',
       }),
-    )
-    const range = await value(data.entries.range('2026-11-01', '2026-11-30'))
+    })
+    const range = await value({
+      promise: data.entries.range('2026-11-01', '2026-11-30'),
+    })
 
     expect(range.map((timeEntry) => timeEntry.title)).toEqual([
       'CR !481',
       'Planning',
     ])
-    const task = await value(data.entries.forTask(created))
+    const task = await value({ promise: data.entries.forTask(created) })
 
     expect(task.map((timeEntry) => timeEntry.id)).toEqual([created.id])
-    await value(data.entries.remove(created.id))
-    expect(await errorCode(data.entries.remove(created.id))).toBe('not_found')
+    await value({ promise: data.entries.remove(created.id) })
+    expect(await errorCode({ promise: data.entries.remove(created.id) })).toBe(
+      'not_found',
+    )
   })
 
   it('Should run one timer at a time and stop it on demand', async () => {
-    const type = (await value(data.taskTypes.list()))[0]!
+    const type = (await value({ promise: data.taskTypes.list() }))[0]!
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC' }).format(
       new Date(),
     )
@@ -666,24 +746,32 @@ describe('API contract (frontend adapter against the real server)', () => {
       note: null,
       startTime: '00:00',
     }
-    const first = await value(data.entries.start({ ...base, title: 'First' }))
+    const first = await value({
+      promise: data.entries.start({ ...base, title: 'First' }),
+    })
 
     expect(first.started.running).toBe(true)
     expect(first.stopped).toBeNull()
-    const second = await value(data.entries.start({ ...base, title: 'Second' }))
+    const second = await value({
+      promise: data.entries.start({ ...base, title: 'Second' }),
+    })
 
     expect(second.stopped?.title).toBe('First')
     expect(second.stopped?.running).toBe(false)
-    expect((await value(data.entries.running()))?.title).toBe('Second')
-    const stopped = await value(data.entries.stop(second.started.id))
+    expect((await value({ promise: data.entries.running() }))?.title).toBe(
+      'Second',
+    )
+    const stopped = await value({
+      promise: data.entries.stop(second.started.id),
+    })
 
     expect(stopped.running).toBe(false)
     expect(stopped.durationMinutes).toBeGreaterThan(0)
-    expect(await value(data.entries.running())).toBeNull()
+    expect(await value({ promise: data.entries.running() })).toBeNull()
   })
 
   it('Should pause a task when you switch, then resume it as a new interval', async () => {
-    const type = (await value(data.taskTypes.list()))[0]!
+    const type = (await value({ promise: data.taskTypes.list() }))[0]!
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC' }).format(
       new Date(),
     )
@@ -695,17 +783,17 @@ describe('API contract (frontend adapter against the real server)', () => {
       note: null,
       startTime: '00:00',
     }
-    const entryValue = await value(
-      data.entries.start({
+    const entryValue = await value({
+      promise: data.entries.start({
         ...base,
         title: 'PAY-142 Gateway',
         link: 'https://acme.atlassian.net/browse/PAY-142',
       }),
-    )
+    })
     // Nagłe zadanie: A zostaje wstrzymane, nie zamknięte.
-    const started = await value(
-      data.entries.start({ ...base, title: 'Hotfix', link: null }),
-    )
+    const started = await value({
+      promise: data.entries.start({ ...base, title: 'Hotfix', link: null }),
+    })
 
     expect(started.stopped).toMatchObject({
       id: entryValue.started.id,
@@ -713,19 +801,27 @@ describe('API contract (frontend adapter against the real server)', () => {
       paused: true,
     })
     expect(
-      (await value(data.entries.paused())).map((timeEntry) => timeEntry.title),
+      (await value({ promise: data.entries.paused() })).map(
+        (timeEntry) => timeEntry.title,
+      ),
     ).toEqual(['PAY-142 Gateway'])
 
     // Koniec B: zwykły stop, B nie trafia do wstrzymanych.
-    const doneB = await value(data.entries.stop(started.started.id))
+    const doneB = await value({
+      promise: data.entries.stop(started.started.id),
+    })
 
     expect(doneB.paused).toBe(false)
     expect(
-      (await value(data.entries.paused())).map((timeEntry) => timeEntry.title),
+      (await value({ promise: data.entries.paused() })).map(
+        (timeEntry) => timeEntry.title,
+      ),
     ).toEqual(['PAY-142 Gateway'])
 
     // Powrót do A: nowa sesja (nowy odcinek), A znika z wstrzymanych.
-    const resumed = await value(data.entries.resume(entryValue.started.id))
+    const resumed = await value({
+      promise: data.entries.resume(entryValue.started.id),
+    })
 
     expect(resumed.stopped).toBeNull()
     expect(resumed.started).toMatchObject({
@@ -735,48 +831,50 @@ describe('API contract (frontend adapter against the real server)', () => {
       running: true,
     })
     expect(resumed.started.id).not.toBe(entryValue.started.id)
-    expect(await value(data.entries.paused())).toEqual([])
-    const day = await value(data.entries.list(today))
+    expect(await value({ promise: data.entries.paused() })).toEqual([])
+    const day = await value({ promise: data.entries.list(today) })
 
     expect(
       day.filter((timeEntry) => timeEntry.title === 'PAY-142 Gateway'),
     ).toHaveLength(2)
 
     // Ręczna przerwa i „Gotowe”.
-    const pausedA = await value(data.entries.pause(resumed.started.id))
+    const pausedA = await value({
+      promise: data.entries.pause(resumed.started.id),
+    })
 
     expect(pausedA).toMatchObject({ running: false, paused: true })
-    expect(await value(data.entries.running())).toBeNull()
-    await value(data.entries.dismiss(pausedA.id))
-    expect(await value(data.entries.paused())).toEqual([])
+    expect(await value({ promise: data.entries.running() })).toBeNull()
+    await value({ promise: data.entries.dismiss(pausedA.id) })
+    expect(await value({ promise: data.entries.paused() })).toEqual([])
   })
 
   it('Should keep every account’s data private', async () => {
-    const mine = (await value(data.taskTypes.list()))[0]!
+    const mine = (await value({ promise: data.taskTypes.list() }))[0]!
 
     // Drugie konto nie widzi ani nie zmienia cudzych danych.
     jar.clear()
-    await value(
-      data.auth.register({
+    await value({
+      promise: data.auth.register({
         username: `other${stamp}${count}`,
         email: `other${stamp}${count}@example.com`,
         password: 'correct horse 1',
         locale: 'pl',
       }),
-    )
+    })
     expect(
-      (await value(data.taskTypes.list())).some(
+      (await value({ promise: data.taskTypes.list() })).some(
         (taskType) => taskType.id === mine.id,
       ),
     ).toBe(false)
     expect(
-      await errorCode(
-        data.taskTypes.update(mine.id, { ...mine, name: 'Hijack' }),
-      ),
+      await errorCode({
+        promise: data.taskTypes.update(mine.id, { ...mine, name: 'Hijack' }),
+      }),
     ).toBe('not_found')
     expect(
-      await errorCode(
-        data.entries.create({
+      await errorCode({
+        promise: data.entries.create({
           taskTypeId: mine.id,
           projectId: null,
           title: 'x',
@@ -794,37 +892,45 @@ describe('API contract (frontend adapter against the real server)', () => {
           extensionNote: null,
           running: false,
         }),
-      ),
+      }),
     ).toBe('type.unknown')
-    expect((await value(data.taskTypes.list()))[0]!.name).toBe('Zadanie')
+    expect((await value({ promise: data.taskTypes.list() }))[0]!.name).toBe(
+      'Zadanie',
+    )
   })
 
   it('Should update profile, change the password and delete the account', async () => {
-    const me = await value(data.account.me())
-    const user = await value(data.account.updateProfile({ displayName: 'Ada' }))
+    const me = await value({ promise: data.account.me() })
+    const user = await value({
+      promise: data.account.updateProfile({ displayName: 'Ada' }),
+    })
 
     expect(user.displayName).toBe('Ada')
     expect(
-      await errorCode(
-        data.account.changePassword({
+      await errorCode({
+        promise: data.account.changePassword({
           currentPassword: 'wrong',
           newPassword: 'another horse 2',
         }),
-      ),
+      }),
     ).toBe('auth.wrong_password')
-    await value(
-      data.account.changePassword({
+    await value({
+      promise: data.account.changePassword({
         currentPassword: 'correct horse 1',
         newPassword: 'another horse 2',
       }),
-    )
-    await value(data.account.sendDeleteCode())
-    const code = lastDeleteCode(me.email)
+    })
+    await value({ promise: data.account.sendDeleteCode() })
+    const code = lastDeleteCode({ to: me.email })
 
-    expect(await errorCode(data.account.deleteAccount(otherCode(code)))).toBe(
-      'auth.invalid_delete_code',
+    expect(
+      await errorCode({
+        promise: data.account.deleteAccount(otherCode({ code })),
+      }),
+    ).toBe('auth.invalid_delete_code')
+    await value({ promise: data.account.deleteAccount(code) })
+    expect(await errorCode({ promise: data.account.me() })).toBe(
+      'auth.no_session',
     )
-    await value(data.account.deleteAccount(code))
-    expect(await errorCode(data.account.me())).toBe('auth.no_session')
   })
 })

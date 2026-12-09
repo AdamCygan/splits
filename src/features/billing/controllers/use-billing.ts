@@ -12,16 +12,20 @@ import type { BillingStatus } from '../data/dto'
 import { billingKeys, billingQuery, checkoutSyncQuery } from '../data/queries'
 import type { BillingInterval } from '../domain/plans'
 
+interface StripeRedirectProps<T> {
+  open: (argument: T) => R<{ url: string }>
+}
+
 /**
  * Przejście do Stripe (Checkout albo Customer Portal): pełne przekierowanie,
  * więc przycisk zostaje zablokowany aż do opuszczenia strony.
  */
-function useStripeRedirect<T>(open: (argument: T) => R<{ url: string }>) {
+function useStripeRedirect<T>({ open }: StripeRedirectProps<T>) {
   const handleFailure = useFailureHandler()
 
   return useMutation({
     mutationFn: async (argument: T) => {
-      const { url } = await unwrap(open(argument))
+      const { url } = await unwrap({ promise: open(argument) })
 
       window.location.assign(url)
       // Czekamy na nawigację, żeby przycisk nie odblokował się tuż przed przejściem.
@@ -31,8 +35,13 @@ function useStripeRedirect<T>(open: (argument: T) => R<{ url: string }>) {
   })
 }
 
+export interface OwnsProProps {
+  status: BillingStatus | undefined
+  isAdmin: boolean
+}
+
 /** Czy konto już ma Pro (albo więcej): wtedy koszyk odsyła do ustawień planu. */
-export const ownsPro = (status: BillingStatus | undefined, isAdmin: boolean) =>
+export const ownsPro = ({ status, isAdmin }: OwnsProProps) =>
   isAdmin ||
   status?.plan === 'lifetime' ||
   status?.plan === 'pro' ||
@@ -42,33 +51,42 @@ export const ownsPro = (status: BillingStatus | undefined, isAdmin: boolean) =>
 export function useCheckout() {
   const billing = useQuery(billingQuery)
   const isAdmin = useCurrentUser()?.role === 'admin'
-  const checkout = useStripeRedirect((interval: BillingInterval) =>
-    billingApi.checkout(interval),
-  )
+  const checkout = useStripeRedirect({
+    open: (interval: BillingInterval) => billingApi.checkout(interval),
+  })
+
+  const owned = ownsPro({ status: billing.data, isAdmin })
+  const pay = (interval: BillingInterval) => checkout.mutate(interval)
 
   return {
     status: billing.data,
-    owned: ownsPro(billing.data, isAdmin),
-    pay: (interval: BillingInterval) => checkout.mutate(interval),
+    owned,
+    pay,
     redirecting: checkout.isPending,
   }
 }
 
 /** Stripe Customer Portal: faktury, karta, zmiana okresu i wyłączenie odnowienia. */
 export function useBillingPortal() {
-  const portal = useStripeRedirect(() => billingApi.portal())
+  const portal = useStripeRedirect({ open: () => billingApi.portal() })
 
-  return { open: () => portal.mutate(undefined), opening: portal.isPending }
+  const open = () => portal.mutate(undefined)
+
+  return { open, opening: portal.isPending }
+}
+
+export interface CheckoutReturnProps {
+  sessionId: string
 }
 
 /**
  * Powrót z płatności: od razu pytamy serwer o sesję (webhook bywa wolniejszy),
  * odświeżamy plan i czyścimy adres, żeby odświeżenie strony nie powtarzało tego kroku.
  */
-export function useCheckoutReturn(sessionId: string) {
+export function useCheckoutReturn({ sessionId }: CheckoutReturnProps) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const sync = useQuery(checkoutSyncQuery(sessionId))
+  const sync = useQuery(checkoutSyncQuery({ sessionId }))
 
   useEffect(() => {
     if (!sync.data) {
@@ -77,12 +95,14 @@ export function useCheckoutReturn(sessionId: string) {
 
     void queryClient.invalidateQueries({ queryKey: keys.me })
     void queryClient.invalidateQueries({ queryKey: billingKeys.status })
-    track('checkout_completed', { plan: sync.data.plan })
+    track({ event: 'checkout_completed', properties: { plan: sync.data.plan } })
     void navigate({ to: '/app/settings/plan', search: {}, replace: true })
   }, [sync.data, queryClient, navigate])
 
+  const paid = sync.data?.plan === 'pro' || sync.data?.plan === 'lifetime'
+
   return {
     pending: sync.isPending,
-    paid: sync.data?.plan === 'pro' || sync.data?.plan === 'lifetime',
+    paid,
   }
 }

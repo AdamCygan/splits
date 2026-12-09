@@ -46,7 +46,7 @@ export function ConsentProvider({ initial, children }: ConsentProviderProps) {
   }, [consent])
 
   const save = useCallback((value: Consent) => {
-    persistConsent(value)
+    persistConsent({ value })
     const isNecessaryOnly = value === 'necessary'
     if (isNecessaryOnly) {
       disableAnalytics()

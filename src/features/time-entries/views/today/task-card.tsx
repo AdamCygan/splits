@@ -31,7 +31,7 @@ interface TaskTotalProps {
 /** Suma czasu zadania dziś: zakończone odcinki plus działający (odświeżany co sekundę). */
 function TaskTotal({ done, running }: TaskTotalProps) {
   const format = useFormat()
-  const seconds = useElapsed(running)
+  const seconds = useElapsed({ entry: running })
 
   return <span>{format.minutes(done + Math.floor(seconds / 60))}</span>
 }
@@ -43,7 +43,7 @@ export interface TaskCardProps {
 
 /** Karta zadania na liście dnia: nagłówek, opis, postęp SP, sesje i akcje timera. */
 export function TaskCard({ task, viewModel }: TaskCardProps) {
-  const messages = useMessages(entriesMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
   const { latest, running, paused, type, project } = task
 
@@ -80,8 +80,11 @@ export function TaskCard({ task, viewModel }: TaskCardProps) {
               <>
                 <span aria-hidden>·</span>
                 <span>
-                  {fmt(messages.list.estimate, {
-                    time: format.minutes(task.estimateMinutes),
+                  {fmt({
+                    template: messages.list.estimate,
+                    variables: {
+                      time: format.minutes(task.estimateMinutes),
+                    },
                   })}
                 </span>
               </>
@@ -91,7 +94,7 @@ export function TaskCard({ task, viewModel }: TaskCardProps) {
             )}
             {latest.link && (
               <a
-                href={safeUrl(latest.link)}
+                href={safeUrl({ value: latest.link })}
                 target="_blank"
                 rel="noreferrer noopener"
                 className="inline-flex items-center gap-1 font-medium text-ink underline-offset-4 hover:underline"
@@ -99,7 +102,11 @@ export function TaskCard({ task, viewModel }: TaskCardProps) {
                 <ExternalLink aria-hidden className="size-3.5" />
                 {task.taskKey ?? 'Link'}
                 <span className="sr-only">
-                  : {fmt(messages.list.openLink, { name: latest.title })}
+                  :{' '}
+                  {fmt({
+                    template: messages.list.openLink,
+                    variables: { name: latest.title },
+                  })}
                 </span>
               </a>
             )}
@@ -110,7 +117,10 @@ export function TaskCard({ task, viewModel }: TaskCardProps) {
 
           {/* Odcinki czasu tego zadania, od najwcześniejszego: np. 6:40–7:20, potem 9:00–10:00 */}
           <ol
-            aria-label={fmt(messages.list.sessions, { name: latest.title })}
+            aria-label={fmt({
+              template: messages.list.sessions,
+              variables: { name: latest.title },
+            })}
             className="mt-3 space-y-2 border-l-2 border-line pl-3"
           >
             {task.sessions.map((entry) => (
@@ -176,7 +186,10 @@ export function TaskCard({ task, viewModel }: TaskCardProps) {
             <ActionMenu
               className="ml-auto"
               title={messages.list.taskMore}
-              label={fmt(messages.list.taskMoreLabel, { name: latest.title })}
+              label={fmt({
+                template: messages.list.taskMoreLabel,
+                variables: { name: latest.title },
+              })}
               actions={[
                 {
                   label: messages.deleteTask.dayItem,

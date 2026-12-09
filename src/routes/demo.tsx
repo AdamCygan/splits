@@ -25,7 +25,7 @@ export const Route = createFileRoute('/demo')({
 })
 
 function DemoPage() {
-  const messages = useMessages(panelMessages).demo
+  const messages = useMessages({ dictionary: panelMessages }).demo
   const { locale } = useI18n()
   const navigate = useNavigate()
   const errorText = useErrorText()
@@ -36,7 +36,7 @@ function DemoPage() {
     let active = true
 
     void import('#/features/auth/controllers/demo')
-      .then(({ startDemo }) => startDemo(locale))
+      .then((demo) => demo.startDemo({ locale }))
       .then((error) => {
         if (!active) {
           return

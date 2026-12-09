@@ -16,7 +16,11 @@ import {
   withType,
 } from '../../src/features/time-entries/domain/entry-form'
 
-const type = (patch: Partial<TaskType> = {}): TaskType => ({
+interface TypeProps {
+  patch?: Partial<TaskType>
+}
+
+const type = ({ patch = {} }: TypeProps = {}): TaskType => ({
   id: 'task',
   kind: 'task',
   name: 'Task',
@@ -36,14 +40,20 @@ const type = (patch: Partial<TaskType> = {}): TaskType => ({
   ...patch,
 })
 const meeting = type({
-  id: 'meeting',
-  kind: 'meeting',
-  storyPointsRequirement: 'hidden',
-  defaultStoryPoints: null,
-  defaultTimeInput: 'duration',
+  patch: {
+    id: 'meeting',
+    kind: 'meeting',
+    storyPointsRequirement: 'hidden',
+    defaultStoryPoints: null,
+    defaultTimeInput: 'duration',
+  },
 })
 
-const entry = (patch: Partial<TimeEntry> = {}): TimeEntry => ({
+interface EntryProps {
+  patch?: Partial<TimeEntry>
+}
+
+const entry = ({ patch = {} }: EntryProps = {}): TimeEntry => ({
   id: 'e1',
   finishedAt: null,
   taskTypeId: 'task',
@@ -70,7 +80,7 @@ const entry = (patch: Partial<TimeEntry> = {}): TimeEntry => ({
 
 describe('entry form model', () => {
   it('Should start a new draft from the work type and the current time', () => {
-    const draft = initialDraft(null, type(), 10 * 60 + 5)
+    const draft = initialDraft({ entry: null, type: type(), now: 10 * 60 + 5 })
 
     expect(draft).toMatchObject({
       taskTypeId: 'task',
@@ -79,14 +89,16 @@ describe('entry form model', () => {
       end: '10:05',
       storyPoints: '3',
     })
-    expect(initialDraft(null, meeting, 600)).toMatchObject({
+    expect(
+      initialDraft({ entry: null, type: meeting, now: 600 }),
+    ).toMatchObject({
       mode: 'duration',
       storyPoints: '',
     })
   })
 
   it('Should edit an entry as it was saved', () => {
-    const draft = initialDraft(entry(), undefined)
+    const draft = initialDraft({ entry: entry(), type: undefined })
 
     expect(draft).toMatchObject({
       mode: 'range',
@@ -97,11 +109,11 @@ describe('entry form model', () => {
       overtimeDuration: '30',
       estimate: '240',
     })
-    expect(draftMinutes(draft)).toBe(90)
+    expect(draftMinutes({ draft })).toBe(90)
   })
 
   it('Should copy an entry into the next slot without overtime', () => {
-    const draft = copyDraft(entry())
+    const draft = copyDraft({ source: entry() })
 
     expect(draft).toMatchObject({
       mode: 'range',
@@ -110,19 +122,25 @@ describe('entry form model', () => {
       overtime: false,
       note: 'Retry logic',
     })
-    expect(copyDraft(entry({ startTime: null, endTime: null })).mode).toBe(
-      'duration',
-    )
+    expect(
+      copyDraft({
+        source: entry({ patch: { startTime: null, endTime: null } }),
+      }).mode,
+    ).toBe('duration')
   })
 
   it('Should turn a draft into API input and a timer start', () => {
     const draft = {
-      ...initialDraft(null, type(), 600),
+      ...initialDraft({ entry: null, type: type(), now: 600 }),
       title: '  Fix  ',
       duration: '1h 15m',
       mode: 'duration' as const,
     }
-    const input = toInput(draft, '2026-11-26', 'required')
+    const input = toInput({
+      draft,
+      workDate: '2026-11-26',
+      spRequirement: 'required',
+    })
 
     expect(input).toMatchObject({
       title: 'Fix',
@@ -132,14 +150,17 @@ describe('entry form model', () => {
       storyPoints: 3,
       running: false,
     })
-    expect(toInput(draft, '2026-11-26', 'hidden').storyPoints).toBeNull()
-    const timer = toTimerInput(
-      toInput(
-        { ...draft, mode: 'timer', start: '08:00' },
-        '2026-11-26',
-        'required',
-      ),
-    )
+    expect(
+      toInput({ draft, workDate: '2026-11-26', spRequirement: 'hidden' })
+        .storyPoints,
+    ).toBeNull()
+    const timer = toTimerInput({
+      input: toInput({
+        draft: { ...draft, mode: 'timer', start: '08:00' },
+        workDate: '2026-11-26',
+        spRequirement: 'required',
+      }),
+    })
 
     expect(timer).toMatchObject({ startTime: '08:00', title: 'Fix' })
     expect(timer).not.toHaveProperty('durationMinutes')
@@ -148,69 +169,114 @@ describe('entry form model', () => {
   it('Should fill the default title of a work type and keep a typed one', () => {
     const task = type()
     const review = type({
-      id: 'review',
-      kind: 'code_review',
-      defaultTitle: 'Code review',
-      storyPointsRequirement: 'optional',
-      defaultStoryPoints: null,
+      patch: {
+        id: 'review',
+        kind: 'code_review',
+        defaultTitle: 'Code review',
+        storyPointsRequirement: 'optional',
+        defaultStoryPoints: null,
+      },
     })
     const pair = type({
-      id: 'pair',
-      kind: 'pair_programming',
-      defaultTitle: 'Pairing',
+      patch: {
+        id: 'pair',
+        kind: 'pair_programming',
+        defaultTitle: 'Pairing',
+      },
     })
-    const blank = initialDraft(null, task, 600)
+    const blank = initialDraft({ entry: null, type: task, now: 600 })
 
     expect(blank.title).toBe('')
-    expect(initialDraft(null, review, 600).title).toBe('Code review')
+    expect(initialDraft({ entry: null, type: review, now: 600 }).title).toBe(
+      'Code review',
+    )
 
-    const onReview = withType(blank, review, false, task)
+    const onReview = withType({
+      draft: blank,
+      next: review,
+      editing: false,
+      previous: task,
+    })
 
     expect(onReview.title).toBe('Code review')
     // Domyślny tytuł nie blokuje trybu czasu nowego typu.
     expect(onReview.mode).toBe('range')
     // Tytuł domyślny poprzedniego typu zmienia się na domyślny nowego, a pusty zostaje pusty.
-    expect(withType(onReview, pair, false, review).title).toBe('Pairing')
-    expect(withType(onReview, task, false, review).title).toBe('')
+    expect(
+      withType({
+        draft: onReview,
+        next: pair,
+        editing: false,
+        previous: review,
+      }).title,
+    ).toBe('Pairing')
+    expect(
+      withType({
+        draft: onReview,
+        next: task,
+        editing: false,
+        previous: review,
+      }).title,
+    ).toBe('')
     // Tytuł wpisany ręcznie zostaje, tak samo przy edycji wpisu.
     const typed = { ...onReview, title: 'CR !512 Refund flow' }
 
-    expect(withType(typed, pair, false, review).title).toBe(
-      'CR !512 Refund flow',
-    )
-    expect(withType(blank, review, true, task).title).toBe('')
+    expect(
+      withType({ draft: typed, next: pair, editing: false, previous: review })
+        .title,
+    ).toBe('CR !512 Refund flow')
+    expect(
+      withType({ draft: blank, next: review, editing: true, previous: task })
+        .title,
+    ).toBe('')
   })
 
   it('Should switch type, mode and quick logs', () => {
-    const draft = initialDraft(null, type(), 600)
+    const draft = initialDraft({ entry: null, type: type(), now: 600 })
 
-    expect(withType(draft, meeting, false)).toMatchObject({
+    expect(withType({ draft, next: meeting, editing: false })).toMatchObject({
       taskTypeId: 'meeting',
       mode: 'duration',
       storyPoints: '',
     })
     // Edycja zostawia SP wpisu.
-    expect(withType(draft, meeting, true).storyPoints).toBe('3')
+    expect(withType({ draft, next: meeting, editing: true }).storyPoints).toBe(
+      '3',
+    )
     // Z godzin na czas trwania: policzone minuty przechodzą do pola.
-    expect(withMode(draft, 'duration', { now: '10:00' }).duration).toBe('30')
-    expect(withMode(draft, 'timer', { now: '10:02' }).start).toBe('10:02')
     expect(
-      withQuickLog(draft, meeting, 45, { now: '10:00', editing: false }),
+      withMode({ draft, mode: 'duration', options: { now: '10:00' } }).duration,
+    ).toBe('30')
+    expect(
+      withMode({ draft, mode: 'timer', options: { now: '10:02' } }).start,
+    ).toBe('10:02')
+    expect(
+      withQuickLog({
+        draft,
+        type: meeting,
+        minutes: 45,
+        options: { now: '10:00', editing: false },
+      }),
     ).toMatchObject({ taskTypeId: 'meeting', mode: 'duration', duration: '45' })
     expect(
-      withQuickLog(draft, type(), 'timer', { now: '10:07', editing: false }),
+      withQuickLog({
+        draft,
+        type: type(),
+        minutes: 'timer',
+        options: { now: '10:07', editing: false },
+      }),
     ).toMatchObject({ mode: 'timer', start: '10:07' })
   })
 
   it('Should take a task from search, or a title and mode from the palette', () => {
-    const draft = initialDraft(null, type(), 600)
+    const draft = initialDraft({ entry: null, type: type(), now: 600 })
 
     expect(
-      withPrefill(
+      withPrefill({
         draft,
-        { key: 1, entry: entry() },
-        { timerAllowed: true, now: '10:00' },
-      ),
+        prefill: { key: 1, entry: entry() },
+        options: { timerAllowed: true, now: '10:00' },
+      }),
     ).toMatchObject({
       title: 'PAY-142 Payment gateway',
       link: 'https://acme.atlassian.net/browse/PAY-142',
@@ -220,22 +286,22 @@ describe('entry form model', () => {
       start: draft.start,
     })
     expect(
-      withPrefill(
+      withPrefill({
         draft,
-        { key: 2, title: 'Docs', mode: 'timer' },
-        { timerAllowed: false, now: '10:00' },
-      ),
+        prefill: { key: 2, title: 'Docs', mode: 'timer' },
+        options: { timerAllowed: false, now: '10:00' },
+      }),
     ).toMatchObject({ title: 'Docs', mode: 'duration' })
   })
 
   it('Should continue where the saved entry ended', () => {
     const draft = {
-      ...initialDraft(null, type(), 600),
+      ...initialDraft({ entry: null, type: type(), now: 600 }),
       start: '09:00',
       end: '10:00',
     }
 
-    expect(afterSave(draft, type())).toMatchObject({
+    expect(afterSave({ draft, type: type() })).toMatchObject({
       start: '10:00',
       end: '10:30',
       title: '',
@@ -243,20 +309,31 @@ describe('entry form model', () => {
   })
 
   it('Should offer time modes and keep an outdated SP value selectable', () => {
-    expect(timeModesFor(null, true)).toEqual(['range', 'duration', 'timer'])
-    expect(timeModesFor(null, false)).toEqual(['range', 'duration'])
-    expect(timeModesFor(entry({ running: true }), false)).toEqual([
-      'timer',
+    expect(timeModesFor({ entry: null, timerAllowed: true })).toEqual([
       'range',
+      'duration',
+      'timer',
     ])
+    expect(timeModesFor({ entry: null, timerAllowed: false })).toEqual([
+      'range',
+      'duration',
+    ])
+    expect(
+      timeModesFor({
+        entry: entry({ patch: { running: true } }),
+        timerAllowed: false,
+      }),
+    ).toEqual(['timer', 'range'])
     const scale = [
       { id: 'a', points: 1, maxMinutes: 60 },
       { id: 'b', points: 3, maxMinutes: 240 },
     ]
 
     expect(
-      scaleWithValue(scale, 2).map((spScaleStep) => spScaleStep.points),
+      scaleWithValue({ scale, points: 2 }).map(
+        (spScaleStep) => spScaleStep.points,
+      ),
     ).toEqual([1, 2, 3])
-    expect(scaleWithValue(scale, 3)).toHaveLength(2)
+    expect(scaleWithValue({ scale, points: 3 })).toHaveLength(2)
   })
 })

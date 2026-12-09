@@ -12,5 +12,5 @@ export const toStatus = (
   isSystem: taskStatusRow.isSystem,
   isDefault: taskStatusRow.isDefault,
   sortOrder: taskStatusRow.sortOrder,
-  archivedAt: isoDate(taskStatusRow.archivedAt),
+  archivedAt: isoDate({ date: taskStatusRow.archivedAt }),
 })

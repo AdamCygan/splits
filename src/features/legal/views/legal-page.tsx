@@ -69,12 +69,16 @@ interface BlockProps {
 }
 
 function Block({ block, date }: BlockProps) {
-  const fill = (template: string) => fillLegal(template, date)
+  interface FillProps {
+    template: string
+  }
+
+  const fill = ({ template }: FillProps) => fillLegal({ text: template, date })
   const isParagraph = typeof block === 'string'
   if (isParagraph) {
     return (
       <p>
-        <Inline text={fill(block)} />
+        <Inline text={fill({ template: block })} />
       </p>
     )
   }
@@ -85,7 +89,7 @@ function Block({ block, date }: BlockProps) {
       <ul className="list-disc space-y-1.5 pl-5">
         {block.ul.map((item) => (
           <li key={item}>
-            <Inline text={fill(item)} />
+            <Inline text={fill({ template: item })} />
           </li>
         ))}
       </ul>
@@ -98,7 +102,7 @@ function Block({ block, date }: BlockProps) {
       <ol className="list-decimal space-y-1.5 pl-5">
         {block.ol.map((item) => (
           <li key={item}>
-            <Inline text={fill(item)} />
+            <Inline text={fill({ template: item })} />
           </li>
         ))}
       </ol>
@@ -138,7 +142,7 @@ function Block({ block, date }: BlockProps) {
                       : 'px-3 py-2.5 text-ink-soft'
                   }
                 >
-                  <Inline text={fill(cell)} />
+                  <Inline text={fill({ template: cell })} />
                 </td>
               ))}
             </tr>
@@ -156,17 +160,17 @@ export interface LegalPageProps {
 /** Strona dokumentu prawnego: tytuł, data wersji, spis treści, sekcje i linki do pozostałych dokumentów. */
 export function LegalPage({ id }: LegalPageProps) {
   const { locale } = useI18n()
-  const messages = useMessages(commonMessages).legal
+  const messages = useMessages({ dictionary: commonMessages }).legal
   const legalDocument: LegalDoc = legalDocs[id][locale]
-  const date = formatDate(
+  const date = formatDate({
     locale,
-    legalDocument.updated ?? legal.effectiveDate,
-    {
+    date: legalDocument.updated ?? legal.effectiveDate,
+    options: {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
     },
-  )
+  })
   const others = (Object.keys(legalPaths) as Array<LegalDocId>).filter(
     (part) => part !== id,
   )
@@ -178,12 +182,15 @@ export function LegalPage({ id }: LegalPageProps) {
           {legalDocument.title}
         </h1>
         <p className="mt-3 text-ink-soft">
-          {fillLegal(legalDocument.summary, date)}
+          {fillLegal({ text: legalDocument.summary, date })}
         </p>
         <p className="mt-2 text-sm text-ink-soft">
           {legalDocument.updated
-            ? fmt(messages.reviewed, { date })
-            : fmt(messages.updated, { date, version: legal.version })}
+            ? fmt({ template: messages.reviewed, variables: { date } })
+            : fmt({
+                template: messages.updated,
+                variables: { date, version: legal.version },
+              })}
         </p>
       </header>
 

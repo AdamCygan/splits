@@ -20,18 +20,20 @@ import type { DayOffDraft } from './day-off-dialog'
 
 /** Ustawienia → Dni wolne: urlopy, L4 i święta z poprzedniego, bieżącego i następnego roku. */
 export function DaysOffSettings() {
-  const messages = useMessages(daysOffMessages)
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: daysOffMessages })
+  const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
   const { locale } = useI18n()
   const settings = useQuery(settingsQuery).data
-  const today = todayIn(settings?.timezone)
+  const today = todayIn({ timeZone: settings?.timezone })
   const year = Number(today.slice(0, 4))
-  const days = useQuery(daysOffQuery(`${year - 1}-01-01`, `${year + 1}-12-31`))
-  const ranges = groupDaysOff(
-    days.data ?? [],
-    settings?.workingDays ?? [1, 2, 3, 4, 5],
+  const days = useQuery(
+    daysOffQuery({ from: `${year - 1}-01-01`, to: `${year + 1}-12-31` }),
   )
+  const ranges = groupDaysOff({
+    days: days.data ?? [],
+    workingDays: settings?.workingDays ?? [1, 2, 3, 4, 5],
+  })
   const upcoming = ranges.filter((dayOffRange) => dayOffRange.to >= today)
   const past = ranges.filter((dayOffRange) => dayOffRange.to < today).reverse()
   const [dialog, setDialog] = useState<{
@@ -59,17 +61,29 @@ export function DaysOffSettings() {
     onRemoved: () => setRemoving(null),
   })
 
-  const dates = (dayOffRange: DayOffRange) =>
-    dayOffRange.from === dayOffRange.to
-      ? formatDate(locale, dayOffRange.from, {
-          weekday: 'short',
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric',
-        })
-      : formatDateRange(locale, dayOffRange.from, dayOffRange.to)
+  interface DatesProps {
+    dayOffRange: DayOffRange
+  }
 
-  const list = (items: Array<DayOffRange>) => (
+  const dates = ({ dayOffRange }: DatesProps) =>
+    dayOffRange.from === dayOffRange.to
+      ? formatDate({
+          locale,
+          date: dayOffRange.from,
+          options: {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+          },
+        })
+      : formatDateRange({ locale, from: dayOffRange.from, to: dayOffRange.to })
+
+  interface ListProps {
+    items: Array<DayOffRange>
+  }
+
+  const list = ({ items }: ListProps) => (
     <ul className="divide-y divide-line">
       {items.map((dayOffRange) => {
         const Icon = DAY_OFF_ICONS[dayOffRange.kind]
@@ -96,7 +110,7 @@ export function DaysOffSettings() {
                 )}
               </p>
               <p className="text-sm text-ink-soft">
-                {dates(dayOffRange)},{' '}
+                {dates({ dayOffRange })},{' '}
                 {format.plural(messages.settings.days, dayOffRange.days)}
               </p>
             </div>
@@ -104,7 +118,7 @@ export function DaysOffSettings() {
               <Button
                 variant="ghost"
                 size="sm"
-                aria-label={`${messages.banner.change}: ${messages.kinds[dayOffRange.kind]}, ${dates(dayOffRange)}`}
+                aria-label={`${messages.banner.change}: ${messages.kinds[dayOffRange.kind]}, ${dates({ dayOffRange })}`}
                 onClick={() =>
                   setDialog({
                     initial: {
@@ -122,9 +136,12 @@ export function DaysOffSettings() {
               <Button
                 variant="ghost"
                 size="sm"
-                aria-label={fmt(messages.settings.removeLabel, {
-                  kind: messages.kinds[dayOffRange.kind],
-                  dates: dates(dayOffRange),
+                aria-label={fmt({
+                  template: messages.settings.removeLabel,
+                  variables: {
+                    kind: messages.kinds[dayOffRange.kind],
+                    dates: dates({ dayOffRange }),
+                  },
                 })}
                 onClick={() => setRemoving(dayOffRange)}
               >
@@ -146,7 +163,12 @@ export function DaysOffSettings() {
       <SettingsCard
         title={messages.settings.upcoming}
         lead={
-          summary ? fmt(messages.settings.thisYear, { summary }) : undefined
+          summary
+            ? fmt({
+                template: messages.settings.thisYear,
+                variables: { summary },
+              })
+            : undefined
         }
         actions={
           <Button
@@ -173,13 +195,13 @@ export function DaysOffSettings() {
         ) : upcoming.length === 0 ? (
           <p className="text-ink-soft">{messages.settings.emptyUpcoming}</p>
         ) : (
-          list(upcoming)
+          list({ items: upcoming })
         )}
       </SettingsCard>
 
       {past.length > 0 && (
         <SettingsCard title={messages.settings.past} className="mt-6">
-          {list(past)}
+          {list({ items: past })}
         </SettingsCard>
       )}
 
@@ -195,9 +217,12 @@ export function DaysOffSettings() {
         onOpenChange={(open) => !open && setRemoving(null)}
         title={
           removing
-            ? fmt(messages.settings.removeLabel, {
-                kind: messages.kinds[removing.kind],
-                dates: dates(removing),
+            ? fmt({
+                template: messages.settings.removeLabel,
+                variables: {
+                  kind: messages.kinds[removing.kind],
+                  dates: dates({ dayOffRange: removing }),
+                },
               })
             : ''
         }

@@ -58,16 +58,25 @@ export interface SessionGuard {
 
 let sessionGuard: SessionGuard | null = null
 
-export function setSessionGuard(guard: SessionGuard) {
+export interface SetSessionGuardProps {
+  guard: SessionGuard
+}
+
+export function setSessionGuard({ guard }: SetSessionGuardProps) {
   sessionGuard = guard
 }
 
 export const emptyResponse = z.undefined()
 
-export async function apiRequest<T>(
-  path: string,
-  options: RequestOptions<T>,
-): Promise<Result<ApiFailure, T>> {
+export interface ApiRequestProps<T> {
+  path: string
+  options: RequestOptions<T>
+}
+
+export async function apiRequest<T>({
+  path,
+  options,
+}: ApiRequestProps<T>): Promise<Result<ApiFailure, T>> {
   const {
     method = 'GET',
     body,
@@ -101,21 +110,28 @@ export async function apiRequest<T>(
     })
   } catch {
     return failure({
-      code: ErrorCode.Network,
-      reason: 'network.unreachable',
-      message: '',
-      fieldErrors: {},
+      error: {
+        code: ErrorCode.Network,
+        reason: 'network.unreachable',
+        message: '',
+        fieldErrors: {},
+      },
     })
   }
 
   const payload: unknown = await response.json().catch(() => undefined)
 
-  const errorCode = response.ok ? null : errorCodeOf(response.status)
+  const errorCode = response.ok
+    ? null
+    : errorCodeOf({ status: response.status })
   const shouldRefresh = errorCode === ErrorCode.Unauthorized && guard
   if (shouldRefresh) {
     const isRefreshed = await guard.onUnauthorized()
     if (isRefreshed) {
-      return apiRequest(path, { ...options, retryOnUnauthorized: false })
+      return apiRequest({
+        path,
+        options: { ...options, retryOnUnauthorized: false },
+      })
     }
   }
 
@@ -125,25 +141,29 @@ export async function apiRequest<T>(
     const reason = data.code ?? ''
 
     return failure({
-      code: errorCode,
-      reason: isKnownReason(reason) ? reason : null,
-      message: data.detail ?? data.title ?? '',
-      fieldErrors: data.errors ?? {},
-      traceId: data.traceId,
+      error: {
+        code: errorCode,
+        reason: isKnownReason(reason) ? reason : null,
+        message: data.detail ?? data.title ?? '',
+        fieldErrors: data.errors ?? {},
+        traceId: data.traceId,
+      },
     })
   }
 
   const parsed = schema.safeParse(payload)
   if (!parsed.success) {
     return failure({
-      code: ErrorCode.InvalidResponse,
-      reason: 'response.invalid',
-      message: '',
-      fieldErrors: {},
+      error: {
+        code: ErrorCode.InvalidResponse,
+        reason: 'response.invalid',
+        message: '',
+        fieldErrors: {},
+      },
     })
   }
 
-  return success(parsed.data)
+  return success({ value: parsed.data })
 }
 
 /** Błąd rzucany tylko na potrzeby TanStack Query (queryFn musi rzucać). */
@@ -154,19 +174,30 @@ export class ApiError extends Error {
   }
 }
 
+export interface FailureOfProps {
+  error: unknown
+}
+
 /** Opis błędu API z dowolnego wyjątku (TanStack Query podaje `unknown`); null dla innych błędów. */
-export function failureOf(error: unknown): ApiFailure | null {
+export function failureOf({ error }: FailureOfProps): ApiFailure | null {
   return error instanceof ApiError ? error.details : null
 }
 
+export interface HasErrorCodeProps {
+  error: unknown
+  code: ErrorCode
+}
+
 /** Czy wyjątek to błąd API danego rodzaju, np. `hasErrorCode(error, ErrorCode.NotFound)`. */
-export const hasErrorCode = (error: unknown, code: ErrorCode) =>
-  failureOf(error)?.code === code
+export const hasErrorCode = ({ error, code }: HasErrorCodeProps) =>
+  failureOf({ error })?.code === code
+
+export interface UnwrapProps<T> {
+  promise: Promise<Result<ApiFailure, T>>
+}
 
 /** Zamienia Result na wartość albo wyjątek — do użycia w queryFn. */
-export async function unwrap<T>(
-  promise: Promise<Result<ApiFailure, T>>,
-): Promise<T> {
+export async function unwrap<T>({ promise }: UnwrapProps<T>): Promise<T> {
   const result = await promise
   if (!result.ok) {
     throw new ApiError(result.error)

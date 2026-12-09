@@ -7,8 +7,12 @@ export function openNewWorkspace() {
   window.dispatchEvent(new CustomEvent(OPEN_EVENT))
 }
 
+export interface NewWorkspaceRequestsProps {
+  onOpen: () => void
+}
+
 /** Nasłuch na prośby o otwarcie okna nowej przestrzeni. */
-export function useNewWorkspaceRequests(onOpen: () => void) {
+export function useNewWorkspaceRequests({ onOpen }: NewWorkspaceRequestsProps) {
   useEffect(() => {
     window.addEventListener(OPEN_EVENT, onOpen)
 

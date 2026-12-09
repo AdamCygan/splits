@@ -24,8 +24,8 @@ export function EditEntryDialog({
   duplicate = false,
   onClose,
 }: EditEntryDialogProps) {
-  const messages = useMessages(entriesMessages)
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
+  const app = useMessages({ dictionary: appMessages })
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>

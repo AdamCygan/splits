@@ -6,7 +6,12 @@ import {
 } from '../../src/features/tasks/domain/task-search'
 
 let count = 0
-const makeTimeEntry = (over: Partial<TimeEntry>): TimeEntry => ({
+
+interface MakeTimeEntryProps {
+  over: Partial<TimeEntry>
+}
+
+const makeTimeEntry = ({ over }: MakeTimeEntryProps): TimeEntry => ({
   id: `e${++count}`,
   finishedAt: null,
   taskTypeId: 'task',
@@ -33,18 +38,26 @@ const makeTimeEntry = (over: Partial<TimeEntry>): TimeEntry => ({
 
 describe('task search', () => {
   it('Should group sessions into tasks, newest first, with totals and state', () => {
-    const results = groupSearchResults([
-      makeTimeEntry({
-        workDate: '2026-11-10',
-        finishedAt: '2026-11-11T10:00:00Z',
-      }),
-      makeTimeEntry({ workDate: '2026-11-11', durationMinutes: 30 }),
-      makeTimeEntry({
-        title: 'PAY-140 Refund UI',
-        workDate: '2026-11-20',
-        running: true,
-      }),
-    ])
+    const results = groupSearchResults({
+      entries: [
+        makeTimeEntry({
+          over: {
+            workDate: '2026-11-10',
+            finishedAt: '2026-11-11T10:00:00Z',
+          },
+        }),
+        makeTimeEntry({
+          over: { workDate: '2026-11-11', durationMinutes: 30 },
+        }),
+        makeTimeEntry({
+          over: {
+            title: 'PAY-140 Refund UI',
+            workDate: '2026-11-20',
+            running: true,
+          },
+        }),
+      ],
+    })
 
     expect(
       results.map((result) => [
@@ -62,6 +75,6 @@ describe('task search', () => {
   })
 
   it('Should treat % and _ in the query as plain characters', () => {
-    expect(likePattern(' 50%_off ')).toBe('%50\\%\\_off%')
+    expect(likePattern({ query: ' 50%_off ' })).toBe('%50\\%\\_off%')
   })
 })

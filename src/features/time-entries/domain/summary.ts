@@ -10,7 +10,12 @@ import { commonMessages } from '#/i18n/messages/common'
 import { entriesMessages } from '#/i18n/messages/entries'
 import { settingsMessages } from '#/i18n/messages/settings'
 
-const dayLabel = (locale: Locale, date: string) =>
+interface DayLabelProps {
+  locale: Locale
+  date: string
+}
+
+const dayLabel = ({ locale, date }: DayLabelProps) =>
   new Intl.DateTimeFormat(localeTags[locale], {
     weekday: 'short',
     month: 'short',
@@ -18,87 +23,131 @@ const dayLabel = (locale: Locale, date: string) =>
     timeZone: 'UTC',
   }).format(new Date(`${date}T00:00:00Z`))
 
-const clock = (locale: Locale, time: string) =>
+interface ClockProps {
+  locale: Locale
+  time: string
+}
+
+const clock = ({ locale, time }: ClockProps) =>
   new Intl.DateTimeFormat(localeTags[locale], {
-    ...hourOptions(localeTags[locale]),
+    ...hourOptions({ tag: localeTags[locale] }),
     timeZone: 'UTC',
   })
     .format(new Date(`1970-01-01T${time}:00Z`))
     // Zwykła spacja zamiast wąskiej (ICU): tekst wklejany do Jiry czy Slacka wygląda tak samo wszędzie.
     .replace(/[\u202f\u00a0]/g, ' ')
 
+export interface SummaryValuesProps {
+  locale: Locale
+  stats: TaskStats
+  entry: Pick<TimeEntry, 'title' | 'link'>
+  type: Pick<TaskType, 'name'> | undefined
+}
+
 /** Wartości pól szablonu dla zadania, sformatowane w języku użytkownika. */
-export function summaryValues(
-  locale: Locale,
-  stats: TaskStats,
-  entry: Pick<TimeEntry, 'title' | 'link'>,
-  type: Pick<TaskType, 'name'> | undefined,
-): SummaryValues {
+export function summaryValues({
+  locale,
+  stats,
+  entry,
+  type,
+}: SummaryValuesProps): SummaryValues {
   const messages = entriesMessages[locale].taskSummary
+
+  const total = formatMinutes({ locale, total: stats.totalMinutes })
+  const sessions = plural({
+    locale,
+    forms: messages.sessions,
+    count: stats.sessions,
+  })
+  const days = plural({
+    locale,
+    forms: messages.days,
+    count: stats.days.length,
+  })
+  const storyPointsText =
+    stats.storyPoints === null
+      ? messages.noSp
+      : `${formatNumber({ locale, value: stats.storyPoints })} SP`
+  const typeValue = type?.name ?? ''
+  const key = taskKeyOf({ entry }) ?? ''
+  const link = entry.link ?? ''
+  const first = stats.first ? dayLabel({ locale, date: stats.first }) : ''
+  const last = stats.last ? dayLabel({ locale, date: stats.last }) : ''
+  const notes = stats.notes.length
+    ? stats.notes
+        .map(
+          ({ date, start, end, minutes, note }) =>
+            `- ${dayLabel({ locale, date })}, ${
+              start && end
+                ? `${clock({ locale, time: start })}–${clock({ locale, time: end })}`
+                : formatMinutes({ locale, total: minutes })
+            }: ${note.replace(/\n+/g, ' ').trim()}`,
+        )
+        .join('\n')
+    : messages.noNotes
+  const intervals = stats.days
+    .map(({ date }) => {
+      const ranges = stats.intervals
+        .filter((interval) => interval.date === date)
+        .map((interval) =>
+          interval.start && interval.end
+            ? `${clock({ locale, time: interval.start })}–${clock({ locale, time: interval.end })} (${formatMinutes({ locale, total: interval.minutes })})`
+            : formatMinutes({ locale, total: interval.minutes }),
+        )
+
+      return `- ${dayLabel({ locale, date })}: ${ranges.join(', ')}`
+    })
+    .join('\n')
+  const overtime = stats.overtimeMinutes
+    ? [
+        `${messages.overtime}: ${formatMinutes({ locale, total: stats.overtimeMinutes })}`,
+        ...stats.overtimeNotes.map(
+          ({ date, minutes, note }) =>
+            `- ${dayLabel({ locale, date })}, ${formatMinutes({ locale, total: minutes })}: ${note.replace(/\n+/g, ' ')}`,
+        ),
+      ].join('\n')
+    : messages.noOvertime
+  const breakdown = stats.days
+    .map(
+      ({ date, minutes }) =>
+        `- ${dayLabel({ locale, date })}: ${formatMinutes({ locale, total: minutes })}`,
+    )
+    .join('\n')
 
   return {
     task: entry.title,
-    total: formatMinutes(locale, stats.totalMinutes),
-    sessions: plural(locale, messages.sessions, stats.sessions),
-    days: plural(locale, messages.days, stats.days.length),
-    sp:
-      stats.storyPoints === null
-        ? messages.noSp
-        : `${formatNumber(locale, stats.storyPoints)} SP`,
-    type: type?.name ?? '',
-    key: taskKeyOf(entry) ?? '',
-    link: entry.link ?? '',
-    first: stats.first ? dayLabel(locale, stats.first) : '',
-    last: stats.last ? dayLabel(locale, stats.last) : '',
+    total,
+    sessions,
+    days,
+    sp: storyPointsText,
+    type: typeValue,
+    key,
+    link,
+    first,
+    last,
     // Każda notatka z dniem i godzinami sesji, w której powstała.
-    notes: stats.notes.length
-      ? stats.notes
-          .map(
-            ({ date, start, end, minutes, note }) =>
-              `- ${dayLabel(locale, date)}, ${
-                start && end
-                  ? `${clock(locale, start)}–${clock(locale, end)}`
-                  : formatMinutes(locale, minutes)
-              }: ${note.replace(/\n+/g, ' ').trim()}`,
-          )
-          .join('\n')
-      : messages.noNotes,
-    intervals: stats.days
-      .map(({ date }) => {
-        const ranges = stats.intervals
-          .filter((interval) => interval.date === date)
-          .map((interval) =>
-            interval.start && interval.end
-              ? `${clock(locale, interval.start)}–${clock(locale, interval.end)} (${formatMinutes(locale, interval.minutes)})`
-              : formatMinutes(locale, interval.minutes),
-          )
-
-        return `- ${dayLabel(locale, date)}: ${ranges.join(', ')}`
-      })
-      .join('\n'),
-    overtime: stats.overtimeMinutes
-      ? [
-          `${messages.overtime}: ${formatMinutes(locale, stats.overtimeMinutes)}`,
-          ...stats.overtimeNotes.map(
-            ({ date, minutes, note }) =>
-              `- ${dayLabel(locale, date)}, ${formatMinutes(locale, minutes)}: ${note.replace(/\n+/g, ' ')}`,
-          ),
-        ].join('\n')
-      : messages.noOvertime,
-    breakdown: stats.days
-      .map(
-        ({ date, minutes }) =>
-          `- ${dayLabel(locale, date)}: ${formatMinutes(locale, minutes)}`,
-      )
-      .join('\n'),
+    notes,
+    intervals,
+    overtime,
+    breakdown,
   }
 }
 
-export const defaultSummaryTemplate = (locale: Locale) =>
+export interface DefaultSummaryTemplateProps {
+  locale: Locale
+}
+
+export const defaultSummaryTemplate = ({
+  locale,
+}: DefaultSummaryTemplateProps) =>
   settingsMessages[locale].summaries.defaultTemplate
 
+export interface SampleValuesProps {
+  locale: Locale
+}
+
 /** Przykładowe zadanie do podglądu w edytorze szablonu. */
-export function sampleValues(locale: Locale): SummaryValues {
+export function sampleValues({ locale }: SampleValuesProps): SummaryValues {
   const sample = settingsMessages[locale].summaries.sample
   const workDates = ['2026-11-02', '2026-11-03', '2026-11-04']
   const entries: Array<TimeEntry> = [130, 95, 40].map((minutes, index) => ({
@@ -125,7 +174,12 @@ export function sampleValues(locale: Locale): SummaryValues {
     createdAt: '',
   }))
 
-  return summaryValues(locale, taskStats(entries), entries[0]!, {
-    name: commonMessages[locale].workTypes.task,
+  return summaryValues({
+    locale,
+    stats: taskStats({ entries }),
+    entry: entries[0]!,
+    type: {
+      name: commonMessages[locale].workTypes.task,
+    },
   })
 }

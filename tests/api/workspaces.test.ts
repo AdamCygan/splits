@@ -41,9 +41,13 @@ const customType = {
   countsAsFocusWork: true,
 }
 
+interface TwoWorkspacesProps {
+  copy?: Array<string>
+}
+
 /** Konto Pro z drugą przestrzenią „Globex”; bieżąca zostaje pierwsza. */
-async function twoWorkspaces(copy: Array<string> = []) {
-  const account = await registered('en', { pro: true })
+async function twoWorkspaces({ copy = [] }: TwoWorkspacesProps = {}) {
+  const account = await registered({ locale: 'en', pro: true })
   const { apiClient } = account
   const first = (await apiClient.get<WorkspaceState>('/workspaces')).body
     .items[0]!
@@ -59,10 +63,20 @@ async function twoWorkspaces(copy: Array<string> = []) {
   return { ...account, first, second: created.body }
 }
 
-const use = (apiClient: ApiClient, id: string) =>
+interface UseProps {
+  apiClient: ApiClient
+  id: string
+}
+
+const use = ({ apiClient, id }: UseProps) =>
   apiClient.put<WorkspaceState>('/workspaces/current', { id })
 
-async function startTimer(apiClient: ApiClient, title: string) {
+interface StartTimerProps {
+  apiClient: ApiClient
+  title: string
+}
+
+async function startTimer({ apiClient, title }: StartTimerProps) {
   const types = await apiClient.get<Array<TaskType>>('/task-types')
   const response = await apiClient.post<{
     started: Entry
@@ -73,7 +87,7 @@ async function startTimer(apiClient: ApiClient, title: string) {
     title,
     link: null,
     storyPoints: null,
-    workDate: todayIn('Europe/Warsaw'),
+    workDate: todayIn({ timeZone: 'Europe/Warsaw' }),
     startTime: '00:00',
     note: null,
   })
@@ -85,8 +99,8 @@ async function startTimer(apiClient: ApiClient, title: string) {
 
 describe('workspaces', () => {
   it('Should give a new account one workspace named in its language', async () => {
-    const english = await registered('en')
-    const polish = await registered('pl')
+    const english = await registered({ locale: 'en' })
+    const polish = await registered({ locale: 'pl' })
     const state = (await english.apiClient.get<WorkspaceState>('/workspaces'))
       .body
 
@@ -116,7 +130,7 @@ describe('workspaces', () => {
     expect(extra.status).toBe(403)
     expect(extra.body.code).toBe('plan.limit_workspaces')
 
-    const { apiClient: pro } = await registered('en', { pro: true })
+    const { apiClient: pro } = await registered({ locale: 'en', pro: true })
 
     expect(
       (await pro.post('/workspaces', { name: 'Side gig', color: '#3D3BF3' }))
@@ -140,9 +154,9 @@ describe('workspaces', () => {
     })
 
     expect(project.status).toBe(201)
-    await startTimer(apiClient, 'Acme standup')
+    await startTimer({ apiClient, title: 'Acme standup' })
 
-    const switched = await use(apiClient, second.id)
+    const switched = await use({ apiClient, id: second.id })
 
     expect(switched.status).toBe(200)
     expect(switched.body.current).toBe(second.id)
@@ -150,7 +164,7 @@ describe('workspaces', () => {
     expect(
       (
         await apiClient.get<Array<Entry>>(
-          `/time-entries?date=${todayIn('Europe/Warsaw')}`,
+          `/time-entries?date=${todayIn({ timeZone: 'Europe/Warsaw' })}`,
         )
       ).body,
     ).toEqual([])
@@ -176,7 +190,7 @@ describe('workspaces', () => {
         .workdayTargetMinutes,
     ).toBe(240)
 
-    await use(apiClient, first.id)
+    await use({ apiClient, id: first.id })
     expect(
       (await apiClient.get<{ workdayTargetMinutes: number }>('/settings')).body
         .workdayTargetMinutes,
@@ -189,7 +203,7 @@ describe('workspaces', () => {
   it('Should ignore a workspace cookie that belongs to someone else', async () => {
     const owner = await twoWorkspaces()
 
-    await use(owner.apiClient, owner.second.id)
+    await use({ apiClient: owner.apiClient, id: owner.second.id })
     await owner.apiClient.post('/projects', {
       name: 'Secret',
       key: null,
@@ -206,11 +220,14 @@ describe('workspaces', () => {
       .body
 
     expect(state.current).not.toBe(owner.second.id)
-    expect((await use(intruder.apiClient, owner.second.id)).status).toBe(404)
+    expect(
+      (await use({ apiClient: intruder.apiClient, id: owner.second.id }))
+        .status,
+    ).toBe(404)
   })
 
   it('Should copy the chosen setup into a new workspace', async () => {
-    const account = await registered('en', { pro: true })
+    const account = await registered({ locale: 'en', pro: true })
     const { apiClient } = account
 
     expect((await apiClient.post('/task-types', customType)).status).toBe(201)
@@ -228,7 +245,7 @@ describe('workspaces', () => {
       copy: ['workTypes', 'workday'],
     })
 
-    await use(apiClient, created.body.id)
+    await use({ apiClient, id: created.body.id })
     const types = (await apiClient.get<Array<TaskType>>('/task-types')).body
 
     expect(types.map((taskType) => taskType.name)).toContain('Incident')
@@ -245,11 +262,10 @@ describe('workspaces', () => {
   })
 
   it('Should apply a change to every workspace with apply=all', async () => {
-    const { apiClient, first, second } = await twoWorkspaces([
-      'workTypes',
-      'tags',
-    ])
-    const day = todayIn('Europe/Warsaw')
+    const { apiClient, first, second } = await twoWorkspaces({
+      copy: ['workTypes', 'tags'],
+    })
+    const day = todayIn({ timeZone: 'Europe/Warsaw' })
 
     // Dzień wolny w obu przestrzeniach.
     const off = await apiClient.put(`/days-off?apply=all`, {
@@ -278,7 +294,7 @@ describe('workspaces', () => {
       workdayTargetMinutes: 420,
     })
 
-    await use(apiClient, second.id)
+    await use({ apiClient, id: second.id })
     expect(
       (
         await apiClient.get<Array<{ date: string }>>(
@@ -297,9 +313,9 @@ describe('workspaces', () => {
     ).toBe(420)
 
     // Usunięcie we wszystkich usuwa też odpowiednik.
-    await use(apiClient, first.id)
+    await use({ apiClient, id: first.id })
     await apiClient.del(`/tags/${tag.body.id}?apply=all`)
-    await use(apiClient, second.id)
+    await use({ apiClient, id: second.id })
     expect((await apiClient.get<Array<Named>>('/tags')).body).toEqual([])
 
     // Bez apply zmiana zostaje w bieżącej przestrzeni.
@@ -309,7 +325,7 @@ describe('workspaces', () => {
       kind: 'sick',
       note: null,
     })
-    await use(apiClient, first.id)
+    await use({ apiClient, id: first.id })
     expect(
       (
         await apiClient.get<Array<unknown>>(
@@ -320,7 +336,7 @@ describe('workspaces', () => {
   })
 
   it('Should mirror sprints and work types with apply=all', async () => {
-    const { apiClient, second } = await twoWorkspaces(['workTypes'])
+    const { apiClient, second } = await twoWorkspaces({ copy: ['workTypes'] })
     const types = (await apiClient.get<Array<TaskType>>('/task-types')).body
     const review = types.find((taskType) => taskType.kind === 'code_review')!
     const sprint = await apiClient.post<Named>('/sprints?apply=all', {
@@ -345,7 +361,7 @@ describe('workspaces', () => {
       countsAsFocusWork: false,
     })
 
-    await use(apiClient, second.id)
+    await use({ apiClient, id: second.id })
     const theirs = (
       await apiClient.get<
         Array<Named & { timeGoals: Array<{ taskTypeId: string }> }>
@@ -364,9 +380,9 @@ describe('workspaces', () => {
 
   it('Should keep one timer across workspaces', async () => {
     const { apiClient, first, second } = await twoWorkspaces()
-    const acmeTimer = await startTimer(apiClient, 'Acme bugfix')
+    const acmeTimer = await startTimer({ apiClient, title: 'Acme bugfix' })
 
-    await use(apiClient, second.id)
+    await use({ apiClient, id: second.id })
     const boot = await apiClient.get<{
       running: Entry | null
       runningElsewhere: { workspaceId: string; entry: Entry } | null
@@ -379,13 +395,13 @@ describe('workspaces', () => {
     })
 
     // Start w drugiej przestrzeni wstrzymuje zadanie z pierwszej.
-    const globexTimer = await startTimer(apiClient, 'Globex review')
+    const globexTimer = await startTimer({ apiClient, title: 'Globex review' })
 
     expect(globexTimer.stopped).toMatchObject({
       id: acmeTimer.started.id,
       paused: true,
     })
-    await use(apiClient, first.id)
+    await use({ apiClient, id: first.id })
     expect(
       (await apiClient.get<Entry | null>('/time-entries/running')).body,
     ).toBeNull()
@@ -399,7 +415,7 @@ describe('workspaces', () => {
   it('Should delete a workspace with its data but never the last one', async () => {
     const { apiClient, first, second } = await twoWorkspaces()
 
-    await use(apiClient, second.id)
+    await use({ apiClient, id: second.id })
     await apiClient.post('/projects', {
       name: 'Gone',
       key: null,

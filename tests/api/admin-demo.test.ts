@@ -29,7 +29,12 @@ interface TestAccount {
   username: string
 }
 
-const login = (apiClient: ReturnType<typeof client>, account: TestAccount) =>
+interface LoginProps {
+  apiClient: ReturnType<typeof client>
+  account: TestAccount
+}
+
+const login = ({ apiClient, account }: LoginProps) =>
   apiClient.post<Session>('/auth/login', {
     login: account.username,
     password: 'correct horse 42',
@@ -353,7 +358,7 @@ describe('admin panel API', () => {
     // Ważny jeszcze access token już nie działa, sesji nie da się odświeżyć, logowanie jest odrzucane.
     expect((await other.apiClient.get('/account')).status).toBe(401)
     expect((await other.apiClient.post('/auth/refresh')).status).toBe(401)
-    const again = await login(client(), other)
+    const again = await login({ apiClient: client(), account: other })
 
     expect(again.status).toBe(403)
     expect((again.body as unknown as { code: string }).code).toBe(
@@ -370,7 +375,7 @@ describe('admin panel API', () => {
     await boss.apiClient.patch(`/admin/users/${id}`, { disabled: false })
     const back = client()
 
-    expect((await login(back, other)).status).toBe(200)
+    expect((await login({ apiClient: back, account: other })).status).toBe(200)
     expect((await back.get('/account')).status).toBe(200)
   })
 

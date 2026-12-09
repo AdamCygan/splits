@@ -19,16 +19,39 @@ export interface SprintsApi {
 
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const sprintsApi: SprintsApi = {
-  getCadence: () => get('/sprints/cadence', cadenceSchema),
+  getCadence: () => get({ path: '/sprints/cadence', schema: cadenceSchema }),
   setCadence: (input, apply) =>
     input
-      ? send('PUT', withApply('/sprints/cadence', apply), cadenceSchema, input)
-      : send('DELETE', withApply('/sprints/cadence', apply), cadenceSchema),
-  list: () => get('/sprints', z.array(sprintSchema)),
+      ? send({
+          method: 'PUT',
+          path: withApply({ path: '/sprints/cadence', apply }),
+          schema: cadenceSchema,
+          body: input,
+        })
+      : send({
+          method: 'DELETE',
+          path: withApply({ path: '/sprints/cadence', apply }),
+          schema: cadenceSchema,
+        }),
+  list: () => get({ path: '/sprints', schema: z.array(sprintSchema) }),
   create: (input, apply) =>
-    send('POST', withApply('/sprints', apply), sprintSchema, input),
+    send({
+      method: 'POST',
+      path: withApply({ path: '/sprints', apply }),
+      schema: sprintSchema,
+      body: input,
+    }),
   update: (id, input, apply) =>
-    send('PUT', withApply(`/sprints/${id}`, apply), sprintSchema, input),
+    send({
+      method: 'PUT',
+      path: withApply({ path: `/sprints/${id}`, apply }),
+      schema: sprintSchema,
+      body: input,
+    }),
   remove: (id, apply) =>
-    send('DELETE', withApply(`/sprints/${id}`, apply), emptyResponse),
+    send({
+      method: 'DELETE',
+      path: withApply({ path: `/sprints/${id}`, apply }),
+      schema: emptyResponse,
+    }),
 }

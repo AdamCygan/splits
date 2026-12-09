@@ -26,7 +26,11 @@ const expiredListeners = new Set<() => void>()
  */
 const SIGNED_IN_KEY = 'tb-signed-in'
 
-function rememberSignedIn(isSignedIn: boolean) {
+interface RememberSignedInProps {
+  isSignedIn: boolean
+}
+
+function rememberSignedIn({ isSignedIn }: RememberSignedInProps) {
   try {
     if (isSignedIn) {
       localStorage.setItem(SIGNED_IN_KEY, '1')
@@ -50,11 +54,15 @@ export function wasSignedInHere() {
 /** Zapas przed wygaśnięciem: żądanie wysłane tuż przed końcem nie może dojść już po nim. */
 const REFRESH_MARGIN_MS = 60_000
 
+export interface OnSessionExpiredProps {
+  listener: () => void
+}
+
 /**
  * Sesja wygasła w trakcie pracy (serwer odrzucił odnowienie, a użytkownik był
  * zalogowany). Panel na to wraca na logowanie z komunikatem i adresem tej strony.
  */
-export function onSessionExpired(listener: () => void) {
+export function onSessionExpired({ listener }: OnSessionExpiredProps) {
   expiredListeners.add(listener)
 
   return () => {
@@ -66,16 +74,24 @@ function notify() {
   userListeners.forEach((listener) => listener())
 }
 
-export function startSession(auth: AuthSession) {
+export interface StartSessionProps {
+  auth: AuthSession
+}
+
+export function startSession({ auth }: StartSessionProps) {
   currentUser = auth.user
   // Liczone od teraz, a nie z expiresAt: zegar komputera może się różnić od serwera.
   accessExpiresAt = Date.now() + auth.expiresIn * 1000
-  rememberSignedIn(true)
-  identify(auth.user.id, { plan: auth.user.plan })
+  rememberSignedIn({ isSignedIn: true })
+  identify({ userId: auth.user.id, properties: { plan: auth.user.plan } })
   notify()
 }
 
-export function setCurrentUser(user: User) {
+export interface SetCurrentUserProps {
+  user: User
+}
+
+export function setCurrentUser({ user }: SetCurrentUserProps) {
   currentUser = user
   notify()
 }
@@ -83,7 +99,7 @@ export function setCurrentUser(user: User) {
 export function clearSession() {
   currentUser = null
   accessExpiresAt = 0
-  rememberSignedIn(false)
+  rememberSignedIn({ isSignedIn: false })
   resetAnalytics()
   notify()
 }
@@ -96,7 +112,7 @@ export function refreshSession(): Promise<boolean> {
     .restore()
     .then((result) => {
       if (result.ok) {
-        startSession(result.value)
+        startSession({ auth: result.value })
 
         return true
       }
@@ -149,8 +165,10 @@ export async function signOut() {
 }
 
 setSessionGuard({
-  beforeRequest: keepSessionFresh,
-  onUnauthorized: refreshSession,
+  guard: {
+    beforeRequest: keepSessionFresh,
+    onUnauthorized: refreshSession,
+  },
 })
 
 function subscribe(listener: () => void) {

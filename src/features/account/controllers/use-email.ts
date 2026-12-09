@@ -16,36 +16,52 @@ import {
 } from '../domain/account-forms'
 import type { EmailChangeDraft } from '../domain/account-forms'
 
+export interface EmailViewModelProps {
+  user: User
+}
+
 /**
  * ViewModel adresu e-mail: stan potwierdzenia, oczekująca zmiana (z anulowaniem),
  * ponowne wysłanie linku i okno zmiany adresu (hasło i kod 2FA, jeśli konto je ma).
  */
-export function useEmailViewModel(user: User) {
-  const messages = useMessages(settingsMessages).security
+export function useEmailViewModel({ user }: EmailViewModelProps) {
+  const messages = useMessages({ dictionary: settingsMessages }).security
   const security = useQuery(securityQuery).data
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<EmailChangeDraft>(EMPTY_EMAIL_CHANGE)
   const [submitted, setSubmitted] = useState(false)
 
-  const resend = useDataMutation(() => accountApi.resendVerification(), {
-    invalidate: [],
-    success: fmt(messages.resent, { email: user.email }),
+  const resend = useDataMutation({
+    callback: () => accountApi.resendVerification(),
+    options: {
+      invalidate: [],
+      success: fmt({
+        template: messages.resent,
+        variables: { email: user.email },
+      }),
+    },
   })
-  const cancel = useDataMutation(() => accountApi.cancelEmailChange(), {
-    invalidate: [keys.security],
-    success: messages.pendingCanceled,
+  const cancel = useDataMutation({
+    callback: () => accountApi.cancelEmailChange(),
+    options: {
+      invalidate: [keys.security],
+      success: messages.pendingCanceled,
+    },
   })
-  const change = useDataMutation(
-    (input: EmailChangeDraft) =>
-      accountApi.changeEmail(emailChangeInput(input)),
-    {
+  const change = useDataMutation({
+    callback: (input: EmailChangeDraft) =>
+      accountApi.changeEmail(emailChangeInput({ draft: input })),
+    options: {
       invalidate: [keys.security],
       success: (_result, input) =>
-        fmt(messages.emailSent, { email: input.email.trim() }),
+        fmt({
+          template: messages.emailSent,
+          variables: { email: input.email.trim() },
+        }),
       onSuccess: () => close(),
     },
-  )
-  const emailValid = isEmail(draft.email)
+  })
+  const emailValid = isEmail({ email: draft.email })
 
   function close() {
     setOpen(false)
@@ -54,12 +70,32 @@ export function useEmailViewModel(user: User) {
     change.reset()
   }
 
+  const verified = security?.emailVerified ?? user.emailVerified
+  const pendingEmail = security?.pendingEmail ?? null
+  const needsPassword = security?.hasPassword ?? user.hasPassword
+  const needsCode = security?.twoFactor ?? false
+  const openChange = () => setOpen(true)
+  const update = (patch: Partial<EmailChangeDraft>) =>
+    setDraft((currentDraft) => ({ ...currentDraft, ...patch }))
+
+  const submit = (formEvent: FormEvent) => {
+    formEvent.preventDefault()
+    setSubmitted(true)
+
+    if (emailValid) {
+      change.mutate(draft)
+    }
+  }
+
+  const resendValue = () => resend.mutate(undefined)
+  const cancelPending = () => cancel.mutate(undefined)
+
   return {
     email: user.email,
-    verified: security?.emailVerified ?? user.emailVerified,
-    pendingEmail: security?.pendingEmail ?? null,
-    needsPassword: security?.hasPassword ?? user.hasPassword,
-    needsCode: security?.twoFactor ?? false,
+    verified,
+    pendingEmail,
+    needsPassword,
+    needsCode,
     open,
     draft,
     sending: change.isPending,
@@ -68,27 +104,19 @@ export function useEmailViewModel(user: User) {
     errors: {
       email: submitted
         ? emailValid
-          ? mutationFieldError(change.error, 'email')
+          ? mutationFieldError({ error: change.error, field: 'email' })
           : messages.emailError
         : null,
-      password: mutationFieldError(change.error, 'password'),
-      code: mutationFieldError(change.error, 'code'),
+      password: mutationFieldError({ error: change.error, field: 'password' }),
+      code: mutationFieldError({ error: change.error, field: 'code' }),
     },
     // akcje
-    openChange: () => setOpen(true),
+    openChange,
     close,
-    update: (patch: Partial<EmailChangeDraft>) =>
-      setDraft((currentDraft) => ({ ...currentDraft, ...patch })),
-    submit: (formEvent: FormEvent) => {
-      formEvent.preventDefault()
-      setSubmitted(true)
-
-      if (emailValid) {
-        change.mutate(draft)
-      }
-    },
-    resend: () => resend.mutate(undefined),
-    cancelPending: () => cancel.mutate(undefined),
+    update,
+    submit,
+    resend: resendValue,
+    cancelPending,
   }
 }
 

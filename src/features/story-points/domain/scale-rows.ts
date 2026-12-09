@@ -12,9 +12,11 @@ export interface Row {
   minutes: string
 }
 
-export const toRows = (
-  steps: ReadonlyArray<Pick<SpScaleStep, 'points' | 'maxMinutes'>>,
-): Array<Row> =>
+export interface ToRowsProps {
+  steps: ReadonlyArray<Pick<SpScaleStep, 'points' | 'maxMinutes'>>
+}
+
+export const toRows = ({ steps }: ToRowsProps): Array<Row> =>
   steps.map((step) => ({
     key: nextRowKey(),
     points: String(step.points),

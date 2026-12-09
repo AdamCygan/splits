@@ -14,13 +14,17 @@ export const feedbackKeys = {
 
 export const myFeedbackQuery = queryOptions({
   queryKey: feedbackKeys.mine,
-  queryFn: () => unwrap(feedbackApi.mine()),
+  queryFn: () => unwrap({ promise: feedbackApi.mine() }),
 })
 
-export const adminFeedbackQuery = (filter: AdminFeedbackFilter) =>
+export interface AdminFeedbackQueryProps {
+  filter: AdminFeedbackFilter
+}
+
+export const adminFeedbackQuery = ({ filter }: AdminFeedbackQueryProps) =>
   queryOptions({
     queryKey: feedbackKeys.admin(filter),
-    queryFn: () => unwrap(feedbackApi.admin.list(filter)),
+    queryFn: () => unwrap({ promise: feedbackApi.admin.list(filter) }),
     placeholderData: keepPreviousData,
   })
 
@@ -28,7 +32,7 @@ export const adminFeedbackQuery = (filter: AdminFeedbackFilter) =>
 export const adminFeedbackOpenQuery = queryOptions({
   queryKey: feedbackKeys.adminOpen,
   queryFn: async () =>
-    (await unwrap(feedbackApi.admin.list({ status: 'new' }))).open,
+    (await unwrap({ promise: feedbackApi.admin.list({ status: 'new' }) })).open,
   refetchInterval: 60_000,
   retry: false,
 })

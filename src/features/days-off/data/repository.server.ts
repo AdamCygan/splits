@@ -12,18 +12,39 @@ const toDayOff = (row: typeof schema.daysOff.$inferSelect): DayOff => ({
   note: row.note,
 })
 
-const inRange = (scope: Scope, from: string, to: string) =>
-  and(inScope(schema.daysOff, scope), between(schema.daysOff.date, from, to))
+interface InRangeProps {
+  scope: Scope
+  from: string
+  to: string
+}
+
+const inRange = ({ scope, from, to }: InRangeProps) =>
+  and(
+    inScope({ table: schema.daysOff, scope }),
+    between(schema.daysOff.date, from, to),
+  )
+
+export interface ListDaysOffProps {
+  scope: Scope
+  from: string
+  to: string
+}
 
 /** Dni wolne konta w zakresie dat, od najwcześniejszego. */
-export async function listDaysOff(scope: Scope, from: string, to: string) {
+export async function listDaysOff({ scope, from, to }: ListDaysOffProps) {
   const rows = await database
     .select()
     .from(schema.daysOff)
-    .where(inRange(scope, from, to))
+    .where(inRange({ scope, from, to }))
     .orderBy(asc(schema.daysOff.date))
 
   return rows.map(toDayOff)
+}
+
+export interface SetDaysOffProps {
+  scope: Scope
+  input: DayOffInput
+  length: number
 }
 
 /**
@@ -31,11 +52,7 @@ export async function listDaysOff(scope: Scope, from: string, to: string) {
  * z ustawień są pomijane, chyba że zakres to jeden dzień. Istniejące dni wolne dostają
  * nowy rodzaj i notatkę. Zwraca zapisane dni, od najwcześniejszego.
  */
-export async function setDaysOff(
-  scope: Scope,
-  input: DayOffInput,
-  length: number,
-) {
+export async function setDaysOff({ scope, input, length }: SetDaysOffProps) {
   const note = input.note?.trim() || null
   const rows = await database.transaction(async (transaction) => {
     const [settings] = await transaction
@@ -44,12 +61,12 @@ export async function setDaysOff(
       .where(eq(schema.workspaceSettings.workspaceId, scope.workspaceId))
     const working = settings?.workingDays ?? [1, 2, 3, 4, 5]
     const dates = Array.from({ length }, (_unused, index) =>
-      addDays(input.from, index),
+      addDays({ value: input.from, days: index }),
     )
     const picked =
       length === 1
         ? dates
-        : dates.filter((date) => working.includes(weekday(date)))
+        : dates.filter((date) => working.includes(weekday({ value: date })))
     const hasNoDays = picked.length === 0
     if (hasNoDays) {
       return []
@@ -59,7 +76,7 @@ export async function setDaysOff(
       .insert(schema.daysOff)
       .values(
         picked.map((date) => ({
-          ...owner(scope),
+          ...owner({ scope }),
           date,
           kind: input.kind,
           note,
@@ -77,7 +94,13 @@ export async function setDaysOff(
     .map(toDayOff)
 }
 
+export interface RemoveDaysOffProps {
+  scope: Scope
+  from: string
+  to: string
+}
+
 /** Usuwa dni wolne konta z zakresu (cały urlop albo jeden dzień). */
-export async function removeDaysOff(scope: Scope, from: string, to: string) {
-  await database.delete(schema.daysOff).where(inRange(scope, from, to))
+export async function removeDaysOff({ scope, from, to }: RemoveDaysOffProps) {
+  await database.delete(schema.daysOff).where(inRange({ scope, from, to }))
 }

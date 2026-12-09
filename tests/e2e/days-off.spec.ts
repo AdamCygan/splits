@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { expectNoA11yViolations, signInWithSamples } from './helpers'
 
 test.describe('days off', () => {
-  test.beforeEach(async ({ page }) => signInWithSamples(page))
+  test.beforeEach(async ({ page }) => signInWithSamples({ page }))
 
   test('Should mark today as sick leave and remove it again', async ({
     page,
@@ -13,7 +13,7 @@ test.describe('days off', () => {
 
     await dialog.getByText('Sick leave', { exact: true }).click()
     await dialog.getByLabel(/^Note/).fill('Flu')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await dialog.getByRole('button', { name: 'Save day off' }).click()
     await expect(page.getByText('Marked 1 day off')).toBeVisible()
 
@@ -54,7 +54,7 @@ test.describe('days off', () => {
     await expect(page.getByText('Vacation: Christmas')).toBeVisible()
     await expect(page.getByText(/, 9 days$/)).toBeVisible()
     await expect(page.getByText('This year: Vacation: 9 days')).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
     await page.getByRole('button', { name: /^Remove Vacation, / }).click()
     await page

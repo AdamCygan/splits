@@ -56,7 +56,11 @@ const statusByCode = {
 
 export type ErrorStatus = (typeof statusByCode)[ServerErrorCode]
 
-export const httpStatusOf = (code: ServerErrorCode): ErrorStatus =>
+export interface HttpStatusOfProps {
+  code: ServerErrorCode
+}
+
+export const httpStatusOf = ({ code }: HttpStatusOfProps): ErrorStatus =>
   statusByCode[code]
 
 const codeByStatus = new Map<number, ServerErrorCode>(
@@ -69,8 +73,12 @@ const codeByStatus = new Map<number, ServerErrorCode>(
 /** Od tego statusu błąd leży po stronie serwera (5xx). */
 const FIRST_SERVER_STATUS = 500
 
+export interface ErrorCodeOfProps {
+  status: number
+}
+
 /** Status HTTP odpowiedzi → rodzaj błędu; nieznane 5xx to błąd serwera, inne 4xx to złe dane. */
-export function errorCodeOf(status: number): ServerErrorCode {
+export function errorCodeOf({ status }: ErrorCodeOfProps): ServerErrorCode {
   const known = codeByStatus.get(status)
   if (known) {
     return known

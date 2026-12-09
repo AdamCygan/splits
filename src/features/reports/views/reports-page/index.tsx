@@ -23,7 +23,7 @@ export interface ReportsPageProps {
  * Stan i dane: `useReportsViewModel`; obliczenia: domain/report.
  */
 export function ReportsPage({ initialSprintId }: ReportsPageProps) {
-  const messages = useMessages(reportsMessages)
+  const messages = useMessages({ dictionary: reportsMessages })
   const viewModel = useReportsViewModel({ initialSprintId })
 
   return (
@@ -100,7 +100,7 @@ interface FreeLimitNoteProps {
 
 /** Plan Free: okres sięga dalej niż historia planu, więc pokazujemy tylko ostatnie dni. */
 function FreeLimitNote({ viewModel }: FreeLimitNoteProps) {
-  const messages = useMessages(reportsMessages)
+  const messages = useMessages({ dictionary: reportsMessages })
   const { locale } = useI18n()
   const { oldest } = viewModel
   const hasNoHistoryLimit = !viewModel.clamped || !oldest
@@ -110,12 +110,19 @@ function FreeLimitNote({ viewModel }: FreeLimitNoteProps) {
 
   return (
     <p className="mb-6 rounded-xl border border-line bg-muted/50 px-4 py-3 text-sm">
-      {fmt(messages.freeLimit, {
-        days: FREE_LIMITS.historyDays,
-        date: formatDate(locale, oldest, {
-          day: 'numeric',
-          month: 'long',
-        }),
+      {fmt({
+        template: messages.freeLimit,
+        variables: {
+          days: FREE_LIMITS.historyDays,
+          date: formatDate({
+            locale,
+            date: oldest,
+            options: {
+              day: 'numeric',
+              month: 'long',
+            },
+          }),
+        },
       })}{' '}
       <Link
         to="/app/settings/plan"

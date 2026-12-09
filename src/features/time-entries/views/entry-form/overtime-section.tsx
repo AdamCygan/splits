@@ -38,7 +38,7 @@ export function OvertimeSection({ viewModel }: OvertimeSectionProps) {
             </FieldLabel>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Input
-                {...fieldA11y(viewModel, 'overtime', true)}
+                {...fieldA11y({ viewModel, field: 'overtime', hint: true })}
                 inputMode="text"
                 autoComplete="off"
                 className="w-36"
@@ -53,15 +53,18 @@ export function OvertimeSection({ viewModel }: OvertimeSectionProps) {
                   type="button"
                   aria-pressed={
                     !draft.overtimeDuration.trim() ||
-                    parseDuration(draft.overtimeDuration) === minutes
+                    parseDuration({ raw: draft.overtimeDuration }) === minutes
                   }
                   onClick={() =>
                     viewModel.update({ overtimeDuration: String(minutes) })
                   }
                   className={chipClass}
                 >
-                  {fmt(messages.form.overtime.whole, {
-                    time: format.minutes(minutes),
+                  {fmt({
+                    template: messages.form.overtime.whole,
+                    variables: {
+                      time: format.minutes(minutes),
+                    },
                   })}
                 </button>
               ) : null}
@@ -73,9 +76,12 @@ export function OvertimeSection({ viewModel }: OvertimeSectionProps) {
             >
               {overtimeMinutes && overtimeMinutes > 0 && minutes ? (
                 <span className="font-medium text-ink">
-                  {fmt(messages.form.overtime.share, {
-                    overtime: format.minutes(overtimeMinutes),
-                    total: format.minutes(minutes),
+                  {fmt({
+                    template: messages.form.overtime.share,
+                    variables: {
+                      overtime: format.minutes(overtimeMinutes),
+                      total: format.minutes(minutes),
+                    },
                   })}{' '}
                 </span>
               ) : null}
@@ -91,7 +97,7 @@ export function OvertimeSection({ viewModel }: OvertimeSectionProps) {
               {messages.form.overtime.note}
             </FieldLabel>
             <Textarea
-              {...fieldA11y(viewModel, 'overtimeNote')}
+              {...fieldA11y({ viewModel, field: 'overtimeNote' })}
               rows={3}
               maxLength={ENTRY_LIMITS.overtimeNote}
               placeholder={messages.form.overtime.notePlaceholder}

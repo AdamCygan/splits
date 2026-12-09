@@ -26,8 +26,8 @@ const totalMinutes = sprint.reduce((total, row) => total + row.minutes, 0)
 const totalSp = sprint.reduce((total, row) => total + row.sp, 0)
 
 export function SprintBreakdown() {
-  const messages = useMessages(marketingMessages).sprintDemo
-  const workTypes = useMessages(commonMessages).workTypes
+  const messages = useMessages({ dictionary: marketingMessages }).sprintDemo
+  const workTypes = useMessages({ dictionary: commonMessages }).workTypes
   const format = useFormat()
   const { locale } = useI18n()
 
@@ -36,7 +36,7 @@ export function SprintBreakdown() {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="type-heading text-2xl">{messages.name}</p>
         <p className="text-sm text-ink-soft">
-          {formatDateRange(locale, '2025-11-03', '2025-11-14')},{' '}
+          {formatDateRange({ locale, from: '2025-11-03', to: '2025-11-14' })},{' '}
           {messages.workingDays}
         </p>
       </div>
@@ -115,7 +115,7 @@ export function SprintBreakdown() {
 
 /** Linijka skali SP: wartość i górny limit czasu. */
 export function SpScaleRuler() {
-  const messages = useMessages(marketingMessages).sprintDemo
+  const messages = useMessages({ dictionary: marketingMessages }).sprintDemo
   const format = useFormat()
 
   return (
@@ -124,7 +124,10 @@ export function SpScaleRuler() {
         <li key={step.points} className="bg-surface px-3 py-3">
           <p className="type-heading text-2xl">{format.number(step.points)}</p>
           <p className="text-sm text-ink-soft">
-            {fmt(messages.upTo, { time: format.minutes(step.maxMinutes) })}
+            {fmt({
+              template: messages.upTo,
+              variables: { time: format.minutes(step.maxMinutes) },
+            })}
           </p>
         </li>
       ))}

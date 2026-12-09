@@ -11,7 +11,7 @@ export const Route = createFileRoute('/_marketing/terms')({
 
     return seo({
       title: `${legalDocument.title} | ${site.name}`,
-      description: fillLegal(legalDocument.summary, ''),
+      description: fillLegal({ text: legalDocument.summary, date: '' }),
       path: '/terms',
     })
   },

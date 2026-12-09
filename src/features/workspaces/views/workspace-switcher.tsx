@@ -50,7 +50,7 @@ export interface WorkspaceSwitcherProps {
  * Alt+Shift+1…9, nowa przestrzeń i ustawienia. Jedno kliknięcie zmienia całą aplikację.
  */
 export function WorkspaceSwitcher({ compact = false }: WorkspaceSwitcherProps) {
-  const messages = useMessages(workspacesMessages)
+  const messages = useMessages({ dictionary: workspacesMessages })
   const { items, current, canCreate, shortcutOf } = useWorkspaces()
   const switchTo = useSwitchWorkspace()
   if (!current) {

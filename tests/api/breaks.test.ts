@@ -33,7 +33,7 @@ async function withTimer() {
       title: 'Focus block',
       link: null,
       storyPoints: null,
-      workDate: todayIn('Europe/Warsaw'),
+      workDate: todayIn({ timeZone: 'Europe/Warsaw' }),
       startTime: '00:00',
       endTime: null,
       durationMinutes: 0,
@@ -108,7 +108,7 @@ describe('breaks', () => {
       (await apiClient.get<Break | null>('/breaks/running')).body,
     ).toBeNull()
     const day = await apiClient.get<Array<Break>>(
-      `/breaks?date=${todayIn('Europe/Warsaw')}`,
+      `/breaks?date=${todayIn({ timeZone: 'Europe/Warsaw' })}`,
     )
 
     expect(day.body[0]).toMatchObject({ running: false, durationMinutes: 1 })
@@ -130,7 +130,7 @@ describe('breaks', () => {
 
   it('Should add a forgotten break, list the day and delete it', async () => {
     const { apiClient } = await registered()
-    const today = todayIn('Europe/Warsaw')
+    const today = todayIn({ timeZone: 'Europe/Warsaw' })
     const byTimes = await apiClient.post<Break>('/breaks', {
       workDate: today,
       startTime: '12:00',
@@ -164,7 +164,7 @@ describe('breaks', () => {
 
     expect(backwards.status).toBe(400)
     const future = await apiClient.post('/breaks', {
-      workDate: addDays(today, 1),
+      workDate: addDays({ value: today, days: 1 }),
       startTime: null,
       endTime: null,
       durationMinutes: 10,
@@ -185,7 +185,7 @@ describe('breaks', () => {
 
   it('Should correct a logged break by times or by duration', async () => {
     const { apiClient } = await registered()
-    const workDate = todayIn('Europe/Warsaw')
+    const workDate = todayIn({ timeZone: 'Europe/Warsaw' })
     const added = await apiClient.post<Break>('/breaks', {
       workDate,
       startTime: null,
@@ -233,7 +233,7 @@ describe('breaks', () => {
 
   it('Should not edit a running break or a break of another user', async () => {
     const { apiClient } = await withTimer()
-    const workDate = todayIn('Europe/Warsaw')
+    const workDate = todayIn({ timeZone: 'Europe/Warsaw' })
     const started = await apiClient.post<{ break: Break }>('/breaks/start')
     const change = {
       workDate,

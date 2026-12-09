@@ -24,9 +24,14 @@ export function ActionsTable({
   showTarget = true,
   caption,
 }: ActionsTableProps) {
-  const messages = useMessages(adminMessages).log
+  const messages = useMessages({ dictionary: adminMessages }).log
   const { tag } = useI18n()
-  const stamp = (value: string) =>
+
+  interface StampProps {
+    value: string
+  }
+
+  const stamp = ({ value }: StampProps) =>
     new Date(value).toLocaleString(tag, {
       dateStyle: 'medium',
       timeStyle: 'short',
@@ -37,7 +42,9 @@ export function ActionsTable({
       <RecordList label={caption}>
         {actions.map((action) => (
           <RecordCard key={action.id}>
-            <p className="text-sm text-ink-soft">{stamp(action.createdAt)}</p>
+            <p className="text-sm text-ink-soft">
+              {stamp({ value: action.createdAt })}
+            </p>
             <p className="mt-1 font-medium">
               <ActionLabel action={action} />
             </p>
@@ -88,7 +95,7 @@ export function ActionsTable({
             {actions.map((action) => (
               <tr key={action.id} className="border-t border-line align-top">
                 <td className="px-5 py-2.5 whitespace-nowrap text-ink-soft sm:px-6">
-                  {stamp(action.createdAt)}
+                  {stamp({ value: action.createdAt })}
                 </td>
                 <td className="px-3 py-2.5">
                   <ActionLabel action={action} />
@@ -116,7 +123,7 @@ interface ActionLabelProps {
 
 /** Co się stało (nazwa akcji) i szczegóły zmiany. */
 function ActionLabel({ action }: ActionLabelProps) {
-  const messages = useMessages(adminMessages).log
+  const messages = useMessages({ dictionary: adminMessages }).log
 
   return (
     <>
@@ -136,7 +143,7 @@ interface ActionTargetProps {
 
 /** Konto jako link do jego strony; usunięte konto i akcje na wielu kontach bez linku. */
 function ActionTarget({ action }: ActionTargetProps) {
-  const messages = useMessages(adminMessages).log
+  const messages = useMessages({ dictionary: adminMessages }).log
   if (!action.targetEmail) {
     return <>{messages.manyAccounts}</>
   }
@@ -144,7 +151,14 @@ function ActionTarget({ action }: ActionTargetProps) {
   const { targetUserId } = action
   const hasNoUserLink = !targetUserId || action.action === 'user.deleted'
   if (hasNoUserLink) {
-    return <>{fmt(messages.deletedAccount, { email: action.targetEmail })}</>
+    return (
+      <>
+        {fmt({
+          template: messages.deletedAccount,
+          variables: { email: action.targetEmail },
+        })}
+      </>
+    )
   }
 
   return (

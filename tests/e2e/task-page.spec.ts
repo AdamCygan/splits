@@ -3,7 +3,7 @@ import { expectNoA11yViolations, signInWithSamples } from './helpers'
 
 test.describe('task page', () => {
   test.beforeEach(async ({ page }) =>
-    signInWithSamples(page, { subscription: 'active' }),
+    signInWithSamples({ page, localeOrOptions: { subscription: 'active' } }),
   )
 
   test('Should show everything about one task, opened from the report', async ({
@@ -39,7 +39,7 @@ test.describe('task page', () => {
     await expect(
       page.getByRole('region', { name: 'What pulled you away' }),
     ).toContainText('Nothing logged between the sessions')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
     // Kontynuacja z poziomu zadania włącza timer.
     await page.getByRole('button', { name: 'Continue' }).click()

@@ -16,7 +16,7 @@ export interface EmailFieldProps {
  * prośba o potwierdzenie (z ponownym wysłaniem linku) albo oczekująca zmiana adresu.
  */
 export function EmailField({ viewModel }: EmailFieldProps) {
-  const messages = useMessages(settingsMessages)
+  const messages = useMessages({ dictionary: settingsMessages })
   const security = messages.security
 
   return (
@@ -26,7 +26,10 @@ export function EmailField({ viewModel }: EmailFieldProps) {
         hint={
           viewModel.verified
             ? undefined
-            : fmt(security.unverifiedText, { email: viewModel.email })
+            : fmt({
+                template: security.unverifiedText,
+                variables: { email: viewModel.email },
+              })
         }
       >
         {(fieldProps) => (
@@ -76,7 +79,10 @@ export function EmailField({ viewModel }: EmailFieldProps) {
         >
           <MailWarning aria-hidden className="size-4 shrink-0 text-ink-soft" />
           <span className="min-w-0 flex-1">
-            {fmt(security.pending, { email: viewModel.pendingEmail })}
+            {fmt({
+              template: security.pending,
+              variables: { email: viewModel.pendingEmail },
+            })}
           </span>
           <Button
             type="button"

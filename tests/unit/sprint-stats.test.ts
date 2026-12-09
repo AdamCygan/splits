@@ -25,7 +25,12 @@ const sprint: Sprint = {
   timeGoals: [],
 }
 let count = 0
-const entry = (over: Partial<TimeEntry>): TimeEntry => ({
+
+interface EntryProps {
+  over: Partial<TimeEntry>
+}
+
+const entry = ({ over }: EntryProps): TimeEntry => ({
   id: `e${count++}`,
   finishedAt: null,
   taskTypeId: 'task',
@@ -52,23 +57,31 @@ const entry = (over: Partial<TimeEntry>): TimeEntry => ({
 
 describe('sprintStats', () => {
   it('Should count only entries inside the sprint and SP once per task', () => {
-    const stats = sprintStats(
+    const stats = sprintStats({
       sprint,
-      [
-        entry({ durationMinutes: 120 }),
-        entry({ durationMinutes: 180, workDate: '2026-11-04' }),
-        entry({ title: 'PAY-150', storyPoints: 3, durationMinutes: 240 }),
+      entries: [
+        entry({ over: { durationMinutes: 120 } }),
+        entry({ over: { durationMinutes: 180, workDate: '2026-11-04' } }),
         entry({
-          taskTypeId: 'meeting',
-          title: 'Planning',
-          storyPoints: null,
-          durationMinutes: 90,
+          over: { title: 'PAY-150', storyPoints: 3, durationMinutes: 240 },
         }),
-        entry({ title: 'Old', workDate: '2026-11-01', durationMinutes: 600 }),
-        entry({ title: 'Next', workDate: '2026-11-16', durationMinutes: 600 }),
+        entry({
+          over: {
+            taskTypeId: 'meeting',
+            title: 'Planning',
+            storyPoints: null,
+            durationMinutes: 90,
+          },
+        }),
+        entry({
+          over: { title: 'Old', workDate: '2026-11-01', durationMinutes: 600 },
+        }),
+        entry({
+          over: { title: 'Next', workDate: '2026-11-16', durationMinutes: 600 },
+        }),
       ],
       types,
-    )
+    })
 
     expect(stats.minutes).toBe(630)
     expect(stats.storyPoints).toBe(8)
@@ -84,7 +97,7 @@ describe('sprintStats', () => {
   })
 
   it('Should be empty for a sprint without entries', () => {
-    expect(sprintStats(sprint, [], types)).toMatchObject({
+    expect(sprintStats({ sprint, entries: [], types })).toMatchObject({
       minutes: 0,
       storyPoints: 0,
       minutesPerSp: null,
@@ -96,24 +109,38 @@ describe('sprintStats', () => {
 describe('averageMinutesPerSp', () => {
   it('Should weight sprints by their story points', () => {
     expect(
-      averageMinutesPerSp([
-        { minutesPerSp: 120, storyPoints: 30 },
-        { minutesPerSp: 240, storyPoints: 10 },
-        { minutesPerSp: null, storyPoints: 0 },
-      ]),
+      averageMinutesPerSp({
+        stats: [
+          { minutesPerSp: 120, storyPoints: 30 },
+          { minutesPerSp: 240, storyPoints: 10 },
+          { minutesPerSp: null, storyPoints: 0 },
+        ],
+      }),
     ).toBe(150)
     expect(
-      averageMinutesPerSp([{ minutesPerSp: null, storyPoints: 0 }]),
+      averageMinutesPerSp({ stats: [{ minutesPerSp: null, storyPoints: 0 }] }),
     ).toBeNull()
   })
 })
 
 describe('sprintDay', () => {
   it('Should clamp to the sprint', () => {
-    expect(sprintDay(sprint, '2026-11-02')).toEqual({ day: 1, total: 14 })
-    expect(sprintDay(sprint, '2026-11-10')).toEqual({ day: 9, total: 14 })
-    expect(sprintDay(sprint, '2026-12-01')).toEqual({ day: 14, total: 14 })
-    expect(sprintDay(sprint, '2026-10-01')).toEqual({ day: 1, total: 14 })
+    expect(sprintDay({ sprint, today: '2026-11-02' })).toEqual({
+      day: 1,
+      total: 14,
+    })
+    expect(sprintDay({ sprint, today: '2026-11-10' })).toEqual({
+      day: 9,
+      total: 14,
+    })
+    expect(sprintDay({ sprint, today: '2026-12-01' })).toEqual({
+      day: 14,
+      total: 14,
+    })
+    expect(sprintDay({ sprint, today: '2026-10-01' })).toEqual({
+      day: 1,
+      total: 14,
+    })
   })
 })
 
@@ -125,48 +152,56 @@ describe('estimateOf', () => {
   ]
 
   it('Should compare time with the range for the task’s story points', () => {
-    expect(estimateOf({ storyPoints: 3, minutes: 300 }, scale)).toMatchObject({
+    expect(
+      estimateOf({ row: { storyPoints: 3, minutes: 300 }, scale }),
+    ).toMatchObject({
       status: 'within',
       min: 120,
       max: 480,
       overBy: 0,
     })
-    expect(estimateOf({ storyPoints: 3, minutes: 480 }, scale)?.status).toBe(
-      'within',
-    )
-    expect(estimateOf({ storyPoints: 3, minutes: 600 }, scale)).toMatchObject({
+    expect(
+      estimateOf({ row: { storyPoints: 3, minutes: 480 }, scale })?.status,
+    ).toBe('within')
+    expect(
+      estimateOf({ row: { storyPoints: 3, minutes: 600 }, scale }),
+    ).toMatchObject({
       status: 'over',
       overBy: 120,
     })
-    expect(estimateOf({ storyPoints: 3, minutes: 120 }, scale)?.status).toBe(
-      'under',
-    )
-    expect(estimateOf({ storyPoints: 1, minutes: 30 }, scale)?.status).toBe(
-      'within',
-    )
+    expect(
+      estimateOf({ row: { storyPoints: 3, minutes: 120 }, scale })?.status,
+    ).toBe('under')
+    expect(
+      estimateOf({ row: { storyPoints: 1, minutes: 30 }, scale })?.status,
+    ).toBe('within')
   })
   it('Should have no verdict without story points or outside the scale', () => {
-    expect(estimateOf({ storyPoints: null, minutes: 300 }, scale)).toBeNull()
-    expect(estimateOf({ storyPoints: 8, minutes: 300 }, scale)).toBeNull()
+    expect(
+      estimateOf({ row: { storyPoints: null, minutes: 300 }, scale }),
+    ).toBeNull()
+    expect(
+      estimateOf({ row: { storyPoints: 8, minutes: 300 }, scale }),
+    ).toBeNull()
   })
 })
 
 describe('sprint time goals', () => {
   it('Should compare time per kind of work with the goal and the pace', () => {
-    const progress = timeGoalProgress(
-      [
+    const progress = timeGoalProgress({
+      goals: [
         { taskTypeId: 'review', minutes: 360 },
         { taskTypeId: 'meeting', minutes: 300 },
         { taskTypeId: 'pair', minutes: 120 },
       ],
-      [
+      types: [
         { taskTypeId: 'review', minutes: 150 },
         { taskTypeId: 'meeting', minutes: 60 },
         { taskTypeId: 'pair', minutes: 150 },
       ],
-      5,
-      10,
-    )
+      day: 5,
+      total: 10,
+    })
 
     expect(progress).toEqual([
       // Połowa sprintu, cel 6h: oczekiwane 3h, jest 2h 30m (mniej niż 90%) → w tyle.
@@ -196,15 +231,20 @@ describe('sprint time goals', () => {
       },
     ])
     expect(
-      timeGoalProgress([{ taskTypeId: 'review', minutes: 360 }], [], 1, 10)[0],
+      timeGoalProgress({
+        goals: [{ taskTypeId: 'review', minutes: 360 }],
+        types: [],
+        day: 1,
+        total: 10,
+      })[0],
     ).toMatchObject({ minutes: 0, expected: 36, status: 'behind' })
     expect(
-      timeGoalProgress(
-        [{ taskTypeId: 'review', minutes: 360 }],
-        [{ taskTypeId: 'review', minutes: 170 }],
-        5,
-        10,
-      )[0]!.status,
+      timeGoalProgress({
+        goals: [{ taskTypeId: 'review', minutes: 360 }],
+        types: [{ taskTypeId: 'review', minutes: 170 }],
+        day: 5,
+        total: 10,
+      })[0]!.status,
     ).toBe('onTrack')
   })
 })

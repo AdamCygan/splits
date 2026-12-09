@@ -17,34 +17,50 @@ export const adminKeys = {
 
 export const adminStatsQuery = queryOptions({
   queryKey: adminKeys.stats,
-  queryFn: () => unwrap(adminApi.stats()),
+  queryFn: () => unwrap({ promise: adminApi.stats() }),
   // Brak dostępu (np. wymagane 2FA) nie jest chwilowym błędem: bez ponawiania.
   retry: false,
 })
 
-export const adminUsersQuery = (filter: AdminUserFilter) =>
+export interface AdminUsersQueryProps {
+  filter: AdminUserFilter
+}
+
+export const adminUsersQuery = ({ filter }: AdminUsersQueryProps) =>
   queryOptions({
     queryKey: adminKeys.users(filter),
-    queryFn: () => unwrap(adminApi.users(filter)),
+    queryFn: () => unwrap({ promise: adminApi.users(filter) }),
     placeholderData: keepPreviousData,
   })
 
-export const adminUserQuery = (id: string) =>
+export interface AdminUserQueryProps {
+  id: string
+}
+
+export const adminUserQuery = ({ id }: AdminUserQueryProps) =>
   queryOptions({
     queryKey: adminKeys.user(id),
-    queryFn: () => unwrap(adminApi.user(id)),
+    queryFn: () => unwrap({ promise: adminApi.user(id) }),
     retry: false,
   })
 
-export const adminInvoicesQuery = (id: string) =>
+export interface AdminInvoicesQueryProps {
+  id: string
+}
+
+export const adminInvoicesQuery = ({ id }: AdminInvoicesQueryProps) =>
   queryOptions({
     queryKey: adminKeys.invoices(id),
-    queryFn: () => unwrap(adminApi.invoices(id)),
+    queryFn: () => unwrap({ promise: adminApi.invoices(id) }),
   })
 
-export const adminActionsQuery = (filter: AdminActionFilter) =>
+export interface AdminActionsQueryProps {
+  filter: AdminActionFilter
+}
+
+export const adminActionsQuery = ({ filter }: AdminActionsQueryProps) =>
   queryOptions({
     queryKey: adminKeys.actions(filter),
-    queryFn: () => unwrap(adminApi.actions(filter)),
+    queryFn: () => unwrap({ promise: adminApi.actions(filter) }),
     placeholderData: keepPreviousData,
   })

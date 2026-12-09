@@ -35,7 +35,7 @@ export function I18nProvider({ locale, children }: I18nProviderProps) {
   const router = useRouter()
   const setLocale = useCallback(
     async (next: Locale) => {
-      persistLocale(next)
+      persistLocale({ locale: next })
       document.documentElement.lang = next
       // Ponowne uruchomienie loaderów: root odczyta nowy język z ciasteczka.
       await router.invalidate()
@@ -59,11 +59,15 @@ export function useI18n() {
   return context
 }
 
+export interface MessagesProps<T> {
+  dictionary: Record<Locale, T>
+}
+
 /**
  * Słownik danego obszaru w bieżącym języku. Każdy obszar ma osobny moduł { en, pl },
  * więc tłumaczenia ładują się razem z kodem strony, która ich używa.
  */
-export function useMessages<T>(dictionary: Record<Locale, T>): T {
+export function useMessages<T>({ dictionary }: MessagesProps<T>): T {
   return dictionary[useI18n().locale]
 }
 
@@ -86,46 +90,74 @@ export function useFormat() {
 
   return useMemo(() => {
     const time = (value: string | number) =>
-      clockTime(tag, typeof value === 'number' ? fromMinutes(value) : value)
+      clockTime({
+        tag,
+        time:
+          typeof value === 'number' ? fromMinutes({ minutes: value }) : value,
+      })
+
+    const timeRange = (start: string | number, end: string | number) =>
+      `${time(start)}–${time(end)}`
+    const session = (
+      start: string | null,
+      end: string | null,
+      minutes: number,
+    ) =>
+      start && end
+        ? `${time(start)}–${time(end)}, ${formatMinutes({ locale, total: minutes })}`
+        : formatMinutes({ locale, total: minutes })
+    const delta = (diff: number, forms: DeltaMessages) =>
+      diff > 0
+        ? fmt({
+            template: forms.over,
+            variables: { time: formatMinutes({ locale, total: diff }) },
+          })
+        : diff < 0
+          ? fmt({
+              template: forms.under,
+              variables: { time: formatMinutes({ locale, total: -diff }) },
+            })
+          : forms.exact
+    const money = (minorUnits: number, currency: string) =>
+      formatMoney({ tag, minorUnits, currency })
+    const minutesValue = (total: number) => formatMinutes({ locale, total })
+    const storyPoints = (points: number) => formatSp({ locale, points })
+    const number = (value: number, digits = 1) =>
+      formatNumber({ locale, value, maxFractionDigits: digits })
+    const day = (date: string, options: DayFormatOptions = {}) =>
+      formatDate({
+        locale,
+        date,
+        options: {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+          ...(options.year ? { year: 'numeric' } : {}),
+        },
+      })
+    const pluralValue = (
+      forms: Plural,
+      count: number,
+      variables?: Record<string, string | number>,
+    ) => plural({ locale, forms, count, variables })
 
     return {
       /** Godzina w formacie użytkownika: "HH:MM" albo minuty od północy. */
       time,
       /** Przedział godzin: „9:00–10:30”. */
-      timeRange: (start: string | number, end: string | number) =>
-        `${time(start)}–${time(end)}`,
+      timeRange,
       /** Godziny sesji z czasem („9:00–10:30, 1 h 30 min”) albo sam czas, gdy bez godzin. */
-      session: (start: string | null, end: string | null, minutes: number) =>
-        start && end
-          ? `${time(start)}–${time(end)}, ${formatMinutes(locale, minutes)}`
-          : formatMinutes(locale, minutes),
+      session,
       /** Różnica czasu wobec planu: „+30 min ponad”, „15 min mniej”, „dokładnie”. */
-      delta: (diff: number, forms: DeltaMessages) =>
-        diff > 0
-          ? fmt(forms.over, { time: formatMinutes(locale, diff) })
-          : diff < 0
-            ? fmt(forms.under, { time: formatMinutes(locale, -diff) })
-            : forms.exact,
+      delta,
       /** Kwota w najmniejszej jednostce waluty (np. centy ze Stripe). */
-      money: (minorUnits: number, currency: string) =>
-        formatMoney(tag, minorUnits, currency),
-      minutes: (total: number) => formatMinutes(locale, total),
-      sp: (points: number) => formatSp(locale, points),
-      number: (value: number, digits = 1) =>
-        formatNumber(locale, value, digits),
+      money,
+      minutes: minutesValue,
+      sp: storyPoints,
+      number,
       /** Krótki dzień: „czw., 26 lis” (z rokiem: „czw., 26 lis 2026”). */
-      day: (date: string, options: DayFormatOptions = {}) =>
-        formatDate(locale, date, {
-          weekday: 'short',
-          day: 'numeric',
-          month: 'short',
-          ...(options.year ? { year: 'numeric' } : {}),
-        }),
-      plural: (
-        forms: Plural,
-        count: number,
-        variables?: Record<string, string | number>,
-      ) => plural(locale, forms, count, variables),
+      day,
+      plural: pluralValue,
     }
     // `clock` w zależnościach: ta sama funkcja daje inny wynik po zmianie 12h/24h.
   }, [locale, tag, clock])

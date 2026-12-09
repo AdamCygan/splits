@@ -53,13 +53,16 @@ export const authRoutes = new Hono<AppEnv>()
   )
 
   .post('/register', async (context) => {
-    const meta = requestMeta(context)
+    const meta = requestMeta({ context })
 
-    rateLimit(`register:${meta.ip}`, 10, 60 * 60_000)
-    const input = await body(context, registerInput)
+    rateLimit({ key: `register:${meta.ip}`, max: 10, windowMs: 60 * 60_000 })
+    const input = await body({ context, schema: registerInput })
 
     return context.json(
-      respondWithSession(context, await registerAccount(meta, input)),
+      respondWithSession({
+        context,
+        opened: await registerAccount({ meta, input }),
+      }),
       201,
     )
   })
@@ -70,57 +73,69 @@ export const authRoutes = new Hono<AppEnv>()
    * a po 24 h jest usuwane (src/server/maintenance.ts).
    */
   .post('/demo', async (context) => {
-    const meta = requestMeta(context)
+    const meta = requestMeta({ context })
 
-    rateLimit(`demo:${meta.ip}`, 10, 60 * 60_000)
-    const input = await body(context, demoInput)
+    rateLimit({ key: `demo:${meta.ip}`, max: 10, windowMs: 60 * 60_000 })
+    const input = await body({ context, schema: demoInput })
 
     return context.json(
-      respondWithSession(context, await createDemoAccount(meta, input)),
+      respondWithSession({
+        context,
+        opened: await createDemoAccount({ meta, input }),
+      }),
       201,
     )
   })
 
   .post('/login', async (context) => {
-    const meta = requestMeta(context)
-    const input = await body(context, loginInput)
+    const meta = requestMeta({ context })
+    const input = await body({ context, schema: loginInput })
 
-    rateLimit(`login-ip:${meta.ip}`, 30, 15 * 60_000)
+    rateLimit({ key: `login-ip:${meta.ip}`, max: 30, windowMs: 15 * 60_000 })
     // Ten sam próg co blokada konta: nieistniejący login też dostaje 429 po tylu próbach,
     // więc odpowiedź 429 nie zdradza, czy konto istnieje.
-    rateLimit(
-      `login:${lower(input.login)}`,
-      MAX_FAILED_LOGINS,
-      LOCKOUT_MINUTES * 60_000,
-    )
-    const result = await loginWithPassword(meta, input)
+    rateLimit({
+      key: `login:${lower({ value: input.login })}`,
+      max: MAX_FAILED_LOGINS,
+      windowMs: LOCKOUT_MINUTES * 60_000,
+    })
+    const result = await loginWithPassword({ meta, input })
 
     // 2FA: hasło się zgadza, ale sesja dopiero po kodzie z aplikacji.
     return context.json(
-      'mfaRequired' in result ? result : respondWithSession(context, result),
+      'mfaRequired' in result
+        ? result
+        : respondWithSession({ context, opened: result }),
     )
   })
 
   /** Drugi krok logowania: bilet z pierwszego kroku + kod z aplikacji albo kod zapasowy. */
   .post('/login/2fa', async (context) => {
-    const meta = requestMeta(context)
-    const input = await body(context, mfaLoginInput)
+    const meta = requestMeta({ context })
+    const input = await body({ context, schema: mfaLoginInput })
 
-    rateLimit(`mfa-ip:${meta.ip}`, 30, 15 * 60_000)
+    rateLimit({ key: `mfa-ip:${meta.ip}`, max: 30, windowMs: 15 * 60_000 })
 
     return context.json(
-      respondWithSession(context, await loginWithSecondFactor(meta, input)),
+      respondWithSession({
+        context,
+        opened: await loginWithSecondFactor({ meta, input }),
+      }),
     )
   })
 
   /** Link z e-maila: potwierdzenie adresu po rejestracji albo nowego adresu po zmianie. */
   .post('/email/confirm', async (context) => {
-    const meta = requestMeta(context)
+    const meta = requestMeta({ context })
 
-    rateLimit(`email-confirm:${meta.ip}`, 30, 60 * 60_000)
-    const { token } = await body(context, tokenInput)
+    rateLimit({
+      key: `email-confirm:${meta.ip}`,
+      max: 30,
+      windowMs: 60 * 60_000,
+    })
+    const { token } = await body({ context, schema: tokenInput })
 
-    return context.json(await confirmEmail(token))
+    return context.json(await confirmEmail({ token }))
   })
 
   .post('/refresh', async (context) => {
@@ -129,53 +144,60 @@ export const authRoutes = new Hono<AppEnv>()
       throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
     }
 
-    const opened = await refreshSession(token, requestMeta(context))
+    const opened = await refreshSession({
+      token,
+      meta: requestMeta({ context }),
+    })
     if (!opened) {
-      clearSessionCookies(context)
+      clearSessionCookies({ context })
       throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
     }
 
-    return context.json(respondWithSession(context, opened))
+    return context.json(respondWithSession({ context, opened }))
   })
 
   .post('/logout', async (context) => {
     const token = getCookie(context, REFRESH_COOKIE)
     if (token) {
-      await endSession(token)
+      await endSession({ token })
     }
 
-    clearSessionCookies(context)
+    clearSessionCookies({ context })
 
     return context.body(null, 204)
   })
 
   .post('/forgot-password', async (context) => {
-    const meta = requestMeta(context)
+    const meta = requestMeta({ context })
 
-    rateLimit(`forgot:${meta.ip}`, 10, 60 * 60_000)
-    const { email } = await body(context, emailInput)
+    rateLimit({ key: `forgot:${meta.ip}`, max: 10, windowMs: 60 * 60_000 })
+    const { email } = await body({ context, schema: emailInput })
     const locale = context.get('locale')
 
-    rateLimit(`forgot:${lower(email)}`, 3, 60 * 60_000)
-    await requestPasswordReset(email, locale)
+    rateLimit({
+      key: `forgot:${lower({ value: email })}`,
+      max: 3,
+      windowMs: 60 * 60_000,
+    })
+    await requestPasswordReset({ email, locale })
 
     return context.body(null, 204)
   })
 
   .post('/reset-password', async (context) => {
-    const meta = requestMeta(context)
+    const meta = requestMeta({ context })
 
-    rateLimit(`reset:${meta.ip}`, 20, 60 * 60_000)
-    const input = await body(context, resetInput)
+    rateLimit({ key: `reset:${meta.ip}`, max: 20, windowMs: 60 * 60_000 })
+    const input = await body({ context, schema: resetInput })
 
-    await resetPassword(input)
+    await resetPassword({ input })
 
     return context.body(null, 204)
   })
 
   .get('/google', (context) => {
     const google = serverEnv.google
-    const redirectTo = safeRedirect(context.req.query('redirect'))
+    const redirectTo = safeRedirect({ value: context.req.query('redirect') })
     if (!google) {
       return context.redirect('/login?error=google_unavailable')
     }
@@ -217,7 +239,7 @@ export const authRoutes = new Hono<AppEnv>()
     const fail = () => context.redirect('/login?error=google')
     const state = getCookie(context, 'g_state')
     const verifier = getCookie(context, 'g_verifier')
-    const redirectTo = safeRedirect(getCookie(context, 'g_redirect'))
+    const redirectTo = safeRedirect({ value: getCookie(context, 'g_redirect') })
     const timeZone = getCookie(context, 'g_tz') ?? 'UTC'
 
     for (const name of ['g_state', 'g_verifier', 'g_redirect', 'g_tz']) {
@@ -283,14 +305,14 @@ export const authRoutes = new Hono<AppEnv>()
       : context.get('locale')
     const verified = { ...claims, email }
 
-    const outcome = await signInWithGoogle(
-      verified,
+    const outcome = await signInWithGoogle({
+      claims: verified,
       locale,
       timeZone,
-      requestMeta(context),
-    )
+      meta: requestMeta({ context }),
+    })
     if (outcome.opened) {
-      respondWithSession(context, outcome.opened)
+      respondWithSession({ context, opened: outcome.opened })
     }
 
     if (outcome.blocked) {

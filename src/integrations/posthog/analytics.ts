@@ -48,7 +48,11 @@ export function initAnalytics() {
   }
 }
 
-function withClient(callback: (posthog: PostHog) => void) {
+interface WithClientProps {
+  callback: (posthog: PostHog) => void
+}
+
+function withClient({ callback }: WithClientProps) {
   if (client) {
     callback(client)
   } else if (started) {
@@ -56,13 +60,23 @@ function withClient(callback: (posthog: PostHog) => void) {
   }
 }
 
-/** Zdarzenie produktowe, np. track('signup_completed', { plan: 'free' }). */
-export function track(event: string, properties?: Record<string, unknown>) {
-  withClient((posthog) => posthog.capture(event, properties))
+export interface TrackProps {
+  event: string
+  properties?: Record<string, unknown>
 }
 
-export function identify(userId: string, properties?: Record<string, unknown>) {
-  withClient((posthog) => posthog.identify(userId, properties))
+/** Zdarzenie produktowe, np. track('signup_completed', { plan: 'free' }). */
+export function track({ event, properties }: TrackProps) {
+  withClient({ callback: (posthog) => posthog.capture(event, properties) })
+}
+
+export interface IdentifyProps {
+  userId: string
+  properties?: Record<string, unknown>
+}
+
+export function identify({ userId, properties }: IdentifyProps) {
+  withClient({ callback: (posthog) => posthog.identify(userId, properties) })
 }
 
 /** Wycofanie zgody: przestajemy zbierać i usuwamy cookies/localStorage PostHoga. */
@@ -99,5 +113,5 @@ export function disableAnalytics() {
 }
 
 export function resetAnalytics() {
-  withClient((posthog) => posthog.reset())
+  withClient({ callback: (posthog) => posthog.reset() })
 }

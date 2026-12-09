@@ -9,7 +9,7 @@ import {
 
 export const feedbackInput = z.object({
   kind: z.enum(FEEDBACK_KINDS),
-  message: trimmed(FEEDBACK_MESSAGE.min, FEEDBACK_MESSAGE.max),
+  message: trimmed({ min: FEEDBACK_MESSAGE.min, max: FEEDBACK_MESSAGE.max }),
   page: z.string().max(2000).nullable().default(null),
   userAgent: z.string().max(1000).nullable().default(null),
 })
@@ -23,7 +23,7 @@ export const adminFeedbackFilterInput = z.object({
 export const adminFeedbackChangeInput = z
   .object({
     status: z.enum(FEEDBACK_STATUSES).optional(),
-    reply: trimmed(1, FEEDBACK_REPLY_MAX).nullable().optional(),
-    note: trimmed(1, 2000).nullable().optional(),
+    reply: trimmed({ min: 1, max: FEEDBACK_REPLY_MAX }).nullable().optional(),
+    note: trimmed({ min: 1, max: 2000 }).nullable().optional(),
   })
   .refine((patch) => Object.keys(patch).length > 0)

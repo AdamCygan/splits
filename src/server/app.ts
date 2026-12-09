@@ -53,10 +53,12 @@ import { WORKSPACE_COOKIE } from '#/features/workspaces/domain/workspaces'
 
 const VERSION = '1.0.0'
 
-function detectLocale(
-  cookie: string | undefined,
-  header: string | undefined,
-): Locale {
+interface DetectLocaleProps {
+  cookie: string | undefined
+  header: string | undefined
+}
+
+function detectLocale({ cookie, header }: DetectLocaleProps): Locale {
   const hasLocaleCookie = isLocale(cookie)
   if (hasLocaleCookie) {
     return cookie
@@ -84,9 +86,12 @@ if (serverEnv.isProduction) {
     console.warn(
       `[launch] Do uzupełnienia przed startem:\n - ${problems.join('\n - ')}`,
     )
-    void reportError(new Error(`Launch check: ${problems.join('; ')}`), {
-      level: 'warning',
-      tags: { area: 'launch-check' },
+    void reportError({
+      error: new Error(`Launch check: ${problems.join('; ')}`),
+      context: {
+        level: 'warning',
+        tags: { area: 'launch-check' },
+      },
     })
   }
 }
@@ -111,10 +116,10 @@ api.use('*', async (context, next) => {
   context.set('traceId', randomUUID())
   context.set(
     'locale',
-    detectLocale(
-      getCookie(context, LOCALE_COOKIE),
-      context.req.header('accept-language'),
-    ),
+    detectLocale({
+      cookie: getCookie(context, LOCALE_COOKIE),
+      header: context.req.header('accept-language'),
+    }),
   )
   context.header('Cache-Control', 'no-store')
   await ensureMigrated()
@@ -148,9 +153,9 @@ api.use('*', async (context, next) => {
 /** Wymaga ważnego access tokenu z ciasteczka httpOnly (BFF: strona nigdy nie widzi tokenu). */
 const requireAuth: MiddlewareHandler<AppEnv> = async (context, next) => {
   const token = getCookie(context, ACCESS_COOKIE)
-  const claims = token ? await verifyAccessToken(token) : null
+  const claims = token ? await verifyAccessToken({ token }) : null
   // Konto zablokowane albo usunięte przed chwilą: token jeszcze ważny, ale dostęp już odcięty.
-  const isAnonymousOrCutOff = !claims || isCutOff(claims.userId)
+  const isAnonymousOrCutOff = !claims || isCutOff({ userId: claims.userId })
   if (isAnonymousOrCutOff) {
     throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
   }
@@ -167,10 +172,10 @@ const requireAuth: MiddlewareHandler<AppEnv> = async (context, next) => {
 const withWorkspace: MiddlewareHandler<AppEnv> = async (context, next) => {
   context.set(
     'workspaceId',
-    await resolveWorkspace(
-      context.get('userId'),
-      getCookie(context, WORKSPACE_COOKIE),
-    ),
+    await resolveWorkspace({
+      userId: context.get('userId'),
+      requested: getCookie(context, WORKSPACE_COOKIE),
+    }),
   )
   await next()
 }
@@ -227,9 +232,18 @@ interface LocaleContext {
   get: (key: 'locale') => Locale | undefined
 }
 
+interface LocaleOfProps {
+  localeContext: LocaleContext
+}
+
 /** Locale z middleware; przy błędzie przed middleware (np. zły nagłówek) — angielski. */
-const localeOf = (localeContext: LocaleContext) =>
+const localeOf = ({ localeContext }: LocaleOfProps) =>
   localeContext.get('locale') ?? 'en'
+
+interface RespondProps {
+  context: Context<AppEnv>
+  body: ReturnType<typeof problem>
+}
 
 /**
  * Skaner bez sesji dostaje 401 pod każdym adresem, istniejącym czy nie, więc nie odróżni
@@ -237,27 +251,34 @@ const localeOf = (localeContext: LocaleContext) =>
  * zwykły użytkownik pod /admin, patrz requireAdmin).
  */
 /** Jedyne miejsce, gdzie odpowiedź z błędem dostaje status HTTP (z Problem Details). */
-const respond = (context: Context<AppEnv>, body: ReturnType<typeof problem>) =>
+const respond = ({ context, body }: RespondProps) =>
   context.json(body, body.status)
 
 api.notFound(async (context) => {
   const token = getCookie(context, ACCESS_COOKIE)
-  const claims = token ? await verifyAccessToken(token) : null
-  const locale = localeOf(context)
+  const claims = token ? await verifyAccessToken({ token }) : null
+  const locale = localeOf({ localeContext: context })
   if (claims) {
-    return respond(context, problem(locale, 'not_found', ErrorCode.NotFound))
+    return respond({
+      context,
+      body: problem({ locale, reason: 'not_found', code: ErrorCode.NotFound }),
+    })
   }
 
-  return respond(
+  return respond({
     context,
-    problem(locale, 'auth.no_session', ErrorCode.Unauthorized),
-  )
+    body: problem({
+      locale,
+      reason: 'auth.no_session',
+      code: ErrorCode.Unauthorized,
+    }),
+  })
 })
 
 api.onError(async (error, context) => {
-  const locale = localeOf(context)
+  const locale = localeOf({ localeContext: context })
   const traceId = context.get('traceId')
-  const known = error instanceof ApiError ? error : fromDatabaseError(error)
+  const known = error instanceof ApiError ? error : fromDatabaseError({ error })
   const where = {
     traceId,
     method: context.req.method,
@@ -271,37 +292,40 @@ api.onError(async (error, context) => {
     // Znane błędy po stronie serwera (np. Stripe niedostępny) też chcemy widzieć, jako ostrzeżenia.
     const isServerError = isServerSide(known.code)
     if (isServerError) {
-      await reportError(error, {
-        ...where,
-        level: 'warning',
-        tags: { ...where.tags, code: known.reason },
+      await reportError({
+        error,
+        context: {
+          ...where,
+          level: 'warning',
+          tags: { ...where.tags, code: known.reason },
+        },
       })
     }
 
-    return respond(
+    return respond({
       context,
-      problem(
+      body: problem({
         locale,
-        known.reason,
-        known.code,
-        known.field ? [known.field] : [],
+        reason: known.reason,
+        code: known.code,
+        fields: known.field ? [known.field] : [],
         traceId,
-      ),
-    )
+      }),
+    })
   }
 
   const isHttpException = error instanceof HTTPException
   if (isHttpException) {
-    return respond(
+    return respond({
       context,
-      problem(
+      body: problem({
         locale,
-        'validation.invalid',
-        errorCodeOf(error.status),
-        [],
+        reason: 'validation.invalid',
+        code: errorCodeOf({ status: error.status }),
+        fields: [],
         traceId,
-      ),
-    )
+      }),
+    })
   }
 
   console.error(
@@ -311,10 +335,16 @@ api.onError(async (error, context) => {
     context.req.path,
     error,
   )
-  await reportError(error, where)
+  await reportError({ error, context: where })
 
-  return respond(
+  return respond({
     context,
-    problem(locale, 'server.unexpected', ErrorCode.Server, [], traceId),
-  )
+    body: problem({
+      locale,
+      reason: 'server.unexpected',
+      code: ErrorCode.Server,
+      fields: [],
+      traceId,
+    }),
+  })
 })

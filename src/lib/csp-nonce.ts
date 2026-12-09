@@ -12,7 +12,11 @@ const KEY = Symbol.for('timeblame.cspNonce')
 
 type WithNonceStore = typeof globalThis & { [KEY]?: NonceStore }
 
-export function registerNonceStore(store: NonceStore) {
+export interface RegisterNonceStoreProps {
+  store: NonceStore
+}
+
+export function registerNonceStore({ store }: RegisterNonceStoreProps) {
   ;(globalThis as WithNonceStore)[KEY] = store
 }
 

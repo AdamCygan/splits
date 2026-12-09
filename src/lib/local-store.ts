@@ -1,16 +1,22 @@
 import { useSyncExternalStore } from 'react'
 
+export interface CreateLocalStoreProps<T extends string> {
+  key: string
+  values: ReadonlyArray<T>
+  fallback: T
+}
+
 /**
  * Mała preferencja tej przeglądarki w localStorage (motyw, format godziny): jedna z
  * dozwolonych wartości, z domyślną, która nie jest zapisywana. Bez localStorage (tryb
  * prywatny) wartość żyje w pamięci do odświeżenia. Komponenty czytają ją przez `use()`
  * i przerysowują się po `set()`.
  */
-export function createLocalStore<T extends string>(
-  key: string,
-  values: ReadonlyArray<T>,
-  fallback: T,
-) {
+export function createLocalStore<T extends string>({
+  key,
+  values,
+  fallback,
+}: CreateLocalStoreProps<T>) {
   const listeners = new Set<() => void>()
   let memory: T = fallback
 

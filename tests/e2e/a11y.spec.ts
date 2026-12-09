@@ -49,8 +49,12 @@ const settingsPages = appPages.filter((appPage) =>
   appPage.startsWith('/app/settings'),
 )
 
+interface SidewaysScrollProps {
+  page: Page
+}
+
 /** O ile piksli strona daje się przewinąć w bok (0 = mieści się w szerokości). */
-async function sidewaysScroll(page: Page) {
+async function sidewaysScroll({ page }: SidewaysScrollProps) {
   return page.evaluate(() => {
     window.scrollTo(400, window.scrollY)
 
@@ -58,8 +62,12 @@ async function sidewaysScroll(page: Page) {
   })
 }
 
-async function violations(page: Page) {
-  await settleAnimations(page)
+interface ViolationsProps {
+  page: Page
+}
+
+async function violations({ page }: ViolationsProps) {
+  await settleAnimations({ page })
   const result = await new AxeBuilder({ page })
     .withTags([
       'wcag2a',
@@ -77,7 +85,11 @@ async function violations(page: Page) {
   )
 }
 
-async function settle(page: Page) {
+interface SettleProps {
+  page: Page
+}
+
+async function settle({ page }: SettleProps) {
   await expect(page.locator('h1').first()).toBeVisible()
   await page.waitForLoadState('networkidle')
 }
@@ -86,55 +98,55 @@ test.describe('accessibility sweep', () => {
   // Animacje wyłączone: axe ocenia stan końcowy, nie klatkę w połowie przejścia.
   test.use({ reducedMotion: 'reduce' })
 
-  testEach(publicPages)(
+  testEach({ cases: publicPages })(
     'Should pass WCAG 2.2 AA and best practices on %s',
     async (path, page) => {
       await page.goto(path)
-      await settle(page)
-      expect(await violations(page)).toEqual([])
+      await settle({ page })
+      expect(await violations({ page })).toEqual([])
     },
   )
 
-  testEach(themedAppPages)(
+  testEach({ cases: themedAppPages })(
     'Should pass WCAG 2.2 AA and best practices on $path in the $theme theme',
     async ({ path, theme }, page) => {
-      await signInWithSamples(page)
+      await signInWithSamples({ page })
       await page.evaluate(
         (messages) => localStorage.setItem('ph-theme', messages),
         theme,
       )
       await page.goto(path)
-      await settle(page)
-      expect(await violations(page)).toEqual([])
+      await settle({ page })
+      expect(await violations({ page })).toEqual([])
     },
   )
 
-  testEach(publicPages)(
+  testEach({ cases: publicPages })(
     'Should reflow %s at 320 px without sideways scrolling',
     async (path, page) => {
       await page.setViewportSize({ width: 320, height: 640 })
       await page.goto(path)
-      await settle(page)
-      expect(await sidewaysScroll(page)).toBe(0)
+      await settle({ page })
+      expect(await sidewaysScroll({ page })).toBe(0)
     },
   )
 
-  testEach(appPages)(
+  testEach({ cases: appPages })(
     'Should reflow %s at 320 px without sideways scrolling',
     async (path, page) => {
-      await signInWithSamples(page)
+      await signInWithSamples({ page })
       await page.setViewportSize({ width: 320, height: 640 })
       await page.goto(path)
-      await settle(page)
-      expect(await sidewaysScroll(page)).toBe(0)
+      await settle({ page })
+      expect(await sidewaysScroll({ page })).toBe(0)
     },
   )
 
   test('Should move focus to the main content with the skip link', async ({
     page,
   }) => {
-    await signInWithSamples(page)
-    await settle(page)
+    await signInWithSamples({ page })
+    await settle({ page })
     await page.keyboard.press('Tab')
     const skip = page.getByRole('link', { name: 'Skip to main content' })
 
@@ -144,12 +156,12 @@ test.describe('accessibility sweep', () => {
     await expect(page.locator('#main')).toBeFocused()
   })
 
-  testEach(settingsPages)(
+  testEach({ cases: settingsPages })(
     'Should open %s without a false “unsaved changes” bar',
     async (path, page) => {
-      await signInWithSamples(page)
+      await signInWithSamples({ page })
       await page.goto(path)
-      await settle(page)
+      await settle({ page })
       await expect(
         page.getByRole('region', { name: 'You have unsaved changes' }),
       ).toHaveCount(0)
@@ -161,8 +173,8 @@ test.describe('high-contrast mode', () => {
   test.use({ forcedColors: 'active', reducedMotion: 'reduce' })
 
   test('Should keep focus and the selected item visible', async ({ page }) => {
-    await signInWithSamples(page)
-    await settle(page)
+    await signInWithSamples({ page })
+    await settle({ page })
     // Fokus: system usuwa cienie (ring), więc musi zostać obrys.
     await page.keyboard.press('Tab')
     await page.keyboard.press('Tab')
@@ -193,7 +205,7 @@ test.describe('focus is not hidden under sticky bars', () => {
     page,
   }, info) => {
     test.setTimeout(120_000)
-    await signInWithSamples(page)
+    await signInWithSamples({ page })
     // Działający timer = pasek na górze; na telefonie jest też dolna nawigacja.
     const form = page.getByRole('region', { name: 'Log time' })
 
@@ -204,49 +216,53 @@ test.describe('focus is not hidden under sticky bars', () => {
     await form.getByLabel('Title').fill('A11Y-1 Focus check')
     await form.getByRole('button', { name: 'Start timer' }).click()
     await page.goto('/app/settings/workday')
-    await settle(page)
-    const stops = await inSequence(numbered(45), async () => {
-      await page.keyboard.press('Tab')
+    await settle({ page })
+    const stops = await inSequence({
+      items: numbered({ count: 45 }),
+      run: async () => {
+        await page.keyboard.press('Tab')
 
-      return page.evaluate(() => {
-        const element = document.activeElement
-        const isNotFocusable =
-          !(element instanceof HTMLElement) || element === document.body
-        if (isNotFocusable) {
-          return null
-        }
+        return page.evaluate(() => {
+          const element = document.activeElement
+          const isNotFocusable =
+            !(element instanceof HTMLElement) || element === document.body
+          if (isNotFocusable) {
+            return null
+          }
 
-        // Ukryte pole (np. checkbox w etykiecie) sprawdzamy po widocznej etykiecie.
-        const label =
-          element.closest('label') ??
-          (element.id
-            ? document.querySelector(`label[for="${element.id}"]`)
-            : null)
-        const target =
-          element.classList.contains('sr-only') && label instanceof HTMLElement
-            ? label
-            : element
-        const boundingClientRect = target.getBoundingClientRect()
-        const isHidden =
-          boundingClientRect.width === 0 || boundingClientRect.height === 0
-        if (isHidden) {
-          return null
-        }
+          // Ukryte pole (np. checkbox w etykiecie) sprawdzamy po widocznej etykiecie.
+          const label =
+            element.closest('label') ??
+            (element.id
+              ? document.querySelector(`label[for="${element.id}"]`)
+              : null)
+          const target =
+            element.classList.contains('sr-only') &&
+            label instanceof HTMLElement
+              ? label
+              : element
+          const boundingClientRect = target.getBoundingClientRect()
+          const isHidden =
+            boundingClientRect.width === 0 || boundingClientRect.height === 0
+          if (isHidden) {
+            return null
+          }
 
-        const centerX = boundingClientRect.left + boundingClientRect.width / 2
-        const centerY = boundingClientRect.top + boundingClientRect.height / 2
-        const top = document.elementFromPoint(centerX, centerY)
-        const covered =
-          !!top && !target.contains(top) && !top.contains(target)
-            ? !!top.closest(
-                'header, nav, [role="region"], [data-sonner-toaster]',
-              )
-            : false
+          const centerX = boundingClientRect.left + boundingClientRect.width / 2
+          const centerY = boundingClientRect.top + boundingClientRect.height / 2
+          const top = document.elementFromPoint(centerX, centerY)
+          const covered =
+            !!top && !target.contains(top) && !top.contains(target)
+              ? !!top.closest(
+                  'header, nav, [role="region"], [data-sonner-toaster]',
+                )
+              : false
 
-        return covered
-          ? `${element.tagName} "${(element.getAttribute('aria-label') ?? element.textContent).trim().slice(0, 40)}" under ${top?.closest('header, nav, [role="region"]')?.getAttribute('aria-label') ?? top?.tagName}`
-          : null
-      })
+          return covered
+            ? `${element.tagName} "${(element.getAttribute('aria-label') ?? element.textContent).trim().slice(0, 40)}" under ${top?.closest('header, nav, [role="region"]')?.getAttribute('aria-label') ?? top?.tagName}`
+            : null
+        })
+      },
     })
     const hidden = stops.filter((stop) => stop !== null)
 

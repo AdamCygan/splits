@@ -14,41 +14,53 @@ import {
 
 export const taskTypeRoutes = new Hono<AppEnv>()
   .get('/', async (context) =>
-    context.json(await listTaskTypes(scopeOf(context))),
+    context.json(await listTaskTypes({ scope: scopeOf({ context }) })),
   )
   .post('/', async (context) => {
-    const input = cleanType(await body(context, taskTypeInput))
-    const scope = scopeOf(context)
-    const created = await mirrored(
+    const input = cleanType({
+      input: await body({ context, schema: taskTypeInput }),
+    })
+    const scope = scopeOf({ context })
+    const created = await mirrored({
       scope,
-      applyOf(context),
-      'workTypes',
-      null,
-      () => createTaskType(scope, input),
-      (taskType) => taskType.id,
-    )
+      apply: applyOf({ context }),
+      kind: 'workTypes',
+      id: null,
+      operation: () => createTaskType({ scope, input }),
+      idOf: (taskType) => taskType.id,
+    })
 
     return context.json(created, 201)
   })
   .put('/:id', async (context) => {
-    const input = cleanType(await body(context, taskTypeInput))
-    const scope = scopeOf(context)
+    const input = cleanType({
+      input: await body({ context, schema: taskTypeInput }),
+    })
+    const scope = scopeOf({ context })
     const id = context.req.param('id')
 
     return context.json(
-      await mirrored(scope, applyOf(context), 'workTypes', id, () =>
-        updateTaskType(scope, id, input),
-      ),
+      await mirrored({
+        scope,
+        apply: applyOf({ context }),
+        kind: 'workTypes',
+        id,
+        operation: () => updateTaskType({ scope, id, input }),
+      }),
     )
   })
   .post('/:id/:action{archive|restore}', async (context) => {
     const archived = context.req.param('action') === 'archive'
-    const scope = scopeOf(context)
+    const scope = scopeOf({ context })
     const id = context.req.param('id')
 
     return context.json(
-      await mirrored(scope, applyOf(context), 'workTypes', id, () =>
-        setTaskTypeArchived(scope, id, archived),
-      ),
+      await mirrored({
+        scope,
+        apply: applyOf({ context }),
+        kind: 'workTypes',
+        id,
+        operation: () => setTaskTypeArchived({ scope, id, archived }),
+      }),
     )
   })

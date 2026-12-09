@@ -3,9 +3,14 @@ import { daysOffApi } from '#/features/days-off/data/api'
 import { unwrap } from '#/lib/api-client'
 import { keys } from '#/shared/data/query-keys'
 
+export interface DaysOffQueryProps {
+  from: string
+  to: string
+}
+
 /** Dni wolne w zakresie dat (urlop, L4, święta). */
-export const daysOffQuery = (from: string, to: string) =>
+export const daysOffQuery = ({ from, to }: DaysOffQueryProps) =>
   queryOptions({
     queryKey: [...keys.daysOff, from, to],
-    queryFn: () => unwrap(daysOffApi.list(from, to)),
+    queryFn: () => unwrap({ promise: daysOffApi.list(from, to) }),
   })

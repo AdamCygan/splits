@@ -9,54 +9,70 @@ import { mutationFieldError, useDataMutation } from '#/shared/data/mutations'
 
 const EMPTY = { current: '', next: '', confirm: '' }
 
+export interface PasswordViewModelProps {
+  hasPassword: boolean
+}
+
 /**
  * ViewModel zmiany hasła. Konto założone przez Google nie ma hasła: pierwsze hasło
  * ustawia się bez podawania obecnego.
  */
-export function usePasswordViewModel(hasPassword: boolean) {
-  const messages = useMessages(settingsMessages).account
-  const copy = useMessages(authMessages).validation
+export function usePasswordViewModel({ hasPassword }: PasswordViewModelProps) {
+  const messages = useMessages({ dictionary: settingsMessages }).account
+  const copy = useMessages({ dictionary: authMessages }).validation
   const [draft, setDraft] = useState(EMPTY)
   const [submitted, setSubmitted] = useState(false)
-  const save = useDataMutation(accountApi.changePassword, {
-    invalidate: [],
-    success: messages.passwordSaved,
-    onSuccess: () => {
-      setDraft(EMPTY)
-      setSubmitted(false)
+  const save = useDataMutation({
+    callback: accountApi.changePassword,
+    options: {
+      invalidate: [],
+      success: messages.passwordSaved,
+      onSuccess: () => {
+        setDraft(EMPTY)
+        setSubmitted(false)
+      },
     },
   })
   const errors = {
     current:
       draft.current || !hasPassword
-        ? mutationFieldError(save.error, 'currentPassword')
+        ? mutationFieldError({ error: save.error, field: 'currentPassword' })
         : copy.passwordRequired,
     next:
-      passwordSchema(copy).safeParse(draft.next).error?.issues[0]?.message ??
-      null,
+      passwordSchema({ validationMessages: copy }).safeParse(draft.next).error
+        ?.issues[0]?.message ?? null,
     confirm: draft.confirm === draft.next ? null : messages.confirmError,
   }
-  const shown = (error: string | null) => (submitted ? error : null)
+
+  interface ShownProps {
+    error: string | null
+  }
+
+  const shown = ({ error }: ShownProps) => (submitted ? error : null)
+
+  const update = (patch: Partial<typeof EMPTY>) =>
+    setDraft((previousDraft) => ({ ...previousDraft, ...patch }))
+
+  const submit = (formEvent: FormEvent) => {
+    formEvent.preventDefault()
+    setSubmitted(true)
+    const canSubmit =
+      (draft.current || !hasPassword) && !errors.next && !errors.confirm
+    if (canSubmit) {
+      save.mutate({ currentPassword: draft.current, newPassword: draft.next })
+    }
+  }
 
   return {
     hasPassword,
     draft,
     saving: save.isPending,
     errors: {
-      current: shown(errors.current),
-      next: shown(errors.next),
-      confirm: shown(errors.confirm),
+      current: shown({ error: errors.current }),
+      next: shown({ error: errors.next }),
+      confirm: shown({ error: errors.confirm }),
     },
-    update: (patch: Partial<typeof EMPTY>) =>
-      setDraft((previousDraft) => ({ ...previousDraft, ...patch })),
-    submit: (formEvent: FormEvent) => {
-      formEvent.preventDefault()
-      setSubmitted(true)
-      const canSubmit =
-        (draft.current || !hasPassword) && !errors.next && !errors.confirm
-      if (canSubmit) {
-        save.mutate({ currentPassword: draft.current, newPassword: draft.next })
-      }
-    },
+    update,
+    submit,
   }
 }

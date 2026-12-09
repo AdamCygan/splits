@@ -24,7 +24,7 @@ export interface TaskFiltersProps {
  * sortowanie). Na telefonie wszystko poza wyszukiwaniem zwija się pod „Filtry (n)”.
  */
 export function TaskFilters({ viewModel }: TaskFiltersProps) {
-  const messages = useMessages(panelMessages).tasks
+  const messages = useMessages({ dictionary: panelMessages }).tasks
   const hidden = !viewModel.filtersOpen && 'max-sm:hidden'
 
   return (
@@ -111,7 +111,10 @@ export function TaskFilters({ viewModel }: TaskFiltersProps) {
                     {viewModel.sprintOptions.map((sprint) => (
                       <option key={sprint.id} value={`sprint:${sprint.id}`}>
                         {sprint.endsOn >= viewModel.today
-                          ? fmt(messages.currentSprint, { name: sprint.name })
+                          ? fmt({
+                              template: messages.currentSprint,
+                              variables: { name: sprint.name },
+                            })
                           : sprint.name}
                       </option>
                     ))}
@@ -132,7 +135,10 @@ export function TaskFilters({ viewModel }: TaskFiltersProps) {
       >
         <SlidersHorizontal aria-hidden />
         {viewModel.activeFilters > 0
-          ? fmt(messages.filtersCount, { n: viewModel.activeFilters })
+          ? fmt({
+              template: messages.filtersCount,
+              variables: { n: viewModel.activeFilters },
+            })
           : messages.filters}
         <ChevronDown
           aria-hidden

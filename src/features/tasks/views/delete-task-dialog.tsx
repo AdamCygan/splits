@@ -27,8 +27,8 @@ export function DeleteTaskDialog({
   onClose,
   onDeleted,
 }: DeleteTaskDialogProps) {
-  const messages = useMessages(entriesMessages).deleteTask
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: entriesMessages }).deleteTask
+  const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
   const remove = useDeleteTask({
     date,
@@ -43,8 +43,11 @@ export function DeleteTaskDialog({
     <ConfirmDialog
       open={task !== null}
       onOpenChange={(open) => !open && onClose()}
-      title={fmt(date ? messages.titleDay : messages.titleAll, {
-        name: task?.title ?? '',
+      title={fmt({
+        template: date ? messages.titleDay : messages.titleAll,
+        variables: {
+          name: task?.title ?? '',
+        },
       })}
       description={format
         .plural(date ? messages.textDay : messages.textAll, sessions)

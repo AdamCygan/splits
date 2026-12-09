@@ -51,16 +51,22 @@ export function FieldError({ viewModel, field }: FieldErrorProps) {
   )
 }
 
+export interface FieldA11yProps {
+  viewModel: EntryFormViewModel
+  field: EntryField
+  hint?: boolean
+}
+
 /** Wspólne atrybuty dostępności pola: id, aria-invalid i aria-describedby. */
-export function fieldA11y(
-  viewModel: EntryFormViewModel,
-  field: EntryField,
-  hint?: boolean,
-) {
+export function fieldA11y({ viewModel, field, hint }: FieldA11yProps) {
+  const id = viewModel.fieldId(field)
+  const ariaInvalid = viewModel.issueText(field) ? true : undefined
+  const ariaDescribedBy = viewModel.describedBy(field, hint)
+
   return {
-    id: viewModel.fieldId(field),
-    'aria-invalid': viewModel.issueText(field) ? true : undefined,
-    'aria-describedby': viewModel.describedBy(field, hint),
+    id,
+    'aria-invalid': ariaInvalid,
+    'aria-describedby': ariaDescribedBy,
   }
 }
 

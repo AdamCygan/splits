@@ -8,7 +8,13 @@ import { ErrorCode } from '#/shared/domain/error-code'
  */
 const hits = new Map<string, Array<number>>()
 
-export function rateLimit(key: string, max: number, windowMs: number) {
+export interface RateLimitProps {
+  key: string
+  max: number
+  windowMs: number
+}
+
+export function rateLimit({ key, max, windowMs }: RateLimitProps) {
   if (!serverEnv.rateLimits) {
     return
   }
@@ -35,6 +41,10 @@ export function rateLimit(key: string, max: number, windowMs: number) {
   }
 }
 
-export function resetRateLimit(key: string) {
+export interface ResetRateLimitProps {
+  key: string
+}
+
+export function resetRateLimit({ key }: ResetRateLimitProps) {
   hits.delete(key)
 }

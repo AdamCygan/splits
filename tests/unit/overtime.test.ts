@@ -38,56 +38,68 @@ const type = {
   descriptionRequirement: 'optional',
   storyPointsRequirement: 'optional',
 } as const
-const fields = (input: TimeEntryInput) =>
-  validateEntry(input, type).map(
+
+interface FieldsProps {
+  input: TimeEntryInput
+}
+
+const fields = ({ input }: FieldsProps) =>
+  validateEntry({ input, type }).map(
     (entryIssue) => `${entryIssue.field}:${entryIssue.code}`,
   )
 
 describe('overtime validation', () => {
   it('Should accept overtime that is part of the entry, up to the whole entry', () => {
-    expect(fields(base)).toEqual([])
-    expect(fields({ ...base, overtimeMinutes: 150 })).toEqual([])
+    expect(fields({ input: base })).toEqual([])
+    expect(fields({ input: { ...base, overtimeMinutes: 150 } })).toEqual([])
     expect(
-      fields({ ...base, overtimeMinutes: null, overtimeNote: null }),
+      fields({ input: { ...base, overtimeMinutes: null, overtimeNote: null } }),
     ).toEqual([])
   })
 
   it('Should need a description of what was done', () => {
-    expect(fields({ ...base, overtimeNote: null })).toEqual([
+    expect(fields({ input: { ...base, overtimeNote: null } })).toEqual([
       'overtimeNote:required',
     ])
-    expect(fields({ ...base, overtimeNote: '   ' })).toEqual([
+    expect(fields({ input: { ...base, overtimeNote: '   ' } })).toEqual([
       'overtimeNote:required',
     ])
-    expect(fields({ ...base, overtimeNote: 'x'.repeat(1001) })).toEqual([
-      'overtimeNote:too_long',
-    ])
+    expect(
+      fields({ input: { ...base, overtimeNote: 'x'.repeat(1001) } }),
+    ).toEqual(['overtimeNote:too_long'])
   })
 
   it('Should not be longer than the entry, zero or set on a running timer', () => {
-    expect(fields({ ...base, overtimeMinutes: 151 })).toEqual([
+    expect(fields({ input: { ...base, overtimeMinutes: 151 } })).toEqual([
       'overtime:over_duration',
     ])
-    expect(fields({ ...base, overtimeMinutes: 0 })).toEqual([
+    expect(fields({ input: { ...base, overtimeMinutes: 0 } })).toEqual([
       'overtime:invalid',
     ])
-    expect(fields({ ...base, overtimeMinutes: -1 })).toEqual([
+    expect(fields({ input: { ...base, overtimeMinutes: -1 } })).toEqual([
       'overtime:invalid',
     ])
     expect(
-      fields({ ...base, running: true, endTime: null, durationMinutes: 0 }),
+      fields({
+        input: { ...base, running: true, endTime: null, durationMinutes: 0 },
+      }),
     ).toEqual(['overtime:running'])
   })
 
   it('Should reject a description without overtime', () => {
-    expect(fields({ ...base, overtimeMinutes: null })).toEqual([
+    expect(fields({ input: { ...base, overtimeMinutes: null } })).toEqual([
       'overtime:required',
     ])
   })
 })
 
 let count = 0
-const entry = (over: Partial<TimeEntry>): TimeEntry => ({
+
+interface EntryProps {
+  over: Partial<TimeEntry>
+}
+
+const entry = ({ over }: EntryProps): TimeEntry => ({
   id: `e${count++}`,
   ...base,
   finishedAt: null,
@@ -105,26 +117,32 @@ const entry = (over: Partial<TimeEntry>): TimeEntry => ({
 describe('overtime in reports and summaries', () => {
   const entries = [
     entry({
-      workDate: '2026-11-11',
-      startTime: '10:00',
-      endTime: '12:00',
-      durationMinutes: 120,
+      over: {
+        workDate: '2026-11-11',
+        startTime: '10:00',
+        endTime: '12:00',
+        durationMinutes: 120,
+      },
     }),
     entry({
-      overtimeMinutes: 90,
-      overtimeNote: 'Rolled back the cache change.',
+      over: {
+        overtimeMinutes: 90,
+        overtimeNote: 'Rolled back the cache change.',
+      },
     }),
     entry({
-      title: 'Other',
-      workDate: '2026-11-12',
-      overtimeMinutes: 30,
-      overtimeNote: 'Answered on-call page.',
+      over: {
+        title: 'Other',
+        workDate: '2026-11-12',
+        overtimeMinutes: 30,
+        overtimeNote: 'Answered on-call page.',
+      },
     }),
   ]
   const types = [{ id: 't', storyPointsRequirement: 'optional' as const }]
 
   it('Should sum overtime per task and in totals, as part of the time', () => {
-    const rows = groupTasks(entries, types)
+    const rows = groupTasks({ entries, types })
     const hotfix = rows.find((taskRow) => taskRow.title === 'Checkout hotfix')!
 
     expect(hotfix).toMatchObject({
@@ -132,17 +150,23 @@ describe('overtime in reports and summaries', () => {
       overtimeMinutes: 90,
       overtimeNotes: ['Rolled back the cache change.'],
     })
-    expect(totalsOf(rows)).toMatchObject({ minutes: 420, overtimeMinutes: 120 })
+    expect(totalsOf({ rows })).toMatchObject({
+      minutes: 420,
+      overtimeMinutes: 120,
+    })
   })
 
   it('Should add overtime columns to the CSV', () => {
-    const rows = groupTasks(entries, types).filter(
+    const rows = groupTasks({ entries, types }).filter(
       (taskRow) => taskRow.title === 'Checkout hotfix',
     )
-    const csv = reportCsv(rows, {
-      head: ['Task'],
-      typeName: () => 'Extra work',
-      projectName: () => '',
+    const csv = reportCsv({
+      rows,
+      labels: {
+        head: ['Task'],
+        typeName: () => 'Extra work',
+        projectName: () => '',
+      },
     })
 
     expect(csv.split('\r\n')[1]!).toContain(
@@ -152,19 +176,24 @@ describe('overtime in reports and summaries', () => {
 
   it('Should fill {overtime} in the task summary', () => {
     const own = entries.slice(0, 2)
-    const values = summaryValues('en', taskStats(own), own[0]!, {
-      name: 'Extra work',
+    const values = summaryValues({
+      locale: 'en',
+      stats: taskStats({ entries: own }),
+      entry: own[0]!,
+      type: {
+        name: 'Extra work',
+      },
     })
 
-    expect(renderSummary('{overtime}', values)).toMatch(
+    expect(renderSummary({ template: '{overtime}', values })).toMatch(
       /^Overtime: 1h 30m\n- .+, 1h 30m: Rolled back the cache change\.$/,
     )
-    const none = summaryValues(
-      'pl',
-      taskStats(own.slice(0, 1)),
-      own[0]!,
-      undefined,
-    )
+    const none = summaryValues({
+      locale: 'pl',
+      stats: taskStats({ entries: own.slice(0, 1) }),
+      entry: own[0]!,
+      type: undefined,
+    })
 
     expect(none.overtime).toBe('Bez nadgodzin')
   })

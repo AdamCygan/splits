@@ -55,7 +55,7 @@ export interface ReportsViewModelOptions {
 export function useReportsViewModel({
   initialSprintId,
 }: ReportsViewModelOptions) {
-  const messages = useMessages(reportsMessages)
+  const messages = useMessages({ dictionary: reportsMessages })
   const { locale } = useI18n()
   const navigate = useNavigate()
   const settings = useQuery(settingsQuery).data
@@ -63,29 +63,32 @@ export function useReportsViewModel({
   const sprints = useQuery(sprintsQuery).data ?? []
   const types = useQuery(taskTypesQuery).data ?? []
   const projects = useQuery(projectsQuery).data ?? []
-  const today = todayIn(settings?.timezone)
-  const isFree = !hasProAccess(user)
-  const oldest = historyStart(today, isFree ? FREE_LIMITS.historyDays : null)
+  const today = todayIn({ timeZone: settings?.timezone })
+  const isFree = !hasProAccess({ user })
+  const oldest = historyStart({
+    today,
+    historyDays: isFree ? FREE_LIMITS.historyDays : null,
+  })
 
   const [editing, setEditing] = useState<TaskRef | null>(null)
   const [chosen, setChosen] = useState<ReportPeriod | null>(
     initialSprintId ? `sprint:${initialSprintId}` : null,
   )
   const [custom, setCustom] = useState<ReportRange>(() => ({
-    from: addDays(today, -13),
+    from: addDays({ value: today, days: -13 }),
     to: today,
   }))
   const [typeId, setTypeId] = useState('')
   const [sort, setSort] = useState<SortState>({ by: 'minutes', dir: 'desc' })
 
-  const started = startedSprints(sprints, today).slice(0, RECENT_SPRINTS)
+  const started = startedSprints({ sprints, today }).slice(0, RECENT_SPRINTS)
   // Sprint z linku (strona Sprinty) może być starszy niż ostatnie: dokładamy go do listy.
   const linked = sprints.find(
     (listedSprint) => listedSprint.id === initialSprintId,
   )
   const recent =
     linked && !started.includes(linked) ? [...started, linked] : started
-  const current = currentSprint(recent, today)
+  const current = currentSprint({ sprints: recent, today })
   const fallback: ReportPeriod = current ? `sprint:${current.id}` : 'this_week'
   // Nieznany sprint w adresie (usunięty, cudzy) = zwykły domyślny okres.
   const period: ReportPeriod =
@@ -98,36 +101,90 @@ export function useReportsViewModel({
     ? sprints.find((listedSprint) => `sprint:${listedSprint.id}` === period)
     : undefined
   const { range, clamped } = reportRange({
-    period,
-    sprint,
-    custom,
-    today,
-    weekStartsOn: settings?.weekStartsOn ?? 1,
-    oldest,
+    options: {
+      period,
+      sprint,
+      custom,
+      today,
+      weekStartsOn: settings?.weekStartsOn ?? 1,
+      oldest,
+    },
   })
-  const valid = isValidRange(range)
+  const valid = isValidRange({ range })
 
   const entries = useQuery({
-    ...rangeEntriesQuery(range.from, range.to),
+    ...rangeEntriesQuery({ from: range.from, to: range.to }),
     enabled: valid,
   })
 
   const allRows = useMemo(
-    () => groupTasks(withElapsed(entries.data ?? [], Date.now()), types),
+    () =>
+      groupTasks({
+        entries: withElapsed({ entries: entries.data ?? [], now: Date.now() }),
+        types,
+      }),
     [entries.data, types],
   )
   const rows = typeId
     ? allRows.filter((taskRow) => taskRow.taskTypeId === typeId)
     : allRows
-  const sorted = sortRows(rows, sort.by, sort.dir)
-  const typeRows = byType(
-    allRows,
-    types.map((type) => type.id),
-  )
+  const sorted = sortRows({ rows, by: sort.by, direction: sort.dir })
+  const typeRows = byType({
+    rows: allRows,
+    typeOrder: types.map((type) => type.id),
+  })
   const allMinutes = typeRows.reduce((sum, typeRow) => sum + typeRow.minutes, 0)
   const typeOf = (id: string) => types.find((type) => type.id === id)
   const projectOf = (id: string | null) =>
     projects.find((project) => project.id === id)
+
+  const customValid = isValidRange({ range: custom })
+  const periodLabel = valid
+    ? formatDateRange({ locale, from: range.from, to: range.to })
+    : ''
+  const pending = entries.isPending && valid
+  const activeTypes = selectable({ items: types })
+  const chartEntries = (entries.data ?? []).filter(
+    (entry) => !typeId || entry.taskTypeId === typeId,
+  )
+  const totals = totalsOf({ rows })
+  const sessions = rows.reduce((sum, taskRow) => sum + taskRow.sessions, 0)
+  const percent = (minutes: number) =>
+    percentOf({ part: minutes, total: allMinutes })
+  const toggleType = (id: string) =>
+    setTypeId((currentTypeId) => (currentTypeId === id ? '' : id))
+  const toggleSort = (by: TaskSort) =>
+    setSort((currentSort) => nextSort({ sort: currentSort, by }))
+  const closeEdit = () => setEditing(null)
+
+  const openBucket = (chartBucket: ChartBucket) => {
+    const isDayBucket = chartBucket.unit === 'day'
+    if (isDayBucket) {
+      void navigate({ to: '/app/day', search: { date: chartBucket.from } })
+    } else {
+      setCustom({ from: chartBucket.from, to: chartBucket.to })
+      setChosen('custom')
+    }
+  }
+
+  const exportCsv = () => {
+    const csv = reportCsv({
+      rows: sorted,
+      labels: {
+        head: messages.csvHead,
+        typeName: (id) => typeOf(id)?.name ?? '',
+        projectName: (id) => projectOf(id)?.name ?? '',
+      },
+    })
+
+    // BOM: Excel rozpoznaje wtedy UTF-8 i polskie znaki.
+    downloadFile({
+      name: `timeblame-report-${range.from}_${range.to}.csv`,
+      parts: ['﻿', csv],
+      type: 'text/csv;charset=utf-8',
+    })
+    toast.success(messages.exported)
+  }
 
   return {
     today,
@@ -138,65 +195,39 @@ export function useReportsViewModel({
     current,
     period,
     custom,
-    customValid: isValidRange(custom),
+    customValid,
     typeId,
     sort,
     range,
     valid,
-    periodLabel: valid ? formatDateRange(locale, range.from, range.to) : '',
-    pending: entries.isPending && valid,
-    activeTypes: selectable(types),
+    periodLabel,
+    pending,
+    activeTypes,
     types,
     allRows,
     rows,
     sorted,
     // Wykresy liczą się z tych samych danych co tabela: filtr rodzaju zawęża wszystko.
-    chartEntries: (entries.data ?? []).filter(
-      (entry) => !typeId || entry.taskTypeId === typeId,
-    ),
-    totals: totalsOf(rows),
-    sessions: rows.reduce((sum, taskRow) => sum + taskRow.sessions, 0),
+    chartEntries,
+    totals,
+    sessions,
     typeRows,
     editing,
     typeOf,
     projectOf,
     /** Udział rodzaju w całym czasie okresu (bez filtra), w procentach. */
-    percent: (minutes: number) => percentOf(minutes, allMinutes),
+    percent,
     // akcje
     choosePeriod: setChosen,
     setCustom,
     setTypeId,
-    toggleType: (id: string) =>
-      setTypeId((currentTypeId) => (currentTypeId === id ? '' : id)),
-    toggleSort: (by: TaskSort) =>
-      setSort((currentSort) => nextSort(currentSort, by)),
+    toggleType,
+    toggleSort,
     edit: setEditing,
-    closeEdit: () => setEditing(null),
+    closeEdit,
     /** Słupek wykresu: dzień otwiera widok dnia, tydzień/miesiąc zawęża raport. */
-    openBucket: (chartBucket: ChartBucket) => {
-      const isDayBucket = chartBucket.unit === 'day'
-      if (isDayBucket) {
-        void navigate({ to: '/app/day', search: { date: chartBucket.from } })
-      } else {
-        setCustom({ from: chartBucket.from, to: chartBucket.to })
-        setChosen('custom')
-      }
-    },
-    exportCsv: () => {
-      const csv = reportCsv(sorted, {
-        head: messages.csvHead,
-        typeName: (id) => typeOf(id)?.name ?? '',
-        projectName: (id) => projectOf(id)?.name ?? '',
-      })
-
-      // BOM: Excel rozpoznaje wtedy UTF-8 i polskie znaki.
-      downloadFile(
-        `timeblame-report-${range.from}_${range.to}.csv`,
-        ['﻿', csv],
-        'text/csv;charset=utf-8',
-      )
-      toast.success(messages.exported)
-    },
+    openBucket,
+    exportCsv,
   }
 }
 

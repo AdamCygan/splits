@@ -53,8 +53,11 @@ export function TypePicker({ viewModel }: TypePickerProps) {
             </ContextMenuTrigger>
             <ContextMenuContent
               onCloseAutoFocus={(event) => event.preventDefault()}
-              aria-label={fmt(messages.form.quickMenu.label, {
-                name: archivable.name,
+              aria-label={fmt({
+                template: messages.form.quickMenu.label,
+                variables: {
+                  name: archivable.name,
+                },
               })}
             >
               <ContextMenuLabel>
@@ -71,8 +74,11 @@ export function TypePicker({ viewModel }: TypePickerProps) {
                   onSelect={() => viewModel.quickLog(archivable, quickDuration)}
                 >
                   <Clock aria-hidden />
-                  {fmt(messages.form.quickMenu.log, {
-                    time: format.minutes(quickDuration),
+                  {fmt({
+                    template: messages.form.quickMenu.log,
+                    variables: {
+                      time: format.minutes(quickDuration),
+                    },
                   })}
                 </ContextMenuItem>
               ))}

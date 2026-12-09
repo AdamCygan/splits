@@ -5,5 +5,5 @@ import { keys } from '#/shared/data/query-keys'
 
 export const templatesQuery = queryOptions({
   queryKey: keys.templates,
-  queryFn: () => unwrap(templatesApi.list()),
+  queryFn: () => unwrap({ promise: templatesApi.list() }),
 })

@@ -8,6 +8,10 @@ export const DEMO_LIFETIME_HOURS = 24
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
+export interface RunMaintenanceProps {
+  now?: number
+}
+
 /**
  * Sprzątanie bazy. Bez niego tabele rosną bez końca: każde odświeżenie sesji (co 15 minut
  * na aktywnego użytkownika) dopisuje wiersz do refresh_tokens.
@@ -16,7 +20,9 @@ const DAY = 24 * HOUR
  *  - tokeny resetu hasła wygasłe ponad dobę temu,
  *  - znaczniki webhooków Stripe starsze niż 90 dni (Stripe ponawia zdarzenia najwyżej przez 3 dni).
  */
-export async function runMaintenance(now = Date.now()) {
+export async function runMaintenance({
+  now = Date.now(),
+}: RunMaintenanceProps = {}) {
   const demo = await database
     .delete(users)
     .where(
@@ -63,7 +69,7 @@ export function startMaintenance() {
   const run = () =>
     runMaintenance().catch((error: unknown) => {
       console.error('[maintenance]', error)
-      void reportError(error, { tags: { area: 'maintenance' } })
+      void reportError({ error, context: { tags: { area: 'maintenance' } } })
     })
 
   setTimeout(run, 60_000).unref()
@@ -73,7 +79,7 @@ export function startMaintenance() {
   const remind = () =>
     runReminders().catch((error: unknown) => {
       console.error('[reminders]', error)
-      void reportError(error, { tags: { area: 'reminders' } })
+      void reportError({ error, context: { tags: { area: 'reminders' } } })
     })
 
   setInterval(remind, 15 * 60_000).unref()

@@ -11,50 +11,60 @@ import { mutationFieldError, useDataMutation } from '#/shared/data/mutations'
 import { useUnsavedWarning } from '#/shared/controllers/use-unsaved-warning'
 import { isDisplayName } from '../domain/account-forms'
 
+export interface ProfileViewModelProps {
+  user: User
+}
+
 /** ViewModel profilu: wyświetlana nazwa z paskiem zapisu (login i e-mail tylko do odczytu). */
-export function useProfileViewModel(user: User) {
-  const messages = useMessages(settingsMessages).account
+export function useProfileViewModel({ user }: ProfileViewModelProps) {
+  const messages = useMessages({ dictionary: settingsMessages }).account
   const [displayName, setDisplayName] = useState(user.displayName)
   const [submitted, setSubmitted] = useState(false)
-  const save = useDataMutation(
-    (input: ProfileInput) => accountApi.updateProfile(input),
-    {
+  const save = useDataMutation({
+    callback: (input: ProfileInput) => accountApi.updateProfile(input),
+    options: {
       invalidate: [keys.me],
       success: messages.profileSaved,
       onSuccess: (updated) => {
-        setCurrentUser(updated)
+        setCurrentUser({ user: updated })
         setSubmitted(false)
       },
     },
-  )
-  const valid = isDisplayName(displayName)
+  })
+  const valid = isDisplayName({ name: displayName })
   const dirty = displayName !== user.displayName
 
-  useUnsavedWarning(dirty)
+  useUnsavedWarning({ dirty })
+
+  const nameError = submitted
+    ? valid
+      ? mutationFieldError({ error: save.error, field: 'displayName' })
+      : messages.nameError
+    : null
+
+  const submit = (formEvent: FormEvent) => {
+    formEvent.preventDefault()
+    setSubmitted(true)
+
+    if (valid) {
+      save.mutate({ displayName: displayName.trim() })
+    }
+  }
+
+  const discard = () => {
+    setDisplayName(user.displayName)
+    setSubmitted(false)
+  }
 
   return {
     user,
     displayName,
     dirty,
     saving: save.isPending,
-    nameError: submitted
-      ? valid
-        ? mutationFieldError(save.error, 'displayName')
-        : messages.nameError
-      : null,
+    nameError,
     setDisplayName,
-    submit: (formEvent: FormEvent) => {
-      formEvent.preventDefault()
-      setSubmitted(true)
-
-      if (valid) {
-        save.mutate({ displayName: displayName.trim() })
-      }
-    },
-    discard: () => {
-      setDisplayName(user.displayName)
-      setSubmitted(false)
-    },
+    submit,
+    discard,
   }
 }
 

@@ -26,8 +26,8 @@ export interface WorkspaceDialogProps {
 
 /** Nowa przestrzeń (nazwa, kolor, z czego skopiować) albo zmiana nazwy i koloru. */
 export function WorkspaceDialog({ workspace, onClose }: WorkspaceDialogProps) {
-  const messages = useMessages(workspacesMessages)
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: workspacesMessages })
+  const app = useMessages({ dictionary: appMessages })
   const palette = usePalette()
   const form = useWorkspaceForm({ workspace, onDone: onClose })
   const source = form.sources.find(
@@ -45,7 +45,10 @@ export function WorkspaceDialog({ workspace, onClose }: WorkspaceDialogProps) {
         size="md"
         title={
           workspace
-            ? fmt(messages.dialog.editTitle, { name: workspace.name })
+            ? fmt({
+                template: messages.dialog.editTitle,
+                variables: { name: workspace.name },
+              })
             : messages.dialog.addTitle
         }
         description={form.isNew ? messages.settings.lead : undefined}
@@ -92,7 +95,7 @@ export function WorkspaceDialog({ workspace, onClose }: WorkspaceDialogProps) {
             legend={messages.dialog.color}
             value={form.color}
             onChange={form.setColor}
-            swatches={withCurrent(palette, form.color)}
+            swatches={withCurrent({ swatches: palette, current: form.color })}
           />
           {form.isNew && (
             <>
@@ -117,7 +120,10 @@ export function WorkspaceDialog({ workspace, onClose }: WorkspaceDialogProps) {
               </Field>
               {source && (
                 <CheckboxGroup
-                  legend={fmt(messages.dialog.copyWhat, { name: source.name })}
+                  legend={fmt({
+                    template: messages.dialog.copyWhat,
+                    variables: { name: source.name },
+                  })}
                   options={form.copyKinds.map((kind) => ({
                     value: kind,
                     label: messages.copyKinds[kind],
@@ -141,8 +147,8 @@ export interface CopyDialogProps {
 
 /** Kopiowanie wybranych rzeczy z innej przestrzeni do `target`. */
 export function CopyDialog({ target, onClose }: CopyDialogProps) {
-  const messages = useMessages(workspacesMessages)
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: workspacesMessages })
+  const app = useMessages({ dictionary: appMessages })
   const form = useCopyForm({ target, onDone: onClose })
 
   const onSubmit = (formEvent: FormEvent) => {
@@ -155,7 +161,10 @@ export function CopyDialog({ target, onClose }: CopyDialogProps) {
       <DialogContent
         size="md"
         title={messages.settings.copyTitle}
-        description={fmt(messages.settings.copyLead, { name: target.name })}
+        description={fmt({
+          template: messages.settings.copyLead,
+          variables: { name: target.name },
+        })}
         closeLabel={app.actions.close}
         footer={
           <>

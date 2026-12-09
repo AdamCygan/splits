@@ -3,10 +3,12 @@ import { addDays, diffDays } from '#/shared/domain/dates'
 
 export type SprintPhase = 'past' | 'current' | 'upcoming'
 
-export function sprintPhase(
-  sprint: Pick<Sprint, 'startsOn' | 'endsOn'>,
-  today: string,
-): SprintPhase {
+export interface SprintPhaseProps {
+  sprint: Pick<Sprint, 'startsOn' | 'endsOn'>
+  today: string
+}
+
+export function sprintPhase({ sprint, today }: SprintPhaseProps): SprintPhase {
   const isUpcoming = today < sprint.startsOn
   if (isUpcoming) {
     return 'upcoming'
@@ -28,12 +30,18 @@ export interface DateSpan {
 
 type Dated = DateSpan
 
+export interface StartedSprintsProps<TSprint extends Dated> {
+  sprints: ReadonlyArray<TSprint>
+  today: string
+  oldest?: string | null
+}
+
 /** Sprinty, które już się zaczęły, od najnowszego (opcjonalnie nie starsze niż `oldest`). */
-export function startedSprints<TSprint extends Dated>(
-  sprints: ReadonlyArray<TSprint>,
-  today: string,
-  oldest: string | null = null,
-): Array<TSprint> {
+export function startedSprints<TSprint extends Dated>({
+  sprints,
+  today,
+  oldest = null,
+}: StartedSprintsProps<TSprint>): Array<TSprint> {
   return sprints
     .filter(
       (sprint) =>
@@ -42,50 +50,87 @@ export function startedSprints<TSprint extends Dated>(
     .sort((left, right) => right.startsOn.localeCompare(left.startsOn))
 }
 
+export interface CurrentSprintProps<TSprint extends Dated> {
+  sprints: ReadonlyArray<TSprint>
+  today: string
+}
+
 /** Sprint, który trwa dziś (albo undefined). */
-export const currentSprint = <TSprint extends Dated>(
-  sprints: ReadonlyArray<TSprint>,
-  today: string,
-) => sprints.find((sprint) => sprintPhase(sprint, today) === 'current')
+export const currentSprint = <TSprint extends Dated>({
+  sprints,
+  today,
+}: CurrentSprintProps<TSprint>) =>
+  sprints.find((sprint) => sprintPhase({ sprint, today }) === 'current')
+
+export interface UpcomingSprintProps<TSprint extends Dated> {
+  sprints: ReadonlyArray<TSprint>
+  today: string
+}
 
 /** Najbliższy sprint, który się jeszcze nie zaczął. */
-export const upcomingSprint = <TSprint extends Dated>(
-  sprints: ReadonlyArray<TSprint>,
-  today: string,
-) =>
+export const upcomingSprint = <TSprint extends Dated>({
+  sprints,
+  today,
+}: UpcomingSprintProps<TSprint>) =>
   sprints
     .filter((sprint) => sprint.startsOn > today)
     .sort((left, right) => left.startsOn.localeCompare(right.startsOn))[0]
 
+export interface RangesOverlapProps {
+  span: DateSpan
+  other: DateSpan
+}
+
 /** Czy dwa przedziały dat (włącznie) nachodzą na siebie — to samo co EXCLUDE w bazie. */
-export function rangesOverlap(span: DateSpan, other: DateSpan) {
+export function rangesOverlap({ span, other }: RangesOverlapProps) {
   return span.startsOn <= other.endsOn && other.startsOn <= span.endsOn
 }
 
-export function sprintName(pattern: string, number: number) {
+export interface SprintNameProps {
+  pattern: string
+  number: number
+}
+
+export function sprintName({ pattern, number }: SprintNameProps) {
   return pattern.includes('{n}')
     ? pattern.replaceAll('{n}', String(number))
     : `${pattern} ${number}`
 }
 
+export interface CadenceSprintProps {
+  cadence: SprintCadence
+  number: number
+}
+
 /** N-ty sprint kadencji (numerowany od 1 od daty kotwicy). */
-export function cadenceSprint(cadence: SprintCadence, number: number) {
-  const startsOn = addDays(
-    cadence.anchorDate,
-    (number - 1) * cadence.lengthDays,
-  )
+export function cadenceSprint({ cadence, number }: CadenceSprintProps) {
+  const startsOn = addDays({
+    value: cadence.anchorDate,
+    days: (number - 1) * cadence.lengthDays,
+  })
+
+  const name = sprintName({ pattern: cadence.namePattern, number })
+  const endsOn = addDays({ value: startsOn, days: cadence.lengthDays - 1 })
 
   return {
     number,
-    name: sprintName(cadence.namePattern, number),
+    name,
     startsOn,
-    endsOn: addDays(startsOn, cadence.lengthDays - 1),
+    endsOn,
   }
 }
 
+export interface CadenceNumberAtProps {
+  cadence: SprintCadence
+  day: string
+}
+
 /** Numer sprintu kadencji obejmującego dany dzień (0 = przed kotwicą). */
-export function cadenceNumberAt(cadence: SprintCadence, day: string): number {
-  const offset = diffDays(cadence.anchorDate, day)
+export function cadenceNumberAt({
+  cadence,
+  day,
+}: CadenceNumberAtProps): number {
+  const offset = diffDays({ from: cadence.anchorDate, to: day })
   const isBeforeFirst = offset < 0
   if (isBeforeFirst) {
     return 0
@@ -94,17 +139,30 @@ export function cadenceNumberAt(cadence: SprintCadence, day: string): number {
   return Math.floor(offset / cadence.lengthDays) + 1
 }
 
+export interface PreviewCadenceProps {
+  cadence: SprintCadence
+  today: string
+  count?: number
+}
+
 /** Podgląd kolejnych sprintów od bieżącego (do formularza kadencji). */
-export function previewCadence(
-  cadence: SprintCadence,
-  today: string,
+export function previewCadence({
+  cadence,
+  today,
   count = 4,
-) {
-  const first = Math.max(1, cadenceNumberAt(cadence, today))
+}: PreviewCadenceProps) {
+  const first = Math.max(1, cadenceNumberAt({ cadence, day: today }))
 
   return Array.from({ length: count }, (_unused, index) =>
-    cadenceSprint(cadence, first + index),
+    cadenceSprint({ cadence, number: first + index }),
   )
+}
+
+export interface MissingCadenceSprintsProps {
+  cadence: SprintCadence
+  existing: ReadonlyArray<Pick<Sprint, 'startsOn' | 'endsOn' | 'number'>>
+  today: string
+  ahead?: number
 }
 
 /**
@@ -112,25 +170,25 @@ export function previewCadence(
  * plus `ahead` następnych (to robi job w tle w API przy auto_create).
  * Pomija sprinty kolidujące z już istniejącymi (np. utworzonymi ręcznie).
  */
-export function missingCadenceSprints(
-  cadence: SprintCadence,
-  existing: ReadonlyArray<Pick<Sprint, 'startsOn' | 'endsOn' | 'number'>>,
-  today: string,
+export function missingCadenceSprints({
+  cadence,
+  existing,
+  today,
   ahead = 1,
-) {
+}: MissingCadenceSprintsProps) {
   if (!cadence.autoCreate) {
     return []
   }
 
-  const last = Math.max(1, cadenceNumberAt(cadence, today)) + ahead
+  const last = Math.max(1, cadenceNumberAt({ cadence, day: today })) + ahead
   const out: Array<ReturnType<typeof cadenceSprint>> = []
 
   for (let index = 1; index <= last; index++) {
-    const candidate = cadenceSprint(cadence, index)
+    const candidate = cadenceSprint({ cadence, number: index })
     const taken = existing.some(
       (existingSprint) =>
         existingSprint.number === index ||
-        rangesOverlap(existingSprint, candidate),
+        rangesOverlap({ span: existingSprint, other: candidate }),
     )
     if (!taken) {
       out.push(candidate)
@@ -140,16 +198,21 @@ export function missingCadenceSprints(
   return out
 }
 
-export function sprintWorkingDays(
-  sprint: Pick<Sprint, 'startsOn' | 'endsOn'>,
-  workingDays: ReadonlyArray<number>,
-) {
-  const total = diffDays(sprint.startsOn, sprint.endsOn) + 1
+export interface SprintWorkingDaysProps {
+  sprint: Pick<Sprint, 'startsOn' | 'endsOn'>
+  workingDays: ReadonlyArray<number>
+}
+
+export function sprintWorkingDays({
+  sprint,
+  workingDays,
+}: SprintWorkingDaysProps) {
+  const total = diffDays({ from: sprint.startsOn, to: sprint.endsOn }) + 1
   let count = 0
 
   for (let index = 0; index < total; index++) {
     const day = new Date(
-      `${addDays(sprint.startsOn, index)}T00:00:00Z`,
+      `${addDays({ value: sprint.startsOn, days: index })}T00:00:00Z`,
     ).getUTCDay()
     const isWorkingDay = workingDays.includes(day)
     if (isWorkingDay) {
@@ -160,35 +223,41 @@ export function sprintWorkingDays(
   return count
 }
 
+export interface SprintOverviewProps<TSprint extends Dated> {
+  sprints: ReadonlyArray<TSprint>
+  today: string
+  history: number
+}
+
 /**
  * Sprinty na stronie Sprinty: bieżący, ostatnie zakończone (najnowsze pierwsze, do
  * `history`) i najbliższy przyszły. `shown` = bieżący + zakończone, `from` = pierwszy
  * dzień najstarszego z nich, `lastDay` = ostatni dzień, dla którego potrzebne są dni wolne.
  */
-export function sprintOverview<TSprint extends Dated>(
-  sprints: ReadonlyArray<TSprint>,
-  today: string,
-  history: number,
-) {
-  const started = startedSprints(sprints, today)
+export function sprintOverview<TSprint extends Dated>({
+  sprints,
+  today,
+  history,
+}: SprintOverviewProps<TSprint>) {
+  const started = startedSprints({ sprints, today })
   const current = started.find((sprint) => sprint.endsOn >= today)
   const past = started
     .filter((sprint) => sprint.endsOn < today)
     .slice(0, history)
-  const upcoming = upcomingSprint(sprints, today)
+  const upcoming = upcomingSprint({ sprints, today })
   const shown = current ? [current, ...past] : past
+
+  const from = shown.at(-1)?.startsOn ?? today
+  const lastDay = [...shown, upcoming]
+    .filter((sprint) => sprint !== undefined)
+    .reduce((max, sprint) => (sprint.endsOn > max ? sprint.endsOn : max), today)
 
   return {
     current,
     past,
     upcoming,
     shown,
-    from: shown.at(-1)?.startsOn ?? today,
-    lastDay: [...shown, upcoming]
-      .filter((sprint) => sprint !== undefined)
-      .reduce(
-        (max, sprint) => (sprint.endsOn > max ? sprint.endsOn : max),
-        today,
-      ),
+    from,
+    lastDay,
   }
 }

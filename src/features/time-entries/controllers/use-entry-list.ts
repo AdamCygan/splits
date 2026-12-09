@@ -23,22 +23,29 @@ export type EntryListDialog =
   | { kind: 'delete'; entry: TimeEntry }
   | { kind: 'deleteTask'; group: DayTaskGroup }
 
+export interface EntryListViewModelProps {
+  entries: ReadonlyArray<TimeEntry>
+}
+
 /**
  * ViewModel listy wpisów dnia: zadania z sesjami (domain/task-groups), ich typ, projekt
  * i numer ticketu, okna (edycja, kopia, przedłużenie, podsumowanie, usuwanie) oraz akcje
  * timera. Widoki kart i sesji tylko wywołują `open(...)` i akcje.
  */
-export function useEntryListViewModel(entries: ReadonlyArray<TimeEntry>) {
-  const messages = useMessages(entriesMessages)
+export function useEntryListViewModel({ entries }: EntryListViewModelProps) {
+  const messages = useMessages({ dictionary: entriesMessages })
   const types = useQuery(taskTypesQuery).data ?? []
   const projects = useQuery(projectsQuery).data ?? []
   const [dialog, setDialog] = useState<EntryListDialog | null>(null)
   const close = () => setDialog(null)
 
-  const remove = useDataMutation((id: string) => entriesApi.remove(id), {
-    invalidate: [entryKeys.all],
-    success: messages.list.deleted,
-    onSuccess: close,
+  const remove = useDataMutation({
+    callback: (id: string) => entriesApi.remove(id),
+    options: {
+      invalidate: [entryKeys.all],
+      success: messages.list.deleted,
+      onSuccess: close,
+    },
   })
   const updateNote = useUpdateNote()
   const stop = useStopTimer()
@@ -46,20 +53,35 @@ export function useEntryListViewModel(entries: ReadonlyArray<TimeEntry>) {
   const resume = useResumeTask()
 
   const typeOf = (id: string) => types.find((type) => type.id === id)
-  const tasks = dayTaskGroups(entries).map((group) => {
+  const tasks = dayTaskGroups({ entries }).map((group) => {
     const type = typeOf(group.latest.taskTypeId)
+
+    const projectValue = projects.find(
+      (project) => project.id === group.latest.projectId,
+    )
+    const taskKey = group.latest.link
+      ? extractTaskKey({ url: group.latest.link })
+      : null
+    const isMeeting = type?.kind === 'meeting'
+    const canNote = type?.descriptionRequirement !== 'hidden'
 
     return {
       ...group,
       type,
-      project: projects.find(
-        (project) => project.id === group.latest.projectId,
-      ),
-      taskKey: group.latest.link ? extractTaskKey(group.latest.link) : null,
-      isMeeting: type?.kind === 'meeting',
-      canNote: type?.descriptionRequirement !== 'hidden',
+      project: projectValue,
+      taskKey,
+      isMeeting,
+      canNote,
     }
   })
+
+  const timerBusy = stop.isPending || pause.isPending || resume.isPending
+  const pauseValue = (entry: TimeEntry) => pause.mutate(entry.id)
+  const stopValue = (entry: TimeEntry) => stop.mutate(entry.id)
+  const resumeValue = (entry: TimeEntry) => resume.mutate(entry.id)
+  const removeEntry = (entry: TimeEntry) => remove.mutate(entry.id)
+  const saveNote = (entry: TimeEntry, note: string) =>
+    updateNote.mutateAsync({ id: entry.id, note })
 
   return {
     tasks,
@@ -67,14 +89,13 @@ export function useEntryListViewModel(entries: ReadonlyArray<TimeEntry>) {
     open: setDialog,
     close,
     typeOf,
-    timerBusy: stop.isPending || pause.isPending || resume.isPending,
+    timerBusy,
     removing: remove.isPending,
-    pause: (entry: TimeEntry) => pause.mutate(entry.id),
-    stop: (entry: TimeEntry) => stop.mutate(entry.id),
-    resume: (entry: TimeEntry) => resume.mutate(entry.id),
-    removeEntry: (entry: TimeEntry) => remove.mutate(entry.id),
-    saveNote: (entry: TimeEntry, note: string) =>
-      updateNote.mutateAsync({ id: entry.id, note }),
+    pause: pauseValue,
+    stop: stopValue,
+    resume: resumeValue,
+    removeEntry,
+    saveNote,
   }
 }
 

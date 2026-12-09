@@ -2,11 +2,16 @@ import type { UserSettings } from '#/features/settings/data/dto'
 import type { Locale } from '#/i18n/config'
 import type * as schema from '#/server/db/schema'
 
+export interface ToSettingsProps {
+  userSettingRow: typeof schema.userSettings.$inferSelect
+  workspaceSettingRow: typeof schema.workspaceSettings.$inferSelect
+}
+
 /** Ustawienia widziane przez aplikację: konta (język, strefa…) i dnia pracy w bieżącej przestrzeni. */
-export const toSettings = (
-  userSettingRow: typeof schema.userSettings.$inferSelect,
-  workspaceSettingRow: typeof schema.workspaceSettings.$inferSelect,
-): UserSettings => ({
+export const toSettings = ({
+  userSettingRow,
+  workspaceSettingRow,
+}: ToSettingsProps): UserSettings => ({
   workdayTargetMinutes: workspaceSettingRow.workdayTargetMinutes,
   workingDays: [...workspaceSettingRow.workingDays].sort(
     (left, right) => left - right,

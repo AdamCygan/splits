@@ -7,8 +7,13 @@ import {
   signInWithSamples,
 } from './helpers'
 
+interface UserItemsProps {
+  page: Page
+  isMobile: boolean
+}
+
 /** Konta na liście: wiersze tabeli na komputerze, karty na telefonie. */
-const userItems = (page: Page, isMobile: boolean) =>
+const userItems = ({ page, isMobile }: UserItemsProps) =>
   isMobile
     ? page
         .getByRole('list', { name: 'Users', exact: true })
@@ -17,7 +22,7 @@ const userItems = (page: Page, isMobile: boolean) =>
 
 test.describe('admin panel', () => {
   test('Should keep regular users out', async ({ page }) => {
-    await signInWithSamples(page)
+    await signInWithSamples({ page })
     await page.goto('/app/admin')
     await expect(page).toHaveURL(/\/app$/)
   })
@@ -26,8 +31,10 @@ test.describe('admin panel', () => {
     page,
     isMobile,
   }) => {
-    await signInWithSamples(page, { role: 'admin' })
-    const other = await createSampleAccount({ emailVerified: false })
+    await signInWithSamples({ page, localeOrOptions: { role: 'admin' } })
+    const other = await createSampleAccount({
+      options: { emailVerified: false },
+    })
 
     await page.goto('/app/admin')
     await expect(
@@ -36,13 +43,13 @@ test.describe('admin panel', () => {
     await expect(
       page.getByRole('region', { name: 'Key numbers' }),
     ).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
     await page.getByLabel('Email', { exact: true }).selectOption('unverified')
     await expect(page).toHaveURL(/email=unverified/)
     await page.getByLabel('Search users').fill(other.email)
     await expect(page).toHaveURL(/q=sample-/)
-    const rows = userItems(page, isMobile).filter({ hasText: other.email })
+    const rows = userItems({ page, isMobile }).filter({ hasText: other.email })
 
     await expect(rows).toHaveCount(1)
     await expect(rows).toContainText('Email not confirmed')
@@ -78,16 +85,18 @@ test.describe('admin panel', () => {
     page,
     isMobile,
   }) => {
-    await signInWithSamples(page, { role: 'admin' })
+    await signInWithSamples({ page, localeOrOptions: { role: 'admin' } })
     const other = await createSampleAccount({
-      emailVerified: false,
-      twoFactor: true,
+      options: {
+        emailVerified: false,
+        twoFactor: true,
+      },
     })
 
     await page.goto('/app/admin')
     await page.getByLabel('Search users').fill(other.email)
     // Klik od razu, zanim wyszukiwanie trafi do adresu: spóźniony filtr nie może cofnąć na listę.
-    await userItems(page, isMobile)
+    await userItems({ page, isMobile })
       .filter({ hasText: other.email })
       .getByRole('link', { name: other.displayName })
       .click()
@@ -99,7 +108,7 @@ test.describe('admin panel', () => {
     await expect(page.getByRole('region', { name: 'Payments' })).toContainText(
       'Payments are off on this server.',
     )
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
     await security
       .getByRole('button', { name: 'Send confirmation link' })
@@ -130,7 +139,7 @@ test.describe('admin panel', () => {
     await expect(
       dialog.getByText('Write at least 10 characters.'),
     ).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await dialog
       .getByLabel('How you confirmed the owner’s identity')
       .fill('Replied from the account email with the invoice number')
@@ -175,7 +184,7 @@ test.describe('admin panel', () => {
   test('Should filter the activity log with the filters in the address', async ({
     page,
   }) => {
-    await signInWithSamples(page, { role: 'admin' })
+    await signInWithSamples({ page, localeOrOptions: { role: 'admin' } })
     await page.goto('/app/admin')
     await page
       .getByRole('navigation', { name: 'Admin sections' })
@@ -186,6 +195,6 @@ test.describe('admin panel', () => {
     ).toBeVisible()
     await page.getByLabel('Action').selectOption('user.blocked')
     await expect(page).toHaveURL(/action=user\.blocked/)
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 })

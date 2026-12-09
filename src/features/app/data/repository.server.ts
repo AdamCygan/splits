@@ -30,37 +30,41 @@ import {
   pausedOn,
 } from '#/features/time-entries/data/repository.server'
 
-export async function getBootstrap(scope: Scope) {
+export interface GetBootstrapProps {
+  scope: Scope
+}
+
+export async function getBootstrap({ scope }: GetBootstrapProps) {
   const [user, settings, workspaces] = await Promise.all([
-    currentUser(scope.userId),
-    readSettings(database, scope),
-    getWorkspaceState(scope),
+    currentUser({ userId: scope.userId }),
+    readSettings({ transaction: database, scope }),
+    getWorkspaceState({ scope }),
   ])
-  const today = todayIn(settings.timezone)
+  const today = todayIn({ timeZone: settings.timezone })
   const [types, scale, projects, templates, entries, paused, [running]] =
     await Promise.all([
       database
         .select()
         .from(schema.taskTypes)
-        .where(inScope(schema.taskTypes, scope))
+        .where(inScope({ table: schema.taskTypes, scope }))
         .orderBy(asc(schema.taskTypes.sortOrder)),
       database
         .select()
         .from(schema.storyPointScale)
-        .where(inScope(schema.storyPointScale, scope))
+        .where(inScope({ table: schema.storyPointScale, scope }))
         .orderBy(asc(schema.storyPointScale.points)),
       database
         .select()
         .from(schema.projects)
-        .where(inScope(schema.projects, scope))
+        .where(inScope({ table: schema.projects, scope }))
         .orderBy(asc(schema.projects.name)),
       database
         .select()
         .from(schema.quickTemplates)
-        .where(inScope(schema.quickTemplates, scope))
+        .where(inScope({ table: schema.quickTemplates, scope }))
         .orderBy(asc(schema.quickTemplates.sortOrder)),
-      entriesOn(database, scope, today),
-      pausedOn(database, scope, today),
+      entriesOn({ transaction: database, scope, date: today }),
+      pausedOn({ transaction: database, scope, date: today }),
       // Jeden timer na konto: może działać w innej przestrzeni niż bieżąca.
       database
         .select()
@@ -74,21 +78,31 @@ export async function getBootstrap(scope: Scope) {
     ])
   const here = running?.workspaceId === scope.workspaceId
 
+  const userValue = toUser({ userRow: user })
+  const taskTypes = types.map(toTaskType)
+  const scaleValue = scale.map(toScaleStep)
+  const projectsValue = projects.map(toProject)
+  const templatesValue = templates.map(toTemplate)
+  const entriesValue = entries.map(toEntry)
+  const pausedValue = paused.map(toEntry)
+  const runningValue = running && here ? toEntry(running) : null
+  const runningElsewhere =
+    running && !here
+      ? { workspaceId: running.workspaceId, entry: toEntry(running) }
+      : null
+
   return {
-    user: toUser(user),
+    user: userValue,
     settings,
     workspaces,
-    taskTypes: types.map(toTaskType),
-    scale: scale.map(toScaleStep),
-    projects: projects.map(toProject),
-    templates: templates.map(toTemplate),
+    taskTypes,
+    scale: scaleValue,
+    projects: projectsValue,
+    templates: templatesValue,
     today,
-    entries: entries.map(toEntry),
-    paused: paused.map(toEntry),
-    running: running && here ? toEntry(running) : null,
-    runningElsewhere:
-      running && !here
-        ? { workspaceId: running.workspaceId, entry: toEntry(running) }
-        : null,
+    entries: entriesValue,
+    paused: pausedValue,
+    running: runningValue,
+    runningElsewhere,
   }
 }

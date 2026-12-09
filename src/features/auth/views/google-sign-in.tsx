@@ -40,7 +40,7 @@ export interface GoogleSignInProps {
  * Pokazujemy go tylko, gdy serwer ma ustawione GOOGLE_CLIENT_ID i GOOGLE_CLIENT_SECRET.
  */
 export function GoogleSignIn({ redirectTo, className }: GoogleSignInProps) {
-  const messages = useMessages(authMessages)
+  const messages = useMessages({ dictionary: authMessages })
   const enabled = useGoogleAvailable()
   if (!enabled) {
     return null
@@ -54,7 +54,7 @@ export function GoogleSignIn({ redirectTo, className }: GoogleSignInProps) {
         <span aria-hidden className="h-px flex-1 bg-line" />
       </div>
       <a
-        href={googleSignInUrl(redirectTo)}
+        href={googleSignInUrl({ redirectTo })}
         className={cn(
           'flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-input bg-surface px-4 text-base font-medium shadow-xs hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none',
         )}

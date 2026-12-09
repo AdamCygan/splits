@@ -16,7 +16,11 @@ const STEP_SECONDS = 30
 const DIGITS = 6
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 
-export function base32Encode(bytes: Buffer): string {
+export interface Base32EncodeProps {
+  bytes: Buffer
+}
+
+export function base32Encode({ bytes }: Base32EncodeProps): string {
   let bits = 0
   let value = 0
   let out = ''
@@ -39,7 +43,11 @@ export function base32Encode(bytes: Buffer): string {
   return out
 }
 
-export function base32Decode(text: string): Buffer {
+export interface Base32DecodeProps {
+  text: string
+}
+
+export function base32Decode({ text }: Base32DecodeProps): Buffer {
   const clean = text.replace(/[\s=-]/g, '').toUpperCase()
   let bits = 0
   let value = 0
@@ -65,39 +73,57 @@ export function base32Decode(text: string): Buffer {
 }
 
 /** Nowy sekret: 20 losowych bajtów (160 bitów, jak zaleca RFC 4226). */
-export const newTotpSecret = () => base32Encode(randomBytes(20))
+export const newTotpSecret = () => base32Encode({ bytes: randomBytes(20) })
 
-export function totpAt(secret: string, step: number): string {
+export interface TotpAtProps {
+  secret: string
+  step: number
+}
+
+export function totpAt({ secret, step }: TotpAtProps): string {
   const counter = Buffer.alloc(8)
 
   counter.writeBigUInt64BE(BigInt(step))
-  const hmac = createHmac('sha1', base32Decode(secret)).update(counter).digest()
+  const hmac = createHmac('sha1', base32Decode({ text: secret }))
+    .update(counter)
+    .digest()
   const offset = hmac[hmac.length - 1]! & 15
   const code = (hmac.readUInt32BE(offset) & 0x7fffffff) % 10 ** DIGITS
 
   return String(code).padStart(DIGITS, '0')
 }
 
-export const currentStep = (now = Date.now()) =>
+export interface CurrentStepProps {
+  now?: number
+}
+
+export const currentStep = ({ now = Date.now() }: CurrentStepProps = {}) =>
   Math.floor(now / 1000 / STEP_SECONDS)
+
+export interface VerifyTotpProps {
+  secret: string
+  code: string
+  lastStep: number | null
+  now?: number
+}
 
 /**
  * Sprawdza kod z tolerancją ±1 krok (zegar telefonu się spieszy albo spóźnia).
  * Zwraca krok, na którym kod pasuje, albo null. `lastStep` blokuje ponowne użycie kodu.
  */
-export function verifyTotp(
-  secret: string,
-  code: string,
-  lastStep: number | null,
+export function verifyTotp({
+  secret,
+  code,
+  lastStep,
   now = Date.now(),
-): number | null {
+}: VerifyTotpProps): number | null {
   const clean = code.replace(/\s/g, '')
   const isMalformedCode = !/^\d{6}$/.test(clean)
   if (isMalformedCode) {
     return null
   }
 
-  const step = currentStep(now)
+  const step = currentStep({ now })
 
   for (const candidate of [step - 1, step, step + 1]) {
     const isReusedStep = lastStep !== null && candidate <= lastStep
@@ -105,7 +131,7 @@ export function verifyTotp(
       continue
     }
 
-    const expected = Buffer.from(totpAt(secret, candidate))
+    const expected = Buffer.from(totpAt({ secret, step: candidate }))
     const isMatch = timingSafeEqual(expected, Buffer.from(clean))
     if (isMatch) {
       return candidate
@@ -115,7 +141,12 @@ export function verifyTotp(
   return null
 }
 
-export function otpauthUrl(secret: string, account: string) {
+export interface OtpauthUrlProps {
+  secret: string
+  account: string
+}
+
+export function otpauthUrl({ secret, account }: OtpauthUrlProps) {
   const label = encodeURIComponent(`Timeblame:${account}`)
 
   return `otpauth://totp/${label}?secret=${secret}&issuer=Timeblame&algorithm=SHA1&digits=${DIGITS}&period=${STEP_SECONDS}`
@@ -127,7 +158,11 @@ const GCM_TAG_LENGTH = 16
 const key = () =>
   createHash('sha256').update(`totp:${serverEnv.jwtSecret}`).digest()
 
-export function encryptSecret(secret: string): string {
+export interface EncryptSecretProps {
+  secret: string
+}
+
+export function encryptSecret({ secret }: EncryptSecretProps): string {
   const initializationVector = randomBytes(12)
   const cipher = createCipheriv('aes-256-gcm', key(), initializationVector, {
     authTagLength: GCM_TAG_LENGTH,
@@ -139,7 +174,11 @@ export function encryptSecret(secret: string): string {
     .join('.')
 }
 
-export function decryptSecret(stored: string): string {
+export interface DecryptSecretProps {
+  stored: string
+}
+
+export function decryptSecret({ stored }: DecryptSecretProps): string {
   const [initializationVector, tag, data] = stored
     .split('.')
     .map((part) => Buffer.from(part, 'base64url'))

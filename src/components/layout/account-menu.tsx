@@ -40,7 +40,11 @@ interface User {
   email: string
 }
 
-function initials(name: string) {
+interface InitialsProps {
+  name: string
+}
+
+function initials({ name }: InitialsProps) {
   const parts = name.trim().split(/\s+/).filter(Boolean)
   const first = parts.at(0) ?? '?'
   const last = parts.length > 1 ? (parts.at(-1) ?? '') : ''
@@ -60,7 +64,7 @@ function Avatar({ name, className }: AvatarProps) {
   return (
     <span
       aria-hidden
-      data-initials={initials(name)}
+      data-initials={initials({ name })}
       className={cn(
         'grid size-8 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold text-ink before:content-[attr(data-initials)]',
         className,
@@ -91,12 +95,43 @@ export interface AccountMenuProps {
  * Menu konta: wszystko, co nie jest pracą (motyw, język, dokumenty, wylogowanie),
  * w jednym miejscu zamiast w stopce paska bocznego. `compact` to sam awatar (telefon).
  */
-export function AccountMenu(props: AccountMenuProps) {
-  if (props.compact) {
-    return <AccountSheet {...props} />
+export function AccountMenu({
+  user,
+  onSignOut,
+  onOpenCommands,
+  onFeedback,
+  feedbackLabel,
+  compact,
+  showPreferences,
+  showOpenApp,
+}: AccountMenuProps) {
+  if (compact) {
+    return (
+      <AccountSheet
+        user={user}
+        onSignOut={onSignOut}
+        onOpenCommands={onOpenCommands}
+        onFeedback={onFeedback}
+        feedbackLabel={feedbackLabel}
+        compact={compact}
+        showPreferences={showPreferences}
+        showOpenApp={showOpenApp}
+      />
+    )
   }
 
-  return <AccountDropdown {...props} />
+  return (
+    <AccountDropdown
+      user={user}
+      onSignOut={onSignOut}
+      onOpenCommands={onOpenCommands}
+      onFeedback={onFeedback}
+      feedbackLabel={feedbackLabel}
+      compact={compact}
+      showPreferences={showPreferences}
+      showOpenApp={showOpenApp}
+    />
+  )
 }
 
 function AccountDropdown({
@@ -106,8 +141,8 @@ function AccountDropdown({
   onFeedback,
   feedbackLabel,
 }: AccountMenuProps) {
-  const messages = useMessages(appMessages)
-  const common = useMessages(commonMessages)
+  const messages = useMessages({ dictionary: appMessages })
+  const common = useMessages({ dictionary: commonMessages })
   const { locale, setLocale } = useI18n()
   const theme = useTheme()
   const clock = useClockPref()
@@ -162,7 +197,9 @@ function AccountDropdown({
         <DropdownMenuLabel>{messages.menu.theme}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={theme}
-          onValueChange={(selectedValue) => setTheme(selectedValue as Theme)}
+          onValueChange={(selectedValue) =>
+            setTheme({ theme: selectedValue as Theme })
+          }
         >
           {themes.map((tableHeader) => (
             <DropdownMenuRadioItem key={tableHeader} value={tableHeader}>
@@ -289,8 +326,8 @@ function AccountSheet({
   showPreferences = true,
   showOpenApp = false,
 }: AccountMenuProps) {
-  const messages = useMessages(appMessages)
-  const common = useMessages(commonMessages)
+  const messages = useMessages({ dictionary: appMessages })
+  const common = useMessages({ dictionary: commonMessages })
   const { locale, setLocale } = useI18n()
   const theme = useTheme()
   const clock = useClockPref()
@@ -298,10 +335,16 @@ function AccountSheet({
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
 
-  const run = (action: () => void) => () => {
-    close()
-    action()
+  interface RunProps {
+    action: () => void
   }
+
+  const run =
+    ({ action }: RunProps) =>
+    () => {
+      close()
+      action()
+    }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -336,7 +379,7 @@ function AccountSheet({
             <button
               type="button"
               className={sheetRow}
-              onClick={run(onOpenCommands)}
+              onClick={run({ action: onOpenCommands })}
             >
               <Search aria-hidden className="size-4" />
               {messages.menu.commands}
@@ -346,7 +389,7 @@ function AccountSheet({
             <button
               type="button"
               className={sheetRow}
-              onClick={run(onFeedback)}
+              onClick={run({ action: onFeedback })}
             >
               <MessageSquarePlus aria-hidden className="size-4" />
               {feedbackLabel}
@@ -360,7 +403,7 @@ function AccountSheet({
               value={theme}
               options={themes}
               labelOf={(option) => messages.menu.themes[option]}
-              onChange={(option) => setTheme(option)}
+              onChange={(option) => setTheme({ theme: option })}
             />
           )}
           {showPreferences && (
@@ -398,7 +441,7 @@ function AccountSheet({
           <button
             type="button"
             className="py-1.5 hover:text-ink"
-            onClick={run(openSettings)}
+            onClick={run({ action: openSettings })}
           >
             {common.legal.cookieSettings}
           </button>
@@ -406,7 +449,7 @@ function AccountSheet({
         <button
           type="button"
           className={cn(sheetRow, '-mx-3 mt-3 border-t border-line pt-1')}
-          onClick={run(onSignOut)}
+          onClick={run({ action: onSignOut })}
         >
           <LogOut aria-hidden className="size-4" />
           {messages.nav.logout}

@@ -27,7 +27,7 @@ export const Route = createFileRoute('/_marketing/')({
     return seo({
       title: commonMessages[locale].seo.title,
       path: '/',
-      jsonLd: landingJsonLd(locale),
+      jsonLd: landingJsonLd({ locale }),
     })
   },
   component: LandingPage,
@@ -85,15 +85,21 @@ function DemoLink({ label, dark }: DemoLinkProps) {
  * żeby hydratacja nie blokowała przeglądarki jednym długim zadaniem.
  */
 const productSizes = '(min-width: 1200px) 1152px, calc(100vw - 2rem)'
-const productSrcSet = (locale: string, format: 'avif' | 'webp') =>
+
+interface ProductSrcSetProps {
+  locale: string
+  format: 'avif' | 'webp'
+}
+
+const productSrcSet = ({ locale, format }: ProductSrcSetProps) =>
   [640, 960, 1440]
     .map((width) => `/product-timeblame-${locale}-${width}.${format} ${width}w`)
     .join(', ')
 
 function LandingPage() {
   const { locale } = useI18n()
-  const messages = useMessages(homeMessages)
-  const copy = useMessages(marketingMessages)
+  const messages = useMessages({ dictionary: homeMessages })
+  const copy = useMessages({ dictionary: marketingMessages })
 
   return (
     <>
@@ -129,12 +135,12 @@ function LandingPage() {
         <picture>
           <source
             type="image/avif"
-            srcSet={productSrcSet(locale, 'avif')}
+            srcSet={productSrcSet({ locale, format: 'avif' })}
             sizes={productSizes}
           />
           <img
             src={`/product-timeblame-${locale}-1440.webp`}
-            srcSet={productSrcSet(locale, 'webp')}
+            srcSet={productSrcSet({ locale, format: 'webp' })}
             sizes={productSizes}
             width={1440}
             height={900}

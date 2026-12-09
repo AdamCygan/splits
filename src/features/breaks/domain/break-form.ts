@@ -27,8 +27,10 @@ export function readBreakDraft({
 }: BreakDraft): BreakDraftResult {
   const hasTimes = from.trim() !== '' || to.trim() !== ''
   const between =
-    TIME_RE.test(from) && TIME_RE.test(to) ? minutesBetween(from, to) : null
-  const minutes = hasTimes ? between : parseDuration(duration)
+    TIME_RE.test(from) && TIME_RE.test(to)
+      ? minutesBetween({ start: from, end: to })
+      : null
+  const minutes = hasTimes ? between : parseDuration({ raw: duration })
   const error = hasTimes
     ? between === null || between < 1
       ? 'times'

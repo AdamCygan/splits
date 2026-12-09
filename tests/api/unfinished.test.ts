@@ -22,7 +22,7 @@ async function setup() {
     >('/task-types')
   const task = types.body.find((taskType) => taskType.kind === 'task')!
   const meeting = types.body.find((taskType) => taskType.kind === 'meeting')!
-  const today = todayIn('Europe/Warsaw')
+  const today = todayIn({ timeZone: 'Europe/Warsaw' })
   const log = (
     title: string,
     taskTypeId: string,
@@ -38,7 +38,7 @@ async function setup() {
         task.storyPointsRequirement === 'required' && taskTypeId === task.id
           ? 3
           : null,
-      workDate: addDays(today, -daysAgo),
+      workDate: addDays({ value: today, days: -daysAgo }),
       startTime: null,
       endTime: null,
       durationMinutes: minutes,
@@ -109,7 +109,7 @@ describe('unfinished tasks from previous days', () => {
     expect(resumed.body.started).toMatchObject({
       running: true,
       finishedAt: null,
-      workDate: todayIn('Europe/Warsaw'),
+      workDate: todayIn({ timeZone: 'Europe/Warsaw' }),
     })
     const sessions = await apiClient.get<Array<Entry>>(
       `/time-entries/by-task?${new URLSearchParams({ taskTypeId: ref.taskTypeId, title: ref.title }).toString()}`,
@@ -132,7 +132,7 @@ describe('unfinished tasks from previous days', () => {
         title: 'Paused one',
         link: null,
         storyPoints: task.storyPointsRequirement === 'required' ? 3 : null,
-        workDate: todayIn('Europe/Warsaw'),
+        workDate: todayIn({ timeZone: 'Europe/Warsaw' }),
         startTime: '00:00',
         note: null,
       },

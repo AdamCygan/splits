@@ -3,13 +3,21 @@ import type { FeedbackKind } from '../domain/feedback'
 
 const OPEN_EVENT = 'ph:feedback'
 
+export interface OpenFeedbackProps {
+  kind?: FeedbackKind
+}
+
 /** Otwiera okno „Zgłoś problem / pomysł” z dowolnego miejsca (menu, paleta, strona Pomoc). */
-export function openFeedback(kind: FeedbackKind = 'bug') {
+export function openFeedback({ kind = 'bug' }: OpenFeedbackProps = {}) {
   window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: kind }))
 }
 
+export interface FeedbackRequestsProps {
+  onOpen: (kind: FeedbackKind) => void
+}
+
 /** Nasłuch na prośby o otwarcie okna zgłoszenia. */
-export function useFeedbackRequests(onOpen: (kind: FeedbackKind) => void) {
+export function useFeedbackRequests({ onOpen }: FeedbackRequestsProps) {
   useEffect(() => {
     const listener = (event: Event) =>
       onOpen((event as CustomEvent<FeedbackKind>).detail)

@@ -4,24 +4,43 @@ import { and, eq, sql } from 'drizzle-orm'
 import { inScope } from './scope'
 import type { Scope } from './scope'
 
-export const nameKey = (column: typeof schema.taskTypes.name) =>
-  sql`lower(${column})`
+export interface NameKeyProps {
+  column: typeof schema.taskTypes.name
+}
 
-export const lowerName = (value: string) => value.trim().toLowerCase()
+export const nameKey = ({ column }: NameKeyProps) => sql`lower(${column})`
 
-export const countRows = async (rows: Promise<Array<{ n: number }>>) =>
+export interface LowerNameProps {
+  value: string
+}
+
+export const lowerName = ({ value }: LowerNameProps) =>
+  value.trim().toLowerCase()
+
+export interface CountRowsProps {
+  rows: Promise<Array<{ n: number }>>
+}
+
+export const countRows = async ({ rows }: CountRowsProps) =>
   (await rows)[0]?.n ?? 0
 
-export async function reorder(
-  transaction: Tx,
-  table: typeof schema.taskStatuses | typeof schema.quickTemplates,
-  scope: Scope,
-  ids: Array<string>,
-) {
+export interface ReorderProps {
+  transaction: Tx
+  table: typeof schema.taskStatuses | typeof schema.quickTemplates
+  scope: Scope
+  ids: Array<string>
+}
+
+export async function reorder({
+  transaction,
+  table,
+  scope,
+  ids,
+}: ReorderProps) {
   for (const [key, id] of ids.entries()) {
     await transaction
       .update(table)
       .set({ sortOrder: key })
-      .where(and(eq(table.id, id), inScope(table, scope)))
+      .where(and(eq(table.id, id), inScope({ table, scope })))
   }
 }

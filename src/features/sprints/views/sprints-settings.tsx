@@ -40,7 +40,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 
 export function SprintSettings() {
-  const messages = useMessages(settingsMessages)
+  const messages = useMessages({ dictionary: settingsMessages })
 
   return (
     <div className="space-y-6">
@@ -61,18 +61,20 @@ interface ScheduleCardProps {
 }
 
 function ScheduleCard({ cadence }: ScheduleCardProps) {
-  const messages = useMessages(settingsMessages).sprints
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).sprints
+  const app = useMessages({ dictionary: appMessages })
   const { locale } = useI18n()
   const format = useFormat()
   const settings = useQuery(settingsQuery).data
   const [editing, setEditing] = useState(cadence !== null)
-  const [draft, setDraft] = useState(() => toDraft(cadence, 'Sprint {n}'))
+  const [draft, setDraft] = useState(() =>
+    toDraft({ cadence, defaultPattern: 'Sprint {n}' }),
+  )
   const [submitted, setSubmitted] = useState(false)
   const [confirmOff, setConfirmOff] = useState(false)
 
   useEffect(() => {
-    setDraft(toDraft(cadence, 'Sprint {n}'))
+    setDraft(toDraft({ cadence, defaultPattern: 'Sprint {n}' }))
     setEditing(cadence !== null)
   }, [cadence])
 
@@ -87,7 +89,9 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
       lengthDays <= LIMITS.sprintLengthDays.max
         ? null
         : messages.customDaysError,
-    anchor: isValidDate(draft.anchorDate) ? null : messages.dateError,
+    anchor: isValidDate({ value: draft.anchorDate })
+      ? null
+      : messages.dateError,
     pattern:
       draft.namePattern.trim() && draft.namePattern.length <= LIMITS.sprintName
         ? null
@@ -104,8 +108,18 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
     cadence === null
       ? editing
       : JSON.stringify(next) !== JSON.stringify(cadence)
-  const preview = valid ? previewCadence(next, todayIn(settings?.timezone)) : []
-  const show = (error: string | null) => (submitted ? error : null)
+  const preview = valid
+    ? previewCadence({
+        cadence: next,
+        today: todayIn({ timeZone: settings?.timezone }),
+      })
+    : []
+
+  interface ShowProps {
+    error: string | null
+  }
+
+  const show = ({ error }: ShowProps) => (submitted ? error : null)
 
   const onSubmit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
@@ -166,7 +180,10 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
               ]}
             />
             {draft.length === 'custom' && (
-              <Field label={messages.customDays} error={show(errors.length)}>
+              <Field
+                label={messages.customDays}
+                error={show({ error: errors.length })}
+              >
                 {(fieldProps) => (
                   <Input
                     {...fieldProps}
@@ -187,7 +204,7 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
               <Field
                 label={messages.anchor}
                 hint={messages.anchorHint}
-                error={show(errors.anchor)}
+                error={show({ error: errors.anchor })}
               >
                 {(fieldProps) => (
                   <Input
@@ -203,7 +220,7 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
               <Field
                 label={messages.pattern}
                 hint={messages.patternHint}
-                error={show(errors.pattern)}
+                error={show({ error: errors.pattern })}
               >
                 {(fieldProps) => (
                   <Input
@@ -238,13 +255,20 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
                   <li key={sprint.number} className="text-sm">
                     <p className="font-semibold">{sprint.name}</p>
                     <p className="text-ink-soft">
-                      {formatDateRange(locale, sprint.startsOn, sprint.endsOn)}
+                      {formatDateRange({
+                        locale,
+                        from: sprint.startsOn,
+                        to: sprint.endsOn,
+                      })}
                       {settings && (
                         <>
                           ,{' '}
                           {format.plural(
                             messages.workingDays,
-                            sprintWorkingDays(sprint, settings.workingDays),
+                            sprintWorkingDays({
+                              sprint,
+                              workingDays: settings.workingDays,
+                            }),
                           )}
                         </>
                       )}
@@ -261,7 +285,7 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
         saving={save.isPending}
         saveLabel={messages.saveSchedule}
         onDiscard={() => {
-          setDraft(toDraft(cadence, 'Sprint {n}'))
+          setDraft(toDraft({ cadence, defaultPattern: 'Sprint {n}' }))
           setSubmitted(false)
 
           if (!cadence) {
@@ -288,20 +312,25 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
 // ---------------------------------------------------------------- lista sprintów
 
 function SprintList() {
-  const messages = useMessages(settingsMessages).sprints
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).sprints
+  const app = useMessages({ dictionary: appMessages })
   const { locale } = useI18n()
   const format = useFormat()
   const taskTypes = useQuery(taskTypesQuery).data ?? []
-  const typeName = (id: string) =>
+
+  interface TypeNameProps {
+    id: string
+  }
+
+  const typeName = ({ id }: TypeNameProps) =>
     taskTypes.find((taskType) => taskType.id === id)?.name ?? '?'
   const settings = useQuery(settingsQuery).data
   const [showPast, setShowPast] = useState(false)
   const [editing, setEditing] = useState<Sprint | 'new' | null>(null)
   const [deleting, setDeleting] = useState<Sprint | null>(null)
-  const today = todayIn(settings?.timezone)
+  const today = todayIn({ timeZone: settings?.timezone })
 
-  const remove = useRemoveSprint(() => setDeleting(null))
+  const remove = useRemoveSprint({ onRemoved: () => setDeleting(null) })
 
   return (
     <SettingsCard
@@ -317,11 +346,13 @@ function SprintList() {
       <QueryView query={sprintsQuery}>
         {(sprints) => {
           const past = sprints.filter(
-            (sprint) => sprintPhase(sprint, today) === 'past',
+            (sprint) => sprintPhase({ sprint, today }) === 'past',
           )
           const visible = showPast
             ? sprints
-            : sprints.filter((sprint) => sprintPhase(sprint, today) !== 'past')
+            : sprints.filter(
+                (sprint) => sprintPhase({ sprint, today }) !== 'past',
+              )
           const hasNoSprints = sprints.length === 0
           if (hasNoSprints) {
             return <p className="text-ink-soft">{messages.empty}</p>
@@ -331,7 +362,7 @@ function SprintList() {
             <div className="space-y-4">
               <ul className="divide-y divide-line">
                 {visible.map((sprint) => {
-                  const phase = sprintPhase(sprint, today)
+                  const phase = sprintPhase({ sprint, today })
 
                   return (
                     <li
@@ -354,25 +385,31 @@ function SprintList() {
                           </Badge>
                         </div>
                         <p className="text-sm text-ink-soft">
-                          {formatDateRange(
+                          {formatDateRange({
                             locale,
-                            sprint.startsOn,
-                            sprint.endsOn,
-                          )}
+                            from: sprint.startsOn,
+                            to: sprint.endsOn,
+                          })}
                           {settings && (
                             <>
                               ,{' '}
                               {format.plural(
                                 messages.workingDays,
-                                sprintWorkingDays(sprint, settings.workingDays),
+                                sprintWorkingDays({
+                                  sprint,
+                                  workingDays: settings.workingDays,
+                                }),
                               )}
                             </>
                           )}
                           {sprint.capacityStoryPoints !== null && (
                             <>
                               ,{' '}
-                              {fmt(messages.capacityShort, {
-                                sp: format.sp(sprint.capacityStoryPoints),
+                              {fmt({
+                                template: messages.capacityShort,
+                                variables: {
+                                  sp: format.sp(sprint.capacityStoryPoints),
+                                },
                               })}
                             </>
                           )}
@@ -386,13 +423,16 @@ function SprintList() {
                         )}
                         {sprint.timeGoals.length > 0 && (
                           <p className="mt-1 text-sm text-ink-soft">
-                            {fmt(messages.timeGoals.summary, {
-                              goals: sprint.timeGoals
-                                .map(
-                                  (timeGoal) =>
-                                    `${typeName(timeGoal.taskTypeId)} ${format.minutes(timeGoal.minutes)}`,
-                                )
-                                .join(', '),
+                            {fmt({
+                              template: messages.timeGoals.summary,
+                              variables: {
+                                goals: sprint.timeGoals
+                                  .map(
+                                    (timeGoal) =>
+                                      `${typeName({ id: timeGoal.taskTypeId })} ${format.minutes(timeGoal.minutes)}`,
+                                  )
+                                  .join(', '),
+                              },
                             })}
                           </p>
                         )}
@@ -432,7 +472,10 @@ function SprintList() {
                 >
                   {showPast
                     ? messages.hidePast
-                    : fmt(messages.showPast, { count: past.length })}
+                    : fmt({
+                        template: messages.showPast,
+                        variables: { count: past.length },
+                      })}
                 </Button>
               )}
             </div>
@@ -450,7 +493,10 @@ function SprintList() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title={fmt(messages.deleteTitle, { name: deleting?.name ?? '' })}
+        title={fmt({
+          template: messages.deleteTitle,
+          variables: { name: deleting?.name ?? '' },
+        })}
         description={messages.deleteText}
         confirmLabel={app.actions.delete}
         cancelLabel={app.actions.cancel}
@@ -468,14 +514,17 @@ interface SprintDialogProps {
 }
 
 function SprintDialog({ sprint, onClose }: SprintDialogProps) {
-  const messages = useMessages(settingsMessages).sprints
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).sprints
+  const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
   const today = todayIn()
   const [goals, setGoals] = useState(() =>
-    goalDrafts(sprint?.timeGoals ?? [], format.minutes),
+    goalDrafts({
+      goals: sprint?.timeGoals ?? [],
+      minutesLabel: format.minutes,
+    }),
   )
-  const timeGoals = goalsFromDrafts(goals)
+  const timeGoals = goalsFromDrafts({ rows: goals })
   const [draft, setDraft] = useState({
     name: sprint?.name ?? '',
     startsOn: sprint?.startsOn ?? today,
@@ -496,14 +545,15 @@ function SprintDialog({ sprint, onClose }: SprintDialogProps) {
       draft.name.trim() && draft.name.length <= LIMITS.sprintName
         ? null
         : messages.nameError,
-    startsOn: isValidDate(draft.startsOn)
-      ? (mutationFieldError(save.error, 'startsOn') ?? null)
+    startsOn: isValidDate({ value: draft.startsOn })
+      ? (mutationFieldError({ error: save.error, field: 'startsOn' }) ?? null)
       : messages.dateError,
-    endsOn: !isValidDate(draft.endsOn)
+    endsOn: !isValidDate({ value: draft.endsOn })
       ? messages.dateError
       : draft.endsOn < draft.startsOn
-        ? (mutationFieldError(save.error, 'endsOn') ?? messages.dateError)
-        : mutationFieldError(save.error, 'endsOn'),
+        ? (mutationFieldError({ error: save.error, field: 'endsOn' }) ??
+          messages.dateError)
+        : mutationFieldError({ error: save.error, field: 'endsOn' }),
     capacity:
       capacity === null || (Number.isFinite(capacity) && capacity >= 0)
         ? null
@@ -511,12 +561,17 @@ function SprintDialog({ sprint, onClose }: SprintDialogProps) {
   }
   const invalid =
     !(draft.name.trim() && draft.name.length <= LIMITS.sprintName) ||
-    !isValidDate(draft.startsOn) ||
-    !isValidDate(draft.endsOn) ||
+    !isValidDate({ value: draft.startsOn }) ||
+    !isValidDate({ value: draft.endsOn }) ||
     draft.endsOn < draft.startsOn ||
     errors.capacity !== null ||
     timeGoals === null
-  const show = (error: string | null) => (submitted ? error : null)
+
+  interface ShowParams {
+    error: string | null
+  }
+
+  const show = ({ error }: ShowParams) => (submitted ? error : null)
 
   const onSubmit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
@@ -568,7 +623,10 @@ function SprintDialog({ sprint, onClose }: SprintDialogProps) {
           onSubmit={onSubmit}
           className="space-y-5"
         >
-          <Field label={messages.fields.name} error={show(errors.name)}>
+          <Field
+            label={messages.fields.name}
+            error={show({ error: errors.name })}
+          >
             {(fieldProps) => (
               <Input
                 {...fieldProps}
@@ -584,7 +642,7 @@ function SprintDialog({ sprint, onClose }: SprintDialogProps) {
           <div className="grid gap-5 sm:grid-cols-2">
             <Field
               label={messages.fields.startsOn}
-              error={show(errors.startsOn)}
+              error={show({ error: errors.startsOn })}
             >
               {(fieldProps) => (
                 <Input
@@ -597,7 +655,10 @@ function SprintDialog({ sprint, onClose }: SprintDialogProps) {
                 />
               )}
             </Field>
-            <Field label={messages.fields.endsOn} error={show(errors.endsOn)}>
+            <Field
+              label={messages.fields.endsOn}
+              error={show({ error: errors.endsOn })}
+            >
               {(fieldProps) => (
                 <Input
                   {...fieldProps}
@@ -627,7 +688,7 @@ function SprintDialog({ sprint, onClose }: SprintDialogProps) {
           <Field
             label={messages.fields.capacity}
             hint={messages.fields.capacityHint}
-            error={show(errors.capacity)}
+            error={show({ error: errors.capacity })}
           >
             {(fieldProps) => (
               <Input

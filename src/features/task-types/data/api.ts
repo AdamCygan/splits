@@ -13,11 +13,27 @@ export interface TaskTypesApi {
 
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const taskTypesApi: TaskTypesApi = {
-  list: () => get('/task-types', z.array(taskTypeSchema)),
+  list: () => get({ path: '/task-types', schema: z.array(taskTypeSchema) }),
   create: (input, apply) =>
-    send('POST', withApply('/task-types', apply), taskTypeSchema, input),
+    send({
+      method: 'POST',
+      path: withApply({ path: '/task-types', apply }),
+      schema: taskTypeSchema,
+      body: input,
+    }),
   update: (id, input, apply) =>
-    send('PUT', withApply(`/task-types/${id}`, apply), taskTypeSchema, input),
+    send({
+      method: 'PUT',
+      path: withApply({ path: `/task-types/${id}`, apply }),
+      schema: taskTypeSchema,
+      body: input,
+    }),
   setArchived: (id, archived, apply) =>
-    archive('task-types', id, archived, taskTypeSchema, apply),
+    archive({
+      resource: 'task-types',
+      id,
+      archived,
+      schema: taskTypeSchema,
+      apply,
+    }),
 }

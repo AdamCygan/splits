@@ -30,25 +30,28 @@ export const HISTORY = 6
  * historia zakończonych sprintów, trend i średni czas na SP.
  */
 export function useSprintsViewModel() {
-  const off = useMessages(daysOffMessages)
+  const off = useMessages({ dictionary: daysOffMessages })
   const settings = useQuery(settingsQuery).data
   const user = useQuery(meQuery).data
   const sprints = useQuery(sprintsQuery)
   const types = useQuery(taskTypesQuery).data ?? []
-  const today = todayIn(settings?.timezone)
+  const today = todayIn({ timeZone: settings?.timezone })
 
   const overview = useMemo(
-    () => sprintOverview(sprints.data ?? [], today, HISTORY),
+    () =>
+      sprintOverview({ sprints: sprints.data ?? [], today, history: HISTORY }),
     [sprints.data, today],
   )
   const { current, upcoming, shown, from } = overview
   const entries = useQuery({
-    ...rangeEntriesQuery(from, today),
+    ...rangeEntriesQuery({ from, to: today }),
     enabled: shown.length > 0,
   })
   const stats = useMemo(
     () =>
-      shown.map((dateSpan) => sprintStats(dateSpan, entries.data ?? [], types)),
+      shown.map((dateSpan) =>
+        sprintStats({ sprint: dateSpan, entries: entries.data ?? [], types }),
+      ),
     [shown, entries.data, types],
   )
   const currentStats = current ? stats[0] : undefined
@@ -57,21 +60,39 @@ export function useSprintsViewModel() {
   const basis = pastStats.length ? pastStats : stats
   const daysOff =
     useQuery({
-      ...daysOffQuery(from, overview.lastDay),
+      ...daysOffQuery({ from, to: overview.lastDay }),
       enabled: shown.length > 0,
     }).data ?? []
-  const oldest = historyStart(
+  const oldest = historyStart({
     today,
-    hasProAccess(user) ? null : FREE_LIMITS.historyDays,
-  )
+    historyDays: hasProAccess({ user }) ? null : FREE_LIMITS.historyDays,
+  })
 
   const availability = (sprint: Pick<Sprint, 'startsOn' | 'endsOn'>) =>
-    sprintAvailability(
+    sprintAvailability({
       sprint,
-      settings?.workingDays ?? [1, 2, 3, 4, 5],
+      workingDays: settings?.workingDays ?? [1, 2, 3, 4, 5],
       daysOff,
-    )
-  const day = current ? sprintDay(current, today) : undefined
+    })
+  const day = current ? sprintDay({ sprint: current, today }) : undefined
+
+  const clamped = oldest !== null && from < oldest
+  const average = averageMinutesPerSp({ stats: basis })
+  const averaged = basis.filter((sprint) => sprint.minutesPerSp !== null).length
+  const goals =
+    current && currentStats && day && current.timeGoals.length > 0
+      ? timeGoalProgress({
+          goals: current.timeGoals,
+          types: currentStats.types,
+          day: day.day,
+          total: day.total,
+        })
+      : []
+  const typeOf = (id: string) => types.find((type) => type.id === id)
+  const offSummary = (byKind: ReturnType<typeof availability>['byKind']) =>
+    DAY_OFF_KINDS.filter((dayOffKind) => byKind[dayOffKind])
+      .map((dayOffKind) => `${off.kinds[dayOffKind]} ${byKind[dayOffKind]}`)
+      .join(', ')
 
   return {
     today,
@@ -84,25 +105,14 @@ export function useSprintsViewModel() {
     types,
     sprintsPending: sprints.isPending,
     entriesPending: entries.isPending,
-    clamped: oldest !== null && from < oldest,
-    average: averageMinutesPerSp(basis),
-    averaged: basis.filter((sprint) => sprint.minutesPerSp !== null).length,
-    goals:
-      current && currentStats && day && current.timeGoals.length > 0
-        ? timeGoalProgress(
-            current.timeGoals,
-            currentStats.types,
-            day.day,
-            day.total,
-          )
-        : [],
-    typeOf: (id: string) => types.find((type) => type.id === id),
+    clamped,
+    average,
+    averaged,
+    goals,
+    typeOf,
     availability,
     /** Dni wolne sprintu wg rodzaju, np. „Urlop 2, Święto 1”. */
-    offSummary: (byKind: ReturnType<typeof availability>['byKind']) =>
-      DAY_OFF_KINDS.filter((dayOffKind) => byKind[dayOffKind])
-        .map((dayOffKind) => `${off.kinds[dayOffKind]} ${byKind[dayOffKind]}`)
-        .join(', '),
+    offSummary,
   }
 }
 

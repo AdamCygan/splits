@@ -18,7 +18,7 @@ export interface CurrentSprintProps {
 
 /** Bieżący sprint: dzień sprintu, liczby, dostępność, cele czasu, podział i linki. */
 export function CurrentSprint({ viewModel }: CurrentSprintProps) {
-  const messages = useMessages(panelMessages).sprints
+  const messages = useMessages({ dictionary: panelMessages }).sprints
   const { locale } = useI18n()
   const { current } = viewModel
 
@@ -38,7 +38,11 @@ export function CurrentSprint({ viewModel }: CurrentSprintProps) {
         </div>
         {current && (
           <p className="text-sm text-ink-soft">
-            {formatDateRange(locale, current.startsOn, current.endsOn)}
+            {formatDateRange({
+              locale,
+              from: current.startsOn,
+              to: current.endsOn,
+            })}
           </p>
         )}
       </header>
@@ -70,9 +74,9 @@ interface CurrentSprintBodyProps {
 }
 
 function CurrentSprintBody({ viewModel }: CurrentSprintBodyProps) {
-  const messages = useMessages(panelMessages).sprints
-  const tasks = useMessages(panelMessages).tasks
-  const off = useMessages(daysOffMessages)
+  const messages = useMessages({ dictionary: panelMessages }).sprints
+  const tasks = useMessages({ dictionary: panelMessages }).tasks
+  const off = useMessages({ dictionary: daysOffMessages })
   const format = useFormat()
   const { locale } = useI18n()
   const { current, currentStats: stats, day, upcoming } = viewModel
@@ -82,7 +86,7 @@ function CurrentSprintBody({ viewModel }: CurrentSprintBodyProps) {
   }
 
   const available = viewModel.availability(current)
-  const dayOf = fmt(messages.dayOf, day)
+  const dayOf = fmt({ template: messages.dayOf, variables: day })
 
   return (
     <div className="px-5 py-5 sm:px-6">
@@ -116,8 +120,11 @@ function CurrentSprintBody({ viewModel }: CurrentSprintBodyProps) {
           value={format.minutes(stats.minutes)}
           hint={
             stats.overtimeMinutes > 0
-              ? fmt(tasks.summary.overtime, {
-                  time: format.minutes(stats.overtimeMinutes),
+              ? fmt({
+                  template: tasks.summary.overtime,
+                  variables: {
+                    time: format.minutes(stats.overtimeMinutes),
+                  },
                 })
               : undefined
           }
@@ -126,9 +133,12 @@ function CurrentSprintBody({ viewModel }: CurrentSprintBodyProps) {
           label={messages.points}
           value={
             current.capacityStoryPoints
-              ? fmt(messages.ofCapacity, {
-                  done: format.number(stats.storyPoints),
-                  capacity: format.number(current.capacityStoryPoints),
+              ? fmt({
+                  template: messages.ofCapacity,
+                  variables: {
+                    done: format.number(stats.storyPoints),
+                    capacity: format.number(current.capacityStoryPoints),
+                  },
                 })
               : format.sp(stats.storyPoints)
           }
@@ -146,9 +156,12 @@ function CurrentSprintBody({ viewModel }: CurrentSprintBodyProps) {
         <StatTile
           className="col-span-2 lg:col-span-1"
           label={off.sprint.available}
-          value={fmt(off.sprint.availableValue, {
-            available: available.available,
-            working: available.working,
+          value={fmt({
+            template: off.sprint.availableValue,
+            variables: {
+              available: available.available,
+              working: available.working,
+            },
           })}
           hint={
             available.off === 0
@@ -189,7 +202,8 @@ function CurrentSprintBody({ viewModel }: CurrentSprintBodyProps) {
                     {format.minutes(typeRow.minutes)}
                   </span>
                   <span className="w-11 text-right text-ink-soft tabular-nums">
-                    {percentOf(typeRow.minutes, stats.minutes)}%
+                    {percentOf({ part: typeRow.minutes, total: stats.minutes })}
+                    %
                   </span>
                 </li>
               )
@@ -201,12 +215,19 @@ function CurrentSprintBody({ viewModel }: CurrentSprintBodyProps) {
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <p className="text-sm text-ink-soft">
           {upcoming &&
-            fmt(messages.upcoming, {
-              name: upcoming.name,
-              date: formatDate(locale, upcoming.startsOn, {
-                day: 'numeric',
-                month: 'short',
-              }),
+            fmt({
+              template: messages.upcoming,
+              variables: {
+                name: upcoming.name,
+                date: formatDate({
+                  locale,
+                  date: upcoming.startsOn,
+                  options: {
+                    day: 'numeric',
+                    month: 'short',
+                  },
+                }),
+              },
             })}
         </p>
         <span className="flex flex-wrap gap-2">

@@ -33,7 +33,7 @@ describe('auth', () => {
     await database
       .update(refreshTokens)
       .set({ revokedAt: new Date(Date.now() - 60_000) })
-      .where(eq(refreshTokens.tokenHash, sha256(first)))
+      .where(eq(refreshTokens.tokenHash, sha256({ value: first })))
     const thief = client()
 
     thief.cookies.set('refresh_token', first)
@@ -249,13 +249,15 @@ describe('auth', () => {
   it('Should lock the account for a while after many wrong passwords', async () => {
     const { username } = await registered()
     const apiClient = client()
-    const attempts = await inSequence(numbered(11), (index) =>
-      apiClient.post(
-        '/auth/login',
-        { login: username, password: `wrong ${index}` },
-        { 'X-Forwarded-For': `10.0.0.${index}` },
-      ),
-    )
+    const attempts = await inSequence({
+      items: numbered({ count: 11 }),
+      run: (index) =>
+        apiClient.post(
+          '/auth/login',
+          { login: username, password: `wrong ${index}` },
+          { 'X-Forwarded-For': `10.0.0.${index}` },
+        ),
+    })
 
     expect(attempts.at(-1)?.status).toBe(429)
   })

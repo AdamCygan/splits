@@ -15,18 +15,36 @@ import { createRemoteJWKSet } from 'jose'
 
 export const secure = serverEnv.appUrl.startsWith('https://')
 
-export function requestMeta(context: Context) {
+export interface RequestMetaProps {
+  context: Context
+}
+
+export function requestMeta({ context }: RequestMetaProps) {
+  const ip = clientIp({
+    request: context.req,
+    headerName: serverEnv.clientIpHeader,
+  })
+  const userAgent = context.req.header('user-agent') ?? null
+
   return {
-    ip: clientIp(context.req, serverEnv.clientIpHeader),
-    userAgent: context.req.header('user-agent') ?? null,
+    ip,
+    userAgent,
   }
+}
+
+export interface RespondWithSessionProps {
+  context: Context
+  opened: OpenedSession
 }
 
 /**
  * Ustawia oba ciasteczka sesji i zwraca odpowiedź bez tokenów (BFF).
  * SameSite=Strict: ciasteczka nie idą z żadnym żądaniem zaczętym na obcej stronie.
  */
-export function respondWithSession(context: Context, opened: OpenedSession) {
+export function respondWithSession({
+  context,
+  opened,
+}: RespondWithSessionProps) {
   const cookie = { httpOnly: true, secure, sameSite: 'Strict' } as const
 
   setCookie(context, ACCESS_COOKIE, opened.accessToken, {
@@ -43,8 +61,12 @@ export function respondWithSession(context: Context, opened: OpenedSession) {
   return opened.session
 }
 
+export interface ClearSessionCookiesProps {
+  context: Context
+}
+
 /** Wylogowanie w tej przeglądarce: znikają oba ciasteczka sesji. */
-export function clearSessionCookies(context: Context) {
+export function clearSessionCookies({ context }: ClearSessionCookiesProps) {
   deleteCookie(context, ACCESS_COOKIE, { path: ACCESS_COOKIE_PATH, secure })
   deleteCookie(context, REFRESH_COOKIE, { path: REFRESH_COOKIE_PATH, secure })
 }
@@ -62,6 +84,10 @@ export const googleJwks = createRemoteJWKSet(
 export const googleCallback = () =>
   `${serverEnv.appUrl}/api/v1/auth/google/callback`
 
+export interface SafeRedirectProps {
+  value: string | undefined
+}
+
 /** Tylko ścieżki w obrębie aplikacji (bez „//host”), żeby nikt nie zrobił z nas przekierowania na obcą stronę. */
-export const safeRedirect = (value: string | undefined) =>
+export const safeRedirect = ({ value }: SafeRedirectProps) =>
   value && /^\/(?!\/)[\w\-./?=&%#]*$/.test(value) ? value : '/app'

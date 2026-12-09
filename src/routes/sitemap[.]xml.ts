@@ -23,7 +23,7 @@ export const Route = createFileRoute('/sitemap.xml')({
         const urls = pages
           .map(
             (page) =>
-              `  <url><loc>${absoluteUrl(page.path)}</loc><changefreq>${page.changefreq}</changefreq><priority>${page.priority}</priority></url>`,
+              `  <url><loc>${absoluteUrl({ path: page.path })}</loc><changefreq>${page.changefreq}</changefreq><priority>${page.priority}</priority></url>`,
           )
           .join('\n')
 

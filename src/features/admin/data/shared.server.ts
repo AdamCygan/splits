@@ -14,14 +14,22 @@ export const ACTIVE_SUBSCRIPTION = ['active', 'trialing', 'past_due']
 
 export const DAY = 86_400_000
 
+export interface LogProps {
+  transaction: Tx
+  admin: UserRow
+  target: Pick<UserRow, 'id' | 'email'> | null
+  action: AdminActionKind
+  detail?: string | null
+}
+
 /** Wpis w dzienniku zmian; `target` = null przy akcjach na wielu kontach. */
-export function log(
-  transaction: Tx,
-  admin: UserRow,
-  target: Pick<UserRow, 'id' | 'email'> | null,
-  action: AdminActionKind,
-  detail: string | null = null,
-) {
+export function log({
+  transaction,
+  admin,
+  target,
+  action,
+  detail = null,
+}: LogProps) {
   return transaction.insert(adminActions).values({
     adminId: admin.id,
     adminEmail: admin.email,
@@ -32,7 +40,11 @@ export function log(
   })
 }
 
-export async function findUser(id: string) {
+export interface FindUserProps {
+  id: string
+}
+
+export async function findUser({ id }: FindUserProps) {
   const isInvalidId = !z.uuid().safeParse(id).success
   if (isInvalidId) {
     throw notFound()
@@ -46,7 +58,15 @@ export async function findUser(id: string) {
   return user
 }
 
-export const revokeAllSessions = (transaction: Tx, userId: string) =>
+export interface RevokeAllSessionsProps {
+  transaction: Tx
+  userId: string
+}
+
+export const revokeAllSessions = ({
+  transaction,
+  userId,
+}: RevokeAllSessionsProps) =>
   transaction
     .update(refreshTokens)
     .set({ revokedAt: new Date() })

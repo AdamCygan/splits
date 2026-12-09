@@ -14,13 +14,22 @@ interface Me {
   plan: string
 }
 
-const login = (apiClient: ReturnType<typeof client>, username: string) =>
+interface LoginProps {
+  apiClient: ReturnType<typeof client>
+  username: string
+}
+
+const login = ({ apiClient, username }: LoginProps) =>
   apiClient.post<Session>('/auth/login', {
     login: username,
     password: 'correct horse 42',
   })
 
-const verify = (email: string) =>
+interface VerifyProps {
+  email: string
+}
+
+const verify = ({ email }: VerifyProps) =>
   database
     .update(users)
     .set({ emailVerifiedAt: new Date() })
@@ -31,8 +40,11 @@ async function owner() {
   const account = await registered()
 
   serverEnv.adminEmails.add(account.email)
-  await verify(account.email)
-  const session = await login(account.apiClient, account.username)
+  await verify({ email: account.email })
+  const session = await login({
+    apiClient: account.apiClient,
+    username: account.username,
+  })
 
   return { ...account, id: session.body.user.id, session }
 }
@@ -41,18 +53,24 @@ afterEach(() => serverEnv.adminEmails.clear())
 
 describe('owner superuser (ADMIN_EMAILS)', () => {
   it('Should become admin on login, but only with a verified email', async () => {
-    const account = await registered('en', { verify: false })
+    const account = await registered({ locale: 'en', verify: false })
 
     serverEnv.adminEmails.add(account.email)
 
     // Ktoś mógł założyć konto na cudzy adres: bez potwierdzenia nie ma panelu.
-    const unverified = await login(account.apiClient, account.username)
+    const unverified = await login({
+      apiClient: account.apiClient,
+      username: account.username,
+    })
 
     expect(unverified.body.user.role).toBe('client')
     expect((await account.apiClient.get('/admin/stats')).status).toBe(404)
 
-    await verify(account.email)
-    const verified = await login(account.apiClient, account.username)
+    await verify({ email: account.email })
+    const verified = await login({
+      apiClient: account.apiClient,
+      username: account.username,
+    })
 
     expect(verified.body.user.role).toBe('admin')
     expect((await account.apiClient.get('/admin/stats')).status).toBe(200)
@@ -62,7 +80,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
     const account = await registered()
 
     serverEnv.adminEmails.add(account.email)
-    await verify(account.email)
+    await verify({ email: account.email })
     const refreshed = await account.apiClient.post<Session>('/auth/refresh')
 
     expect(refreshed.status).toBe(200)
@@ -70,7 +88,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
   })
 
   it('Should confirm the email address through a password reset link', async () => {
-    const account = await registered('en', { verify: false })
+    const account = await registered({ locale: 'en', verify: false })
 
     serverEnv.adminEmails.add(account.email)
     const logs: Array<string> = []
@@ -96,9 +114,9 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
     ).toBe(204)
     const apiClient = client()
 
-    expect((await login(apiClient, account.username)).body.user.role).toBe(
-      'admin',
-    )
+    expect(
+      (await login({ apiClient, username: account.username })).body.user.role,
+    ).toBe('admin')
   })
 
   it('Should get every Pro feature on the Free plan without paying', async () => {
@@ -141,9 +159,11 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
 
     // Bez limitu własnych typów pracy.
     const { id: _id, ...base } = types.body[1]!
-    const custom = await inSequence(numbered(5), (index) =>
-      apiClient.post('/task-types', { ...base, name: `Custom ${index}` }),
-    )
+    const custom = await inSequence({
+      items: numbered({ count: 5 }),
+      run: (index) =>
+        apiClient.post('/task-types', { ...base, name: `Custom ${index}` }),
+    })
 
     expect(custom.map((response) => response.status)).toEqual([
       201, 201, 201, 201, 201,
@@ -169,7 +189,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
       .update(users)
       .set({ role: 'admin' })
       .where(sql`lower(${users.email}) = ${other.email}`)
-    await login(other.apiClient, other.username)
+    await login({ apiClient: other.apiClient, username: other.username })
 
     const listed = await other.apiClient.get<{
       items: Array<{ id: string; isOwner: boolean }>

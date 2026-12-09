@@ -280,23 +280,31 @@ const names = {
   },
 } satisfies Record<Locale, unknown>
 
+export interface SeedWorkspaceProps {
+  locale: Locale
+  withSamples: boolean
+  timezone?: string
+}
+
 /**
  * Dane startowe nowego konta: typy pracy, statusy, skala SP, kadencja sprintów i ustawienia.
  * `withSamples` dokłada przykładowe projekty, szablony i wpisy (testy e2e, zrzuty ekranu).
  */
-export function seedWorkspace(
-  locale: Locale,
-  withSamples: boolean,
-  timezone: string = 'UTC',
-): Workspace {
+export function seedWorkspace({
+  locale,
+  withSamples,
+  timezone = 'UTC',
+}: SeedWorkspaceProps): Workspace {
   const localizedNames = names[locale]
-  const today = todayIn(timezone)
+  const today = todayIn({ timeZone: timezone })
 
-  const type = (
-    kind: TaskType['kind'],
-    sortOrder: number,
-    patch: Partial<TaskType>,
-  ): TaskType => ({
+  interface TypeProps {
+    kind: TaskType['kind']
+    sortOrder: number
+    patch: Partial<TaskType>
+  }
+
+  const type = ({ kind, sortOrder, patch }: TypeProps): TaskType => ({
     id: newId(),
     kind,
     name: localizedNames.types[kind as keyof typeof localizedNames.types],
@@ -318,24 +326,44 @@ export function seedWorkspace(
   })
 
   const taskTypes = [
-    type('task', 0, {
-      color: '#3D3BF3',
-      linkRequirement: 'optional',
-      linkLabel: localizedNames.taskLink,
-      descriptionRequirement: 'optional',
-      defaultTimeInput: 'range',
+    type({
+      kind: 'task',
+      sortOrder: 0,
+      patch: {
+        color: '#3D3BF3',
+        linkRequirement: 'optional',
+        linkLabel: localizedNames.taskLink,
+        descriptionRequirement: 'optional',
+        defaultTimeInput: 'range',
+      },
     }),
-    type('code_review', 1, {
-      color: '#E8A33D',
-      linkRequirement: 'required',
-      linkLabel: localizedNames.mrLink,
+    type({
+      kind: 'code_review',
+      sortOrder: 1,
+      patch: {
+        color: '#E8A33D',
+        linkRequirement: 'required',
+        linkLabel: localizedNames.mrLink,
+      },
     }),
-    type('pair_programming', 2, { color: '#0F9F86' }),
-    type('additional_work', 3, { color: '#DB4A7C' }),
-    type('meeting', 4, {
-      color: '#8A8FA8',
-      descriptionRequirement: 'optional',
-      countsAsFocusWork: false,
+    type({
+      kind: 'pair_programming',
+      sortOrder: 2,
+      patch: { color: '#0F9F86' },
+    }),
+    type({
+      kind: 'additional_work',
+      sortOrder: 3,
+      patch: { color: '#DB4A7C' },
+    }),
+    type({
+      kind: 'meeting',
+      sortOrder: 4,
+      patch: {
+        color: '#8A8FA8',
+        descriptionRequirement: 'optional',
+        countsAsFocusWork: false,
+      },
     }),
   ]
 
@@ -362,7 +390,10 @@ export function seedWorkspace(
   // Kadencja 2-tygodniowa: poprzedni sprint, bieżący i kolejny od razu widoczne.
   const cadence: SprintCadence = {
     lengthDays: 14,
-    anchorDate: addDays(startOfWeek(today, 1), -21),
+    anchorDate: addDays({
+      value: startOfWeek({ value: today, weekStartsOn: 1 }),
+      days: -21,
+    }),
     namePattern: localizedNames.pattern,
     autoCreate: true,
   }
@@ -460,12 +491,26 @@ export function seedWorkspace(
       ]
     : []
 
+  const spScale = scalePresets.fibonacci.map((scaleStepDraft) => ({
+    id: newId(),
+    ...scaleStepDraft,
+  }))
+  const entries = withSamples
+    ? sampleEntries({
+        history: localizedNames.history,
+        texts: localizedNames.entries,
+        past: localizedNames.past,
+        overtimeNote: localizedNames.overtime,
+        ranOverNote: localizedNames.ranOver,
+        types: taskTypes,
+        projects,
+        workDate: todayIn({ timeZone: settings.timezone }),
+      })
+    : []
+
   return {
     settings,
-    spScale: scalePresets.fibonacci.map((scaleStepDraft) => ({
-      id: newId(),
-      ...scaleStepDraft,
-    })),
+    spScale,
     taskTypes,
     statuses,
     cadence,
@@ -473,32 +518,32 @@ export function seedWorkspace(
     projects,
     tags,
     templates,
-    entries: withSamples
-      ? sampleEntries(
-          localizedNames.history,
-          localizedNames.entries,
-          localizedNames.past,
-          localizedNames.overtime,
-          localizedNames.ranOver,
-          taskTypes,
-          projects,
-          todayIn(settings.timezone),
-        )
-      : [],
+    entries,
   }
 }
 
+interface SampleEntriesProps {
+  history: ReadonlyArray<string>
+  texts: ReadonlyArray<SampleEntry>
+  past: ReadonlyArray<PastEntry>
+  overtimeNote: string
+  ranOverNote: string
+  types: Array<TaskType>
+  projects: Array<Project>
+  workDate: string
+}
+
 /** Przykładowy dzień w koncie demo: każdy rodzaj pracy, część wpisów z notatkami. */
-function sampleEntries(
-  history: ReadonlyArray<string>,
-  texts: ReadonlyArray<SampleEntry>,
-  past: ReadonlyArray<PastEntry>,
-  overtimeNote: string,
-  ranOverNote: string,
-  types: Array<TaskType>,
-  projects: Array<Project>,
-  workDate: string,
-): Array<TimeEntry> {
+function sampleEntries({
+  history,
+  texts,
+  past,
+  overtimeNote,
+  ranOverNote,
+  types,
+  projects,
+  workDate,
+}: SampleEntriesProps): Array<TimeEntry> {
   const plan: Array<
     [
       kind: number,
@@ -521,7 +566,7 @@ function sampleEntries(
     title: texts[0]![0],
     link: texts[0]![1],
     storyPoints: 3,
-    workDate: addDays(workDate, index - history.length),
+    workDate: addDays({ value: workDate, days: index - history.length }),
     startTime: index === 0 ? '10:00' : '13:00',
     endTime: index === 0 ? '11:35' : '15:10',
     durationMinutes: index === 0 ? 95 : 130,
@@ -569,12 +614,16 @@ function sampleEntries(
     }))
     .reverse()
 
-  const workdaysBack = (count: number) => {
+  interface WorkdaysBackProps {
+    count: number
+  }
+
+  const workdaysBack = ({ count }: WorkdaysBackProps) => {
     let date = workDate
 
     for (let left = count; left > 0;) {
-      date = addDays(date, -1)
-      const day = parseDate(date).getUTCDay()
+      date = addDays({ value: date, days: -1 })
+      const day = parseDate({ value: date }).getUTCDay()
       const isWeekday = day !== 0 && day !== 6
       if (isWeekday) {
         left -= 1
@@ -596,7 +645,7 @@ function sampleEntries(
       title,
       link,
       storyPoints,
-      workDate: workdaysBack(ago),
+      workDate: workdaysBack({ count: ago }),
       startTime: null,
       endTime: null,
       // Planowanie sprintu na 1 h przeciągnęło się o 20 min: przedłużenie z powodem.

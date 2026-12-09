@@ -14,14 +14,16 @@ export const requireAdmin: MiddlewareHandler<AppEnv> = async (
   context,
   next,
 ) => {
-  const user = await findUser(context.get('userId')).catch((error: unknown) => {
-    const isApiError = error instanceof ApiError
-    if (isApiError) {
-      return null
-    }
+  const user = await findUser({ id: context.get('userId') }).catch(
+    (error: unknown) => {
+      const isApiError = error instanceof ApiError
+      if (isApiError) {
+        return null
+      }
 
-    throw error
-  })
+      throw error
+    },
+  )
   const isNotActiveAdmin = !user || user.role !== 'admin' || user.disabledAt
   if (isNotActiveAdmin) {
     throw notFound()

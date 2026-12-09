@@ -14,8 +14,13 @@ import { ErrorCode } from '#/shared/domain/error-code'
 
 export type SettingsInput = z.infer<typeof settingsInput>
 
+export interface ReadSettingsProps {
+  transaction: Tx
+  scope: Scope
+}
+
 /** Ustawienia konta połączone z ustawieniami dnia pracy bieżącej przestrzeni. */
-export async function readSettings(transaction: Tx, scope: Scope) {
+export async function readSettings({ transaction, scope }: ReadSettingsProps) {
   const [row] = await transaction
     .select({
       account: schema.userSettings,
@@ -34,10 +39,24 @@ export async function readSettings(transaction: Tx, scope: Scope) {
     throw notFound()
   }
 
-  return toSettings(row.account, row.workspace)
+  return toSettings({
+    userSettingRow: row.account,
+    workspaceSettingRow: row.workspace,
+  })
 }
 
-export const getSettings = (scope: Scope) => readSettings(database, scope)
+export interface GetSettingsProps {
+  scope: Scope
+}
+
+export const getSettings = ({ scope }: GetSettingsProps) =>
+  readSettings({ transaction: database, scope })
+
+export interface UpdateSettingsProps {
+  scope: Scope
+  input: SettingsInput
+  workspaceIds?: ReadonlyArray<string>
+}
 
 /**
  * Zapis ustawień. Język, strefa, początek tygodnia i przypomnienie należą do konta, a dzień
@@ -46,11 +65,11 @@ export const getSettings = (scope: Scope) => readSettings(database, scope)
  * Przypomnienia e-mail są w Pro: Free może je tylko wyłączyć albo zostawić bez zmian.
  * Po zmianie dni pracy sprinty z kadencji liczą się od nowa.
  */
-export async function updateSettings(
-  scope: Scope,
-  input: SettingsInput,
-  workspaceIds: ReadonlyArray<string> = [scope.workspaceId],
-) {
+export async function updateSettings({
+  scope,
+  input,
+  workspaceIds = [scope.workspaceId],
+}: UpdateSettingsProps) {
   return database.transaction(async (transaction) => {
     const setsReminder = input.dailyReminderAt !== null
     if (setsReminder) {
@@ -60,7 +79,7 @@ export async function updateSettings(
         .where(eq(schema.userSettings.userId, scope.userId))
       const needsProForReminder =
         current?.at !== input.dailyReminderAt &&
-        !hasProAccess(await currentUser(scope.userId))
+        !hasProAccess({ user: await currentUser({ userId: scope.userId }) })
       if (needsProForReminder) {
         throw new ApiError(
           'plan.pro_feature',
@@ -103,9 +122,9 @@ export async function updateSettings(
             eq(schema.workspaceSettings.userId, scope.userId),
           ),
         )
-      await syncCadenceSprints(transaction, target)
+      await syncCadenceSprints({ transaction, scope: target })
     }
 
-    return readSettings(transaction, scope)
+    return readSettings({ transaction, scope })
   })
 }

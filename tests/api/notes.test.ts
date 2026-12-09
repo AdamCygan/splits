@@ -26,7 +26,7 @@ async function setup() {
       title: 'Notes task',
       link: null,
       storyPoints: task.storyPointsRequirement === 'required' ? 2 : null,
-      workDate: todayIn('Europe/Warsaw'),
+      workDate: todayIn({ timeZone: 'Europe/Warsaw' }),
       startTime: null,
       endTime: null,
       durationMinutes: 30,

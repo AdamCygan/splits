@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { expectNoA11yViolations, testEach } from './helpers'
 
-testEach([
-  { path: '/terms', heading: 'Terms of Service' },
-  { path: '/privacy', heading: 'Privacy Policy' },
-  { path: '/cookies', heading: 'Cookie Policy' },
-])(
+testEach({
+  cases: [
+    { path: '/terms', heading: 'Terms of Service' },
+    { path: '/privacy', heading: 'Privacy Policy' },
+    { path: '/cookies', heading: 'Cookie Policy' },
+  ],
+})(
   'Should render $path without axe violations',
   async ({ path, heading }, page) => {
     await page.goto(path)
@@ -15,7 +17,7 @@ testEach([
     await expect(
       page.getByRole('navigation', { name: 'On this page' }),
     ).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   },
 )
 
@@ -30,7 +32,7 @@ test.describe('cookie consent', () => {
     const banner = page.getByRole('region', { name: 'Cookies, briefly' })
 
     await expect(banner).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await banner.getByRole('button', { name: 'Necessary only' }).click()
     await expect(banner).toBeHidden()
     const cookies = await context.cookies()

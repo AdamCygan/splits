@@ -9,7 +9,11 @@ import { createLocalStore } from './local-store'
 export type Theme = 'system' | 'light' | 'dark'
 export const themes: readonly Theme[] = ['system', 'light', 'dark']
 
-const store = createLocalStore<Theme>('ph-theme', themes, 'system')
+const store = createLocalStore<Theme>({
+  key: 'ph-theme',
+  values: themes,
+  fallback: 'system',
+})
 
 export const readTheme = store.read
 
@@ -20,12 +24,20 @@ function systemDark() {
   )
 }
 
-export function resolvedDark(theme: Theme = readTheme()) {
+export interface ResolvedDarkProps {
+  theme?: Theme
+}
+
+export function resolvedDark({ theme = readTheme() }: ResolvedDarkProps = {}) {
   return theme === 'dark' || (theme === 'system' && systemDark())
 }
 
+export interface ApplyThemeProps {
+  on?: boolean
+}
+
 /** Nakłada klasę .dark na <html>; `on = false` zdejmuje ją (wyjście z panelu). */
-export function applyTheme(on = true) {
+export function applyTheme({ on = true }: ApplyThemeProps = {}) {
   const root = document.documentElement
   const dark = on && resolvedDark()
 
@@ -33,7 +45,11 @@ export function applyTheme(on = true) {
   root.style.colorScheme = on ? (dark ? 'dark' : 'light') : ''
 }
 
-export function setTheme(theme: Theme) {
+export interface SetThemeProps {
+  theme: Theme
+}
+
+export function setTheme({ theme }: SetThemeProps) {
   store.set(theme)
   applyTheme()
 }

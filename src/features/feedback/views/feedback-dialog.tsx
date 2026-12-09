@@ -22,7 +22,7 @@ const KIND_ICONS = { bug: Bug, idea: Lightbulb, question: HelpCircle } as const
 export function FeedbackDialogHost() {
   const [kind, setKind] = useState<FeedbackKind | null>(null)
 
-  useFeedbackRequests(useCallback((next) => setKind(next), []))
+  useFeedbackRequests({ onOpen: useCallback((next) => setKind(next), []) })
 
   if (!kind) {
     return null
@@ -37,8 +37,8 @@ interface FeedbackDialogProps {
 }
 
 function FeedbackDialog({ initialKind, onClose }: FeedbackDialogProps) {
-  const messages = useMessages(feedbackMessages).dialog
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: feedbackMessages }).dialog
+  const app = useMessages({ dictionary: appMessages })
   const isDemo = useCurrentUser()?.isDemo === true
   const form = useFeedbackForm({ initialKind, onSent: onClose })
 
@@ -151,9 +151,12 @@ function FeedbackDialog({ initialKind, onClose }: FeedbackDialogProps) {
 
           <Switch
             label={messages.context}
-            description={fmt(messages.contextHint, {
-              page: form.page,
-              browser: form.browser,
+            description={fmt({
+              template: messages.contextHint,
+              variables: {
+                page: form.page,
+                browser: form.browser,
+              },
             })}
             checked={form.withContext}
             onCheckedChange={form.setWithContext}
@@ -170,7 +173,8 @@ interface ScreenshotPickerProps {
 
 /** Zrzuty ekranu: wybór plików (albo wklejenie), podglądy i usuwanie przed wysłaniem. */
 function ScreenshotPicker({ form }: ScreenshotPickerProps) {
-  const messages = useMessages(feedbackMessages).dialog.screenshots
+  const messages = useMessages({ dictionary: feedbackMessages }).dialog
+    .screenshots
   const input = useRef<HTMLInputElement>(null)
   const hintId = useId()
   const errorId = useId()
@@ -181,21 +185,30 @@ function ScreenshotPicker({ form }: ScreenshotPickerProps) {
     >
       <legend className="text-sm font-medium">{messages.label}</legend>
       <p id={hintId} className="mt-1 text-sm text-ink-soft">
-        {fmt(messages.hint, { max: SCREENSHOT_LIMITS.perReport })}
+        {fmt({
+          template: messages.hint,
+          variables: { max: SCREENSHOT_LIMITS.perReport },
+        })}
       </p>
       <ul className="mt-3 flex flex-wrap gap-3">
         {form.screenshots.map((screenshot, index) => (
           <li key={screenshot.key} className="relative">
             <img
               src={screenshot.preview}
-              alt={fmt(messages.preview, { n: index + 1 })}
+              alt={fmt({
+                template: messages.preview,
+                variables: { n: index + 1 },
+              })}
               className="h-20 w-28 rounded-lg border border-line object-cover"
             />
             <Button
               type="button"
               size="icon"
               variant="outline"
-              aria-label={fmt(messages.remove, { n: index + 1 })}
+              aria-label={fmt({
+                template: messages.remove,
+                variables: { n: index + 1 },
+              })}
               onClick={() => form.removeScreenshot(screenshot.key)}
               className="absolute -top-2 -right-2 size-7 rounded-full bg-surface"
             >

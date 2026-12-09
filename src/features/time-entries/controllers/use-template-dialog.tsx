@@ -42,9 +42,9 @@ export function UseTemplateDialog({
   onSubmit,
   onClose,
 }: UseTemplateDialogProps) {
-  const messages = useMessages(entriesMessages)
-  const app = useMessages(appMessages)
-  const needs = templateNeeds(template, type, projects, isToday)
+  const messages = useMessages({ dictionary: entriesMessages })
+  const app = useMessages({ dictionary: appMessages })
+  const needs = templateNeeds({ template, type, projects, isToday })
   const onlyProject =
     needs.project && !needs.link && !needs.note && !needs.duration
   const onlyDuration =
@@ -68,7 +68,7 @@ export function UseTemplateDialog({
     ? null
     : !link.trim()
       ? messages.issues.link.required
-      : !isUrl(link)
+      : !isUrl({ value: link })
         ? messages.issues.link.invalid_url
         : link.length > 2048
           ? messages.issues.link.too_long
@@ -81,7 +81,7 @@ export function UseTemplateDialog({
         ? messages.issues.note.too_long
         : null
 
-  const minutes = needs.duration ? parseDuration(duration) : null
+  const minutes = needs.duration ? parseDuration({ raw: duration }) : null
   const durationError =
     needs.duration && (minutes === null || minutes < 1 || minutes > 24 * 60)
       ? messages.issues.time.duration_range
@@ -107,14 +107,14 @@ export function UseTemplateDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         size="sm"
-        title={fmt(
-          onlyProject
+        title={fmt({
+          template: onlyProject
             ? messages.templates.pickTitle
             : onlyDuration
               ? messages.templates.pastTitle
               : messages.templates.detailsTitle,
-          { name: template.label },
-        )}
+          variables: { name: template.label },
+        })}
         description={
           onlyProject
             ? messages.templates.pickText

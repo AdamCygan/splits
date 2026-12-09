@@ -5,25 +5,31 @@ import {
   sprintAvailability,
 } from '../../src/features/days-off/domain/days-off'
 
-const off = (
-  date: string,
-  kind: DayOff['kind'] = 'vacation',
-  note: string | null = null,
-): DayOff => ({ date, kind, note })
+interface OffProps {
+  date: string
+  kind?: DayOff['kind']
+  note?: string | null
+}
+
+const off = ({ date, kind = 'vacation', note = null }: OffProps): DayOff => ({
+  date,
+  kind,
+  note,
+})
 const WEEK = [1, 2, 3, 4, 5]
 
 describe('days off', () => {
   it('Should join a vacation across the weekend and split by kind', () => {
     // pt 2026-11-13, pn 2026-11-16, wt 17; śr 18 to L4.
-    const ranges = groupDaysOff(
-      [
-        off('2026-11-16'),
-        off('2026-11-13'),
-        off('2026-11-17'),
-        off('2026-11-18', 'sick'),
+    const ranges = groupDaysOff({
+      days: [
+        off({ date: '2026-11-16' }),
+        off({ date: '2026-11-13' }),
+        off({ date: '2026-11-17' }),
+        off({ date: '2026-11-18', kind: 'sick' }),
       ],
-      WEEK,
-    )
+      workingDays: WEEK,
+    })
 
     expect(ranges).toEqual([
       {
@@ -46,7 +52,10 @@ describe('days off', () => {
   })
 
   it('Should not join days with a working day between them', () => {
-    const ranges = groupDaysOff([off('2026-11-16'), off('2026-11-18')], WEEK)
+    const ranges = groupDaysOff({
+      days: [off({ date: '2026-11-16' }), off({ date: '2026-11-18' })],
+      workingDays: WEEK,
+    })
 
     expect(
       ranges.map((dayOffRange) => [dayOffRange.from, dayOffRange.to]),
@@ -60,13 +69,17 @@ describe('days off', () => {
     const sprint = { startsOn: '2026-11-09', endsOn: '2026-11-20' }
 
     expect(
-      sprintAvailability(sprint, WEEK, [
-        off('2026-11-11', 'holiday'),
-        off('2026-11-16'),
-        off('2026-11-17'),
-        off('2026-11-14'), // sobota: nie zmniejsza dni roboczych
-        off('2026-11-23'), // po sprincie
-      ]),
+      sprintAvailability({
+        sprint,
+        workingDays: WEEK,
+        daysOff: [
+          off({ date: '2026-11-11', kind: 'holiday' }),
+          off({ date: '2026-11-16' }),
+          off({ date: '2026-11-17' }),
+          off({ date: '2026-11-14' }), // sobota: nie zmniejsza dni roboczych
+          off({ date: '2026-11-23' }), // po sprincie
+        ],
+      }),
     ).toEqual({
       working: 10,
       off: 3,

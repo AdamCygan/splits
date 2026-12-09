@@ -20,9 +20,9 @@ import type { TasksProps, TasksViewModel } from '../../controllers/use-tasks'
  * Strona Zadania (widok w MVVM): sprint, liczby, filtry i lista zadań w grupach.
  * Stan i dane: `useTasksViewModel`; reguły listy: domain/task-list.
  */
-export function TasksPage(props: TasksProps = {}) {
-  const messages = useMessages(panelMessages).tasks
-  const viewModel = useTasksViewModel(props)
+export function TasksPage({ sprint, onSprintChange }: TasksProps = {}) {
+  const messages = useMessages({ dictionary: panelMessages }).tasks
+  const viewModel = useTasksViewModel({ sprint, onSprintChange })
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -69,25 +69,29 @@ interface SprintBannerProps {
 
 /** Wybrany sprint: nazwa, daty, dzień sprintu, cel i postęp czasu. */
 function SprintBanner({ viewModel }: SprintBannerProps) {
-  const messages = useMessages(panelMessages).tasks
+  const messages = useMessages({ dictionary: panelMessages }).tasks
   const { locale } = useI18n()
   const { sprint, today } = viewModel
   if (!sprint) {
     return null
   }
 
-  const day = sprintDay(sprint, today)
+  const day = sprintDay({ sprint, today })
 
   return (
     <div className="mb-4 rounded-2xl border border-line bg-surface px-5 py-4 sm:px-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className="type-heading text-xl">{sprint.name}</p>
         <p className="text-sm text-ink-soft tabular-nums">
-          {formatDateRange(locale, sprint.startsOn, sprint.endsOn)}
+          {formatDateRange({
+            locale,
+            from: sprint.startsOn,
+            to: sprint.endsOn,
+          })}
           <span aria-hidden> · </span>
           {sprint.endsOn < today
             ? messages.sprintEnded
-            : fmt(messages.sprintDay, day)}
+            : fmt({ template: messages.sprintDay, variables: day })}
         </p>
       </div>
       {sprint.goal && <p className="mt-1 text-[0.9375rem]">{sprint.goal}</p>}
@@ -102,7 +106,7 @@ interface TaskStatsProps {
 
 /** Liczby nad listą: zadania (zakończone), SP (wobec pojemności), czas, ponad wycenę. */
 function TaskStats({ viewModel }: TaskStatsProps) {
-  const messages = useMessages(panelMessages).tasks
+  const messages = useMessages({ dictionary: panelMessages }).tasks
   const format = useFormat()
   const { totals, sprint } = viewModel
 
@@ -111,15 +115,21 @@ function TaskStats({ viewModel }: TaskStatsProps) {
       <StatTile
         label={messages.tiles.tasks}
         value={String(totals.tasks)}
-        hint={fmt(messages.tiles.doneOf, { done: viewModel.doneCount })}
+        hint={fmt({
+          template: messages.tiles.doneOf,
+          variables: { done: viewModel.doneCount },
+        })}
       />
       <StatTile
         label={messages.tiles.sp}
         value={format.number(viewModel.spTotal)}
         hint={
           sprint?.capacityStoryPoints
-            ? fmt(messages.tiles.spOf, {
-                capacity: format.number(sprint.capacityStoryPoints),
+            ? fmt({
+                template: messages.tiles.spOf,
+                variables: {
+                  capacity: format.number(sprint.capacityStoryPoints),
+                },
               })
             : undefined
         }
@@ -130,8 +140,11 @@ function TaskStats({ viewModel }: TaskStatsProps) {
         hint={
           totals.minutesPerSp === null
             ? undefined
-            : fmt(messages.tiles.perSp, {
-                time: format.minutes(totals.minutesPerSp),
+            : fmt({
+                template: messages.tiles.perSp,
+                variables: {
+                  time: format.minutes(totals.minutesPerSp),
+                },
               })
         }
       />
@@ -140,7 +153,10 @@ function TaskStats({ viewModel }: TaskStatsProps) {
         value={viewModel.estimatedCount ? String(viewModel.overCount) : '–'}
         hint={
           viewModel.estimatedCount
-            ? fmt(messages.tiles.overOf, { total: viewModel.estimatedCount })
+            ? fmt({
+                template: messages.tiles.overOf,
+                variables: { total: viewModel.estimatedCount },
+              })
             : undefined
         }
       />
@@ -154,7 +170,7 @@ interface TaskListProps {
 
 /** Lista w grupach (rodzaj, dzień albo jedna), ładowanie, pusty stan i „Pokaż więcej”. */
 function TaskList({ viewModel }: TaskListProps) {
-  const messages = useMessages(panelMessages).tasks
+  const messages = useMessages({ dictionary: panelMessages }).tasks
   const format = useFormat()
   const { locale } = useI18n()
   if (viewModel.pending) {
@@ -198,14 +214,22 @@ function TaskList({ viewModel }: TaskListProps) {
     )
   }
 
-  const groupTitle = (key: string) =>
+  interface GroupTitleProps {
+    key: string
+  }
+
+  const groupTitle = ({ key }: GroupTitleProps) =>
     viewModel.grouping === 'kind'
       ? (viewModel.typeOf(key)?.name ?? '?')
       : viewModel.grouping === 'day'
-        ? formatDate(locale, key, {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
+        ? formatDate({
+            locale,
+            date: key,
+            options: {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+            },
           })
         : messages.title
 
@@ -220,7 +244,10 @@ function TaskList({ viewModel }: TaskListProps) {
             viewModel.grouping === 'kind'
               ? viewModel.typeOf(group.key)
               : undefined
-          const percent = percentOf(group.minutes, viewModel.totals.minutes)
+          const percent = percentOf({
+            part: group.minutes,
+            total: viewModel.totals.minutes,
+          })
 
           return (
             <section
@@ -234,7 +261,7 @@ function TaskList({ viewModel }: TaskListProps) {
                   className="flex items-center gap-2 font-semibold"
                 >
                   {type && <ColorDot color={type.color} />}
-                  {groupTitle(group.key)}
+                  {groupTitle({ key: group.key })}
                 </h2>
                 <p className="text-sm text-ink-soft tabular-nums">
                   {format.plural(messages.group.count, group.items.length)}
@@ -243,7 +270,10 @@ function TaskList({ viewModel }: TaskListProps) {
                   {viewModel.grouping !== 'none' && (
                     <>
                       <span aria-hidden> · </span>
-                      {fmt(messages.group.share, { percent })}
+                      {fmt({
+                        template: messages.group.share,
+                        variables: { percent },
+                      })}
                     </>
                   )}
                 </p>
@@ -275,7 +305,10 @@ function TaskList({ viewModel }: TaskListProps) {
       {viewModel.hasMore && (
         <div className="mt-4 text-center">
           <Button variant="outline" onClick={viewModel.showMore}>
-            {fmt(messages.more, { n: viewModel.moreCount })}
+            {fmt({
+              template: messages.more,
+              variables: { n: viewModel.moreCount },
+            })}
           </Button>
         </div>
       )}

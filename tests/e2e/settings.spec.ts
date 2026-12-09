@@ -18,10 +18,10 @@ const sections = [
 test.describe('settings panel', () => {
   // Pro: przykładowe konto ma więcej projektów i szablonów, niż pozwala plan Free.
   test.beforeEach(async ({ page }) =>
-    signInWithSamples(page, { subscription: 'active' }),
+    signInWithSamples({ page, localeOrOptions: { subscription: 'active' } }),
   )
 
-  testEach(sections)(
+  testEach({ cases: sections })(
     'Should render $path without axe violations',
     async ({ path, heading }, page) => {
       await page.goto(path)
@@ -31,7 +31,7 @@ test.describe('settings panel', () => {
       await expect(
         page.getByRole('status').filter({ hasText: /loading/i }),
       ).toHaveCount(0)
-      await expectNoA11yViolations(page)
+      await expectNoA11yViolations({ page })
     },
   )
 

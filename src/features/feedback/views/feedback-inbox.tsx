@@ -26,9 +26,9 @@ import { STATUS_TONES } from './help-settings'
 export type FeedbackInboxProps = FeedbackInboxOptions
 
 /** Panel admina → Zgłoszenia: problemy i pomysły z aplikacji, odpowiedź idzie mailem. */
-export function FeedbackInbox(props: FeedbackInboxProps) {
-  const messages = useMessages(feedbackMessages)
-  const viewModel = useFeedbackInbox(props)
+export function FeedbackInbox({ filter, onFilter }: FeedbackInboxProps) {
+  const messages = useMessages({ dictionary: feedbackMessages })
+  const viewModel = useFeedbackInbox({ filter, onFilter })
 
   return (
     <>
@@ -78,9 +78,12 @@ export function FeedbackInbox(props: FeedbackInboxProps) {
           )}
         </Field>
         <p role="status" className="pb-2 text-sm text-ink-soft">
-          {fmt(messages.admin.count, {
-            new: viewModel.open.new,
-            inProgress: viewModel.open.inProgress,
+          {fmt({
+            template: messages.admin.count,
+            variables: {
+              new: viewModel.open.new,
+              inProgress: viewModel.open.inProgress,
+            },
           })}
         </p>
       </div>
@@ -116,9 +119,9 @@ interface ReportCardProps {
 }
 
 function ReportCard({ report }: ReportCardProps) {
-  const messages = useMessages(feedbackMessages)
+  const messages = useMessages({ dictionary: feedbackMessages })
   const format = useFormat()
-  const save = useUpdateFeedback(report)
+  const save = useUpdateFeedback({ report })
   const [status, setStatus] = useState<FeedbackStatus>(report.status)
   const [reply, setReply] = useState(report.reply ?? '')
   const [note, setNote] = useState(report.note ?? '')
@@ -152,9 +155,16 @@ function ReportCard({ report }: ReportCardProps) {
           className="mt-4 flex flex-wrap gap-3"
         >
           {report.screenshots.map((screenshot, index) => {
-            const url = screenshotUrl(report.id, screenshot.id, true)
-            const label = fmt(messages.dialog.screenshots.preview, {
-              n: index + 1,
+            const url = screenshotUrl({
+              feedbackId: report.id,
+              screenshotId: screenshot.id,
+              asAdmin: true,
+            })
+            const label = fmt({
+              template: messages.dialog.screenshots.preview,
+              variables: {
+                n: index + 1,
+              },
             })
 
             return (
@@ -198,7 +208,9 @@ function ReportCard({ report }: ReportCardProps) {
         {report.userAgent && (
           <>
             <dt className="text-ink-soft">{messages.admin.browser}</dt>
-            <dd title={report.userAgent}>{browserLabel(report.userAgent)}</dd>
+            <dd title={report.userAgent}>
+              {browserLabel({ userAgent: report.userAgent })}
+            </dd>
           </>
         )}
       </dl>

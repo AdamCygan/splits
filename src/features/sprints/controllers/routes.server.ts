@@ -21,56 +21,69 @@ import {
 
 export const sprintRoutes = new Hono<AppEnv>()
   .get('/cadence', async (context) =>
-    context.json(await getCadenceFor(scopeOf(context))),
+    context.json(await getCadenceFor({ scope: scopeOf({ context }) })),
   )
   .put('/cadence', async (context) => {
-    const input = await body(context, cadenceInput)
+    const input = await body({ context, schema: cadenceInput })
 
     return context.json(
-      await inTargets(scopeOf(context), applyOf(context), (scope) =>
-        saveCadence(scope, input),
-      ),
+      await inTargets({
+        scope: scopeOf({ context }),
+        apply: applyOf({ context }),
+        operation: (scope) => saveCadence({ scope, input }),
+      }),
     )
   })
   .delete('/cadence', async (context) => {
-    await inTargets(scopeOf(context), applyOf(context), removeCadence)
+    await inTargets({
+      scope: scopeOf({ context }),
+      apply: applyOf({ context }),
+      operation: (target) => removeCadence({ scope: target }),
+    })
 
     return context.json(null)
   })
-  .get('/', async (context) => context.json(await getSprints(scopeOf(context))))
+  .get('/', async (context) =>
+    context.json(await getSprints({ scope: scopeOf({ context }) })),
+  )
   .post('/', async (context) => {
-    const input = await body(context, sprintInput)
-    const scope = scopeOf(context)
-    const created = await mirrored(
+    const input = await body({ context, schema: sprintInput })
+    const scope = scopeOf({ context })
+    const created = await mirrored({
       scope,
-      applyOf(context),
-      'sprints',
-      null,
-      () => createSprint(scope, input),
-      (sprint) => sprint.id,
-    )
+      apply: applyOf({ context }),
+      kind: 'sprints',
+      id: null,
+      operation: () => createSprint({ scope, input }),
+      idOf: (sprint) => sprint.id,
+    })
 
     return context.json(created, 201)
   })
   .put('/:id', async (context) => {
-    const input = await body(context, sprintInput)
-    const scope = scopeOf(context)
+    const input = await body({ context, schema: sprintInput })
+    const scope = scopeOf({ context })
     const id = context.req.param('id')
 
     return context.json(
-      await mirrored(scope, applyOf(context), 'sprints', id, () =>
-        updateSprint(scope, id, input),
-      ),
+      await mirrored({
+        scope,
+        apply: applyOf({ context }),
+        kind: 'sprints',
+        id,
+        operation: () => updateSprint({ scope, id, input }),
+      }),
     )
   })
   .delete('/:id', async (context) => {
-    await removedEverywhere(
-      scopeOf(context),
-      applyOf(context),
-      'sprints',
-      context.req.param('id'),
-      removeSprint,
-    )
+    await removedEverywhere({
+      scope: scopeOf({ context }),
+      apply: applyOf({ context }),
+      kind: 'sprints',
+      id: context.req.param('id'),
+      operation: (target, targetId) =>
+        removeSprint({ scope: target, id: targetId }),
+    })
 
     return context.body(null, 204)
   })

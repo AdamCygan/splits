@@ -11,20 +11,23 @@ export interface TypeBreakdownProps {
 
 /** Podział czasu na rodzaje pracy: pasek udziałów i lista; klik w rodzaj filtruje raport. */
 export function TypeBreakdown({ viewModel }: TypeBreakdownProps) {
-  const messages = useMessages(reportsMessages)
+  const messages = useMessages({ dictionary: reportsMessages })
   const format = useFormat()
 
   return (
     <Panel title={messages.byType.title} level={3}>
       <div
         role="img"
-        aria-label={fmt(messages.byType.chart, {
-          list: viewModel.typeRows
-            .map(
-              (typeRow) =>
-                `${viewModel.typeOf(typeRow.taskTypeId)?.name ?? ''} ${viewModel.percent(typeRow.minutes)}%`,
-            )
-            .join(', '),
+        aria-label={fmt({
+          template: messages.byType.chart,
+          variables: {
+            list: viewModel.typeRows
+              .map(
+                (typeRow) =>
+                  `${viewModel.typeOf(typeRow.taskTypeId)?.name ?? ''} ${viewModel.percent(typeRow.minutes)}%`,
+              )
+              .join(', '),
+          },
         })}
         className="flex h-3 gap-[3px] overflow-hidden rounded-full"
       >
@@ -59,8 +62,11 @@ export function TypeBreakdown({ viewModel }: TypeBreakdownProps) {
                 </span>
               </div>
               <p className="mt-0.5 pl-5 text-sm text-ink-soft">
-                {fmt(messages.byType.share, {
-                  pct: viewModel.percent(typeRow.minutes),
+                {fmt({
+                  template: messages.byType.share,
+                  variables: {
+                    pct: viewModel.percent(typeRow.minutes),
+                  },
                 })}{' '}
                 ·{' '}
                 {typeRow.withoutSp === typeRow.tasks

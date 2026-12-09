@@ -37,12 +37,21 @@ const type = {
   descriptionRequirement: 'optional',
   storyPointsRequirement: 'optional',
 } as const
-const fields = (input: TimeEntryInput) =>
-  validateEntry(input, type).map(
+
+interface FieldsProps {
+  input: TimeEntryInput
+}
+
+const fields = ({ input }: FieldsProps) =>
+  validateEntry({ input, type }).map(
     (entryIssue) => `${entryIssue.field}:${entryIssue.code}`,
   )
 
-const entry = (over: Partial<TimeEntry>): TimeEntry => ({
+interface EntryProps {
+  over: Partial<TimeEntry>
+}
+
+const entry = ({ over }: EntryProps): TimeEntry => ({
   ...meeting,
   id: crypto.randomUUID(),
   finishedAt: null,
@@ -57,29 +66,37 @@ describe('extension (a meeting that ran over)', () => {
     const ok = { ...meeting, durationMinutes: 80, endTime: '11:20' }
 
     expect(
-      fields({ ...ok, extensionMinutes: 20, extensionNote: 'Scope talk' }),
+      fields({
+        input: { ...ok, extensionMinutes: 20, extensionNote: 'Scope talk' },
+      }),
     ).toEqual([])
-    expect(fields({ ...ok, extensionMinutes: 20 })).toEqual([
+    expect(fields({ input: { ...ok, extensionMinutes: 20 } })).toEqual([
       'extensionNote:required',
     ])
-    expect(fields({ ...ok, extensionNote: 'Orphan reason' })).toEqual([
-      'extension:required',
-    ])
-    expect(fields({ ...ok, extensionMinutes: 90, extensionNote: 'x' })).toEqual(
-      ['extension:over_duration'],
-    )
+    expect(
+      fields({ input: { ...ok, extensionNote: 'Orphan reason' } }),
+    ).toEqual(['extension:required'])
+    expect(
+      fields({ input: { ...ok, extensionMinutes: 90, extensionNote: 'x' } }),
+    ).toEqual(['extension:over_duration'])
     expect(
       fields({
-        ...ok,
-        extensionMinutes: 20,
-        extensionNote: 'x'.repeat(1001),
+        input: {
+          ...ok,
+          extensionMinutes: 20,
+          extensionNote: 'x'.repeat(1001),
+        },
       }),
     ).toEqual(['extensionNote:too_long'])
   })
 
   it('Should move the end time by the extra time and keep the plan', () => {
-    const planned = entry({})
-    const extended = withExtension(planned, 20, 'Scope talk')
+    const planned = entry({ over: {} })
+    const extended = withExtension({
+      entry: planned,
+      extension: 20,
+      reason: 'Scope talk',
+    })
 
     expect(extended).toMatchObject({
       startTime: '10:00',
@@ -89,15 +106,19 @@ describe('extension (a meeting that ran over)', () => {
       extensionNote: 'Scope talk',
     })
     // Zmiana przedłużenia liczy od planu (60 min), a usunięcie wraca do planu.
-    const again = withExtension(
-      entry({ ...extended, endTime: '11:20' }),
-      45,
-      'Longer',
-    )
+    const again = withExtension({
+      entry: entry({ over: { ...extended, endTime: '11:20' } }),
+      extension: 45,
+      reason: 'Longer',
+    })
 
     expect(again).toMatchObject({ endTime: '11:45', durationMinutes: 105 })
     expect(
-      withExtension(entry({ ...extended, endTime: '11:20' }), null, null),
+      withExtension({
+        entry: entry({ over: { ...extended, endTime: '11:20' } }),
+        extension: null,
+        reason: null,
+      }),
     ).toMatchObject({
       endTime: '11:00',
       durationMinutes: 60,
@@ -108,12 +129,16 @@ describe('extension (a meeting that ran over)', () => {
 
   it('Should fall back to a duration when the end would pass midnight', () => {
     const late = entry({
-      startTime: '23:30',
-      endTime: '23:50',
-      durationMinutes: 20,
+      over: {
+        startTime: '23:30',
+        endTime: '23:50',
+        durationMinutes: 20,
+      },
     })
 
-    expect(withExtension(late, 30, 'Late incident')).toMatchObject({
+    expect(
+      withExtension({ entry: late, extension: 30, reason: 'Late incident' }),
+    ).toMatchObject({
       startTime: null,
       endTime: null,
       durationMinutes: 50,
@@ -123,54 +148,67 @@ describe('extension (a meeting that ran over)', () => {
 
 describe('task estimate', () => {
   it('Should reject estimates outside 1 minute to 1000 hours', () => {
-    expect(fields({ ...meeting, estimateMinutes: 240 })).toEqual([])
-    expect(fields({ ...meeting, estimateMinutes: 0 })).toEqual([
+    expect(fields({ input: { ...meeting, estimateMinutes: 240 } })).toEqual([])
+    expect(fields({ input: { ...meeting, estimateMinutes: 0 } })).toEqual([
       'estimate:invalid',
     ])
-    expect(fields({ ...meeting, estimateMinutes: 60_001 })).toEqual([
+    expect(fields({ input: { ...meeting, estimateMinutes: 60_001 } })).toEqual([
       'estimate:invalid',
     ])
   })
 
   it('Should belong to the task and be compared with the real time of all sessions', () => {
     const task = { taskTypeId: 'm', title: 'PAY-1', link: null }
-    const rows = groupTasks(
-      [
-        entry({ ...task, durationMinutes: 120, estimateMinutes: 240 }),
+    const rows = groupTasks({
+      entries: [
         entry({
-          ...task,
-          workDate: '2026-11-13',
-          durationMinutes: 170,
-          estimateMinutes: null,
+          over: { ...task, durationMinutes: 120, estimateMinutes: 240 },
         }),
         entry({
-          title: 'Planning',
-          durationMinutes: 80,
-          extensionMinutes: 20,
-          extensionNote: 'Scope talk',
+          over: {
+            ...task,
+            workDate: '2026-11-13',
+            durationMinutes: 170,
+            estimateMinutes: null,
+          },
+        }),
+        entry({
+          over: {
+            title: 'Planning',
+            durationMinutes: 80,
+            extensionMinutes: 20,
+            extensionNote: 'Scope talk',
+          },
         }),
       ],
-      [{ id: 'm', storyPointsRequirement: 'optional' }],
-    )
+      types: [{ id: 'm', storyPointsRequirement: 'optional' }],
+    })
     const pay = rows.find((taskRow) => taskRow.title === 'PAY-1')!
 
     expect(pay).toMatchObject({ minutes: 290, estimateMinutes: 240 })
-    expect(estimateOf(pay, [])).toMatchObject({
+    expect(estimateOf({ row: pay, scale: [] })).toMatchObject({
       status: 'over',
       overBy: 50,
       source: 'estimate',
     })
-    expect(estimateOf({ ...pay, minutes: 200 }, [])!.status).toBe('within')
-    expect(estimateOf({ ...pay, minutes: 100 }, [])!.status).toBe('under')
+    expect(
+      estimateOf({ row: { ...pay, minutes: 200 }, scale: [] })!.status,
+    ).toBe('within')
+    expect(
+      estimateOf({ row: { ...pay, minutes: 100 }, scale: [] })!.status,
+    ).toBe('under')
 
-    expect(totalsOf(rows)).toMatchObject({
+    expect(totalsOf({ rows })).toMatchObject({
       extensionMinutes: 20,
       estimated: { tasks: 1, estimateMinutes: 240, actualMinutes: 290 },
     })
-    const csv = reportCsv(rows, {
-      head: ['Task'],
-      typeName: () => '',
-      projectName: () => '',
+    const csv = reportCsv({
+      rows,
+      labels: {
+        head: ['Task'],
+        typeName: () => '',
+        projectName: () => '',
+      },
     }).split('\r\n')
 
     expect(csv.find((line) => line.startsWith('PAY-1'))).toMatch(/,240,50,0,$/)

@@ -10,18 +10,23 @@ import { isValidDate } from '#/shared/domain/dates'
 import type { Context } from 'hono'
 import { z } from 'zod'
 
+export interface TrimmedProps {
+  min: number
+  max: number
+}
+
 /**
  * Walidacja kształtu danych wejściowych API. Reguły biznesowe (np. kolejność godzin,
  * wymagane pola zależne od typu pracy) sprawdzają potem te same funkcje co formularze (src/domain).
  */
-export const trimmed = (min: number, max: number) =>
+export const trimmed = ({ min, max }: TrimmedProps) =>
   z.string().trim().min(min).max(max)
 
 export const uuid = z.uuid()
 
 export const color = z.string().regex(HEX_COLOR_RE)
 
-export const day = z.string().refine(isValidDate)
+export const day = z.string().refine((value) => isValidDate({ value }))
 
 export const time = z.string().regex(TIME_RE)
 
@@ -63,17 +68,26 @@ export const rangeQuery = z.object({ from: day, to: day })
 
 export const dateQuery = z.object({ date: day })
 
-/** Ciało żądania JSON zwalidowane schematem; błąd = 400 z nazwą pierwszego złego pola. */
-export async function body<T extends z.ZodType>(
-  context: Context,
-  schema: T,
-): Promise<z.infer<T>> {
-  const text = await readBody(context.req.raw)
-
-  return parse(schema, parseJson(text))
+export interface BodyProps<T extends z.ZodType> {
+  context: Context
+  schema: T
 }
 
-function parseJson(text: string): unknown {
+/** Ciało żądania JSON zwalidowane schematem; błąd = 400 z nazwą pierwszego złego pola. */
+export async function body<T extends z.ZodType>({
+  context,
+  schema,
+}: BodyProps<T>): Promise<z.infer<T>> {
+  const text = await readBody({ request: context.req.raw })
+
+  return parse({ schema, raw: parseJson({ text }) })
+}
+
+interface ParseJsonProps {
+  text: string
+}
+
+function parseJson({ text }: ParseJsonProps): unknown {
   try {
     return JSON.parse(text) as unknown
   } catch {
@@ -81,15 +95,20 @@ function parseJson(text: string): unknown {
   }
 }
 
-export function parse<T extends z.ZodType>(
-  schema: T,
-  raw: unknown,
-): z.infer<T> {
+export interface ParseProps<T extends z.ZodType> {
+  schema: T
+  raw: unknown
+}
+
+export function parse<T extends z.ZodType>({
+  schema,
+  raw,
+}: ParseProps<T>): z.infer<T> {
   const result = schema.safeParse(raw)
   if (!result.success) {
     const field = result.error.issues[0]?.path[0]
 
-    throw invalid(typeof field === 'string' ? field : undefined)
+    throw invalid({ field: typeof field === 'string' ? field : undefined })
   }
 
   return result.data

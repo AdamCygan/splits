@@ -13,8 +13,8 @@ export interface AccountNoticesProps {
 
 /** Paski nad treścią panelu: nieudana płatność i niepotwierdzony adres e-mail. */
 export function AccountNotices({ user }: AccountNoticesProps) {
-  const messages = useMessages(panelMessages).notices
-  const viewModel = useAccountNoticesViewModel(user)
+  const messages = useMessages({ dictionary: panelMessages }).notices
+  const viewModel = useAccountNoticesViewModel({ user })
   const hasNoNotices = viewModel.notices.length === 0
   if (hasNoNotices) {
     return null
@@ -40,7 +40,10 @@ export function AccountNotices({ user }: AccountNoticesProps) {
             key={notice}
             tone="warn"
             icon={<MailWarning aria-hidden className="size-4 shrink-0" />}
-            text={fmt(messages.unverified, { email: viewModel.email })}
+            text={fmt({
+              template: messages.unverified,
+              variables: { email: viewModel.email },
+            })}
             action={messages.resend}
             busy={viewModel.resending || viewModel.resent}
             onAction={viewModel.resend}

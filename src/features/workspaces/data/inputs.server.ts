@@ -8,7 +8,7 @@ import {
 import { color, trimmed, uuid } from '#/server/http/inputs'
 
 export const workspaceInput = z.object({
-  name: trimmed(1, WORKSPACE_NAME_MAX),
+  name: trimmed({ min: 1, max: WORKSPACE_NAME_MAX }),
   color,
 })
 

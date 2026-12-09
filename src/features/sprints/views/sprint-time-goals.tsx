@@ -26,14 +26,21 @@ export function TimeGoalsField({
   onChange,
   showErrors,
 }: TimeGoalsFieldProps) {
-  const messages = useMessages(settingsMessages).sprints.timeGoals
+  const messages = useMessages({ dictionary: settingsMessages }).sprints
+    .timeGoals
   const format = useFormat()
   const types = useQuery(taskTypesQuery).data ?? []
   const id = useId()
   const free = types.filter(
     (type) => !rows.some((goalDraft) => goalDraft.taskTypeId === type.id),
   )
-  const update = (key: string, patch: Partial<GoalDraft>) =>
+
+  interface UpdateProps {
+    key: string
+    patch: Partial<GoalDraft>
+  }
+
+  const update = ({ key, patch }: UpdateProps) =>
     onChange(
       rows.map((goalDraft) =>
         goalDraft.key === key ? { ...goalDraft, ...patch } : goalDraft,
@@ -52,21 +59,29 @@ export function TimeGoalsField({
             const type = types.find(
               (workType) => workType.id === row.taskTypeId,
             )
-            const minutes = parseDuration(row.time)
+            const minutes = parseDuration({ raw: row.time })
             const timeError = showErrors && !minutes ? messages.timeError : null
             const typeError =
               showErrors && !row.taskTypeId ? messages.typeError : null
-            const name = type?.name ?? fmt(messages.row, { n: index + 1 })
+            const name =
+              type?.name ??
+              fmt({ template: messages.row, variables: { n: index + 1 } })
 
             return (
               <li key={row.key} className="flex flex-wrap items-start gap-2">
                 <div className="min-w-40 flex-1">
                   <Select
-                    aria-label={fmt(messages.typeLabel, { n: index + 1 })}
+                    aria-label={fmt({
+                      template: messages.typeLabel,
+                      variables: { n: index + 1 },
+                    })}
                     aria-invalid={typeError ? true : undefined}
                     value={row.taskTypeId}
                     onChange={(event) =>
-                      update(row.key, { taskTypeId: event.target.value })
+                      update({
+                        key: row.key,
+                        patch: { taskTypeId: event.target.value },
+                      })
                     }
                   >
                     <option value="">{messages.pickType}</option>
@@ -88,18 +103,27 @@ export function TimeGoalsField({
                 </div>
                 <div className="w-32">
                   <Input
-                    aria-label={fmt(messages.timeLabel, { name })}
+                    aria-label={fmt({
+                      template: messages.timeLabel,
+                      variables: { name },
+                    })}
                     aria-invalid={timeError ? true : undefined}
                     aria-describedby={`${id}-hint`}
                     inputMode="text"
                     placeholder="6h"
                     value={row.time}
                     onChange={(event) =>
-                      update(row.key, { time: event.target.value })
+                      update({
+                        key: row.key,
+                        patch: { time: event.target.value },
+                      })
                     }
                     onBlur={() =>
                       minutes &&
-                      update(row.key, { time: format.minutes(minutes) })
+                      update({
+                        key: row.key,
+                        patch: { time: format.minutes(minutes) },
+                      })
                     }
                   />
                   {timeError && (
@@ -110,7 +134,10 @@ export function TimeGoalsField({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label={fmt(messages.remove, { name })}
+                  aria-label={fmt({
+                    template: messages.remove,
+                    variables: { name },
+                  })}
                   onClick={() =>
                     onChange(
                       rows.filter((goalDraft) => goalDraft.key !== row.key),

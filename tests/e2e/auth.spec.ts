@@ -13,7 +13,7 @@ test.describe('accounts on the real server', () => {
     const name = `ada${unique()}`
 
     await page.goto('/register')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await page.getByLabel('Username').fill(name)
     await page.getByLabel('Email').fill(`${name}@example.com`)
     await page.getByLabel('Password', { exact: true }).fill('correct horse 42')
@@ -26,7 +26,7 @@ test.describe('accounts on the real server', () => {
     await expect(page).toHaveURL(/\/app\/settings/)
 
     // Wylogowanie siedzi w menu konta (awatar), widocznym w każdym układzie.
-    await chooseAccountAction(page, 'Log out')
+    await chooseAccountAction({ page, name: 'Log out' })
     await expect(page).toHaveURL(/\/login/)
     await page.goto('/app')
     await expect(page).toHaveURL(/\/login/)
@@ -76,7 +76,7 @@ test.describe('accounts on the real server', () => {
     await page.goto('/reset-password')
     await expect(page.getByRole('alert')).toContainText('incomplete')
     await page.goto('/reset-password?token=this-is-not-a-real-token')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await page
       .getByLabel('New password', { exact: true })
       .fill('brand new pass 7')
@@ -102,7 +102,7 @@ test.describe('session expiry', () => {
   test('Should sign you out and send you to log in when the session expires', async ({
     page,
   }) => {
-    await signInWithSamples(page)
+    await signInWithSamples({ page })
     await page.goto('/app/tasks')
     await expect(
       page.getByRole('heading', { level: 1, name: 'Tasks' }),
@@ -125,14 +125,14 @@ test.describe('session expiry', () => {
     expect(url.searchParams.get('expired')).toBe('true')
     expect(url.searchParams.get('redirect')).toMatch(/^\/app/)
     await expect(page.getByText(/Your session expired/)).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 
   test('Should renew the session before it expires, without failed requests', async ({
     page,
   }) => {
     await page.clock.install()
-    await signInWithSamples(page)
+    await signInWithSamples({ page })
     await expect(
       page.getByRole('heading', { level: 1, name: 'Today' }),
     ).toBeVisible()
@@ -170,7 +170,7 @@ test.describe('session expiry', () => {
         bodies.push(await response.text().catch(() => ''))
       }
     })
-    await signInWithSamples(page)
+    await signInWithSamples({ page })
     await page.reload()
     await expect(
       page.getByRole('heading', { level: 1, name: 'Today' }),

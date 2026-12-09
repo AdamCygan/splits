@@ -10,11 +10,15 @@ interface Email {
 /** Lokalnie i w testach (bez Resend): ostatnie e-maile w pamięci, żeby testy mogły kliknąć link. */
 export const outbox: Array<Email> = []
 
+export interface SendEmailProps {
+  email: Email
+}
+
 /**
  * Wysyłka e-maili transakcyjnych przez Resend (HTTP API). Bez RESEND_API_KEY e-mail trafia
  * do logu serwera, żeby lokalnie dało się kliknąć link z resetu hasła.
  */
-export async function sendEmail(email: Email) {
+export async function sendEmail({ email }: SendEmailProps) {
   if (!serverEnv.resendApiKey) {
     // Lokalnie treść (z linkiem) trafia do logu; w produkcji nigdy: linki to klucze do konta.
     if (serverEnv.isProduction) {
@@ -57,16 +61,25 @@ const texts = {
   },
 } satisfies Record<Locale, unknown>
 
-export function passwordResetEmail(
-  locale: Locale,
-  to: string,
-  name: string,
-  link: string,
-): Email {
+export interface PasswordResetEmailProps {
+  locale: Locale
+  to: string
+  name: string
+  link: string
+}
+
+export function passwordResetEmail({
+  locale,
+  to,
+  name,
+  link,
+}: PasswordResetEmailProps): Email {
+  const textValue = texts[locale].reset(name, link)
+
   return {
     to,
     subject: texts[locale].resetSubject,
-    text: texts[locale].reset(name, link),
+    text: textValue,
   }
 }
 
@@ -217,21 +230,31 @@ const accountTexts: Record<
   },
 }
 
+export interface AccountEmailProps {
+  kind: Kind
+  locale: Locale
+  to: string
+  variables: Record<string, string>
+}
+
 /** E-mail o koncie w języku użytkownika; `vars` wypełnia treść (imię, link, adres…). */
-export function accountEmail(
-  kind: Kind,
-  locale: Locale,
-  to: string,
-  variables: Record<string, string>,
-): Email {
+export function accountEmail({
+  kind,
+  locale,
+  to,
+  variables,
+}: AccountEmailProps): Email {
   const text = accountTexts[locale][kind]
+
+  const subject = text.subject.replace(
+    /\{(\w+)\}/g,
+    (_unused, key: string) => variables[key] ?? '',
+  )
+  const textValue = text.body(variables)
 
   return {
     to,
-    subject: text.subject.replace(
-      /\{(\w+)\}/g,
-      (_unused, key: string) => variables[key] ?? '',
-    ),
-    text: text.body(variables),
+    subject,
+    text: textValue,
   }
 }

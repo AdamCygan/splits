@@ -1,7 +1,11 @@
 import type { User } from '#/features/auth/data/dto'
 import type * as schema from '#/server/db/schema'
 
-export const toUser = (userRow: typeof schema.users.$inferSelect): User => ({
+export interface ToUserProps {
+  userRow: typeof schema.users.$inferSelect
+}
+
+export const toUser = ({ userRow }: ToUserProps): User => ({
   id: userRow.id,
   username: userRow.username,
   email: userRow.email,

@@ -14,15 +14,22 @@ import { projectsQuery } from '../data/queries'
 
 /** Archiwizacja projektu i czy plan Free pozwala dodać kolejny aktywny projekt. */
 export function useProjects() {
-  const messages = useMessages(settingsMessages).projects
+  const messages = useMessages({ dictionary: settingsMessages }).projects
   const isFree = useFreePlan()
-  const active = splitArchived(useQuery(projectsQuery).data ?? []).active
-  const archive = useArchive(projectsApi.setArchived, {
-    invalidate: keys.projects,
-    messages,
+  const active = splitArchived({
+    items: useQuery(projectsQuery).data ?? [],
+  }).active
+  const archive = useArchive({
+    setArchived: projectsApi.setArchived,
+    options: {
+      invalidate: keys.projects,
+      messages,
+    },
   })
 
-  return { archive, atLimit: isFree && active.length >= FREE_LIMITS.projects }
+  const atLimit = isFree && active.length >= FREE_LIMITS.projects
+
+  return { archive, atLimit }
 }
 
 export interface SaveProjectOptions {
@@ -33,18 +40,18 @@ export interface SaveProjectOptions {
 
 /** Zapis projektu: nowy albo zmiana istniejącego. */
 export function useSaveProject({ project, onSaved }: SaveProjectOptions) {
-  const messages = useMessages(settingsMessages).projects
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).projects
+  const app = useMessages({ dictionary: appMessages })
 
-  return useDataMutation(
-    (input: ProjectInput) =>
+  return useDataMutation({
+    callback: (input: ProjectInput) =>
       project
         ? projectsApi.update(project.id, input)
         : projectsApi.create(input),
-    {
+    options: {
       invalidate: [keys.projects],
       success: project ? app.status.saved : messages.created,
       onSuccess: onSaved,
     },
-  )
+  })
 }

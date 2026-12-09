@@ -20,7 +20,7 @@ import { ErrorCode } from '#/shared/domain/error-code'
 export const supportRoutes = new Hono<AppEnv>()
   .post('/users/:id/email/verify', async (context) => {
     const admin = context.get('admin')!
-    const user = await findUser(context.req.param('id'))
+    const user = await findUser({ id: context.req.param('id') })
     if (user.isDemo) {
       throw invalid()
     }
@@ -29,16 +29,16 @@ export const supportRoutes = new Hono<AppEnv>()
       throw new ApiError('auth.already_verified', ErrorCode.Conflict)
     }
 
-    await resendUserVerification(admin, user)
+    await resendUserVerification({ admin, user })
 
     return context.body(null, 204)
   })
 
   .delete('/users/:id/email/pending', async (context) => {
     const admin = context.get('admin')!
-    const user = await findUser(context.req.param('id'))
+    const user = await findUser({ id: context.req.param('id') })
 
-    await cancelUserEmailChange(admin, user)
+    await cancelUserEmailChange({ admin, user })
 
     return context.body(null, 204)
   })
@@ -46,10 +46,10 @@ export const supportRoutes = new Hono<AppEnv>()
   /** Wylogowanie jednego urządzenia (rodziny refresh tokenów). */
   .delete('/users/:id/sessions/:sessionId', async (context) => {
     const admin = context.get('admin')!
-    const user = await findUser(context.req.param('id'))
+    const user = await findUser({ id: context.req.param('id') })
     const sessionId = context.req.param('sessionId')
 
-    await revokeUserSession(admin, user, sessionId)
+    await revokeUserSession({ admin, user, sessionId })
 
     return context.body(null, 204)
   })
@@ -60,8 +60,8 @@ export const supportRoutes = new Hono<AppEnv>()
    */
   .post('/users/:id/2fa/disable', async (context) => {
     const admin = context.get('admin')!
-    const user = await findUser(context.req.param('id'))
-    const input = await body(context, twoFactorInput)
+    const user = await findUser({ id: context.req.param('id') })
+    const input = await body({ context, schema: twoFactorInput })
     const isSelf = user.id === admin.id
     if (isSelf) {
       throw new ApiError('admin.self', ErrorCode.Validation)
@@ -71,7 +71,7 @@ export const supportRoutes = new Hono<AppEnv>()
       throw notFound()
     }
 
-    await disableUserTwoFactor(admin, user, input)
+    await disableUserTwoFactor({ admin, user, input })
 
     return context.body(null, 204)
   })
@@ -79,7 +79,7 @@ export const supportRoutes = new Hono<AppEnv>()
   /** Faktury klienta ze Stripe; samo obejrzenie też trafia do dziennika (dane rozliczeniowe). */
   .get('/users/:id/invoices', async (context) => {
     const admin = context.get('admin')!
-    const user = await findUser(context.req.param('id'))
+    const user = await findUser({ id: context.req.param('id') })
 
-    return context.json(await listUserInvoices(admin, user))
+    return context.json(await listUserInvoices({ admin, user }))
   })

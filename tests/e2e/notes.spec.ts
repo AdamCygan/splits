@@ -3,7 +3,10 @@ import { expectNoA11yViolations, signInWithSamples } from './helpers'
 
 test.describe('notes: formatting', () => {
   test.beforeEach(async ({ page }) => {
-    await signInWithSamples(page, { subscription: 'active' })
+    await signInWithSamples({
+      page,
+      localeOrOptions: { subscription: 'active' },
+    })
     await page.goto('/app')
     await expect(
       page.getByRole('heading', { level: 1, name: 'Today' }),
@@ -55,7 +58,7 @@ test.describe('notes: formatting', () => {
     await expect(preview.getByRole('checkbox')).toHaveCount(2)
     await expect(preview.locator('strong', { hasText: 'all' })).toBeVisible()
     await expect(preview.locator('pre')).toHaveText('pnpm test')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await toolbar.getByRole('button', { name: 'Preview' }).click()
 
     await form.getByRole('button', { name: 'Save entry' }).click()
@@ -142,7 +145,7 @@ test.describe('notes: formatting', () => {
 
     expect(parentText.trim()).toBe('Backend')
     await expect(item.locator('pre .tok-keyword')).toHaveText('SELECT')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 
   test('Should show plain notes written before markdown unchanged', async ({

@@ -17,25 +17,29 @@ import {
 
 describe('admin sorting', () => {
   it.each<
-    [string, Parameters<typeof nextAdminSort>, ReturnType<typeof nextAdminSort>]
+    [
+      string,
+      Parameters<typeof nextAdminSort>[0],
+      ReturnType<typeof nextAdminSort>,
+    ]
   >([
     [
       'flip the direction of the same column',
-      [{ sort: 'entries', dir: 'desc' }, 'entries'],
+      { current: { sort: 'entries', dir: 'desc' }, sort: 'entries' },
       { sort: 'entries', dir: 'asc' },
     ],
     [
       'start text columns from A to Z',
-      [{ sort: 'entries', dir: 'desc' }, 'email'],
+      { current: { sort: 'entries', dir: 'desc' }, sort: 'email' },
       { sort: 'email', dir: 'asc' },
     ],
     [
       'start other columns from the largest',
-      [{ sort: 'name', dir: 'asc' }, 'lastActive'],
+      { current: { sort: 'name', dir: 'asc' }, sort: 'lastActive' },
       { sort: 'lastActive', dir: 'desc' },
     ],
-  ])('Should %s', (_case, callArguments, expected) => {
-    expect(nextAdminSort(...callArguments)).toEqual(expected)
+  ])('Should %s', (_case, props, expected) => {
+    expect(nextAdminSort(props)).toEqual(expected)
   })
 })
 
@@ -49,7 +53,7 @@ describe('payment problems', () => {
   ])(
     'Should treat the subscription status %s as a problem: %s',
     (status, problem) => {
-      expect(isPaymentProblem(status)).toBe(problem)
+      expect(isPaymentProblem({ status })).toBe(problem)
     },
   )
 })
@@ -68,10 +72,12 @@ describe('csv', () => {
 
   it('Should join rows with CRLF and end with a new line', () => {
     expect(
-      toCsv([
-        ['a', 1],
-        ['b', true],
-      ]),
+      toCsv({
+        rows: [
+          ['a', 1],
+          ['b', true],
+        ],
+      }),
     ).toBe('a,1\r\nb,true\r\n')
   })
 
@@ -93,7 +99,9 @@ describe('csv', () => {
       lastActiveAt: '2026-11-20T10:00:00.000Z',
       entries: 12,
     }
-    const [head, row] = adminUsersCsv([user]).trim().split('\r\n')
+    const [head, row] = adminUsersCsv({ rows: [user] })
+      .trim()
+      .split('\r\n')
 
     expect(head).toBe(
       'id,username,email,display_name,role,plan,status,email_verified,two_factor,subscription_status,created_at,last_login_at,last_entry_at,entries',
@@ -108,16 +116,18 @@ describe('admin filters in the address', () => {
   it('Should keep known filters and drop unknown or empty values', () => {
     expect(
       parseUserSearch({
-        q: '  ada ',
-        plan: 'gold',
-        status: 'blocked',
-        payment: 'problem',
-        email: 'unverified',
-        twoFactor: 'maybe',
-        inactiveDays: '30',
-        sort: 'entries',
-        dir: 'up',
-        page: '0',
+        search: {
+          q: '  ada ',
+          plan: 'gold',
+          status: 'blocked',
+          payment: 'problem',
+          email: 'unverified',
+          twoFactor: 'maybe',
+          inactiveDays: '30',
+          sort: 'entries',
+          dir: 'up',
+          page: '0',
+        },
       }),
     ).toEqual({
       q: 'ada',
@@ -132,10 +142,12 @@ describe('admin filters in the address', () => {
   it('Should read activity log filters', () => {
     expect(
       parseActionSearch({
-        action: 'user.blocked',
-        admin: '',
-        target: 'ada',
-        page: '2',
+        search: {
+          action: 'user.blocked',
+          admin: '',
+          target: 'ada',
+          page: '2',
+        },
       }),
     ).toEqual({ action: 'user.blocked', target: 'ada', page: 2 })
   })
@@ -145,7 +157,7 @@ describe('admin filters in the address', () => {
     [{ q: 'ada', sort: 'name' as const }, 0],
     [{ plan: 'pro' as const, inactiveDays: 30 }, 2],
   ])('Should count active filters in %o as %i', (filter, count) => {
-    expect(activeUserFilters(filter)).toBe(count)
+    expect(activeUserFilters({ filter })).toBe(count)
   })
 
   it.each([
@@ -155,7 +167,7 @@ describe('admin filters in the address', () => {
   ])(
     'Should give %i items in pages of %i as %i pages',
     (total, size, pages) => {
-      expect(pageCount(total, size)).toBe(pages)
+      expect(pageCount({ total, pageSize: size })).toBe(pages)
     },
   )
 })
@@ -169,7 +181,7 @@ describe('revenue numbers', () => {
   ])(
     'Should count %i monthly and %i yearly subscriptions as %i cents a month',
     (monthly, yearly, cents) => {
-      expect(monthlyRecurring(monthly, yearly)).toBe(cents)
+      expect(monthlyRecurring({ monthly, yearly })).toBe(cents)
     },
   )
 
@@ -178,6 +190,6 @@ describe('revenue numbers', () => {
     [1, 3, 33.3],
     [25, 1000, 2.5],
   ])('Should show %i paying of %i accounts as %d%%', (paid, users, rate) => {
-    expect(conversionRate(paid, users)).toBe(rate)
+    expect(conversionRate({ paid, users })).toBe(rate)
   })
 })

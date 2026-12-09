@@ -91,7 +91,7 @@ export function SaveBar({
   onSave,
   saveLabel,
 }: SaveBarProps) {
-  const messages = useMessages(appMessages)
+  const messages = useMessages({ dictionary: appMessages })
 
   return (
     <div
@@ -153,7 +153,7 @@ export function QueryView<T, TKey extends QueryKey>({
   children,
   skeletonRows = 3,
 }: QueryViewProps<T, TKey>) {
-  const messages = useMessages(appMessages)
+  const messages = useMessages({ dictionary: appMessages })
   const result = useQuery(query)
   if (result.isPending) {
     return (
@@ -206,7 +206,7 @@ export function ReorderButtons({
   onMove,
   itemName,
 }: ReorderButtonsProps) {
-  const messages = useMessages(appMessages)
+  const messages = useMessages({ dictionary: appMessages })
 
   return (
     <div className="flex">
@@ -260,7 +260,7 @@ export function useAnnouncer() {
 
 /** Konto demo nie ma własnego adresu ani hasła: zamiast formularzy krótka informacja. */
 export function DemoNotice() {
-  const messages = useMessages(panelMessages).demo
+  const messages = useMessages({ dictionary: panelMessages }).demo
 
   return (
     <p className="rounded-2xl border border-line bg-surface px-5 py-4 sm:px-6">

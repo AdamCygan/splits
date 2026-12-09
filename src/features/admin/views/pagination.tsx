@@ -11,7 +11,7 @@ export interface PaginationProps {
 
 /** Poprzednia / następna strona z numerem bieżącej (ukryte przy jednej stronie). */
 export function Pagination({ page, pages, onPage }: PaginationProps) {
-  const messages = useMessages(adminMessages)
+  const messages = useMessages({ dictionary: adminMessages })
   const isSinglePage = pages <= 1
   if (isSinglePage) {
     return null
@@ -28,7 +28,7 @@ export function Pagination({ page, pages, onPage }: PaginationProps) {
         {messages.prev}
       </Button>
       <span className="tabular-nums">
-        {fmt(messages.page, { page, pages })}
+        {fmt({ template: messages.page, variables: { page, pages } })}
       </span>
       <Button
         size="sm"

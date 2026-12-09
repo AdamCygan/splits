@@ -215,6 +215,192 @@ const blockRules = {
   ],
 }
 
+/**
+ * Funkcja dostaje parametry jako jeden obiekt: `interface FooProps` i destrukturyzacja
+ * w sygnaturze (`function foo({ a, b }: FooProps)`). Wyjątki, w których sygnaturę narzuca
+ * ktoś inny: funkcja przekazywana dalej jako wartość (callback, handler, `onClick={save}`),
+ * type guard (`value is X` potrzebuje nazwanego parametru) i parametr resztowy.
+ */
+const destructuredParams = {
+  meta: {
+    type: 'suggestion',
+    messages: {
+      props:
+        'Take one props object: declare `interface {{name}}Props` and destructure it (`({ a, b }: {{name}}Props)`).',
+    },
+    schema: [],
+  },
+  create(context) {
+    /** @param {any} param */
+    const isPropsParam = (param) =>
+      param.type === 'ObjectPattern' ||
+      (param.type === 'AssignmentPattern' &&
+        param.left.type === 'ObjectPattern')
+
+    /** @param {any} declared @param {string} name */
+    const isPassedAsValue = (declared, name) =>
+      context.sourceCode
+        .getDeclaredVariables(declared)
+        .filter((variable) => variable.name === name)
+        .some((variable) =>
+          variable.references.some((reference) => {
+            const parent = reference.identifier.parent
+            const isCall =
+              parent.type === 'CallExpression' &&
+              parent.callee === reference.identifier
+            const isTypeOrExport =
+              parent.type === 'TSTypeQuery' || parent.type === 'ExportSpecifier'
+
+            return !isCall && !isTypeOrExport
+          }),
+        )
+
+    /** @param {any} node @param {any} declared @param {string} name */
+    const check = (node, declared, name) => {
+      const params = node.params
+      const isTypeGuard =
+        node.returnType?.typeAnnotation?.type === 'TSTypePredicate'
+      const hasRest = params.some(
+        (/** @type {any} */ param) => param.type === 'RestElement',
+      )
+      const isOk =
+        params.length === 0 ||
+        (params.length === 1 && isPropsParam(params[0])) ||
+        isTypeGuard ||
+        hasRest ||
+        isPassedAsValue(declared, name)
+
+      if (!isOk) {
+        const base = name.replace(/^use(?=[A-Z])/, '')
+
+        context.report({
+          node: params[0],
+          messageId: 'props',
+          data: { name: base.charAt(0).toUpperCase() + base.slice(1) },
+        })
+      }
+    }
+
+    return {
+      /** @param {any} node */
+      FunctionDeclaration(node) {
+        if (node.id) {
+          check(node, node, node.id.name)
+        }
+      },
+      /** @param {any} node */
+      VariableDeclarator(node) {
+        const init = node.init
+        const isNamedFunction =
+          node.id.type === 'Identifier' &&
+          init &&
+          (init.type === 'ArrowFunctionExpression' ||
+            init.type === 'FunctionExpression')
+
+        if (isNamedFunction) {
+          check(init, node, node.id.name)
+        }
+      },
+    }
+  },
+}
+
+/**
+ * Obiekt zwracany przez return tylko wymienia nazwy: wyrażenia (warunki, wywołania,
+ * funkcje, działania) trafiają wcześniej do stałych o opisowych nazwach.
+ */
+const simpleReturnObject = {
+  meta: {
+    type: 'suggestion',
+    messages: {
+      named:
+        'Move this value to a named const above the return and return it by name (`const {{key}} = …; return { {{key}} }`).',
+    },
+    schema: [],
+  },
+  create(context) {
+    /** @param {any} node @returns {boolean} */
+    const isSimple = (node) => {
+      switch (node.type) {
+        case 'Identifier':
+        case 'Literal':
+        case 'ThisExpression':
+        case 'ObjectExpression':
+        case 'ArrayExpression':
+          return true
+        case 'TemplateLiteral':
+          return node.expressions.length === 0
+        case 'MemberExpression':
+          return (
+            isSimple(node.object) && (!node.computed || isSimple(node.property))
+          )
+        case 'ChainExpression':
+        case 'TSNonNullExpression':
+        case 'TSAsExpression':
+        case 'TSSatisfiesExpression':
+          return isSimple(node.expression)
+        case 'UnaryExpression':
+          return node.operator === '-' && node.argument.type === 'Literal'
+        default:
+          return false
+      }
+    }
+
+    /** @param {any} node */
+    const unwrap = (node) => {
+      let current = node
+
+      while (
+        current &&
+        (current.type === 'TSAsExpression' ||
+          current.type === 'TSSatisfiesExpression')
+      ) {
+        const isAsConst =
+          current.type === 'TSAsExpression' &&
+          current.typeAnnotation.type === 'TSTypeReference' &&
+          current.typeAnnotation.typeName.name === 'const'
+
+        if (isAsConst) {
+          return null
+        }
+
+        current = current.expression
+      }
+
+      return current
+    }
+
+    return {
+      /** @param {any} node */
+      ReturnStatement(node) {
+        const object = unwrap(node.argument)
+        const isObject = object?.type === 'ObjectExpression'
+
+        if (!isObject) {
+          return
+        }
+
+        for (const property of object.properties) {
+          const isComplexProperty =
+            property.type === 'Property' &&
+            !property.method &&
+            !isSimple(property.value)
+
+          if (isComplexProperty) {
+            const key = property.key.name ?? property.key.value
+
+            context.report({
+              node: property.value,
+              messageId: 'named',
+              data: { key },
+            })
+          }
+        }
+      },
+    }
+  },
+}
+
 export default [
   ...tanstackConfig,
   {
@@ -227,9 +413,19 @@ export default [
   },
   {
     plugins: {
-      local: { rules: { 'descriptive-if-condition': descriptiveIfCondition } },
+      local: {
+        rules: {
+          'descriptive-if-condition': descriptiveIfCondition,
+          'destructured-params': destructuredParams,
+          'simple-return-object': simpleReturnObject,
+        },
+      },
     },
-    rules: { 'local/descriptive-if-condition': 'error' },
+    rules: {
+      'local/descriptive-if-condition': 'error',
+      'local/destructured-params': 'error',
+      'local/simple-return-object': 'error',
+    },
   },
   {
     rules: {

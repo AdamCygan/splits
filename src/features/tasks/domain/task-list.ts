@@ -6,14 +6,21 @@ export type TaskGrouping = 'kind' | 'day' | 'none'
 export type TaskStatus = 'open' | 'running' | 'done'
 export type TaskStatusFilter = 'all' | 'open' | 'done'
 
+export interface TaskStatusProps {
+  row: Pick<TaskRow, 'key' | 'running'>
+  finished: ReadonlySet<string>
+}
+
 /** Stan zadania na liście: trwa (timer), zakończone (oznaczone) albo w toku. */
-export const taskStatus = (
-  row: Pick<TaskRow, 'key' | 'running'>,
-  finished: ReadonlySet<string>,
-): TaskStatus =>
+export const taskStatus = ({ row, finished }: TaskStatusProps): TaskStatus =>
   row.running ? 'running' : finished.has(row.key) ? 'done' : 'open'
 
-export const matchesStatus = (status: TaskStatus, filter: TaskStatusFilter) =>
+export interface MatchesStatusProps {
+  status: TaskStatus
+  filter: TaskStatusFilter
+}
+
+export const matchesStatus = ({ status, filter }: MatchesStatusProps) =>
   filter === 'all' ||
   (filter === 'done' ? status === 'done' : status !== 'done')
 
@@ -24,14 +31,19 @@ export interface TaskGroup<T> {
   minutes: number
 }
 
+export interface GroupTaskListProps<T extends { row: TaskRow }> {
+  items: ReadonlyArray<T>
+  by: TaskGrouping
+}
+
 /**
  * Grupy listy zadań: według rodzaju pracy (najwięcej czasu najpierw), według dnia
  * ostatniej pracy (najnowszy najpierw) albo jedna grupa. Kolejność w grupie zostaje.
  */
-export function groupTaskList<T extends { row: TaskRow }>(
-  items: ReadonlyArray<T>,
-  by: TaskGrouping,
-): Array<TaskGroup<T>> {
+export function groupTaskList<T extends { row: TaskRow }>({
+  items,
+  by,
+}: GroupTaskListProps<T>): Array<TaskGroup<T>> {
   const isUngrouped = by === 'none'
   if (isUngrouped) {
     return [
@@ -78,16 +90,23 @@ export interface TaskPeriodRangeOptions {
   freeDays: number | null
 }
 
+export interface TaskPeriodRangeProps {
+  options: TaskPeriodRangeOptions
+}
+
 /**
  * Zakres dat listy zadań: sprint (do dziś, nie starszy niż limit planu) albo ostatnie
  * N dni. `oldest` = najstarszy dzień dostępny w planie (null = bez limitu).
  */
-export function taskPeriodRange(options: TaskPeriodRangeOptions) {
+export function taskPeriodRange({ options }: TaskPeriodRangeProps) {
   const { sprint, today, oldest } = options
   if (sprint) {
+    const from = oldest && sprint.startsOn < oldest ? oldest : sprint.startsOn
+    const to = sprint.endsOn < today ? sprint.endsOn : today
+
     return {
-      from: oldest && sprint.startsOn < oldest ? oldest : sprint.startsOn,
-      to: sprint.endsOn < today ? sprint.endsOn : today,
+      from,
+      to,
     }
   }
 
@@ -97,7 +116,9 @@ export function taskPeriodRange(options: TaskPeriodRangeOptions) {
       ? TASK_PERIODS[options.choice as TaskPeriodId]
       : TASK_PERIODS.d30)
 
-  return { from: addDays(today, -(days - 1)), to: today }
+  const from = addDays({ value: today, days: -(days - 1) })
+
+  return { from, to: today }
 }
 
 /** Filtry listy zadań; `query` już małymi literami i bez spacji na brzegach. */
@@ -115,35 +136,52 @@ export const NO_TASK_FILTERS: TaskFilters = {
   status: 'all',
 }
 
+export interface MatchesTaskQueryProps {
+  row: TaskRow
+  query: string
+}
+
 /** Czy zadanie pasuje do wpisanego tekstu: tytuł, link albo numer ticketu. */
-export const matchesTaskQuery = (row: TaskRow, query: string) =>
+export const matchesTaskQuery = ({ row, query }: MatchesTaskQueryProps) =>
   !query ||
   row.title.toLocaleLowerCase().includes(query) ||
   (row.link?.toLocaleLowerCase().includes(query) ?? false) ||
   (row.taskKey?.toLocaleLowerCase().includes(query) ?? false)
 
+export interface FilterTaskRowsProps<
+  T extends { row: TaskRow; estimate: { status: EstimateStatus } | null },
+> {
+  rows: ReadonlyArray<T>
+  filters: TaskFilters
+  finished: ReadonlySet<string>
+}
+
 /** Zadania po filtrach (rodzaj, wycena, stan, tekst). */
 export function filterTaskRows<
   T extends { row: TaskRow; estimate: { status: EstimateStatus } | null },
->(
-  rows: ReadonlyArray<T>,
-  filters: TaskFilters,
-  finished: ReadonlySet<string>,
-): Array<T> {
+>({ rows, filters, finished }: FilterTaskRowsProps<T>): Array<T> {
   return rows.filter(
     ({ row, estimate }) =>
       (!filters.typeId || row.taskTypeId === filters.typeId) &&
       (filters.estimate === 'all' || estimate?.status === filters.estimate) &&
-      matchesStatus(taskStatus(row, finished), filters.status) &&
-      matchesTaskQuery(row, filters.query),
+      matchesStatus({
+        status: taskStatus({ row, finished }),
+        filter: filters.status,
+      }) &&
+      matchesTaskQuery({ row, query: filters.query }),
   )
 }
 
+export interface ActiveFilterCountProps {
+  filters: TaskFilters
+  choice: TaskPeriodChoice
+}
+
 /** Ile filtrów odbiega od domyślnych (licznik na przycisku „Filtry” na telefonie). */
-export const activeFilterCount = (
-  filters: TaskFilters,
-  choice: TaskPeriodChoice,
-) =>
+export const activeFilterCount = ({
+  filters,
+  choice,
+}: ActiveFilterCountProps) =>
   [
     filters.typeId !== '',
     filters.estimate !== 'all',

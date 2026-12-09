@@ -26,7 +26,7 @@ const fallbackReason = {
  * a bez niego → ogólny komunikat dla rodzaju błędu.
  */
 export function useErrorText() {
-  const messages = useMessages(errorMessages)
+  const messages = useMessages({ dictionary: errorMessages })
 
   return useCallback(
     (failure: ApiFailure) => {
@@ -42,10 +42,14 @@ export function useErrorText() {
   )
 }
 
+export interface FieldErrorsOfProps {
+  failure: ApiFailure
+}
+
 /** Błędy pól z API (klucze camelCase lub PascalCase) → mapa nazw pól formularza. */
-export function fieldErrorsOf(
-  failure: ApiFailure,
-): Record<string, Array<string>> {
+export function fieldErrorsOf({
+  failure,
+}: FieldErrorsOfProps): Record<string, Array<string>> {
   const out: Record<string, Array<string>> = {}
 
   for (const [key, messages] of Object.entries(failure.fieldErrors)) {

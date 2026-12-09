@@ -34,7 +34,7 @@ export interface TaskTableProps {
 
 /** Tabela zadań okresu z sortowaniem po kolumnach i sumą w stopce. */
 export function TaskTable({ viewModel }: TaskTableProps) {
-  const messages = useMessages(reportsMessages)
+  const messages = useMessages({ dictionary: reportsMessages })
   const format = useFormat()
   const sortProps = {
     sort: viewModel.sort,
@@ -91,7 +91,10 @@ export function TaskTable({ viewModel }: TaskTableProps) {
       >
         <table className="w-full min-w-[40rem] text-left text-sm">
           <caption className="sr-only">
-            {fmt(messages.table.caption, { period: viewModel.periodLabel })}
+            {fmt({
+              template: messages.table.caption,
+              variables: { period: viewModel.periodLabel },
+            })}
           </caption>
           <thead className="bg-muted/50 text-ink-soft">
             <tr>
@@ -200,7 +203,11 @@ function TaskTableRow({ row, viewModel }: TaskTableRowProps) {
       </td>
       <td className="px-3 py-3 text-right tabular-nums">{row.sessions}</td>
       <td className="py-3 pr-5 pl-3 whitespace-nowrap text-ink-soft sm:pr-6">
-        {formatDate(locale, row.last, { day: 'numeric', month: 'short' })}
+        {formatDate({
+          locale,
+          date: row.last,
+          options: { day: 'numeric', month: 'short' },
+        })}
       </td>
     </tr>
   )
@@ -208,7 +215,7 @@ function TaskTableRow({ row, viewModel }: TaskTableRowProps) {
 
 /** Karta zadania na telefonie: te same dane co wiersz tabeli, podpisane. */
 function TaskCard({ row, viewModel }: TaskTableRowProps) {
-  const messages = useMessages(reportsMessages)
+  const messages = useMessages({ dictionary: reportsMessages })
   const { locale } = useI18n()
   const columns = messages.table.columns
 
@@ -226,7 +233,11 @@ function TaskCard({ row, viewModel }: TaskTableRowProps) {
         </Fact>
         <Fact label={columns.sessions}>{row.sessions}</Fact>
         <Fact label={columns.last}>
-          {formatDate(locale, row.last, { day: 'numeric', month: 'short' })}
+          {formatDate({
+            locale,
+            date: row.last,
+            options: { day: 'numeric', month: 'short' },
+          })}
         </Fact>
       </Facts>
     </RecordCard>
@@ -240,7 +251,7 @@ interface TaskHeadingProps extends TaskTableRowProps {
 
 /** Tytuł zadania z edycją oraz projekt, działający timer i link do ticketu. */
 function TaskHeading({ row, viewModel, showType = false }: TaskHeadingProps) {
-  const messages = useMessages(reportsMessages)
+  const messages = useMessages({ dictionary: reportsMessages })
   const type = viewModel.typeOf(row.taskTypeId)
   const project = viewModel.projectOf(row.projectId)
   const task = { title: row.title, link: row.link, taskTypeId: row.taskTypeId }
@@ -251,7 +262,10 @@ function TaskHeading({ row, viewModel, showType = false }: TaskHeadingProps) {
         <TaskLink task={task}>{row.title}</TaskLink>
         <button
           type="button"
-          aria-label={fmt(messages.table.edit, { name: row.title })}
+          aria-label={fmt({
+            template: messages.table.edit,
+            variables: { name: row.title },
+          })}
           onClick={() => viewModel.edit(task)}
           className="mt-0.5 shrink-0 rounded text-ink-soft opacity-60 hover:opacity-100 focus-visible:opacity-100"
         >
@@ -272,16 +286,19 @@ function TaskHeading({ row, viewModel, showType = false }: TaskHeadingProps) {
         {row.running && <Badge tone="success">{messages.table.running}</Badge>}
         {row.link && (
           <a
-            href={safeUrl(row.link)}
+            href={safeUrl({ value: row.link })}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-xs text-ink-soft underline-offset-4 hover:text-ink hover:underline"
           >
-            {linkLabel(row.link, row.taskKey)}
+            {linkLabel({ link: row.link, taskKey: row.taskKey })}
             <ExternalLink aria-hidden className="size-3" />
             <span className="sr-only">
               {' '}
-              {fmt(messages.table.open, { name: row.title })}
+              {fmt({
+                template: messages.table.open,
+                variables: { name: row.title },
+              })}
             </span>
           </a>
         )}
@@ -295,7 +312,7 @@ interface RowProps {
 }
 
 function StoryPoints({ row }: RowProps) {
-  const messages = useMessages(reportsMessages)
+  const messages = useMessages({ dictionary: reportsMessages })
   const format = useFormat()
   const { storyPoints } = row
   const isUnestimated = storyPoints === null
@@ -308,7 +325,7 @@ function StoryPoints({ row }: RowProps) {
 
 /** Czas zadania z estymatą, różnicą, przedłużeniem i nadgodzinami (każde w osobnej linii). */
 function TimeDetails({ row }: RowProps) {
-  const messages = useMessages(reportsMessages)
+  const messages = useMessages({ dictionary: reportsMessages })
   const format = useFormat()
   const estimate = row.estimateMinutes
 
@@ -324,20 +341,24 @@ function TimeDetails({ row }: RowProps) {
           )}
         >
           <span className="block">
-            {fmt(messages.table.estimate, {
-              time: format.minutes(estimate),
+            {fmt({
+              template: messages.table.estimate,
+              variables: {
+                time: format.minutes(estimate),
+              },
             })}
           </span>
           {row.minutes !== estimate && (
             <span className="block">
-              {fmt(
-                row.minutes > estimate
-                  ? messages.table.overEstimate
-                  : messages.table.underEstimate,
-                {
+              {fmt({
+                template:
+                  row.minutes > estimate
+                    ? messages.table.overEstimate
+                    : messages.table.underEstimate,
+                variables: {
                   time: format.minutes(Math.abs(row.minutes - estimate)),
                 },
-              )}
+              })}
             </span>
           )}
         </span>
@@ -347,8 +368,11 @@ function TimeDetails({ row }: RowProps) {
           className="block text-xs font-medium text-ink-soft"
           title={row.extensionNotes.join('\n')}
         >
-          {fmt(messages.table.extension, {
-            time: format.minutes(row.extensionMinutes),
+          {fmt({
+            template: messages.table.extension,
+            variables: {
+              time: format.minutes(row.extensionMinutes),
+            },
           })}
         </span>
       )}
@@ -357,8 +381,11 @@ function TimeDetails({ row }: RowProps) {
           className="block text-xs font-medium text-ink-soft"
           title={row.overtimeNotes.join('\n')}
         >
-          {fmt(messages.stats.overtime, {
-            time: format.minutes(row.overtimeMinutes),
+          {fmt({
+            template: messages.stats.overtime,
+            variables: {
+              time: format.minutes(row.overtimeMinutes),
+            },
           })}
         </span>
       )}
@@ -411,7 +438,9 @@ function SortHeader({
       >
         {label}
         <Icon aria-hidden className="size-3.5" />
-        <span className="sr-only">, {fmt(sortLabel, { column: label })}</span>
+        <span className="sr-only">
+          , {fmt({ template: sortLabel, variables: { column: label } })}
+        </span>
       </button>
     </th>
   )

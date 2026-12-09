@@ -13,25 +13,25 @@ export interface TagActionsOptions {
 
 /** Dodawanie i usuwanie tagów. */
 export function useTagActions({ onCreated, onRemoved }: TagActionsOptions) {
-  const messages = useMessages(settingsMessages).projects
-  const create = useApplyMutation(
-    'tags',
-    (input: TagInput, apply) => tagsApi.create(input, apply),
-    {
+  const messages = useMessages({ dictionary: settingsMessages }).projects
+  const create = useApplyMutation({
+    kind: 'tags',
+    callback: (input: TagInput, apply) => tagsApi.create(input, apply),
+    options: {
       invalidate: [keys.tags],
       success: messages.tagCreated,
       onSuccess: onCreated,
     },
-  )
-  const remove = useApplyMutation(
-    'tags',
-    (id: string, apply) => tagsApi.remove(id, apply),
-    {
+  })
+  const remove = useApplyMutation({
+    kind: 'tags',
+    callback: (id: string, apply) => tagsApi.remove(id, apply),
+    options: {
       invalidate: [keys.tags],
       success: messages.tagDeleted,
       onSuccess: onRemoved,
     },
-  )
+  })
 
   return { create, remove }
 }
@@ -43,15 +43,15 @@ export interface SaveTagOptions {
 
 /** Zmiana nazwy albo koloru tagu. */
 export function useSaveTag({ tag, onSaved }: SaveTagOptions) {
-  const app = useMessages(appMessages)
+  const app = useMessages({ dictionary: appMessages })
 
-  return useApplyMutation(
-    'tags',
-    (input: TagInput, apply) => tagsApi.update(tag.id, input, apply),
-    {
+  return useApplyMutation({
+    kind: 'tags',
+    callback: (input: TagInput, apply) => tagsApi.update(tag.id, input, apply),
+    options: {
       invalidate: [keys.tags],
       success: app.status.saved,
       onSuccess: onSaved,
     },
-  )
+  })
 }

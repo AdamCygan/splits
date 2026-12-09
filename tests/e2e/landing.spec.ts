@@ -8,7 +8,7 @@ test('Should show the landing page in English by default without axe violations'
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await expectNoA11yViolations(page)
+  await expectNoA11yViolations({ page })
 })
 
 test('Should switch the UI to Polish and remember the choice', async ({
@@ -19,7 +19,7 @@ test('Should switch the UI to Polish and remember the choice', async ({
   await expect(page.locator('html')).toHaveAttribute('lang', 'pl')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('lang', 'pl')
-  await expectNoA11yViolations(page)
+  await expectNoA11yViolations({ page })
 })
 
 test('Should move focus to the main content with the skip link', async ({
@@ -36,12 +36,17 @@ test('Should move focus to the main content with the skip link', async ({
   await expect(page.locator('#main')).toBeFocused()
 })
 
+interface FillScalesProps {
+  page: Page
+  selector: string
+}
+
 /**
  * Przewija pasek z klasą fill-on-view w górną część ekranu i zwraca skale jego kawałków
  * (0 = pusty, 1 = pełny). Sekcje z content-visibility dostają prawdziwą wysokość dopiero
  * przy przewijaniu, więc pozycję liczymy na nowo przy każdym wywołaniu.
  */
-async function fillScales(page: Page, selector: string) {
+async function fillScales({ page, selector }: FillScalesProps) {
   return page.evaluate(async (selection) => {
     const bars = [...document.querySelectorAll<HTMLElement>(selection)]
 
@@ -82,7 +87,10 @@ test.describe('landing motion', () => {
     expect(new Set(below)).toEqual(new Set([0]))
     await expect
       .poll(async () => {
-        const scales = await fillScales(page, '#features .fill-on-view')
+        const scales = await fillScales({
+          page,
+          selector: '#features .fill-on-view',
+        })
 
         return scales.every((scale) => scale === 1)
       })

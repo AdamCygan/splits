@@ -14,7 +14,7 @@ export const Route = createFileRoute('/robots.txt')({
             'Disallow: /login',
             'Disallow: /forgot-password',
             '',
-            `Sitemap: ${absoluteUrl('/sitemap.xml')}`,
+            `Sitemap: ${absoluteUrl({ path: '/sitemap.xml' })}`,
             '',
           ].join('\n'),
           {

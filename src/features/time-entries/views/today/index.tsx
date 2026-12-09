@@ -21,8 +21,18 @@ export type { TodayRequest } from '../../controllers/use-today'
  * zadania do dokończenia, formularz wpisu i lista wpisów. Stan i dane są
  * w `useTodayViewModel`, a lista ma własny `useEntryListViewModel`.
  */
-export function TodayPage(props: TodayProps) {
-  const viewModel = useTodayViewModel(props)
+export function TodayPage({
+  date,
+  onDateChange,
+  request,
+  onRequestDone,
+}: TodayProps) {
+  const viewModel = useTodayViewModel({
+    date,
+    onDateChange,
+    request,
+    onRequestDone,
+  })
   const { t: messages, isToday, workDate } = viewModel
 
   return (
@@ -73,7 +83,10 @@ export function TodayPage(props: TodayProps) {
             <p className="mt-1 text-sm text-ink-soft">
               {isToday
                 ? messages.form.lead
-                : fmt(messages.day.pastLead, { date: viewModel.dateLabel })}
+                : fmt({
+                    template: messages.day.pastLead,
+                    variables: { date: viewModel.dateLabel },
+                  })}
             </p>
           </header>
           <div className="px-5 py-5 sm:px-6">
@@ -90,7 +103,10 @@ export function TodayPage(props: TodayProps) {
             <h2 id="today-entries" className="type-heading text-2xl">
               {isToday
                 ? messages.list.title
-                : fmt(messages.day.listTitle, { date: viewModel.shortDate })}
+                : fmt({
+                    template: messages.day.listTitle,
+                    variables: { date: viewModel.shortDate },
+                  })}
             </h2>
           </header>
           {viewModel.entries.length === 0 ? (

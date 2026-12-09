@@ -10,31 +10,40 @@ export interface ScaleStepInput {
   maxMinutes: number
 }
 
+export interface GetScaleProps {
+  scope: Scope
+}
+
 /** Skala story pointów konta, od najmniejszej wartości. */
-export async function getScale(scope: Scope) {
+export async function getScale({ scope }: GetScaleProps) {
   const rows = await database
     .select()
     .from(schema.storyPointScale)
-    .where(inScope(schema.storyPointScale, scope))
+    .where(inScope({ table: schema.storyPointScale, scope }))
     .orderBy(asc(schema.storyPointScale.points))
 
   return rows.map(toScaleStep)
 }
 
+export interface ReplaceScaleProps {
+  scope: Scope
+  steps: ReadonlyArray<ScaleStepInput>
+}
+
 /** Zastępuje całą skalę nowymi krokami (jedna transakcja). */
-export async function replaceScale(
-  scope: Scope,
-  steps: ReadonlyArray<ScaleStepInput>,
-) {
+export async function replaceScale({ scope, steps }: ReplaceScaleProps) {
   const rows = await database.transaction(async (transaction) => {
     await transaction
       .delete(schema.storyPointScale)
-      .where(inScope(schema.storyPointScale, scope))
+      .where(inScope({ table: schema.storyPointScale, scope }))
 
     return transaction
       .insert(schema.storyPointScale)
       .values(
-        steps.map((scaleStepInput) => ({ ...scaleStepInput, ...owner(scope) })),
+        steps.map((scaleStepInput) => ({
+          ...scaleStepInput,
+          ...owner({ scope }),
+        })),
       )
       .returning()
   })

@@ -7,7 +7,12 @@ import {
 
 const today = '2026-11-18'
 let count = 0
-const makeTimeEntry = (over: Partial<TimeEntry>): TimeEntry => ({
+
+interface MakeTimeEntryProps {
+  over: Partial<TimeEntry>
+}
+
+const makeTimeEntry = ({ over }: MakeTimeEntryProps): TimeEntry => ({
   id: `e${++count}`,
   finishedAt: null,
   taskTypeId: 'task',
@@ -36,26 +41,34 @@ const kindOf = (id: string) => kinds[id as keyof typeof kinds]
 
 describe('unfinished tasks', () => {
   it('Should list tasks from previous days with their total time, newest first', () => {
-    const older = makeTimeEntry({ title: 'Older', workDate: '2026-11-12' })
+    const older = makeTimeEntry({
+      over: { title: 'Older', workDate: '2026-11-12' },
+    })
     const timeEntry = makeTimeEntry({
-      workDate: '2026-11-13',
-      durationMinutes: 60,
+      over: {
+        workDate: '2026-11-13',
+        durationMinutes: 60,
+      },
     })
     const secondEntry = makeTimeEntry({
-      workDate: '2026-11-17',
-      startTime: '14:00',
-      durationMinutes: 45,
+      over: {
+        workDate: '2026-11-17',
+        startTime: '14:00',
+        durationMinutes: 45,
+      },
     })
     const thirdEntry = makeTimeEntry({
-      workDate: '2026-11-17',
-      startTime: '09:00',
-      durationMinutes: 15,
+      over: {
+        workDate: '2026-11-17',
+        startTime: '09:00',
+        durationMinutes: 15,
+      },
     })
-    const list = unfinishedTasks(
-      [older, timeEntry, secondEntry, thirdEntry],
+    const list = unfinishedTasks({
+      entries: [older, timeEntry, secondEntry, thirdEntry],
       today,
       kindOf,
-    )
+    })
 
     expect(list.map((unfinishedTask) => unfinishedTask.entry.title)).toEqual([
       'PAY-142 Gateway',
@@ -70,20 +83,22 @@ describe('unfinished tasks', () => {
   })
 
   it('Should skip finished tasks, tasks worked on today, running ones and meetings', () => {
-    const list = unfinishedTasks(
-      [
-        makeTimeEntry({ title: 'Done', finishedAt: '2026-11-17T16:00:00Z' }),
-        makeTimeEntry({ title: 'Also today' }),
-        makeTimeEntry({ title: 'Also today', workDate: today }),
-        makeTimeEntry({ title: 'Running', running: true }),
-        makeTimeEntry({ title: 'Daily', taskTypeId: 'meet' }),
-        makeTimeEntry({ title: 'Unknown type', taskTypeId: 'gone' }),
-        makeTimeEntry({ title: 'Too old', workDate: '2026-11-01' }),
-        makeTimeEntry({ title: 'Keep' }),
+    const list = unfinishedTasks({
+      entries: [
+        makeTimeEntry({
+          over: { title: 'Done', finishedAt: '2026-11-17T16:00:00Z' },
+        }),
+        makeTimeEntry({ over: { title: 'Also today' } }),
+        makeTimeEntry({ over: { title: 'Also today', workDate: today } }),
+        makeTimeEntry({ over: { title: 'Running', running: true } }),
+        makeTimeEntry({ over: { title: 'Daily', taskTypeId: 'meet' } }),
+        makeTimeEntry({ over: { title: 'Unknown type', taskTypeId: 'gone' } }),
+        makeTimeEntry({ over: { title: 'Too old', workDate: '2026-11-01' } }),
+        makeTimeEntry({ over: { title: 'Keep' } }),
       ],
       today,
       kindOf,
-    )
+    })
 
     expect(list.map((unfinishedTask) => unfinishedTask.entry.title)).toEqual([
       'Keep',
@@ -92,18 +107,20 @@ describe('unfinished tasks', () => {
 
   it('Should group by link first, like the rest of the app', () => {
     const link = 'https://acme.atlassian.net/browse/PAY-9'
-    const list = unfinishedTasks(
-      [
+    const list = unfinishedTasks({
+      entries: [
         makeTimeEntry({
-          title: 'PAY-9 Old name',
-          link,
-          workDate: '2026-11-16',
+          over: {
+            title: 'PAY-9 Old name',
+            link,
+            workDate: '2026-11-16',
+          },
         }),
-        makeTimeEntry({ title: 'PAY-9 New name', link }),
+        makeTimeEntry({ over: { title: 'PAY-9 New name', link } }),
       ],
       today,
       kindOf,
-    )
+    })
 
     expect(list).toHaveLength(1)
     expect(list[0]!.entry.title).toBe('PAY-9 New name')
@@ -111,9 +128,11 @@ describe('unfinished tasks', () => {
 
   it('Should keep the list short', () => {
     const many = Array.from({ length: 10 }, (_unused, index) =>
-      makeTimeEntry({ title: `T${index}` }),
+      makeTimeEntry({ over: { title: `T${index}` } }),
     )
 
-    expect(unfinishedTasks(many, today, kindOf)).toHaveLength(UNFINISHED_LIMIT)
+    expect(unfinishedTasks({ entries: many, today, kindOf })).toHaveLength(
+      UNFINISHED_LIMIT,
+    )
   })
 })

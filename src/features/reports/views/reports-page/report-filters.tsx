@@ -16,7 +16,7 @@ export interface ReportFiltersProps {
 
 /** Okres (sprinty i kalendarz, własne daty), rodzaj pracy i eksport CSV. */
 export function ReportFilters({ viewModel }: ReportFiltersProps) {
-  const messages = useMessages(reportsMessages)
+  const messages = useMessages({ dictionary: reportsMessages })
 
   return (
     <section
@@ -37,7 +37,10 @@ export function ReportFilters({ viewModel }: ReportFiltersProps) {
                 {viewModel.recent.map((sprint) => (
                   <option key={sprint.id} value={`sprint:${sprint.id}`}>
                     {sprint.id === viewModel.current?.id
-                      ? fmt(messages.currentSprint, { name: sprint.name })
+                      ? fmt({
+                          template: messages.currentSprint,
+                          variables: { name: sprint.name },
+                        })
                       : sprint.name}
                   </option>
                 ))}

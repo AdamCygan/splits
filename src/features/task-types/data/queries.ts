@@ -5,5 +5,5 @@ import { keys } from '#/shared/data/query-keys'
 
 export const taskTypesQuery = queryOptions({
   queryKey: keys.taskTypes,
-  queryFn: () => unwrap(taskTypesApi.list()),
+  queryFn: () => unwrap({ promise: taskTypesApi.list() }),
 })

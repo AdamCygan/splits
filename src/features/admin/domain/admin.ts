@@ -21,23 +21,37 @@ export const ADMIN_ACTION_KINDS = [
 
 export type AdminActionKind = (typeof ADMIN_ACTION_KINDS)[number]
 
+export interface MonthlyRecurringProps {
+  monthly: number
+  yearly: number
+}
+
 /**
  * Miesięczny przychód cykliczny (MRR) w centach USD: subskrypcje miesięczne po pełnej cenie,
  * roczne rozłożone na 12 miesięcy. Cena katalogowa z VAT, bez rabatów i zwrotów.
  */
-export const monthlyRecurring = (monthly: number, yearly: number) =>
+export const monthlyRecurring = ({ monthly, yearly }: MonthlyRecurringProps) =>
   Math.round(
     monthly * PRO_PRICES.month * 100 + (yearly * PRO_PRICES.year * 100) / 12,
   )
 
+export interface ConversionRateProps {
+  paid: number
+  users: number
+}
+
 /** Odsetek płacących kont (0–100, jedno miejsce po przecinku); 0 bez kont. */
-export const conversionRate = (paid: number, users: number) =>
+export const conversionRate = ({ paid, users }: ConversionRateProps) =>
   users > 0 ? Math.round((paid / users) * 1000) / 10 : 0
 
 /** Statusy Stripe z nieudaną płatnością, przy których subskrypcja jeszcze trwa. */
 export const PAYMENT_PROBLEM_STATUSES = ['past_due', 'unpaid'] as const
 
-export const isPaymentProblem = (status: string | null | undefined) =>
+export interface IsPaymentProblemProps {
+  status: string | null | undefined
+}
+
+export const isPaymentProblem = ({ status }: IsPaymentProblemProps) =>
   (PAYMENT_PROBLEM_STATUSES as ReadonlyArray<string>).includes(status ?? '')
 
 /** Kolumny, po których da się sortować listę kont. */
@@ -59,17 +73,26 @@ export interface AdminSortState {
   dir: SortDir
 }
 
+export interface NextAdminSortProps {
+  current: AdminSortState
+  sort: AdminUserSort
+}
+
 /** Klik w nagłówek: ta sama kolumna odwraca kierunek, nowa startuje od naturalnego (tekst A→Z, reszta malejąco). */
-export function nextAdminSort(
-  current: AdminSortState,
-  sort: AdminUserSort,
-): AdminSortState {
+export function nextAdminSort({
+  current,
+  sort,
+}: NextAdminSortProps): AdminSortState {
   const isSameSort = current.sort === sort
   if (isSameSort) {
-    return { sort, dir: current.dir === 'asc' ? 'desc' : 'asc' }
+    const dir = current.dir === 'asc' ? 'desc' : 'asc'
+
+    return { sort, dir }
   }
 
-  return { sort, dir: sort === 'name' || sort === 'email' ? 'asc' : 'desc' }
+  const dir = sort === 'name' || sort === 'email' ? 'asc' : 'desc'
+
+  return { sort, dir }
 }
 
 /** Okresy bez aktywności do filtra „nieaktywni od …”. */
@@ -111,29 +134,35 @@ export const ADMIN_CSV_HEAD = [
   'entries',
 ] as const
 
+export interface AdminUsersCsvProps {
+  rows: ReadonlyArray<AdminCsvUser>
+}
+
 /** Lista kont jako CSV do arkusza (nagłówki po angielsku, daty w ISO 8601). */
-export function adminUsersCsv(rows: ReadonlyArray<AdminCsvUser>) {
-  return toCsv([
-    ADMIN_CSV_HEAD,
-    ...rows.map((adminCsvUser) => [
-      adminCsvUser.id,
-      adminCsvUser.username,
-      adminCsvUser.email,
-      adminCsvUser.displayName,
-      adminCsvUser.role,
-      adminCsvUser.plan,
-      adminCsvUser.isDemo
-        ? 'demo'
-        : adminCsvUser.disabledAt
-          ? 'blocked'
-          : 'active',
-      adminCsvUser.emailVerified,
-      adminCsvUser.twoFactor,
-      adminCsvUser.subscription?.status ?? null,
-      adminCsvUser.createdAt,
-      adminCsvUser.lastLoginAt,
-      adminCsvUser.lastActiveAt,
-      adminCsvUser.entries,
-    ]),
-  ])
+export function adminUsersCsv({ rows }: AdminUsersCsvProps) {
+  return toCsv({
+    rows: [
+      ADMIN_CSV_HEAD,
+      ...rows.map((adminCsvUser) => [
+        adminCsvUser.id,
+        adminCsvUser.username,
+        adminCsvUser.email,
+        adminCsvUser.displayName,
+        adminCsvUser.role,
+        adminCsvUser.plan,
+        adminCsvUser.isDemo
+          ? 'demo'
+          : adminCsvUser.disabledAt
+            ? 'blocked'
+            : 'active',
+        adminCsvUser.emailVerified,
+        adminCsvUser.twoFactor,
+        adminCsvUser.subscription?.status ?? null,
+        adminCsvUser.createdAt,
+        adminCsvUser.lastLoginAt,
+        adminCsvUser.lastActiveAt,
+        adminCsvUser.entries,
+      ]),
+    ],
+  })
 }

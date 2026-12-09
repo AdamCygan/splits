@@ -25,7 +25,7 @@ test.describe('pricing and cart: Free, Pro monthly, Pro yearly', () => {
         .getByText('2 months free', { exact: true }),
     ).toBeVisible()
     await expect(tiles.getByText(/team|trial/i)).toHaveCount(0)
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 
   test('Should lead from choosing Pro monthly through sign-up straight to the cart', async ({
@@ -52,7 +52,7 @@ test.describe('pricing and cart: Free, Pro monthly, Pro yearly', () => {
   test('Should switch the cart between monthly and yearly, with a clear notice when payments are off', async ({
     page,
   }) => {
-    await signInWithSamples(page)
+    await signInWithSamples({ page })
     await page.goto('/app/settings/plan')
     await page.getByRole('link', { name: /Pro yearly, \$60 a year/ }).click()
     await expect(page).toHaveURL(/\/app\/checkout\?interval=year/)
@@ -75,7 +75,7 @@ test.describe('pricing and cart: Free, Pro monthly, Pro yearly', () => {
     await expect(
       summary.getByRole('button', { name: 'Continue to payment' }),
     ).toBeDisabled()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
     await page.goto('/app/checkout?interval=month&canceled=1')
     await expect(page.getByRole('status')).toContainText('Payment canceled')
@@ -84,7 +84,7 @@ test.describe('pricing and cart: Free, Pro monthly, Pro yearly', () => {
   test('Should show Free limits and block adding past them', async ({
     page,
   }) => {
-    await signInWithSamples(page)
+    await signInWithSamples({ page })
     await page.goto('/app/settings/workday')
     await expect(
       page.getByText('Daily email reminders are part of Pro.'),

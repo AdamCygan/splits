@@ -26,10 +26,12 @@ interface StoredScreenshot {
   data: Buffer
 }
 
-function sendScreenshot(
-  context: Context<AppEnv>,
-  screenshot: StoredScreenshot,
-) {
+interface SendScreenshotProps {
+  context: Context<AppEnv>
+  screenshot: StoredScreenshot
+}
+
+function sendScreenshot({ context, screenshot }: SendScreenshotProps) {
   return context.body(new Uint8Array(screenshot.data), 200, {
     'Content-Type': screenshot.contentType,
     'Content-Disposition': 'inline; filename="screenshot"',
@@ -40,64 +42,67 @@ function sendScreenshot(
 /** Zgłoszenia użytkownika (/api/v1/feedback). */
 export const feedbackRoutes = new Hono<AppEnv>()
   .get('/', async (context) =>
-    context.json(await listMyFeedback(context.get('userId'))),
+    context.json(await listMyFeedback({ userId: context.get('userId') })),
   )
   .post('/', async (context) => {
     const userId = context.get('userId')
 
-    rateLimit(`feedback:${userId}`, 10, 60 * 60_000)
-    const input = await body(context, feedbackInput)
+    rateLimit({ key: `feedback:${userId}`, max: 10, windowMs: 60 * 60_000 })
+    const input = await body({ context, schema: feedbackInput })
 
-    return context.json(await createFeedback(userId, input), 201)
+    return context.json(await createFeedback({ userId, input }), 201)
   })
   /** Zrzut ekranu do własnego zgłoszenia: surowe bajty PNG albo JPEG w ciele żądania. */
   .post('/:id/screenshots', async (context) => {
     const userId = context.get('userId')
-    const bytes = await readBytes(context.req.raw)
-    const screenshot = await addScreenshot(
+    const bytes = await readBytes({ request: context.req.raw })
+    const screenshot = await addScreenshot({
       userId,
-      context.req.param('id'),
+      feedbackId: context.req.param('id'),
       bytes,
-    )
+    })
 
     return context.json(screenshot, 201)
   })
   .get('/:id/screenshots/:screenshotId', async (context) =>
-    sendScreenshot(
+    sendScreenshot({
       context,
-      await readScreenshot(
-        context.req.param('id'),
-        context.req.param('screenshotId'),
-        context.get('userId'),
-      ),
-    ),
+      screenshot: await readScreenshot({
+        feedbackId: context.req.param('id'),
+        screenshotId: context.req.param('screenshotId'),
+        authorId: context.get('userId'),
+      }),
+    }),
   )
 
 /** Skrzynka zgłoszeń w panelu admina (/api/v1/admin/feedback; dostęp pilnuje requireAdmin). */
 export const adminFeedbackRoutes = new Hono<AppEnv>()
   .get('/feedback', async (context) => {
-    const filter = parse(adminFeedbackFilterInput, context.req.query())
+    const filter = parse({
+      schema: adminFeedbackFilterInput,
+      raw: context.req.query(),
+    })
 
-    return context.json(await listFeedback(filter))
+    return context.json(await listFeedback({ filter }))
   })
   .get('/feedback/:id/screenshots/:screenshotId', async (context) =>
-    sendScreenshot(
+    sendScreenshot({
       context,
-      await readScreenshot(
-        context.req.param('id'),
-        context.req.param('screenshotId'),
-        null,
-      ),
-    ),
+      screenshot: await readScreenshot({
+        feedbackId: context.req.param('id'),
+        screenshotId: context.req.param('screenshotId'),
+        authorId: null,
+      }),
+    }),
   )
   .patch('/feedback/:id', async (context) => {
-    const change = await body(context, adminFeedbackChangeInput)
+    const change = await body({ context, schema: adminFeedbackChangeInput })
 
     return context.json(
-      await updateFeedback(
-        context.get('admin')!,
-        context.req.param('id'),
+      await updateFeedback({
+        admin: context.get('admin')!,
+        id: context.req.param('id'),
         change,
-      ),
+      }),
     )
   })

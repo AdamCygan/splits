@@ -10,17 +10,21 @@ import { getScale, replaceScale } from '../data/repository.server'
 import { ErrorCode } from '#/shared/domain/error-code'
 
 export const scaleRoutes = new Hono<AppEnv>()
-  .get('/', async (context) => context.json(await getScale(scopeOf(context))))
+  .get('/', async (context) =>
+    context.json(await getScale({ scope: scopeOf({ context }) })),
+  )
   .put('/', async (context) => {
-    const { steps } = await body(context, scaleInput)
-    const hasScaleErrors = validateScale(steps).length > 0
+    const { steps } = await body({ context, schema: scaleInput })
+    const hasScaleErrors = validateScale({ steps }).length > 0
     if (hasScaleErrors) {
       throw new ApiError('scale.invalid', ErrorCode.Validation)
     }
 
     return context.json(
-      await inTargets(scopeOf(context), applyOf(context), (scope) =>
-        replaceScale(scope, steps),
-      ),
+      await inTargets({
+        scope: scopeOf({ context }),
+        apply: applyOf({ context }),
+        operation: (scope) => replaceScale({ scope, steps }),
+      }),
     )
   })

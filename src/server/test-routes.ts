@@ -36,18 +36,22 @@ const sampleInput = z.object({
  */
 export const testRoutes = new Hono<AppEnv>()
   .post('/sample-account', async (context) => {
-    const input = await body(context, sampleInput)
+    const input = await body({ context, schema: sampleInput })
     const id = randomUUID().slice(0, 8)
     const session = await database.transaction(async (transaction) => {
-      const user = await createAccount(transaction, {
-        username: `sample-${id}`,
-        email: `sample-${id}@example.com`,
-        displayName: input.locale === 'pl' ? 'Konto testowe' : 'Sample account',
-        passwordHash: null,
-        emailVerified: input.emailVerified,
-        locale: input.locale,
-        timezone: input.timezone ?? 'UTC',
-        withSamples: true,
+      const user = await createAccount({
+        transaction,
+        input: {
+          username: `sample-${id}`,
+          email: `sample-${id}@example.com`,
+          displayName:
+            input.locale === 'pl' ? 'Konto testowe' : 'Sample account',
+          passwordHash: null,
+          emailVerified: input.emailVerified,
+          locale: input.locale,
+          timezone: input.timezone ?? 'UTC',
+          withSamples: true,
+        },
       })
       const needsTwoFactor = input.role === 'admin' || input.twoFactor
       if (needsTwoFactor) {
@@ -57,7 +61,7 @@ export const testRoutes = new Hono<AppEnv>()
             role: input.role,
             ...(input.twoFactor
               ? {
-                  totpSecret: encryptSecret(newTotpSecret()),
+                  totpSecret: encryptSecret({ secret: newTotpSecret() }),
                   totpEnabledAt: new Date(),
                   recoveryCodes: [],
                 }
@@ -82,18 +86,18 @@ export const testRoutes = new Hono<AppEnv>()
         })
       }
 
-      return openSession(
+      return openSession({
         transaction,
-        {
+        account: {
           ...user,
           role: input.role,
           plan: input.subscription ? 'pro' : user.plan,
         },
-        requestMeta(context),
-      )
+        meta: requestMeta({ context }),
+      })
     })
 
-    return context.json(respondWithSession(context, session), 201)
+    return context.json(respondWithSession({ context, opened: session }), 201)
   })
 
   /** E-maile wysłane na adres (od najstarszego): test „klika” link albo przepisuje kod. */

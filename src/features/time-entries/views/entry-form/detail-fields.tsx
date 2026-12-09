@@ -23,7 +23,7 @@ export function DetailFields({ viewModel, focusNotes }: DetailFieldsProps) {
   }
 
   const estimateMinutes = draft.estimate.trim()
-    ? parseDuration(draft.estimate)
+    ? parseDuration({ raw: draft.estimate })
     : null
   const noteLength = draft.note.length
   const nearLimit = noteLength > ENTRY_LIMITS.note * 0.9
@@ -65,11 +65,11 @@ export function DetailFields({ viewModel, focusNotes }: DetailFieldsProps) {
             {messages.form.estimate}
           </FieldLabel>
           <Input
-            {...fieldA11y(
+            {...fieldA11y({
               viewModel,
-              'estimate',
-              !viewModel.issueText('estimate'),
-            )}
+              field: 'estimate',
+              hint: !viewModel.issueText('estimate'),
+            })}
             className="mt-2"
             inputMode="text"
             autoComplete="off"
@@ -118,7 +118,7 @@ export function DetailFields({ viewModel, focusNotes }: DetailFieldsProps) {
             </span>
           </div>
           <NoteEditor
-            {...fieldA11y(viewModel, 'note', true)}
+            {...fieldA11y({ viewModel, field: 'note', hint: true })}
             rows={5}
             autoFocus={focusNotes}
             maxLength={ENTRY_LIMITS.note}
@@ -135,9 +135,12 @@ export function DetailFields({ viewModel, focusNotes }: DetailFieldsProps) {
             {nearLimit && (
               <span className="sr-only">
                 {' '}
-                {fmt(messages.form.notesCount, {
-                  count: noteLength,
-                  max: ENTRY_LIMITS.note,
+                {fmt({
+                  template: messages.form.notesCount,
+                  variables: {
+                    count: noteLength,
+                    max: ENTRY_LIMITS.note,
+                  },
                 })}
               </span>
             )}

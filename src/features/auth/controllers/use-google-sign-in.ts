@@ -22,8 +22,12 @@ export function useGoogleAvailable() {
   return enabled
 }
 
+export interface GoogleSignInUrlProps {
+  redirectTo?: string
+}
+
 /** Adres startu logowania Google z powrotem na `redirectTo` i strefą czasową przeglądarki. */
-export const googleSignInUrl = (redirectTo?: string) =>
+export const googleSignInUrl = ({ redirectTo }: GoogleSignInUrlProps = {}) =>
   `/api/v1/auth/google?${new URLSearchParams({
     redirect: redirectTo ?? '/app',
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',

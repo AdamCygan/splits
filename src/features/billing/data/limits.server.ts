@@ -6,18 +6,25 @@ import { ErrorCode } from '#/shared/domain/error-code'
 type FreeLimitCode =
   'plan.limit_projects' | 'plan.limit_templates' | 'plan.limit_statuses'
 
+export interface AssertFreeSlotProps {
+  userId: string
+  count: () => Promise<number>
+  limit: number
+  code: FreeLimitCode
+}
+
 /**
  * Limit planu Free na liczbę elementów (projekty, szablony, statusy). Liczy się stan przed
  * dodaniem albo przywróceniem z archiwum; Pro i administrator nie mają limitu.
  */
-export async function assertFreeSlot(
-  userId: string,
-  count: () => Promise<number>,
-  limit: number,
-  code: FreeLimitCode,
-) {
-  const user = await currentUser(userId)
-  const isOverFreeLimit = !hasProAccess(user) && (await count()) >= limit
+export async function assertFreeSlot({
+  userId,
+  count,
+  limit,
+  code,
+}: AssertFreeSlotProps) {
+  const user = await currentUser({ userId })
+  const isOverFreeLimit = !hasProAccess({ user }) && (await count()) >= limit
   if (isOverFreeLimit) {
     throw new ApiError(code, ErrorCode.Forbidden)
   }

@@ -63,53 +63,79 @@ export interface EntriesApi {
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const entriesApi: EntriesApi = {
   list: (workDate) =>
-    get(
-      `/time-entries?date=${encodeURIComponent(workDate)}`,
-      z.array(timeEntrySchema),
-    ),
+    get({
+      path: `/time-entries?date=${encodeURIComponent(workDate)}`,
+      schema: z.array(timeEntrySchema),
+    }),
   range: (from, to) =>
-    get(
-      `/time-entries?${new URLSearchParams({ from, to }).toString()}`,
-      z.array(timeEntrySchema),
-    ),
-  create: (input) => send('POST', '/time-entries', createdEntrySchema, input),
+    get({
+      path: `/time-entries?${new URLSearchParams({ from, to }).toString()}`,
+      schema: z.array(timeEntrySchema),
+    }),
+  create: (input) =>
+    send({
+      method: 'POST',
+      path: '/time-entries',
+      schema: createdEntrySchema,
+      body: input,
+    }),
   update: (id, input) =>
-    send('PUT', `/time-entries/${id}`, updatedEntrySchema, input),
-  remove: (id) => send('DELETE', `/time-entries/${id}`, emptyResponse),
+    send({
+      method: 'PUT',
+      path: `/time-entries/${id}`,
+      schema: updatedEntrySchema,
+      body: input,
+    }),
+  remove: (id) =>
+    send({
+      method: 'DELETE',
+      path: `/time-entries/${id}`,
+      schema: emptyResponse,
+    }),
   forTask: (ref) =>
-    get(
-      `/time-entries/by-task?${new URLSearchParams({
+    get({
+      path: `/time-entries/by-task?${new URLSearchParams({
         taskTypeId: ref.taskTypeId,
         title: ref.title,
         ...(ref.link ? { link: ref.link } : {}),
       }).toString()}`,
-      z.array(timeEntrySchema),
-    ),
+      schema: z.array(timeEntrySchema),
+    }),
   updateTask: (ref, input) =>
-    send('PUT', '/time-entries/task', z.array(timeEntrySchema), {
-      ref: {
-        taskTypeId: ref.taskTypeId,
-        title: ref.title,
-        link: ref.link,
+    send({
+      method: 'PUT',
+      path: '/time-entries/task',
+      schema: z.array(timeEntrySchema),
+      body: {
+        ref: {
+          taskTypeId: ref.taskTypeId,
+          title: ref.title,
+          link: ref.link,
+        },
+        ...input,
       },
-      ...input,
     }),
   updateNote: (id, note) =>
-    send('PATCH', `/time-entries/${id}/note`, timeEntrySchema, { note }),
+    send({
+      method: 'PATCH',
+      path: `/time-entries/${id}/note`,
+      schema: timeEntrySchema,
+      body: { note },
+    }),
   finishTask: (ref, finished) =>
-    send(
-      'POST',
-      '/time-entries/task/finish',
-      z.object({ updated: z.number() }),
-      {
+    send({
+      method: 'POST',
+      path: '/time-entries/task/finish',
+      schema: z.object({ updated: z.number() }),
+      body: {
         ref: { taskTypeId: ref.taskTypeId, title: ref.title, link: ref.link },
         finished,
       },
-    ),
+    }),
   search: (query) =>
-    get(
-      `/time-entries/search?${new URLSearchParams({ q: query }).toString()}`,
-      z.array(
+    get({
+      path: `/time-entries/search?${new URLSearchParams({ q: query }).toString()}`,
+      schema: z.array(
         z.object({
           entry: timeEntrySchema,
           workedMinutes: z.number(),
@@ -119,11 +145,11 @@ export const entriesApi: EntriesApi = {
           running: z.boolean(),
         }),
       ),
-    ),
+    }),
   searchAll: (query) =>
-    get(
-      `/time-entries/search/all?${new URLSearchParams({ q: query }).toString()}`,
-      z.array(
+    get({
+      path: `/time-entries/search/all?${new URLSearchParams({ q: query }).toString()}`,
+      schema: z.array(
         z.object({
           entry: timeEntrySchema,
           workedMinutes: z.number(),
@@ -134,11 +160,11 @@ export const entriesApi: EntriesApi = {
           snippet: z.string().nullable(),
         }),
       ),
-    ),
+    }),
   unfinished: () =>
-    get(
-      '/time-entries/unfinished',
-      z.array(
+    get({
+      path: '/time-entries/unfinished',
+      schema: z.array(
         z.object({
           entry: timeEntrySchema,
           workedMinutes: z.number(),
@@ -146,39 +172,56 @@ export const entriesApi: EntriesApi = {
           lastDate: z.string(),
         }),
       ),
-    ),
+    }),
   removeTask: (ref, date) =>
-    send(
-      'POST',
-      '/time-entries/task/delete',
-      z.object({ deleted: z.number() }),
-      {
+    send({
+      method: 'POST',
+      path: '/time-entries/task/delete',
+      schema: z.object({ deleted: z.number() }),
+      body: {
         ref: { taskTypeId: ref.taskTypeId, title: ref.title, link: ref.link },
         date,
       },
-    ),
-  running: () => get('/time-entries/running', timeEntrySchema.nullable()),
+    }),
+  running: () =>
+    get({ path: '/time-entries/running', schema: timeEntrySchema.nullable() }),
   start: (input) =>
-    send(
-      'POST',
-      '/time-entries/timer',
-      z.object({
+    send({
+      method: 'POST',
+      path: '/time-entries/timer',
+      schema: z.object({
         started: timeEntrySchema,
         stopped: timeEntrySchema.nullable(),
       }),
-      input,
-    ),
-  stop: (id) => send('POST', `/time-entries/${id}/stop`, timeEntrySchema),
-  pause: (id) => send('POST', `/time-entries/${id}/pause`, timeEntrySchema),
+      body: input,
+    }),
+  stop: (id) =>
+    send({
+      method: 'POST',
+      path: `/time-entries/${id}/stop`,
+      schema: timeEntrySchema,
+    }),
+  pause: (id) =>
+    send({
+      method: 'POST',
+      path: `/time-entries/${id}/pause`,
+      schema: timeEntrySchema,
+    }),
   resume: (id) =>
-    send(
-      'POST',
-      `/time-entries/${id}/resume`,
-      z.object({
+    send({
+      method: 'POST',
+      path: `/time-entries/${id}/resume`,
+      schema: z.object({
         started: timeEntrySchema,
         stopped: timeEntrySchema.nullable(),
       }),
-    ),
-  dismiss: (id) => send('POST', `/time-entries/${id}/dismiss`, emptyResponse),
-  paused: () => get('/time-entries/paused', z.array(timeEntrySchema)),
+    }),
+  dismiss: (id) =>
+    send({
+      method: 'POST',
+      path: `/time-entries/${id}/dismiss`,
+      schema: emptyResponse,
+    }),
+  paused: () =>
+    get({ path: '/time-entries/paused', schema: z.array(timeEntrySchema) }),
 }

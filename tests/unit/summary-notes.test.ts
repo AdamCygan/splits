@@ -4,7 +4,12 @@ import { taskStats } from '../../src/features/tasks/domain/summary'
 import { summaryValues } from '../../src/features/time-entries/domain/summary'
 
 let count = 0
-const makeTimeEntry = (over: Partial<TimeEntry>): TimeEntry => ({
+
+interface MakeTimeEntryProps {
+  over: Partial<TimeEntry>
+}
+
+const makeTimeEntry = ({ over }: MakeTimeEntryProps): TimeEntry => ({
   id: `e${++count}`,
   finishedAt: null,
   taskTypeId: 'task',
@@ -31,22 +36,33 @@ const makeTimeEntry = (over: Partial<TimeEntry>): TimeEntry => ({
 
 describe('summary notes', () => {
   it('Should show the day and the hours of the session each note comes from', () => {
-    const stats = taskStats([
-      makeTimeEntry({
-        workDate: '2026-11-24',
-        startTime: '13:00',
-        endTime: '14:30',
-        durationMinutes: 90,
-        note: 'Wired the retry\ninto checkout',
-      }),
-      makeTimeEntry({
-        workDate: '2026-11-23',
-        durationMinutes: 45,
-        note: 'Spike',
-      }),
-    ])
-    const { notes } = summaryValues('en', stats, makeTimeEntry({}), {
-      name: 'Task',
+    const stats = taskStats({
+      entries: [
+        makeTimeEntry({
+          over: {
+            workDate: '2026-11-24',
+            startTime: '13:00',
+            endTime: '14:30',
+            durationMinutes: 90,
+            note: 'Wired the retry\ninto checkout',
+          },
+        }),
+        makeTimeEntry({
+          over: {
+            workDate: '2026-11-23',
+            durationMinutes: 45,
+            note: 'Spike',
+          },
+        }),
+      ],
+    })
+    const { notes } = summaryValues({
+      locale: 'en',
+      stats,
+      entry: makeTimeEntry({ over: {} }),
+      type: {
+        name: 'Task',
+      },
     })
 
     expect(notes.split('\n')).toEqual([

@@ -2,8 +2,12 @@ import { expect, test } from '@playwright/test'
 import { expectNoA11yViolations, signInWithSamples } from './helpers'
 import type { Page } from '@playwright/test'
 
+interface SwitcherProps {
+  page: Page
+}
+
 /** Przełącznik przestrzeni: w bocznym menu na komputerze, w górnym pasku na telefonie. */
-const switcher = (page: Page) =>
+const switcher = ({ page }: SwitcherProps) =>
   page
     .getByRole('button', { name: /^Workspace .+ \(switch\)$/ })
     .filter({ visible: true })
@@ -13,8 +17,11 @@ test.describe('workspaces', () => {
     page,
     isMobile,
   }) => {
-    await signInWithSamples(page, { subscription: 'active' })
-    await expect(switcher(page)).toHaveAccessibleName(
+    await signInWithSamples({
+      page,
+      localeOrOptions: { subscription: 'active' },
+    })
+    await expect(switcher({ page })).toHaveAccessibleName(
       'Workspace My workspace (switch)',
     )
     const todaysEntries = page.getByRole('heading', { name: 'Today’s entries' })
@@ -26,15 +33,15 @@ test.describe('workspaces', () => {
     await expect(sampleEntry).toBeVisible()
 
     // Nowa przestrzeń z menu: kopiuje konfigurację, ale nie wpisy.
-    await switcher(page).click()
+    await switcher({ page }).click()
     await page.getByRole('menuitem', { name: 'New workspace' }).click()
     const dialog = page.getByRole('dialog', { name: 'New workspace' })
 
     await dialog.getByLabel('Name').fill('Acme contract')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await dialog.getByRole('button', { name: 'Create workspace' }).click()
     await expect(dialog).toBeHidden()
-    await expect(switcher(page)).toHaveAccessibleName(
+    await expect(switcher({ page })).toHaveAccessibleName(
       'Workspace Acme contract (switch)',
     )
     await expect(sampleEntry).toBeHidden()
@@ -46,9 +53,9 @@ test.describe('workspaces', () => {
     ).toBeVisible()
 
     // Powrót z menu.
-    await switcher(page).click()
+    await switcher({ page }).click()
     await page.getByRole('menuitem', { name: /My workspace/ }).click()
-    await expect(switcher(page)).toHaveAccessibleName(
+    await expect(switcher({ page })).toHaveAccessibleName(
       'Workspace My workspace (switch)',
     )
     await expect(sampleEntry).toBeVisible()
@@ -57,7 +64,7 @@ test.describe('workspaces', () => {
     if (!isMobile) {
       await page.locator('body').click({ position: { x: 5, y: 5 } })
       await page.keyboard.press('Alt+Shift+2')
-      await expect(switcher(page)).toHaveAccessibleName(
+      await expect(switcher({ page })).toHaveAccessibleName(
         'Workspace Acme contract (switch)',
       )
     }
@@ -70,10 +77,10 @@ test.describe('workspaces', () => {
     })
 
     await expect(picker).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await picker.getByRole('button', { name: /My workspace/ }).click()
     await expect(picker).toBeHidden()
-    await expect(switcher(page)).toHaveAccessibleName(
+    await expect(switcher({ page })).toHaveAccessibleName(
       'Workspace My workspace (switch)',
     )
     await page.reload()
@@ -84,8 +91,8 @@ test.describe('workspaces', () => {
   test('Should offer a second workspace on Free only as part of Pro', async ({
     page,
   }) => {
-    await signInWithSamples(page)
-    await switcher(page).click()
+    await signInWithSamples({ page })
+    await switcher({ page }).click()
     const create = page.getByRole('menuitem', { name: /New workspace/ })
 
     await expect(create).toContainText('Pro')

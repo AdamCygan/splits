@@ -6,24 +6,36 @@ export interface CompressedScreenshot {
   height: number
 }
 
-const toBlob = (canvas: HTMLCanvasElement, quality: number) =>
+interface ToBlobProps {
+  canvas: HTMLCanvasElement
+  quality: number
+}
+
+const toBlob = ({ canvas, quality }: ToBlobProps) =>
   new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, 'image/jpeg', quality),
   )
+
+export interface CompressScreenshotProps {
+  file: Blob
+}
 
 /**
  * Zrzut w przeglądarce: zmniejszony do 1600 px i zapisany na nowo jako JPEG. Nowy plik nie ma
  * metadanych (np. położenia z telefonu) i mieści się w 1 MB. Null = to nie jest obraz.
  */
-export async function compressScreenshot(
-  file: Blob,
-): Promise<CompressedScreenshot | null> {
+export async function compressScreenshot({
+  file,
+}: CompressScreenshotProps): Promise<CompressedScreenshot | null> {
   const bitmap = await createImageBitmap(file).catch(() => null)
   if (!bitmap) {
     return null
   }
 
-  const { width, height } = fittedSize(bitmap.width, bitmap.height)
+  const { width, height } = fittedSize({
+    width: bitmap.width,
+    height: bitmap.height,
+  })
   const canvas = document.createElement('canvas')
 
   canvas.width = width
@@ -40,7 +52,7 @@ export async function compressScreenshot(
   bitmap.close()
 
   for (const quality of [0.85, 0.7, 0.55]) {
-    const image = await toBlob(canvas, quality)
+    const image = await toBlob({ canvas, quality })
     const fits = image !== null && image.size <= SCREENSHOT_LIMITS.maxBytes
     if (fits) {
       return { image, width, height }

@@ -9,5 +9,5 @@ export const toProject = (
   name: projectRow.name,
   key: projectRow.key,
   color: projectRow.color,
-  archivedAt: isoDate(projectRow.archivedAt),
+  archivedAt: isoDate({ date: projectRow.archivedAt }),
 })

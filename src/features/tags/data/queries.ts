@@ -5,5 +5,5 @@ import { keys } from '#/shared/data/query-keys'
 
 export const tagsQuery = queryOptions({
   queryKey: keys.tags,
-  queryFn: () => unwrap(tagsApi.list()),
+  queryFn: () => unwrap({ promise: tagsApi.list() }),
 })

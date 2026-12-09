@@ -87,26 +87,28 @@ export function useEntryFormViewModel({
   prefill,
   copyOf = null,
 }: EntryFormProps) {
-  const messages = useMessages(entriesMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
   const userId = useId()
-  const types = selectable(
-    useQuery(taskTypesQuery).data ?? [],
-    entry?.taskTypeId,
-  )
-  const projects = selectable(
-    useQuery(projectsQuery).data ?? [],
-    entry?.projectId,
-  )
+  const types = selectable({
+    items: useQuery(taskTypesQuery).data ?? [],
+    currentId: entry?.taskTypeId,
+  })
+  const projects = selectable({
+    items: useQuery(projectsQuery).data ?? [],
+    currentId: entry?.projectId,
+  })
   const scale = useQuery(scaleQuery).data ?? []
   const timeZone = useQuery(settingsQuery).data?.timezone
-  const nowTime = () => nowTimeIn(timeZone)
+  const nowTime = () => nowTimeIn({ timeZone })
   // Timer liczy czas od teraz, więc nowy wpis z timerem jest możliwy tylko dziś.
-  const timerAllowed = workDate === todayIn(timeZone)
+  const timerAllowed = workDate === todayIn({ timeZone })
   const editing = entry !== null
 
   const [draft, setDraft] = useState<Draft>(() =>
-    copyOf ? copyDraft(copyOf) : initialDraft(entry, types[0]),
+    copyOf
+      ? copyDraft({ source: copyOf })
+      : initialDraft({ entry, type: types[0] }),
   )
   const [submitted, setSubmitted] = useState(false)
   const [customFor, setCustomFor] = useState<TaskType | null>(null)
@@ -131,7 +133,11 @@ export function useEntryFormViewModel({
     }
 
     setDraft((currentDraft) =>
-      withPrefill(currentDraft, prefill, { timerAllowed, now: nowTime() }),
+      withPrefill({
+        draft: currentDraft,
+        prefill,
+        options: { timerAllowed, now: nowTime() },
+      }),
     )
     focusTitle()
 
@@ -143,10 +149,10 @@ export function useEntryFormViewModel({
   const type =
     types.find((archivable) => archivable.id === draft.taskTypeId) ?? types[0]
 
-  const save = useDataMutation(
-    (input: TimeEntryInput): R<SavedEntry> =>
+  const save = useDataMutation({
+    callback: (input: TimeEntryInput): R<SavedEntry> =>
       entry ? entriesApi.update(entry.id, input) : entriesApi.create(input),
-    {
+    options: {
       invalidate: [entryKeys.all],
       success: (saved) => {
         if (entry) {
@@ -154,14 +160,20 @@ export function useEntryFormViewModel({
           const [only] = trimmed
           const isSeveralTrimmed = trimmed.length > 1
           if (isSeveralTrimmed) {
-            return fmt(messages.form.updatedTrimmedMany, { n: trimmed.length })
+            return fmt({
+              template: messages.form.updatedTrimmedMany,
+              variables: { n: trimmed.length },
+            })
           }
 
           if (only) {
-            return fmt(messages.form.updatedTrimmed, {
-              name: only.title,
-              from: format.time(only.startTime),
-              to: format.time(only.endTime),
+            return fmt({
+              template: messages.form.updatedTrimmed,
+              variables: {
+                name: only.title,
+                from: format.time(only.startTime),
+                to: format.time(only.endTime),
+              },
             })
           }
 
@@ -170,16 +182,16 @@ export function useEntryFormViewModel({
 
         const interrupted = saved.interrupted ?? null
         if (interrupted) {
-          return fmt(
-            interrupted.resumed
+          return fmt({
+            template: interrupted.resumed
               ? messages.form.savedPausing
               : messages.form.savedPaused,
-            {
+            variables: {
               name: interrupted.title,
               from: format.time(interrupted.from),
               to: format.time(interrupted.to),
             },
-          )
+          })
         }
 
         return copyOf ? messages.form.duplicated : messages.form.saved
@@ -188,60 +200,69 @@ export function useEntryFormViewModel({
         onSaved?.(saved)
 
         if (!editing) {
-          setDraft((currentDraft) => afterSave(currentDraft, type))
+          setDraft((currentDraft) => afterSave({ draft: currentDraft, type }))
           setSubmitted(false)
           focusTitle()
         }
       },
     },
-  )
+  })
 
-  const startTimer = useDataMutation(
-    (input: TimerStartInput) => entriesApi.start(input),
-    {
+  const startTimer = useDataMutation({
+    callback: (input: TimerStartInput) => entriesApi.start(input),
+    options: {
       invalidate: [entryKeys.all],
       success: messages.form.timerStarted,
       onSuccess: (result) => {
         if (result.stopped) {
           toast(
-            fmt(messages.form.previousStopped, {
-              name: result.stopped.title,
-              time: format.minutes(result.stopped.durationMinutes),
+            fmt({
+              template: messages.form.previousStopped,
+              variables: {
+                name: result.stopped.title,
+                time: format.minutes(result.stopped.durationMinutes),
+              },
             }),
           )
         }
 
         onSaved?.(result.started)
-        setDraft((currentDraft) => afterTimerStart(currentDraft, type))
+        setDraft((currentDraft) =>
+          afterTimerStart({ draft: currentDraft, type }),
+        )
         setSubmitted(false)
         focusTitle()
       },
     },
-  )
+  })
 
   // Dane pochodne: wszystko, co widok pokazuje, liczone w jednym miejscu.
   const input = type
-    ? toInput(
-        { ...draft, taskTypeId: type.id },
+    ? toInput({
+        draft: { ...draft, taskTypeId: type.id },
         workDate,
-        type.storyPointsRequirement,
-      )
+        spRequirement: type.storyPointsRequirement,
+      })
     : null
   const issues: Array<EntryIssue> =
-    type && input ? validateEntry(input, type) : []
+    type && input ? validateEntry({ input, type }) : []
   const startsInFuture =
     draft.mode === 'timer' &&
     !issues.some((entryIssue) => entryIssue.field === 'time') &&
-    isFutureStart(draft.start, nowTime())
+    isFutureStart({ startTime: draft.start, nowTime: nowTime() })
   if (startsInFuture) {
     issues.push({ field: 'time', code: 'future' })
   }
 
-  const minutes = draftMinutes(draft)
+  const minutes = draftMinutes({ draft })
   const chosenSp = draft.storyPoints === '' ? null : Number(draft.storyPoints)
   const startsTimer = draft.mode === 'timer' && !editing
 
-  const messageFor = (issue: EntryIssue): string => {
+  interface MessageForProps {
+    issue: EntryIssue
+  }
+
+  const messageFor = ({ issue }: MessageForProps): string => {
     const group = messages.issues[
       issue.field as keyof typeof messages.issues
     ] as Record<string, string> | undefined
@@ -257,10 +278,10 @@ export function useEntryFormViewModel({
 
     const issue = issues.find((entryIssue) => entryIssue.field === field)
     if (issue) {
-      return messageFor(issue)
+      return messageFor({ issue })
     }
 
-    return mutationFieldError(save.error, field)
+    return mutationFieldError({ error: save.error, field })
   }
 
   const fieldId = (field: string) => `${userId}-${field}`
@@ -276,15 +297,24 @@ export function useEntryFormViewModel({
   const update = (patch: Partial<Draft>) =>
     setDraft((currentDraft) => ({ ...currentDraft, ...patch }))
 
-  const typeOf = (currentDraft: Draft) =>
+  interface TypeOfProps {
+    currentDraft: Draft
+  }
+
+  const typeOf = ({ currentDraft }: TypeOfProps) =>
     types.find((candidate) => candidate.id === currentDraft.taskTypeId)
 
   const quickLog = (next: TaskType, value: number | 'timer') => {
     setDraft((currentDraft) =>
-      withQuickLog(currentDraft, next, value, {
-        now: nowTime(),
-        editing,
-        previous: typeOf(currentDraft),
+      withQuickLog({
+        draft: currentDraft,
+        type: next,
+        minutes: value,
+        options: {
+          now: nowTime(),
+          editing,
+          previous: typeOf({ currentDraft }),
+        },
       }),
     )
     // Po zamknięciu menu/okna Radix oddaje fokus; tytuł przejmuje go chwilę później.
@@ -307,7 +337,7 @@ export function useEntryFormViewModel({
     }
 
     if (startsTimer) {
-      startTimer.mutate(toTimerInput(input))
+      startTimer.mutate(toTimerInput({ input }))
     } else {
       save.mutate(input)
     }
@@ -324,6 +354,38 @@ export function useEntryFormViewModel({
     }
   }
 
+  const overtimeMinutes = input?.overtimeMinutes ?? null
+  const suggestedSp = minutes ? suggestPoints({ steps: scale, minutes }) : null
+  const spOptions = scaleWithValue({ scale, points: chosenSp })
+  const taskKey = draft.link ? extractTaskKey({ url: draft.link }) : null
+  const timeOptions = timeModesFor({ entry, timerAllowed }).map((value) => ({
+    value,
+    label: messages.form.timeModes[value],
+  }))
+  const pending = save.isPending || startTimer.isPending
+  const changeType = (next: TaskType) =>
+    setDraft((currentDraft) =>
+      withType({
+        draft: currentDraft,
+        next,
+        editing,
+        previous: typeOf({ currentDraft }),
+      }),
+    )
+  const setMode = (mode: DraftMode) =>
+    setDraft((currentDraft) =>
+      withMode({
+        draft: currentDraft,
+        mode,
+        options: {
+          now: nowTime(),
+          entryStart: entry?.startTime,
+        },
+      }),
+    )
+  const startNow = () => update({ start: nowTime() })
+  const closeCustom = () => setCustomFor(null)
+
   return {
     messages,
     format,
@@ -339,37 +401,25 @@ export function useEntryFormViewModel({
     timerAllowed,
     startsTimer,
     minutes,
-    overtimeMinutes: input?.overtimeMinutes ?? null,
-    suggestedSp: minutes ? suggestPoints(scale, minutes) : null,
+    overtimeMinutes,
+    suggestedSp,
     chosenSp,
-    spOptions: scaleWithValue(scale, chosenSp),
-    taskKey: draft.link ? extractTaskKey(draft.link) : null,
-    timeOptions: timeModesFor(entry, timerAllowed).map((value) => ({
-      value,
-      label: messages.form.timeModes[value],
-    })),
-    pending: save.isPending || startTimer.isPending,
+    spOptions,
+    taskKey,
+    timeOptions,
+    pending,
     customFor,
     // walidacja
     issueText,
     describedBy,
     // akcje
     update,
-    changeType: (next: TaskType) =>
-      setDraft((currentDraft) =>
-        withType(currentDraft, next, editing, typeOf(currentDraft)),
-      ),
-    setMode: (mode: DraftMode) =>
-      setDraft((currentDraft) =>
-        withMode(currentDraft, mode, {
-          now: nowTime(),
-          entryStart: entry?.startTime,
-        }),
-      ),
-    startNow: () => update({ start: nowTime() }),
+    changeType,
+    setMode,
+    startNow,
     quickLog,
     openCustom: setCustomFor,
-    closeCustom: () => setCustomFor(null),
+    closeCustom,
     submit,
     onKeyDown,
   }

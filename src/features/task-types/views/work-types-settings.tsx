@@ -42,10 +42,10 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 
 export function WorkTypeSettings() {
-  const messages = useMessages(settingsMessages).workTypes
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).workTypes
+  const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
-  const limits = useMessages(billingMessages).limits
+  const limits = useMessages({ dictionary: billingMessages }).limits
   const [editing, setEditing] = useState<TaskType | 'new' | null>(null)
 
   const workTypes = useWorkTypes()
@@ -56,7 +56,7 @@ export function WorkTypeSettings() {
       <SectionHeader title={messages.title} lead={messages.lead} />
       <QueryView query={taskTypesQuery} skeletonRows={5}>
         {(types) => {
-          const { active, archived } = splitArchived(types)
+          const { active, archived } = splitArchived({ items: types })
           const customCount = active.filter(
             (archivable) => !archivable.isSystem,
           ).length
@@ -102,19 +102,20 @@ export function WorkTypeSettings() {
                           {messages.summary.time[type.defaultTimeInput]},{' '}
                           {type.storyPointsRequirement === 'hidden'
                             ? messages.summary.spHidden
-                            : fmt(
-                                messages.summary.sp[
-                                  type.storyPointsRequirement
-                                ],
-                                {
+                            : fmt({
+                                template:
+                                  messages.summary.sp[
+                                    type.storyPointsRequirement
+                                  ],
+                                variables: {
                                   sp:
                                     type.defaultStoryPoints === null
                                       ? messages.summary.spNoDefault
                                       : format.sp(type.defaultStoryPoints),
                                 },
-                              )}
+                              })}
                           {type.defaultTitle &&
-                            `, ${fmt(messages.summary.defaultTitle, { title: type.defaultTitle })}`}
+                            `, ${fmt({ template: messages.summary.defaultTitle, variables: { title: type.defaultTitle } })}`}
                         </p>
                       </div>
                       <div className="flex gap-1">
@@ -146,7 +147,10 @@ export function WorkTypeSettings() {
                 {archived.length > 0 && (
                   <details className="mt-4">
                     <summary className="w-fit cursor-pointer rounded-md text-sm font-medium">
-                      {fmt(messages.archivedTitle, { count: archived.length })}
+                      {fmt({
+                        template: messages.archivedTitle,
+                        variables: { count: archived.length },
+                      })}
                     </summary>
                     <ul className="mt-2 divide-y divide-line">
                       {archived.map((type) => (
@@ -192,13 +196,13 @@ interface WorkTypeDialogProps {
 }
 
 function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
-  const messages = useMessages(settingsMessages).workTypes
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).workTypes
+  const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
   const palette = usePalette()
   const scale = useQuery(scaleQuery).data ?? []
   const [draft, setDraft] = useState<TaskTypeInput>(() =>
-    type ? { ...type } : blankType(messages.previewTitle),
+    type ? { ...type } : blankType({ titleLabel: messages.previewTitle }),
   )
   const [submitted, setSubmitted] = useState(false)
 
@@ -207,7 +211,7 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
   const errors = {
     name:
       draft.name.trim() && draft.name.length <= LIMITS.taskTypeName
-        ? mutationFieldError(save.error, 'name')
+        ? mutationFieldError({ error: save.error, field: 'name' })
         : messages.nameError,
     titleLabel:
       draft.titleLabel.trim() && draft.titleLabel.length <= LIMITS.linkLabel
@@ -224,7 +228,12 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
     draft.name.length > LIMITS.taskTypeName ||
     errors.titleLabel !== null ||
     errors.linkLabel !== null
-  const show = (error: string | null) => (submitted ? error : null)
+
+  interface ShowProps {
+    error: string | null
+  }
+
+  const show = ({ error }: ShowProps) => (submitted ? error : null)
   const requirementOptions = (['hidden', 'optional', 'required'] as const).map(
     (value) => ({ value, label: messages.requirement[value] }),
   )
@@ -270,7 +279,10 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
         size="lg"
         title={
           type
-            ? fmt(messages.dialog.editTitle, { name: type.name })
+            ? fmt({
+                template: messages.dialog.editTitle,
+                variables: { name: type.name },
+              })
             : messages.dialog.addTitle
         }
         description={messages.dialog.description}
@@ -302,7 +314,10 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
             onSubmit={onSubmit}
             className="space-y-6"
           >
-            <Field label={messages.fields.name} error={show(errors.name)}>
+            <Field
+              label={messages.fields.name}
+              error={show({ error: errors.name })}
+            >
               {(fieldProps) => (
                 <Input
                   {...fieldProps}
@@ -319,12 +334,15 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
               legend={messages.fields.color}
               value={draft.color}
               onChange={(color) => setDraft({ ...draft, color })}
-              swatches={withCurrent(palette, draft.color)}
+              swatches={withCurrent({
+                swatches: palette,
+                current: draft.color,
+              })}
             />
             <Field
               label={messages.fields.titleLabel}
               hint={messages.fields.titleLabelHint}
-              error={show(errors.titleLabel)}
+              error={show({ error: errors.titleLabel })}
             >
               {(fieldProps) => (
                 <Input
@@ -365,7 +383,7 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
               <Field
                 label={messages.fields.linkLabel}
                 hint={messages.fields.linkLabelHint}
-                error={show(errors.linkLabel)}
+                error={show({ error: errors.linkLabel })}
               >
                 {(fieldProps) => (
                   <Input
@@ -472,9 +490,15 @@ interface EntryPreviewProps {
 
 /** Podgląd formularza wpisu na żywo — widać od razu, co zobaczy użytkownik przy logowaniu czasu. */
 function EntryPreview({ draft, scale }: EntryPreviewProps) {
-  const messages = useMessages(settingsMessages).workTypes
-  const app = useMessages(appMessages)
-  const label = (text: string, requirement: FieldRequirement) => (
+  const messages = useMessages({ dictionary: settingsMessages }).workTypes
+  const app = useMessages({ dictionary: appMessages })
+
+  interface LabelProps {
+    text: string
+    requirement: FieldRequirement
+  }
+
+  const label = ({ text, requirement }: LabelProps) => (
     <p className="mb-1 text-xs font-medium">
       {text}
       {requirement === 'required' && (
@@ -498,35 +522,41 @@ function EntryPreview({ draft, scale }: EntryPreviewProps) {
       </p>
       <div className="space-y-3" aria-hidden>
         <div>
-          {label(draft.titleLabel || messages.previewTitle, 'required')}
+          {label({
+            text: draft.titleLabel || messages.previewTitle,
+            requirement: 'required',
+          })}
           {box}
         </div>
         {draft.linkRequirement !== 'hidden' && (
           <div>
-            {label(draft.linkLabel || 'Link', draft.linkRequirement)}
+            {label({
+              text: draft.linkLabel || 'Link',
+              requirement: draft.linkRequirement,
+            })}
             {box}
           </div>
         )}
         {draft.defaultTimeInput === 'range' ? (
           <div className="grid grid-cols-2 gap-2">
             <div>
-              {label(messages.previewStart, 'required')}
+              {label({ text: messages.previewStart, requirement: 'required' })}
               {box}
             </div>
             <div>
-              {label(messages.previewEnd, 'required')}
+              {label({ text: messages.previewEnd, requirement: 'required' })}
               {box}
             </div>
           </div>
         ) : (
           <div>
-            {label(messages.previewDuration, 'required')}
+            {label({ text: messages.previewDuration, requirement: 'required' })}
             {box}
           </div>
         )}
         {draft.storyPointsRequirement !== 'hidden' && (
           <div>
-            {label('SP', draft.storyPointsRequirement)}
+            {label({ text: 'SP', requirement: draft.storyPointsRequirement })}
             <div className="flex flex-wrap gap-1">
               {draft.storyPointsRequirement === 'optional' && (
                 <span
@@ -558,7 +588,10 @@ function EntryPreview({ draft, scale }: EntryPreviewProps) {
         )}
         {draft.descriptionRequirement !== 'hidden' && (
           <div>
-            {label(messages.previewDescription, draft.descriptionRequirement)}
+            {label({
+              text: messages.previewDescription,
+              requirement: draft.descriptionRequirement,
+            })}
             <div className="h-14 rounded-md border border-input bg-surface" />
           </div>
         )}

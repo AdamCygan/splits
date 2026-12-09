@@ -28,12 +28,12 @@ const AMOUNTS: Readonly<Record<TileId, number>> = {
  */
 export function PricingSection({ headingLevel = 3 }: PricingSectionProps) {
   const PlanHeading = headingLevel === 2 ? 'h2' : 'h3'
-  const messages = useMessages(marketingMessages).pricing
+  const messages = useMessages({ dictionary: marketingMessages }).pricing
   const { tag } = useI18n()
-  const yearlyPerMonth = formatPrice(
-    Math.round((PRO_PRICES.year / 12) * 100) / 100,
+  const yearlyPerMonth = formatPrice({
+    amount: Math.round((PRO_PRICES.year / 12) * 100) / 100,
     tag,
-  )
+  })
 
   return (
     <div>
@@ -44,7 +44,10 @@ export function PricingSection({ headingLevel = 3 }: PricingSectionProps) {
           const badge = id === 'year' ? messages.tiles.year.badge : null
           const hint =
             id === 'year'
-              ? fmt(tile.hint, { price: yearlyPerMonth })
+              ? fmt({
+                  template: tile.hint,
+                  variables: { price: yearlyPerMonth },
+                })
               : tile.hint
           const features = messages.features[id === 'free' ? 'free' : 'pro']
 
@@ -71,7 +74,7 @@ export function PricingSection({ headingLevel = 3 }: PricingSectionProps) {
               </div>
               <p className="mt-4 flex items-baseline gap-2">
                 <span className="type-display text-5xl">
-                  {formatPrice(AMOUNTS[id], tag)}
+                  {formatPrice({ amount: AMOUNTS[id], tag })}
                 </span>
                 <span className={featured ? 'text-white/75' : 'text-ink-soft'}>
                   {tile.period}

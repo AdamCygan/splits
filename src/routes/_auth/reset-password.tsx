@@ -37,7 +37,7 @@ export const Route = createFileRoute('/_auth/reset-password')({
 /** Strona z linku w e-mailu: nowe hasło dla tokenu z adresu (ważny 60 minut, jednorazowy). */
 function ResetPasswordPage() {
   const { token } = Route.useSearch()
-  const messages = useMessages(authMessages)
+  const messages = useMessages({ dictionary: authMessages })
   const errorText = useErrorText()
   const navigate = useNavigate()
   const [formError, setFormError] = useState<string | null>(null)
@@ -47,7 +47,7 @@ function ResetPasswordPage() {
     validators: {
       onSubmit: z
         .object({
-          password: passwordSchema(messages.validation),
+          password: passwordSchema({ validationMessages: messages.validation }),
           confirm: z.string(),
         })
         .refine((values) => values.password === values.confirm, {
@@ -116,7 +116,7 @@ function ResetPasswordPage() {
               value={field.state.value}
               onBlur={field.handleBlur}
               onChange={(event) => field.handleChange(event.target.value)}
-              errors={errorMessages(field.state.meta.errors)}
+              errors={errorMessages({ errors: field.state.meta.errors })}
             />
           )}
         </form.Field>
@@ -130,7 +130,7 @@ function ResetPasswordPage() {
               value={field.state.value}
               onBlur={field.handleBlur}
               onChange={(event) => field.handleChange(event.target.value)}
-              errors={errorMessages(field.state.meta.errors)}
+              errors={errorMessages({ errors: field.state.meta.errors })}
             />
           )}
         </form.Field>

@@ -5,7 +5,7 @@ import { parseActionSearch } from '#/features/admin/domain/filters'
 
 export const Route = createFileRoute('/app/admin/log')({
   validateSearch: (search: Record<string, unknown>): AdminActionFilter =>
-    parseActionSearch(search),
+    parseActionSearch({ search }),
   component: AdminLogRoute,
 })
 

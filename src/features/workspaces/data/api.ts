@@ -26,17 +26,53 @@ export interface WorkspacesApi {
 
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const workspacesApi: WorkspacesApi = {
-  state: () => get('/workspaces', workspaceStateSchema),
-  create: (input) => send('POST', '/workspaces', workspaceSchema, input),
+  state: () => get({ path: '/workspaces', schema: workspaceStateSchema }),
+  create: (input) =>
+    send({
+      method: 'POST',
+      path: '/workspaces',
+      schema: workspaceSchema,
+      body: input,
+    }),
   update: (id, input) =>
-    send('PUT', `/workspaces/${id}`, workspaceSchema, input),
-  remove: (id) => send('DELETE', `/workspaces/${id}`, emptyResponse),
+    send({
+      method: 'PUT',
+      path: `/workspaces/${id}`,
+      schema: workspaceSchema,
+      body: input,
+    }),
+  remove: (id) =>
+    send({
+      method: 'DELETE',
+      path: `/workspaces/${id}`,
+      schema: emptyResponse,
+    }),
   reorder: (ids) =>
-    send('PUT', '/workspaces/order', z.array(workspaceSchema), { ids }),
+    send({
+      method: 'PUT',
+      path: '/workspaces/order',
+      schema: z.array(workspaceSchema),
+      body: { ids },
+    }),
   setCurrent: (id) =>
-    send('PUT', '/workspaces/current', workspaceStateSchema, { id }),
+    send({
+      method: 'PUT',
+      path: '/workspaces/current',
+      schema: workspaceStateSchema,
+      body: { id },
+    }),
   copy: (id, input) =>
-    send('POST', `/workspaces/${id}/copy`, emptyResponse, input),
+    send({
+      method: 'POST',
+      path: `/workspaces/${id}/copy`,
+      schema: emptyResponse,
+      body: input,
+    }),
   prefs: (input) =>
-    send('PUT', '/workspaces/prefs', workspaceStateSchema, input),
+    send({
+      method: 'PUT',
+      path: '/workspaces/prefs',
+      schema: workspaceStateSchema,
+      body: input,
+    }),
 }

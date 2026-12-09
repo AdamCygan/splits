@@ -24,6 +24,6 @@ export const toEntry = (
   finishedAt: timeEntryRow.finishedAt?.toISOString() ?? null,
   running: timeEntryRow.running,
   paused: timeEntryRow.paused,
-  startedAt: isoDate(timeEntryRow.startedAt),
+  startedAt: isoDate({ date: timeEntryRow.startedAt }),
   createdAt: timeEntryRow.createdAt.toISOString(),
 })

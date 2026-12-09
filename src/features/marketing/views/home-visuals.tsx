@@ -16,8 +16,8 @@ const shares = [38, 17, 11, 9, 5]
  * widać stan końcowy. Czytniki dostają jeden opis.
  */
 export function SprintSplit() {
-  const messages = useMessages(homeMessages).split
-  const types = useMessages(commonMessages).workTypes
+  const messages = useMessages({ dictionary: homeMessages }).split
+  const types = useMessages({ dictionary: commonMessages }).workTypes
 
   return (
     <div
@@ -86,7 +86,7 @@ export function SprintSplit() {
 
 /** Przerwane zadanie na osi czasu: dwa odcinki PAY-142 i hotfix pomiędzy nimi. */
 export function IntervalsVisual() {
-  const messages = useMessages(homeMessages).intervals
+  const messages = useMessages({ dictionary: homeMessages }).intervals
   const task = workKindColors.task.color
   const extra = workKindColors.additional_work.color
   // 6:40–10:00 = 200 minut; szerokości w procentach osi.
@@ -180,7 +180,7 @@ export function IntervalsVisual() {
 
 /** Raport per ticket z eksportem CSV: to, co dostaje klient albo review sprintu. */
 export function TimesheetVisual() {
-  const messages = useMessages(homeMessages).timesheet
+  const messages = useMessages({ dictionary: homeMessages }).timesheet
 
   return (
     <div

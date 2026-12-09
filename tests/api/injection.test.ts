@@ -32,7 +32,7 @@ async function withTypes() {
       title,
       link: null,
       storyPoints: 1,
-      workDate: todayIn('Europe/Warsaw'),
+      workDate: todayIn({ timeZone: 'Europe/Warsaw' }),
       startTime: null,
       endTime: null,
       durationMinutes: 15,
@@ -52,7 +52,7 @@ describe('injection through forms', () => {
       sqlPayloads.map(() => 201),
     )
     const day = await apiClient.get<Array<Entry>>(
-      `/time-entries?date=${todayIn('Europe/Warsaw')}`,
+      `/time-entries?date=${todayIn({ timeZone: 'Europe/Warsaw' })}`,
     )
 
     expect(day.body.map((entry) => entry.title).sort()).toEqual(

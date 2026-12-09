@@ -11,16 +11,22 @@ import type { Consent } from '../domain/consent'
 
 /** Wybór trzymamy w ciasteczku, więc SSR wie, czy pokazać baner (bez migotania i błędów hydracji). */
 export const getConsent = createIsomorphicFn()
-  .server((): Consent | null => parse(getCookie(CONSENT_COOKIE)))
+  .server((): Consent | null => parse({ raw: getCookie(CONSENT_COOKIE) }))
   .client((): Consent | null => {
     const match = document.cookie.match(
       new RegExp(`(?:^|; )${CONSENT_COOKIE}=([^;]*)`),
     )
 
-    return parse(match ? decodeURIComponent(match[1] ?? '') : undefined)
+    return parse({
+      raw: match ? decodeURIComponent(match[1] ?? '') : undefined,
+    })
   })
 
-export function persistConsent(value: Consent) {
+export interface PersistConsentProps {
+  value: Consent
+}
+
+export function persistConsent({ value }: PersistConsentProps) {
   const secure = location.protocol === 'https:' ? '; Secure' : ''
 
   document.cookie = `${CONSENT_COOKIE}=${VERSION}:${value}; Path=/; Max-Age=${MAX_AGE}; SameSite=Lax${secure}`

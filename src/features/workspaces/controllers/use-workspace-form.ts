@@ -18,8 +18,12 @@ export interface WorkspaceFormOptions {
   onDone: () => void
 }
 
+interface NextColorProps {
+  used: ReadonlyArray<string>
+}
+
 /** Kolor nowej przestrzeni: pierwszy z palety, którego jeszcze nie używa żadna przestrzeń. */
-const nextColor = (used: ReadonlyArray<string>) =>
+const nextColor = ({ used }: NextColorProps) =>
   PALETTE.find((swatch) => !used.includes(swatch.value))?.value ??
   PALETTE[0].value
 
@@ -28,12 +32,12 @@ const nextColor = (used: ReadonlyArray<string>) =>
  * Nowa przestrzeń od razu staje się bieżącą.
  */
 export function useWorkspaceForm({ workspace, onDone }: WorkspaceFormOptions) {
-  const messages = useMessages(workspacesMessages).dialog
+  const messages = useMessages({ dictionary: workspacesMessages }).dialog
   const { items, current } = useWorkspaces()
   const actions = useWorkspaceActions()
   const [name, setName] = useState(workspace?.name ?? '')
   const [color, setColor] = useState(
-    workspace?.color ?? nextColor(items.map((item) => item.color)),
+    workspace?.color ?? nextColor({ used: items.map((item) => item.color) }),
   )
   const [copyFrom, setCopyFrom] = useState(workspace ? '' : (current?.id ?? ''))
   const [copy, setCopy] = useState<Array<CopyKind>>([...DEFAULT_COPY])
@@ -46,7 +50,7 @@ export function useWorkspaceForm({ workspace, onDone }: WorkspaceFormOptions) {
   const nameError = !submitted
     ? null
     : nameOk
-      ? mutationFieldError(error, 'name')
+      ? mutationFieldError({ error, field: 'name' })
       : messages.nameError
 
   const submit = () => {
@@ -81,8 +85,10 @@ export function useWorkspaceForm({ workspace, onDone }: WorkspaceFormOptions) {
     )
   }
 
+  const isNew = workspace === null
+
   return {
-    isNew: workspace === null,
+    isNew,
     name,
     setName,
     color,

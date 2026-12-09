@@ -14,6 +14,10 @@ import { isServerSide } from '#/shared/domain/error-code'
 import { taskTypeMap } from './copy.server'
 import { applyTargets } from './repository.server'
 
+export interface ApplyOfProps {
+  context: Context<AppEnv>
+}
+
 /**
  * „Zastosuj we wszystkich przestrzeniach”: zmiana w bieżącej przestrzeni trafia też do
  * odpowiedników w pozostałych. Odpowiednik to element z tym samym sync_id, a gdy go nie ma,
@@ -23,41 +27,59 @@ import { applyTargets } from './repository.server'
  */
 
 /** ?apply=all|this z adresu żądania (brak = tylko bieżąca przestrzeń). */
-export function applyOf(context: Context<AppEnv>): ApplyTarget | undefined {
+export function applyOf({ context }: ApplyOfProps): ApplyTarget | undefined {
   const value = context.req.query('apply')
 
   return isApplyTarget(value) ? value : undefined
 }
 
+export interface InTargetsProps<T> {
+  scope: Scope
+  apply: ApplyTarget | undefined
+  operation: (target: Scope) => Promise<T>
+}
+
 /** Wykonuje `op` w każdej docelowej przestrzeni (bieżąca pierwsza, jej wynik wraca). */
-export async function inTargets<T>(
-  scope: Scope,
-  apply: ApplyTarget | undefined,
-  operation: (target: Scope) => Promise<T>,
-) {
-  const targets = await applyTargets(database, scope, apply)
+export async function inTargets<T>({
+  scope,
+  apply,
+  operation,
+}: InTargetsProps<T>) {
+  const targets = await applyTargets({
+    transaction: database,
+    scope,
+    applyTo: apply,
+  })
   const result = await operation(targets[0]!)
 
   for (const target of targets.slice(1)) {
-    await bestEffort(() => operation(target))
+    await bestEffort({ operation: () => operation(target) })
   }
 
   return result
 }
 
+interface BestEffortProps {
+  operation: () => Promise<unknown>
+}
+
 /** Zapis w innej przestrzeni: błąd reguł (konflikt, walidacja) pomija tylko tę przestrzeń. */
-async function bestEffort(operation: () => Promise<unknown>) {
+async function bestEffort({ operation }: BestEffortProps) {
   try {
     await operation()
   } catch (error) {
-    const isUnexpected = !isRuleError(error)
+    const isUnexpected = !isRuleError({ error })
     if (isUnexpected) {
       throw error
     }
   }
 }
 
-const isRuleError = (error: unknown) => {
+interface IsRuleErrorProps {
+  error: unknown
+}
+
+const isRuleError = ({ error }: IsRuleErrorProps) => {
   const isBrokenRule = error instanceof ApiError && !isServerSide(error.code)
   const postgresCode = (error as { code?: string }).code
 
@@ -74,114 +96,165 @@ export interface Snapshot {
   endsOn: string | null
 }
 
-export async function snapshot(
-  kind: MirrorKind,
-  scope: Scope,
-  id: string,
-): Promise<Snapshot | null> {
-  const row = await sourceRow(database, kind, scope, id)
+export interface SnapshotProps {
+  kind: MirrorKind
+  scope: Scope
+  id: string
+}
+
+export async function snapshot({
+  kind,
+  scope,
+  id,
+}: SnapshotProps): Promise<Snapshot | null> {
+  const row = await sourceRow({ transaction: database, kind, scope, id })
   if (!row) {
     return null
   }
 
+  const name = 'name' in row ? row.name : null
+  const startsOn = 'startsOn' in row ? row.startsOn : null
+  const endsOn = 'endsOn' in row ? row.endsOn : null
+
   return {
     syncId: row.syncId,
-    name: 'name' in row ? row.name : null,
-    startsOn: 'startsOn' in row ? row.startsOn : null,
-    endsOn: 'endsOn' in row ? row.endsOn : null,
+    name,
+    startsOn,
+    endsOn,
   }
 }
 
-function sourceRow(
-  transaction: Tx,
-  kind: MirrorKind,
-  scope: Scope,
-  id: string,
-) {
-  const one = <TRow>(rows: Promise<Array<TRow>>) =>
+interface SourceRowProps {
+  transaction: Tx
+  kind: MirrorKind
+  scope: Scope
+  id: string
+}
+
+function sourceRow({ transaction, kind, scope, id }: SourceRowProps) {
+  interface OneProps<TRow> {
+    rows: Promise<Array<TRow>>
+  }
+
+  const one = <TRow>({ rows }: OneProps<TRow>) =>
     rows.then((resultRows) => resultRows[0] ?? null)
 
   switch (kind) {
     case 'workTypes':
-      return one(
-        transaction
+      return one({
+        rows: transaction
           .select()
           .from(schema.taskTypes)
           .where(
-            and(eq(schema.taskTypes.id, id), inScope(schema.taskTypes, scope)),
+            and(
+              eq(schema.taskTypes.id, id),
+              inScope({ table: schema.taskTypes, scope }),
+            ),
           ),
-      )
+      })
     case 'statuses':
-      return one(
-        transaction
+      return one({
+        rows: transaction
           .select()
           .from(schema.taskStatuses)
           .where(
             and(
               eq(schema.taskStatuses.id, id),
-              inScope(schema.taskStatuses, scope),
+              inScope({ table: schema.taskStatuses, scope }),
             ),
           ),
-      )
+      })
     case 'tags':
-      return one(
-        transaction
+      return one({
+        rows: transaction
           .select()
           .from(schema.tags)
-          .where(and(eq(schema.tags.id, id), inScope(schema.tags, scope))),
-      )
+          .where(
+            and(eq(schema.tags.id, id), inScope({ table: schema.tags, scope })),
+          ),
+      })
     case 'sprints':
-      return one(
-        transaction
+      return one({
+        rows: transaction
           .select()
           .from(schema.sprints)
           .where(
-            and(eq(schema.sprints.id, id), inScope(schema.sprints, scope)),
+            and(
+              eq(schema.sprints.id, id),
+              inScope({ table: schema.sprints, scope }),
+            ),
           ),
-      )
+      })
   }
+}
+
+export interface MirroredProps<T> {
+  scope: Scope
+  apply: ApplyTarget | undefined
+  kind: MirrorKind
+  id: string | null
+  operation: () => Promise<T>
+  idOf?: (result: T) => string
 }
 
 /**
  * Zmiana albo nowy element: po zapisie w bieżącej przestrzeni (`op`) kopiuje jego stan do
  * pozostałych. `idOf` wskazuje element w wyniku (nowy element nie ma id przed zapisem).
  */
-export async function mirrored<T>(
-  scope: Scope,
-  apply: ApplyTarget | undefined,
-  kind: MirrorKind,
-  id: string | null,
-  operation: () => Promise<T>,
-  idOf: (result: T) => string = () => id!,
-) {
+export async function mirrored<T>({
+  scope,
+  apply,
+  kind,
+  id,
+  operation,
+  idOf = () => id!,
+}: MirroredProps<T>) {
   const isSingleWorkspace = apply !== 'all'
   if (isSingleWorkspace) {
     return operation()
   }
 
-  const before = id ? await snapshot(kind, scope, id) : null
+  const before = id ? await snapshot({ kind, scope, id }) : null
   const result = await operation()
-  const targets = (await applyTargets(database, scope, 'all')).slice(1)
+  const targets = (
+    await applyTargets({ transaction: database, scope, applyTo: 'all' })
+  ).slice(1)
 
   for (const target of targets) {
-    await bestEffort(() =>
-      database.transaction((transaction) =>
-        mirrorInto(transaction, kind, scope, target, idOf(result), before),
-      ),
-    )
+    await bestEffort({
+      operation: () =>
+        database.transaction((transaction) =>
+          mirrorInto({
+            transaction,
+            kind,
+            from: scope,
+            to: target,
+            id: idOf(result),
+            before,
+          }),
+        ),
+    })
   }
 
   return result
 }
 
+export interface RemovedEverywhereProps {
+  scope: Scope
+  apply: ApplyTarget | undefined
+  kind: 'tags' | 'sprints'
+  id: string
+  operation: (target: Scope, id: string) => Promise<unknown>
+}
+
 /** Usunięcie: po usunięciu w bieżącej przestrzeni usuwa odpowiedniki w pozostałych. */
-export async function removedEverywhere(
-  scope: Scope,
-  apply: ApplyTarget | undefined,
-  kind: 'tags' | 'sprints',
-  id: string,
-  operation: (target: Scope, id: string) => Promise<unknown>,
-): Promise<void> {
+export async function removedEverywhere({
+  scope,
+  apply,
+  kind,
+  id,
+  operation,
+}: RemovedEverywhereProps): Promise<void> {
   const isSingleWorkspace = apply !== 'all'
   if (isSingleWorkspace) {
     await operation(scope, id)
@@ -189,7 +262,7 @@ export async function removedEverywhere(
     return
   }
 
-  const before = await snapshot(kind, scope, id)
+  const before = await snapshot({ kind, scope, id })
 
   await operation(scope, id)
 
@@ -197,28 +270,42 @@ export async function removedEverywhere(
     return
   }
 
-  const targets = (await applyTargets(database, scope, 'all')).slice(1)
+  const targets = (
+    await applyTargets({ transaction: database, scope, applyTo: 'all' })
+  ).slice(1)
 
   for (const target of targets) {
-    const match = await counterpart(database, kind, target, before)
+    const match = await counterpart({
+      transaction: database,
+      kind,
+      target,
+      before,
+    })
     if (match) {
-      await bestEffort(() => operation(target, match.id))
+      await bestEffort({ operation: () => operation(target, match.id) })
     }
   }
 }
 
-async function counterpart(
-  transaction: Tx,
-  kind: MirrorKind,
-  target: Scope,
-  before: Snapshot,
-): Promise<{ id: string } | null> {
+interface CounterpartProps {
+  transaction: Tx
+  kind: MirrorKind
+  target: Scope
+  before: Snapshot
+}
+
+async function counterpart({
+  transaction,
+  kind,
+  target,
+  before,
+}: CounterpartProps): Promise<{ id: string } | null> {
   const isSprints = kind === 'sprints'
   if (isSprints) {
     const rows = await transaction
       .select()
       .from(schema.sprints)
-      .where(inScope(schema.sprints, target))
+      .where(inScope({ table: schema.sprints, scope: target }))
 
     return (
       rows.find((row) => row.syncId === before.syncId) ??
@@ -239,41 +326,54 @@ async function counterpart(
   const rows = await transaction
     .select({ id: table.id, syncId: table.syncId, name: table.name })
     .from(table as typeof schema.tags)
-    .where(inScope(table, target))
+    .where(inScope({ table, scope: target }))
 
   return (
     rows.find((row) => row.syncId === before.syncId) ??
     (before.name
-      ? rows.find((row) => lowerName(row.name) === lowerName(before.name!))
+      ? rows.find(
+          (row) =>
+            lowerName({ value: row.name }) ===
+            lowerName({ value: before.name! }),
+        )
       : undefined) ??
     null
   )
 }
 
-async function mirrorInto(
-  transaction: Tx,
-  kind: MirrorKind,
-  from: Scope,
-  to: Scope,
-  id: string,
-  before: Snapshot | null,
-) {
-  const source = await sourceRow(transaction, kind, from, id)
+interface MirrorIntoProps {
+  transaction: Tx
+  kind: MirrorKind
+  from: Scope
+  to: Scope
+  id: string
+  before: Snapshot | null
+}
+
+async function mirrorInto({
+  transaction,
+  kind,
+  from,
+  to,
+  id,
+  before,
+}: MirrorIntoProps) {
+  const source = await sourceRow({ transaction, kind, scope: from, id })
   if (!source) {
     return
   }
 
-  const match = await counterpart(
+  const match = await counterpart({
     transaction,
     kind,
-    to,
-    before ?? {
+    target: to,
+    before: before ?? {
       syncId: source.syncId,
       name: 'name' in source ? source.name : null,
       startsOn: 'startsOn' in source ? source.startsOn : null,
       endsOn: 'endsOn' in source ? source.endsOn : null,
     },
-  )
+  })
 
   switch (kind) {
     case 'workTypes': {
@@ -293,8 +393,12 @@ async function mirrorInto(
       } else {
         await transaction.insert(schema.taskTypes).values({
           ...data,
-          sortOrder: await nextOrder(transaction, schema.taskTypes, to),
-          ...owner(to),
+          sortOrder: await nextOrder({
+            transaction,
+            table: schema.taskTypes,
+            scope: to,
+          }),
+          ...owner({ scope: to }),
         })
       }
 
@@ -317,7 +421,7 @@ async function mirrorInto(
           .from(schema.taskStatuses)
           .where(
             and(
-              inScope(schema.taskStatuses, to),
+              inScope({ table: schema.taskStatuses, scope: to }),
               eq(schema.taskStatuses.category, data.category),
               isNull(schema.taskStatuses.archivedAt),
               ne(schema.taskStatuses.id, match.id),
@@ -333,7 +437,7 @@ async function mirrorInto(
         await transaction
           .update(schema.taskStatuses)
           .set({ isDefault: false })
-          .where(inScope(schema.taskStatuses, to))
+          .where(inScope({ table: schema.taskStatuses, scope: to }))
       }
 
       if (match) {
@@ -344,8 +448,12 @@ async function mirrorInto(
       } else {
         await transaction.insert(schema.taskStatuses).values({
           ...data,
-          sortOrder: await nextOrder(transaction, schema.taskStatuses, to),
-          ...owner(to),
+          sortOrder: await nextOrder({
+            transaction,
+            table: schema.taskStatuses,
+            scope: to,
+          }),
+          ...owner({ scope: to }),
         })
       }
 
@@ -365,7 +473,9 @@ async function mirrorInto(
           .set(data)
           .where(eq(schema.tags.id, match.id))
       } else {
-        await transaction.insert(schema.tags).values({ ...data, ...owner(to) })
+        await transaction
+          .insert(schema.tags)
+          .values({ ...data, ...owner({ scope: to }) })
       }
 
       return
@@ -378,7 +488,7 @@ async function mirrorInto(
         workspaceId: _workspaceId,
         ...data
       } = sourceSprint
-      const types = await taskTypeMap(transaction, from, to)
+      const types = await taskTypeMap({ transaction, from, to })
       const values = {
         ...data,
         timeGoals: sourceSprint.timeGoals.flatMap((sprintTimeGoal) => {
@@ -393,7 +503,7 @@ async function mirrorInto(
         .from(schema.sprints)
         .where(
           and(
-            inScope(schema.sprints, to),
+            inScope({ table: schema.sprints, scope: to }),
             match ? ne(schema.sprints.id, match.id) : undefined,
             sql`${schema.sprints.startsOn} <= ${values.endsOn} and ${schema.sprints.endsOn} >= ${values.startsOn}`,
           ),
@@ -410,7 +520,7 @@ async function mirrorInto(
       } else {
         await transaction
           .insert(schema.sprints)
-          .values({ ...values, ...owner(to) })
+          .values({ ...values, ...owner({ scope: to }) })
       }
 
       return
@@ -418,15 +528,17 @@ async function mirrorInto(
   }
 }
 
-async function nextOrder(
-  transaction: Tx,
-  table: typeof schema.taskTypes | typeof schema.taskStatuses,
-  scope: Scope,
-) {
+interface NextOrderProps {
+  transaction: Tx
+  table: typeof schema.taskTypes | typeof schema.taskStatuses
+  scope: Scope
+}
+
+async function nextOrder({ transaction, table, scope }: NextOrderProps) {
   const [row] = await transaction
     .select({ n: sql<number>`coalesce(max(${table.sortOrder}) + 1, 0)::int` })
     .from(table as typeof schema.taskStatuses)
-    .where(inScope(table, scope))
+    .where(inScope({ table, scope }))
 
   return row?.n ?? 0
 }

@@ -18,26 +18,33 @@ export interface UpdateTaskOptions {
 
 /** Zmiana tytułu, linku, projektu i SP we wszystkich sesjach zadania. */
 export function useUpdateTask({ task, onSaved }: UpdateTaskOptions) {
-  const messages = useMessages(entriesMessages).task
+  const messages = useMessages({ dictionary: entriesMessages }).task
 
-  return useDataMutation(
-    (input: TaskUpdateInput) => entriesApi.updateTask(task, input),
-    {
+  return useDataMutation({
+    callback: (input: TaskUpdateInput) => entriesApi.updateTask(task, input),
+    options: {
       invalidate: [entryKeys.all],
       success: messages.saved,
       onSuccess: onSaved,
     },
-  )
+  })
+}
+
+export interface RemoveSessionProps {
+  onRemoved: () => void
 }
 
 /** Usunięcie jednej sesji zadania. */
-export function useRemoveSession(onRemoved: () => void) {
-  const messages = useMessages(entriesMessages).task
+export function useRemoveSession({ onRemoved }: RemoveSessionProps) {
+  const messages = useMessages({ dictionary: entriesMessages }).task
 
-  return useDataMutation((id: string) => entriesApi.remove(id), {
-    invalidate: [entryKeys.all],
-    success: messages.deleted,
-    onSuccess: onRemoved,
+  return useDataMutation({
+    callback: (id: string) => entriesApi.remove(id),
+    options: {
+      invalidate: [entryKeys.all],
+      success: messages.deleted,
+      onSuccess: onRemoved,
+    },
   })
 }
 
@@ -48,21 +55,24 @@ export interface SaveExtensionOptions {
 
 /** Zapis dodatkowego czasu (spotkanie przeciągnęło się) albo jego usunięcie. */
 export function useSaveExtension({ entryId, onSaved }: SaveExtensionOptions) {
-  const messages = useMessages(entriesMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
 
-  return useDataMutation(
-    (input: TimeEntryInput) => entriesApi.update(entryId, input),
-    {
+  return useDataMutation({
+    callback: (input: TimeEntryInput) => entriesApi.update(entryId, input),
+    options: {
       invalidate: [entryKeys.all],
       success: (saved) =>
         saved.extensionMinutes === null
           ? messages.extension.removed
-          : fmt(messages.extension.saved, {
-              time: format.minutes(saved.extensionMinutes),
-              name: saved.title,
+          : fmt({
+              template: messages.extension.saved,
+              variables: {
+                time: format.minutes(saved.extensionMinutes),
+                name: saved.title,
+              },
             }),
       onSuccess: onSaved,
     },
-  )
+  })
 }

@@ -15,8 +15,8 @@ export interface InvoicesCardProps {
 
 /** Faktury ze Stripe: data, numer, kwota i status, z PDF-em i stroną faktury. */
 export function InvoicesCard({ isDemo }: InvoicesCardProps) {
-  const messages = useMessages(billingMessages).plan.invoices
-  const viewModel = useInvoicesViewModel(isDemo)
+  const messages = useMessages({ dictionary: billingMessages }).plan.invoices
+  const viewModel = useInvoicesViewModel({ isDemo })
   if (!viewModel.visible) {
     return null
   }
@@ -42,7 +42,7 @@ export interface InvoicesTableProps {
 
 /** Tabela faktur (strona planu klienta i strona konta w panelu admina). */
 export function InvoicesTable({ invoices, caption }: InvoicesTableProps) {
-  const messages = useMessages(billingMessages).plan.invoices
+  const messages = useMessages({ dictionary: billingMessages }).plan.invoices
   const label = caption ?? messages.caption
 
   return (
@@ -95,7 +95,7 @@ interface InvoiceRowProps {
 }
 
 function InvoiceRow({ invoice }: InvoiceRowProps) {
-  const messages = useMessages(billingMessages).plan.invoices
+  const messages = useMessages({ dictionary: billingMessages }).plan.invoices
   const format = useFormat()
   const number = invoice.number ?? messages.noNumber
 
@@ -122,7 +122,7 @@ function InvoiceRow({ invoice }: InvoiceRowProps) {
 
 /** Faktura na telefonie: kwota i status, data z numerem, linki do PDF-u i strony faktury. */
 function InvoiceCard({ invoice }: InvoiceRowProps) {
-  const messages = useMessages(billingMessages).plan.invoices
+  const messages = useMessages({ dictionary: billingMessages }).plan.invoices
   const format = useFormat()
   const number = invoice.number ?? messages.noNumber
   const isPaid = invoice.status === 'paid'
@@ -153,7 +153,7 @@ interface InvoiceLinksProps {
 }
 
 function InvoiceLinks({ invoice, className }: InvoiceLinksProps) {
-  const messages = useMessages(billingMessages).plan.invoices
+  const messages = useMessages({ dictionary: billingMessages }).plan.invoices
   const number = invoice.number ?? messages.noNumber
 
   return (
@@ -167,7 +167,10 @@ function InvoiceLinks({ invoice, className }: InvoiceLinksProps) {
         >
           <Download aria-hidden className="size-3.5" />
           {messages.pdf}
-          <span className="sr-only"> {fmt(messages.pdfOf, { number })}</span>
+          <span className="sr-only">
+            {' '}
+            {fmt({ template: messages.pdfOf, variables: { number } })}
+          </span>
         </a>
       )}
       {invoice.url && (
@@ -179,7 +182,10 @@ function InvoiceLinks({ invoice, className }: InvoiceLinksProps) {
         >
           <ExternalLink aria-hidden className="size-3.5" />
           {messages.view}
-          <span className="sr-only"> {fmt(messages.viewOf, { number })}</span>
+          <span className="sr-only">
+            {' '}
+            {fmt({ template: messages.viewOf, variables: { number } })}
+          </span>
         </a>
       )}
     </span>

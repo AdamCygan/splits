@@ -27,28 +27,45 @@ export interface BreaksApi {
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const breaksApi: BreaksApi = {
   list: (date) =>
-    get(`/breaks?${new URLSearchParams({ date })}`, z.array(workBreakSchema)),
-  running: () => get('/breaks/running', workBreakSchema.nullable()),
+    get({
+      path: `/breaks?${new URLSearchParams({ date })}`,
+      schema: z.array(workBreakSchema),
+    }),
+  running: () =>
+    get({ path: '/breaks/running', schema: workBreakSchema.nullable() }),
   start: () =>
-    send(
-      'POST',
-      '/breaks/start',
-      z.object({
+    send({
+      method: 'POST',
+      path: '/breaks/start',
+      schema: z.object({
         break: workBreakSchema,
         paused: timeEntrySchema.nullable(),
       }),
-    ),
+    }),
   end: (id, resume) =>
-    send(
-      'POST',
-      `/breaks/${id}/end`,
-      z.object({
+    send({
+      method: 'POST',
+      path: `/breaks/${id}/end`,
+      schema: z.object({
         break: workBreakSchema,
         resumed: timeEntrySchema.nullable(),
       }),
-      { resume },
-    ),
-  add: (input) => send('POST', '/breaks', workBreakSchema, input),
-  update: (id, input) => send('PATCH', `/breaks/${id}`, workBreakSchema, input),
-  remove: (id) => send('DELETE', `/breaks/${id}`, emptyResponse),
+      body: { resume },
+    }),
+  add: (input) =>
+    send({
+      method: 'POST',
+      path: '/breaks',
+      schema: workBreakSchema,
+      body: input,
+    }),
+  update: (id, input) =>
+    send({
+      method: 'PATCH',
+      path: `/breaks/${id}`,
+      schema: workBreakSchema,
+      body: input,
+    }),
+  remove: (id) =>
+    send({ method: 'DELETE', path: `/breaks/${id}`, schema: emptyResponse }),
 }

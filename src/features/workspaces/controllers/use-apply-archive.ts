@@ -14,36 +14,45 @@ export interface ApplyArchiveOptions {
   messages: { archived: string; restored: string }
 }
 
+export interface ApplyArchiveProps<TData> {
+  kind: ApplyKind
+  setArchived: (id: string, archived: boolean, apply?: ApplyTo) => R<TData>
+  options: ApplyArchiveOptions
+}
+
 /**
  * Archiwizacja i przywracanie (rodzaje pracy, statusy), które mogą trafić do wszystkich
  * przestrzeni: jak useArchive, ale najpierw ustala, gdzie zastosować zmianę.
  */
-export function useApplyArchive<TData>(
-  kind: ApplyKind,
-  setArchived: (id: string, archived: boolean, apply?: ApplyTo) => R<TData>,
-  options: ApplyArchiveOptions,
-) {
-  const mutation = useApplyMutation(
+export function useApplyArchive<TData>({
+  kind,
+  setArchived,
+  options,
+}: ApplyArchiveProps<TData>) {
+  const mutation = useApplyMutation({
     kind,
-    ({ id, archived }: Named & { archived: boolean }, apply) =>
+    callback: ({ id, archived }: Named & { archived: boolean }, apply) =>
       setArchived(id, archived, apply),
-    {
+    options: {
       invalidate: [options.invalidate],
       success: (_result, change) =>
-        fmt(
-          change.archived
+        fmt({
+          template: change.archived
             ? options.messages.archived
             : options.messages.restored,
-          { name: change.name },
-        ),
+          variables: { name: change.name },
+        }),
     },
-  )
+  })
+
+  const archive = ({ id, name }: Named) =>
+    mutation.mutate({ id, name, archived: true })
+  const restore = ({ id, name }: Named) =>
+    mutation.mutate({ id, name, archived: false })
 
   return {
     pending: mutation.isPending,
-    archive: ({ id, name }: Named) =>
-      mutation.mutate({ id, name, archived: true }),
-    restore: ({ id, name }: Named) =>
-      mutation.mutate({ id, name, archived: false }),
+    archive,
+    restore,
   }
 }

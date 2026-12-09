@@ -57,8 +57,8 @@ export const Route = createFileRoute('/_auth/login')({
 
 function LoginPage() {
   const { redirect, error, reset, expired } = Route.useSearch()
-  const messages = useMessages(authMessages)
-  const errors = useMessages(errorMessages)
+  const messages = useMessages({ dictionary: authMessages })
+  const errors = useMessages({ dictionary: errorMessages })
 
   return (
     <div>

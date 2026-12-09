@@ -35,7 +35,7 @@ export function TimeSection({ viewModel }: TimeSectionProps) {
             </label>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <TimeInput
-                {...fieldA11y(viewModel, 'time', true)}
+                {...fieldA11y({ viewModel, field: 'time', hint: true })}
                 className="w-40"
                 value={draft.start}
                 onChange={(start) => viewModel.update({ start })}
@@ -60,7 +60,7 @@ export function TimeSection({ viewModel }: TimeSectionProps) {
                 {messages.form.start}
               </label>
               <TimeInput
-                {...fieldA11y(viewModel, 'time')}
+                {...fieldA11y({ viewModel, field: 'time' })}
                 className="mt-1 w-40"
                 value={draft.start}
                 onChange={(start) => viewModel.update({ start })}
@@ -74,7 +74,7 @@ export function TimeSection({ viewModel }: TimeSectionProps) {
                 {messages.form.end}
               </label>
               <TimeInput
-                {...fieldA11y(viewModel, 'time')}
+                {...fieldA11y({ viewModel, field: 'time' })}
                 id={viewModel.fieldId('end')}
                 className="mt-1 w-40"
                 value={draft.end}
@@ -95,7 +95,7 @@ export function TimeSection({ viewModel }: TimeSectionProps) {
             </label>
             <div className="flex flex-wrap items-center gap-2">
               <Input
-                {...fieldA11y(viewModel, 'time', true)}
+                {...fieldA11y({ viewModel, field: 'time', hint: true })}
                 inputMode="text"
                 autoComplete="off"
                 className="w-36"
@@ -140,9 +140,12 @@ export function TimeSection({ viewModel }: TimeSectionProps) {
         {draft.extensionMinutes !== null &&
           !viewModel.issueText('extension') && (
             <p className="mt-1.5 text-sm text-ink-soft">
-              {fmt(messages.extension.inForm, {
-                time: format.minutes(draft.extensionMinutes),
-                reason: draft.extensionNote ?? '',
+              {fmt({
+                template: messages.extension.inForm,
+                variables: {
+                  time: format.minutes(draft.extensionMinutes),
+                  reason: draft.extensionNote ?? '',
+                },
               })}
             </p>
           )}

@@ -22,7 +22,7 @@ export const STATUS_TONES = {
 
 /** Ustawienia → Pomoc: zgłoszenie problemu albo pomysłu i odpowiedzi na wcześniejsze. */
 export function HelpSettings() {
-  const messages = useMessages(feedbackMessages)
+  const messages = useMessages({ dictionary: feedbackMessages })
   const reports = useMyFeedback()
 
   return (
@@ -32,7 +32,7 @@ export function HelpSettings() {
         <SettingsCard
           title={messages.help.reportsTitle}
           actions={
-            <Button onClick={() => openFeedback('bug')}>
+            <Button onClick={() => openFeedback({ kind: 'bug' })}>
               <MessageSquarePlus aria-hidden className="size-4" />
               {messages.open}
             </Button>
@@ -52,7 +52,10 @@ export function HelpSettings() {
         </SettingsCard>
         <SettingsCard title={messages.help.contactTitle}>
           <p className="text-ink-soft">
-            {fmt(messages.help.contactLead, { email: site.supportEmail })}
+            {fmt({
+              template: messages.help.contactLead,
+              variables: { email: site.supportEmail },
+            })}
           </p>
         </SettingsCard>
       </div>
@@ -65,7 +68,7 @@ interface ReportItemProps {
 }
 
 function ReportItem({ report }: ReportItemProps) {
-  const messages = useMessages(feedbackMessages)
+  const messages = useMessages({ dictionary: feedbackMessages })
   const format = useFormat()
   const Icon = KIND_ICONS[report.kind]
 
@@ -80,8 +83,11 @@ function ReportItem({ report }: ReportItemProps) {
           {messages.statuses[report.status]}
         </Badge>
         <span className="text-ink-soft">
-          {fmt(messages.help.sentOn, {
-            date: format.day(report.createdAt.slice(0, 10), { year: true }),
+          {fmt({
+            template: messages.help.sentOn,
+            variables: {
+              date: format.day(report.createdAt.slice(0, 10), { year: true }),
+            },
           })}
         </span>
       </div>

@@ -29,8 +29,12 @@ export function stripe(): Stripe {
   return client
 }
 
+export interface SetStripeClientProps {
+  fake: Stripe | null
+}
+
 /** Tylko testy: fałszywy klient (np. bez sieci). null przywraca prawdziwy. */
-export function setStripeClient(fake: Stripe | null) {
+export function setStripeClient({ fake }: SetStripeClientProps) {
   client = fake
 }
 
@@ -46,14 +50,22 @@ const LEGACY_PRO_KEYS = ['splits_pro_yearly']
 
 const priceCache = new Map<BillingInterval, { id: string; at: number }>()
 
-const priceOverride = (interval: BillingInterval) =>
+interface PriceOverrideProps {
+  interval: BillingInterval
+}
+
+const priceOverride = ({ interval }: PriceOverrideProps) =>
   interval === 'month'
     ? serverEnv.stripe?.priceProMonthly
     : serverEnv.stripe?.priceProYearly
 
+export interface PriceForProps {
+  interval: BillingInterval
+}
+
 /** Id aktualnej ceny Pro dla interwału (zmienna STRIPE_PRICE_PRO_* albo lookup key, cache 10 min). */
-export async function priceFor(interval: BillingInterval): Promise<string> {
-  const override = priceOverride(interval)
+export async function priceFor({ interval }: PriceForProps): Promise<string> {
+  const override = priceOverride({ interval })
   if (override) {
     return override
   }
@@ -88,11 +100,15 @@ type PriceInfo = Pick<Stripe.Price, 'id' | 'lookup_key'> & {
   recurring?: Pick<Stripe.Price.Recurring, 'interval'> | null
 }
 
+export interface PlanForPriceProps {
+  price: PriceInfo
+}
+
 /**
  * Plan wynikający z ceny subskrypcji: lookup key (obecny albo dawny), metadata.plan (starsze ceny
  * po zmianie kwoty tracą lookup key, ale zachowują metadane) albo id z konfiguracji.
  */
-export function planForPrice(price: PriceInfo) {
+export function planForPrice({ price }: PlanForPriceProps) {
   const keys = [...Object.values(PRICE_LOOKUP_KEYS), ...LEGACY_PRO_KEYS]
   const isKnownKey = price.lookup_key && keys.includes(price.lookup_key)
   if (isKnownKey) {
@@ -116,8 +132,14 @@ export function planForPrice(price: PriceInfo) {
   return null
 }
 
+export interface IntervalOfPriceProps {
+  price: PriceInfo
+}
+
 /** Interwał płatności ceny (miesięczny albo roczny); inne interwały nie występują. */
-export function intervalOfPrice(price: PriceInfo): BillingInterval | null {
+export function intervalOfPrice({
+  price,
+}: IntervalOfPriceProps): BillingInterval | null {
   const interval = price.recurring?.interval
   const isKnownInterval = isBillingInterval(interval)
   if (isKnownInterval) {

@@ -57,7 +57,11 @@ import type { z } from 'zod'
 import * as schema from '#/server/db/schema'
 import { ErrorCode } from '#/shared/domain/error-code'
 
-export async function currentUser(userId: string) {
+export interface CurrentUserProps {
+  userId: string
+}
+
+export async function currentUser({ userId }: CurrentUserProps) {
   const [user] = await database.select().from(users).where(eq(users.id, userId))
   if (!user) {
     throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
@@ -70,96 +74,139 @@ export interface DemoFlag {
   isDemo: boolean
 }
 
+export interface AssertNotDemoProps {
+  user: DemoFlag
+}
+
 /** Konto demo jest tylko do oglądania aplikacji: bez zmian danych konta i bez płatności. */
-export function assertNotDemo(user: DemoFlag) {
+export function assertNotDemo({ user }: AssertNotDemoProps) {
   if (user.isDemo) {
     throw new ApiError('demo.restricted', ErrorCode.Forbidden)
   }
 }
 
-export async function updateProfile(
-  userId: string,
-  input: z.infer<typeof profileInput>,
-) {
-  assertNotDemo(await currentUser(userId))
+export interface UpdateProfileProps {
+  userId: string
+  input: z.infer<typeof profileInput>
+}
+
+export async function updateProfile({ userId, input }: UpdateProfileProps) {
+  assertNotDemo({ user: await currentUser({ userId }) })
   const [user] = await database
     .update(users)
     .set({ displayName: input.displayName })
     .where(eq(users.id, userId))
     .returning()
 
-  return toUser(user!)
+  return toUser({ userRow: user! })
+}
+
+export interface CancelEmailChangeProps {
+  userId: string
 }
 
 /** Rezygnacja ze zmiany e-maila (link przestaje działać). */
-export async function cancelEmailChange(userId: string) {
+export async function cancelEmailChange({ userId }: CancelEmailChangeProps) {
   await database.transaction((transaction) =>
-    cancelPendingEmail(transaction, userId),
+    cancelPendingEmail({ transaction, userId }),
   )
 
   return
 }
 
-/** Ponowne wysłanie linku potwierdzającego adres. */
-export async function resendVerification(userId: string) {
-  rateLimit(`verify-resend:${userId}`, 3, 60 * 60_000)
-  const user = await currentUser(userId)
+export interface ResendVerificationProps {
+  userId: string
+}
 
-  assertNotDemo(user)
+/** Ponowne wysłanie linku potwierdzającego adres. */
+export async function resendVerification({ userId }: ResendVerificationProps) {
+  rateLimit({ key: `verify-resend:${userId}`, max: 3, windowMs: 60 * 60_000 })
+  const user = await currentUser({ userId })
+
+  assertNotDemo({ user })
 
   if (user.emailVerifiedAt) {
     throw new ApiError('auth.already_verified', ErrorCode.Conflict)
   }
 
   await database.transaction((transaction) =>
-    sendEmailConfirmation(transaction, user, null),
+    sendEmailConfirmation({ transaction, user, newEmail: null }),
   )
 
   return
+}
+
+export interface SetupTwoFactorProps {
+  user: Awaited<ReturnType<typeof currentUser>>
 }
 
 /** Początek włączania 2FA: nowy sekret do zeskanowania (zapisuje się dopiero po kodzie). */
-export function setupTwoFactor(user: Awaited<ReturnType<typeof currentUser>>) {
-  assertNotDemo(user)
+export function setupTwoFactor({ user }: SetupTwoFactorProps) {
+  assertNotDemo({ user })
   const secret = newTotpSecret()
 
-  return { secret, otpauthUrl: otpauthUrl(secret, user.email) }
+  const otpauthUrlValue = otpauthUrl({ secret, account: user.email })
+
+  return { secret, otpauthUrl: otpauthUrlValue }
+}
+
+export interface ListSessionsProps {
+  userId: string
+  sessionId: string | null
 }
 
 /** Urządzenia z aktywną sesją (rodziny refresh tokenów), bieżące oznaczone. */
-export async function listSessions(userId: string, sessionId: string | null) {
-  return await sessionsOf(userId, sessionId)
+export async function listSessions({ userId, sessionId }: ListSessionsProps) {
+  return await sessionsOf({ userId, currentFamily: sessionId })
+}
+
+export interface RevokeOwnSessionProps {
+  userId: string
+  id: string
 }
 
 /** Wylogowanie jednego urządzenia. */
-export async function revokeOwnSession(userId: string, id: string) {
+export async function revokeOwnSession({ userId, id }: RevokeOwnSessionProps) {
   await database.transaction((transaction) =>
-    revokeSession(transaction, userId, id),
+    revokeSession({ transaction, userId, familyId: id }),
   )
 
   return
 }
 
-/** Kod do usunięcia konta na adres konta (konto demo usuwa się samo po 24 h). */
-export async function sendDeleteCode(userId: string) {
-  rateLimit(`delete-code:${userId}`, 5, 60 * 60_000)
-  const user = await currentUser(userId)
+export interface SendDeleteCodeProps {
+  userId: string
+}
 
-  assertNotDemo(user)
+/** Kod do usunięcia konta na adres konta (konto demo usuwa się samo po 24 h). */
+export async function sendDeleteCode({ userId }: SendDeleteCodeProps) {
+  rateLimit({ key: `delete-code:${userId}`, max: 5, windowMs: 60 * 60_000 })
+  const user = await currentUser({ userId })
+
+  assertNotDemo({ user })
   await database.transaction((transaction) =>
-    sendDeletionCode(transaction, user),
+    sendDeletionCode({ transaction, user }),
   )
 
   return
+}
+
+export interface ExportAccountProps {
+  userId: string
 }
 
 /**
  * Eksport wszystkich danych konta do pliku JSON (prawo do przenoszenia danych, RODO art. 20).
  * Bez haseł, tokenów i identyfikatorów Stripe.
  */
-export async function exportAccount(userId: string) {
-  const user = await currentUser(userId)
-  const own = <T extends { userId: unknown }>(rows: Array<T>) =>
+export async function exportAccount({ userId }: ExportAccountProps) {
+  const user = await currentUser({ userId })
+
+  interface OwnProps<T extends { userId: unknown }> {
+    rows: Array<T>
+  }
+
+  const own = <T extends { userId: unknown }>({ rows }: OwnProps<T>) =>
     rows.map(({ userId: _owner, ...rest }) => rest)
   const [
     settings,
@@ -254,10 +301,26 @@ export async function exportAccount(userId: string) {
       .where(eq(schema.workspaceSettings.userId, userId)),
   ])
 
+  const exportedAt = new Date().toISOString()
+  const settingsValue = own({ rows: settings })[0] ?? null
+  const workspacesValue = own({ rows: workspaces })
+  const workspaceSettingsValue = own({ rows: workspaceSettings })
+  const storyPointScale = own({ rows: scale })
+  const taskTypes = own({ rows: types })
+  const taskStatuses = own({ rows: statuses })
+  const sprintCadences = own({ rows: cadence })
+  const sprintsValue = own({ rows: sprints })
+  const projectsValue = own({ rows: projects })
+  const tagsValue = own({ rows: tags })
+  const quickTemplates = own({ rows: templates })
+  const timeEntries = own({ rows: entries })
+  const daysOffValue = own({ rows: daysOff })
+  const breaksValue = own({ rows: breaks })
+
   return {
     format: 'splits-export',
     version: 2,
-    exportedAt: new Date().toISOString(),
+    exportedAt,
     account: {
       username: user.username,
       email: user.email,
@@ -266,39 +329,45 @@ export async function exportAccount(userId: string) {
       createdAt: user.createdAt,
       lastLoginAt: user.lastLoginAt,
     },
-    settings: own(settings)[0] ?? null,
+    settings: settingsValue,
     // Każdy wiersz niżej ma workspaceId: przestrzeń, do której należy.
-    workspaces: own(workspaces),
-    workspaceSettings: own(workspaceSettings),
-    storyPointScale: own(scale),
-    taskTypes: own(types),
-    taskStatuses: own(statuses),
-    sprintCadences: own(cadence),
-    sprints: own(sprints),
-    projects: own(projects),
-    tags: own(tags),
-    quickTemplates: own(templates),
-    timeEntries: own(entries),
-    daysOff: own(daysOff),
-    breaks: own(breaks),
+    workspaces: workspacesValue,
+    workspaceSettings: workspaceSettingsValue,
+    storyPointScale,
+    taskTypes,
+    taskStatuses,
+    sprintCadences,
+    sprints: sprintsValue,
+    projects: projectsValue,
+    tags: tagsValue,
+    quickTemplates,
+    timeEntries,
+    daysOff: daysOffValue,
+    breaks: breaksValue,
     subscriptions,
   }
+}
+
+export interface RequestEmailChangeProps {
+  userId: string
+  input: z.infer<typeof emailChangeInput>
+  email: string
 }
 
 /**
  * Zmiana e-maila: hasło (i kod 2FA, jeśli włączone), potem link na nowy adres.
  * Adres zmienia się dopiero po kliknięciu, stary dostaje ostrzeżenie.
  */
-export async function requestEmailChange(
-  userId: string,
-  input: z.infer<typeof emailChangeInput>,
-  email: string,
-) {
+export async function requestEmailChange({
+  userId,
+  input,
+  email,
+}: RequestEmailChangeProps) {
   await database.transaction(async (transaction) => {
-    const user = await currentUser(userId)
+    const user = await currentUser({ userId })
 
-    assertNotDemo(user)
-    await confirmIdentity(transaction, user, input)
+    assertNotDemo({ user })
+    await confirmIdentity({ transaction, user, input })
     const isSameEmail = email.toLowerCase() === user.email.toLowerCase()
     if (isSameEmail) {
       throw new ApiError('auth.email_same', ErrorCode.Validation, 'email')
@@ -314,50 +383,61 @@ export async function requestEmailChange(
         ),
       )
     if (taken) {
-      throw conflict('auth.email_taken', 'email')
+      throw conflict({ reason: 'auth.email_taken', field: 'email' })
     }
 
-    await sendEmailConfirmation(transaction, user, email)
+    await sendEmailConfirmation({ transaction, user, newEmail: email })
   })
 
   return
 }
 
+export interface DisableTwoFactorRequestProps {
+  userId: string
+  input: z.infer<typeof identityInput>
+}
+
 /** Wyłączenie 2FA: hasło (jeśli jest) i aktualny kod albo kod zapasowy. */
-export async function disableTwoFactorRequest(
-  userId: string,
-  input: z.infer<typeof identityInput>,
-) {
+export async function disableTwoFactorRequest({
+  userId,
+  input,
+}: DisableTwoFactorRequestProps) {
   const user = await database.transaction(async (transaction) => {
-    const account = await currentUser(userId)
+    const account = await currentUser({ userId })
     if (!account.totpEnabledAt) {
       return account
     }
 
-    await confirmIdentity(transaction, account, input)
-    await disableTwoFactor(transaction, userId)
+    await confirmIdentity({ transaction, user: account, input })
+    await disableTwoFactor({ transaction, userId })
 
     return account
   })
 
-  await notify(user, 'twoFactorOff')
+  await notify({ user, kind: 'twoFactorOff' })
 
   return
 }
 
+export interface NewRecoveryCodesRequestProps {
+  userId: string
+  input: z.infer<typeof identityInput>
+  codes: string[]
+}
+
 /** Nowe kody zapasowe (stare przestają działać); wymaga kodu 2FA. */
-export async function newRecoveryCodesRequest(
-  userId: string,
-  input: z.infer<typeof identityInput>,
-  codes: string[],
-) {
+export async function newRecoveryCodesRequest({
+  userId,
+  input,
+  codes,
+}: NewRecoveryCodesRequestProps) {
   await database.transaction(async (transaction) => {
-    const user = await currentUser(userId)
+    const user = await currentUser({ userId })
     if (!user.totpEnabledAt) {
       throw new ApiError('auth.invalid_code', ErrorCode.Validation, 'code')
     }
 
-    await confirmIdentity(transaction, user, input)
+    await confirmIdentity({ transaction, user, input })
     await transaction
       .update(users)
       .set({ recoveryCodes: codes.map(hashRecoveryCode) })
@@ -367,20 +447,30 @@ export async function newRecoveryCodesRequest(
   return { recoveryCodes: codes }
 }
 
-/** Włączenie 2FA: kod z aplikacji dla tego sekretu (+ hasło); zwraca kody zapasowe raz. */
-export async function enableTwoFactorRequest(
-  userId: string,
-  input: z.infer<typeof totpEnableInput>,
-  currentSession: string | null,
-  codes: string[],
-) {
-  const user = await database.transaction(async (transaction) => {
-    const account = await currentUser(userId)
+export interface EnableTwoFactorRequestProps {
+  userId: string
+  input: z.infer<typeof totpEnableInput>
+  currentSession: string | null
+  codes: string[]
+}
 
-    assertNotDemo(account)
+/** Włączenie 2FA: kod z aplikacji dla tego sekretu (+ hasło); zwraca kody zapasowe raz. */
+export async function enableTwoFactorRequest({
+  userId,
+  input,
+  currentSession,
+  codes,
+}: EnableTwoFactorRequestProps) {
+  const user = await database.transaction(async (transaction) => {
+    const account = await currentUser({ userId })
+
+    assertNotDemo({ user: account })
     const isWrongPassword =
       account.passwordHash &&
-      !(await verifyPassword(input.password ?? '', account.passwordHash))
+      !(await verifyPassword({
+        password: input.password ?? '',
+        stored: account.passwordHash,
+      }))
     if (isWrongPassword) {
       throw new ApiError(
         'auth.wrong_password',
@@ -389,7 +479,11 @@ export async function enableTwoFactorRequest(
       )
     }
 
-    const step = verifyTotp(input.secret, input.code, null)
+    const step = verifyTotp({
+      secret: input.secret,
+      code: input.code,
+      lastStep: null,
+    })
     const isInvalidCode = step === null
     if (isInvalidCode) {
       throw new ApiError('auth.invalid_code', ErrorCode.Validation, 'code')
@@ -398,47 +492,65 @@ export async function enableTwoFactorRequest(
     await transaction
       .update(users)
       .set({
-        totpSecret: encryptSecret(input.secret),
+        totpSecret: encryptSecret({ secret: input.secret }),
         totpEnabledAt: new Date(),
         totpLastStep: step,
         recoveryCodes: codes.map(hashRecoveryCode),
       })
       .where(eq(users.id, userId))
     // Pozostałe urządzenia logują się od nowa, już z drugim krokiem.
-    await revokeOtherSessions(transaction, userId, currentSession)
+    await revokeOtherSessions({
+      transaction,
+      userId,
+      keepFamily: currentSession,
+    })
 
     return account
   })
 
-  await notify(user, 'twoFactorOn')
+  await notify({ user, kind: 'twoFactorOn' })
 
   return { recoveryCodes: codes }
 }
 
+export interface RevokeOtherSessionsRequestProps {
+  userId: string
+  currentSession: string | null
+}
+
 /** Wylogowanie wszystkich urządzeń poza tym. */
-export async function revokeOtherSessionsRequest(
-  userId: string,
-  currentSession: string | null,
-) {
+export async function revokeOtherSessionsRequest({
+  userId,
+  currentSession,
+}: RevokeOtherSessionsRequestProps) {
   await database.transaction((transaction) =>
-    revokeOtherSessions(transaction, userId, currentSession),
+    revokeOtherSessions({ transaction, userId, keepFamily: currentSession }),
   )
 
   return
 }
 
-export async function changePasswordRequest(
-  userId: string,
-  input: z.infer<typeof passwordChangeInput>,
-  currentSession: string | null,
-) {
-  const user = await currentUser(userId)
+export interface ChangePasswordRequestProps {
+  userId: string
+  input: z.infer<typeof passwordChangeInput>
+  currentSession: string | null
+}
 
-  assertNotDemo(user)
+export async function changePasswordRequest({
+  userId,
+  input,
+  currentSession,
+}: ChangePasswordRequestProps) {
+  const user = await currentUser({ userId })
+
+  assertNotDemo({ user })
   // Konto założone przez Google nie ma hasła: pierwsze hasło ustawia się bez obecnego.
   const isWrongPassword =
     user.passwordHash &&
-    !(await verifyPassword(input.currentPassword, user.passwordHash))
+    !(await verifyPassword({
+      password: input.currentPassword,
+      stored: user.passwordHash,
+    }))
   if (isWrongPassword) {
     throw new ApiError(
       'auth.wrong_password',
@@ -447,38 +559,47 @@ export async function changePasswordRequest(
     )
   }
 
-  const passwordHash = await hashPassword(input.newPassword)
+  const passwordHash = await hashPassword({ password: input.newPassword })
 
   await database.transaction(async (transaction) => {
     await transaction
       .update(users)
       .set({ passwordHash, passwordChangedAt: new Date() })
       .where(eq(users.id, userId))
-    await revokeOtherSessions(transaction, userId, currentSession)
+    await revokeOtherSessions({
+      transaction,
+      userId,
+      keepFamily: currentSession,
+    })
   })
-  await notify(user, 'passwordChanged')
+  await notify({ user, kind: 'passwordChanged' })
 
   return
 }
 
-export async function deleteAccountRequest(
-  userId: string,
-  input: z.infer<typeof deleteAccountInput>,
-) {
-  const user = await currentUser(userId)
+export interface DeleteAccountRequestProps {
+  userId: string
+  input: z.infer<typeof deleteAccountInput>
+}
+
+export async function deleteAccountRequest({
+  userId,
+  input,
+}: DeleteAccountRequestProps) {
+  const user = await currentUser({ userId })
 
   await database.transaction((transaction) =>
-    consumeDeletionCode(transaction, userId, input.code),
+    consumeDeletionCode({ transaction, userId, code: input.code }),
   )
   // Najpierw koniec płatności, potem ON DELETE CASCADE usuwa wszystkie dane konta.
   const isBillingEnabled = billingEnabled()
   if (isBillingEnabled) {
-    await cancelSubscriptionsFor(userId)
+    await cancelSubscriptionsFor({ userId })
   }
 
   await database.delete(users).where(eq(users.id, userId))
-  await notify(user, 'accountDeleted')
-  cutAccess(userId)
+  await notify({ user, kind: 'accountDeleted' })
+  cutAccess({ userId })
 
   return
 }

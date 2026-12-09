@@ -1,7 +1,11 @@
+export interface DescribeDeviceProps {
+  userAgent: string | null
+}
+
 /** Przeglądarka i system z nagłówka User-Agent, do listy zalogowanych urządzeń. */
-export function describeDevice(
-  userAgent: string | null,
-): { browser: string; operatingSystem: string } | null {
+export function describeDevice({
+  userAgent,
+}: DescribeDeviceProps): { browser: string; operatingSystem: string } | null {
   if (!userAgent) {
     return null
   }
@@ -33,5 +37,8 @@ export function describeDevice(
     return null
   }
 
-  return { browser: browser ?? '?', operatingSystem: operatingSystem ?? '?' }
+  const browserValue = browser ?? '?'
+  const operatingSystemValue = operatingSystem ?? '?'
+
+  return { browser: browserValue, operatingSystem: operatingSystemValue }
 }

@@ -9,7 +9,11 @@ import {
   posthogAssetsOrigin,
 } from '#/server/security-headers'
 
-const directives = (policy: string) =>
+interface DirectivesProps {
+  policy: string
+}
+
+const directives = ({ policy }: DirectivesProps) =>
   Object.fromEntries(
     policy.split('; ').map((part) => {
       const [name, ...values] = part.split(' ')
@@ -20,7 +24,9 @@ const directives = (policy: string) =>
 
 describe('Content-Security-Policy', () => {
   it('Should allow only our own scripts and the request nonce', () => {
-    const policy = directives(contentSecurityPolicy({ nonce: 'abc123' }))
+    const policy = directives({
+      policy: contentSecurityPolicy({ nonce: 'abc123' }),
+    })
 
     expect(policy['script-src']).toEqual(["'self'", "'nonce-abc123'"])
     expect(policy['script-src']).not.toContain("'unsafe-inline'")
@@ -28,7 +34,7 @@ describe('Content-Security-Policy', () => {
   })
 
   it('Should forbid plugins, framing, foreign forms and base changes', () => {
-    const policy = directives(contentSecurityPolicy({ nonce: 'n' }))
+    const policy = directives({ policy: contentSecurityPolicy({ nonce: 'n' }) })
 
     expect(policy).toMatchObject({
       'default-src': ["'self'"],
@@ -40,13 +46,13 @@ describe('Content-Security-Policy', () => {
   })
 
   it('Should add PostHog and a separate API origin to the allowed hosts', () => {
-    const policy = directives(
-      contentSecurityPolicy({
+    const policy = directives({
+      policy: contentSecurityPolicy({
         nonce: 'n',
         apiUrl: 'https://api.example.com/v1',
         posthogHost: 'https://eu.i.posthog.com',
       }),
-    )
+    })
 
     expect(policy['connect-src']).toEqual([
       "'self'",
@@ -62,7 +68,7 @@ describe('Content-Security-Policy', () => {
     ['https://us.i.posthog.com', 'https://us-assets.i.posthog.com'],
     ['https://analytics.example.com', null],
   ])('Should map the PostHog host %s to its assets host', (host, assets) => {
-    expect(posthogAssetsOrigin(host)).toBe(assets)
+    expect(posthogAssetsOrigin({ host })).toBe(assets)
   })
 
   it('Should send HSTS, nosniff and a deny-all frame policy on pages', () => {
@@ -75,7 +81,11 @@ describe('Content-Security-Policy', () => {
 })
 
 describe('client IP', () => {
-  const request = (headers: Record<string, string>) => ({
+  interface RequestProps {
+    headers: Record<string, string>
+  }
+
+  const request = ({ headers }: RequestProps) => ({
     header: (name: string) => headers[name],
   })
 
@@ -86,18 +96,23 @@ describe('client IP', () => {
     ['not-an-ip', null],
     ['', null],
   ])('Should read %j from the trusted header as %j', (value, expected) => {
-    expect(clientIp(request({ 'x-real-ip': value }), 'x-real-ip')).toBe(
-      expected,
-    )
+    expect(
+      clientIp({
+        request: request({ headers: { 'x-real-ip': value } }),
+        headerName: 'x-real-ip',
+      }),
+    ).toBe(expected)
   })
 
   it('Should ignore client-supplied headers other than the trusted one', () => {
     const spoofed = request({
-      'fly-client-ip': '198.51.100.1',
-      'x-forwarded-for': '198.51.100.2',
+      headers: {
+        'fly-client-ip': '198.51.100.1',
+        'x-forwarded-for': '198.51.100.2',
+      },
     })
 
-    expect(clientIp(spoofed, 'x-real-ip')).toBeNull()
+    expect(clientIp({ request: spoofed, headerName: 'x-real-ip' })).toBeNull()
   })
 })
 
@@ -134,14 +149,14 @@ describe('safe links', () => {
     ['//evil.example.net', undefined],
     [null, undefined],
   ])('Should turn %j into the href %j', (value, expected) => {
-    expect(safeUrl(value)).toBe(expected)
+    expect(safeUrl({ value })).toBe(expected)
   })
 })
 
 describe('security.txt', () => {
   it('Should list a contact and an expiry within a year', () => {
     const now = new Date('2026-11-27T12:00:00Z')
-    const text = securityTxt(now, 'security@example.com')
+    const text = securityTxt({ now, contactEmail: 'security@example.com' })
 
     expect(text).toContain('Contact: mailto:security@example.com')
     const expires = /^Expires: (.+)$/m.exec(text)?.[1]

@@ -15,14 +15,20 @@ export interface UserFiltersProps {
 
 /** Wyszukiwanie i filtry listy kont (wszystkie w adresie strony) oraz eksport CSV. */
 export function UserFilters({ viewModel }: UserFiltersProps) {
-  const messages = useMessages(adminMessages).filters
-  const plans = useMessages(adminMessages).plans
+  const messages = useMessages({ dictionary: adminMessages }).filters
+  const plans = useMessages({ dictionary: adminMessages }).plans
   const format = useFormat()
   const { filter } = viewModel
-  const select = <TKey extends keyof AdminUserFilter>(
-    key: TKey,
-    value: string,
-  ) =>
+
+  interface SelectProps<TKey extends keyof AdminUserFilter> {
+    key: TKey
+    value: string
+  }
+
+  const select = <TKey extends keyof AdminUserFilter>({
+    key,
+    value,
+  }: SelectProps<TKey>) =>
     viewModel.setFilter({
       [key]: value === '' ? undefined : value,
     })
@@ -53,7 +59,9 @@ export function UserFilters({ viewModel }: UserFiltersProps) {
             <Select
               {...control}
               value={filter.plan ?? ''}
-              onChange={(event) => select('plan', event.target.value)}
+              onChange={(event) =>
+                select({ key: 'plan', value: event.target.value })
+              }
             >
               <option value="">{messages.allPlans}</option>
               {PLANS.map((plan) => (
@@ -69,7 +77,9 @@ export function UserFilters({ viewModel }: UserFiltersProps) {
             <Select
               {...control}
               value={filter.status ?? ''}
-              onChange={(event) => select('status', event.target.value)}
+              onChange={(event) =>
+                select({ key: 'status', value: event.target.value })
+              }
             >
               <option value="">{messages.allStatuses}</option>
               <option value="active">{messages.active}</option>
@@ -83,7 +93,9 @@ export function UserFilters({ viewModel }: UserFiltersProps) {
             <Select
               {...control}
               value={filter.payment ?? ''}
-              onChange={(event) => select('payment', event.target.value)}
+              onChange={(event) =>
+                select({ key: 'payment', value: event.target.value })
+              }
             >
               <option value="">{messages.anyPayment}</option>
               <option value="problem">{messages.paymentProblem}</option>
@@ -95,7 +107,9 @@ export function UserFilters({ viewModel }: UserFiltersProps) {
             <Select
               {...control}
               value={filter.email ?? ''}
-              onChange={(event) => select('email', event.target.value)}
+              onChange={(event) =>
+                select({ key: 'email', value: event.target.value })
+              }
             >
               <option value="">{messages.anyEmail}</option>
               <option value="unverified">{messages.unverified}</option>
@@ -107,7 +121,9 @@ export function UserFilters({ viewModel }: UserFiltersProps) {
             <Select
               {...control}
               value={filter.twoFactor ?? ''}
-              onChange={(event) => select('twoFactor', event.target.value)}
+              onChange={(event) =>
+                select({ key: 'twoFactor', value: event.target.value })
+              }
             >
               <option value="">{messages.anyTwoFactor}</option>
               <option value="on">{messages.twoFactorOn}</option>

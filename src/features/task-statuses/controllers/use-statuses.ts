@@ -16,25 +16,36 @@ interface NamedItem {
   name: string
 }
 
+export interface StatusesProps {
+  activeCount: number
+}
+
 /** Kolejność, domyślny status, archiwizacja i limit planu Free dla listy statusów. */
-export function useStatuses(activeCount: number) {
-  const messages = useMessages(settingsMessages).statuses
-  const reorder = useDataMutation(
-    (ids: Array<string>) => statusesApi.reorder(ids),
-    { invalidate: [keys.statuses] },
-  )
-  const makeDefault = useApplyMutation(
-    'statuses',
-    ({ id }: NamedItem, apply) => statusesApi.setDefault(id, apply),
-    {
+export function useStatuses({ activeCount }: StatusesProps) {
+  const messages = useMessages({ dictionary: settingsMessages }).statuses
+  const reorder = useDataMutation({
+    callback: (ids: Array<string>) => statusesApi.reorder(ids),
+    options: { invalidate: [keys.statuses] },
+  })
+  const makeDefault = useApplyMutation({
+    kind: 'statuses',
+    callback: ({ id }: NamedItem, apply) => statusesApi.setDefault(id, apply),
+    options: {
       invalidate: [keys.statuses],
       success: (_result, status) =>
-        fmt(messages.defaultSet, { name: status.name }),
+        fmt({
+          template: messages.defaultSet,
+          variables: { name: status.name },
+        }),
     },
-  )
-  const archive = useApplyArchive('statuses', statusesApi.setArchived, {
-    invalidate: keys.statuses,
-    messages,
+  })
+  const archive = useApplyArchive({
+    kind: 'statuses',
+    setArchived: statusesApi.setArchived,
+    options: {
+      invalidate: keys.statuses,
+      messages,
+    },
   })
   const atLimit = useFreePlan() && activeCount >= FREE_LIMITS.statuses
 
@@ -49,19 +60,19 @@ export interface SaveStatusOptions {
 
 /** Zapis statusu: nowy albo zmiana istniejącego. */
 export function useSaveStatus({ status, onSaved }: SaveStatusOptions) {
-  const messages = useMessages(settingsMessages).statuses
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).statuses
+  const app = useMessages({ dictionary: appMessages })
 
-  return useApplyMutation(
-    'statuses',
-    (input: TaskStatusInput, apply) =>
+  return useApplyMutation({
+    kind: 'statuses',
+    callback: (input: TaskStatusInput, apply) =>
       status
         ? statusesApi.update(status.id, input, apply)
         : statusesApi.create(input, apply),
-    {
+    options: {
       invalidate: [keys.statuses],
       success: status ? app.status.saved : messages.created,
       onSuccess: onSaved,
     },
-  )
+  })
 }

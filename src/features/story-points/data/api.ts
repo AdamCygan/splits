@@ -13,9 +13,14 @@ export interface SpScaleApi {
 
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const spScaleApi: SpScaleApi = {
-  get: () => get('/story-point-scale', scaleSchema),
+  get: () => get({ path: '/story-point-scale', schema: scaleSchema }),
   replace: (steps, apply) =>
-    send('PUT', withApply('/story-point-scale', apply), scaleSchema, {
-      steps,
+    send({
+      method: 'PUT',
+      path: withApply({ path: '/story-point-scale', apply }),
+      schema: scaleSchema,
+      body: {
+        steps,
+      },
     }),
 }

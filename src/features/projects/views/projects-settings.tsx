@@ -28,7 +28,7 @@ import { useProjects, useSaveProject } from '../controllers/use-projects'
 import { useSaveTag, useTagActions } from '#/features/tags/controllers/use-tags'
 
 export function ProjectSettings() {
-  const messages = useMessages(settingsMessages)
+  const messages = useMessages({ dictionary: settingsMessages })
 
   return (
     <div className="space-y-6">
@@ -43,9 +43,9 @@ export function ProjectSettings() {
 }
 
 function Projects() {
-  const messages = useMessages(settingsMessages).projects
-  const app = useMessages(appMessages)
-  const limits = useMessages(billingMessages).limits
+  const messages = useMessages({ dictionary: settingsMessages }).projects
+  const app = useMessages({ dictionary: appMessages })
+  const limits = useMessages({ dictionary: billingMessages }).limits
   const [editing, setEditing] = useState<Project | 'new' | null>(null)
   const { archive, atLimit } = useProjects()
 
@@ -66,7 +66,7 @@ function Projects() {
       {atLimit && <PlanLimit id="project-limit">{limits.projects}</PlanLimit>}
       <QueryView query={projectsQuery}>
         {(projects) => {
-          const { active, archived } = splitArchived(projects)
+          const { active, archived } = splitArchived({ items: projects })
 
           return (
             <>
@@ -113,7 +113,10 @@ function Projects() {
               {archived.length > 0 && (
                 <details className="mt-4">
                   <summary className="w-fit cursor-pointer rounded-md text-sm font-medium">
-                    {fmt(messages.archivedTitle, { count: archived.length })}
+                    {fmt({
+                      template: messages.archivedTitle,
+                      variables: { count: archived.length },
+                    })}
                   </summary>
                   <ul className="mt-2 divide-y divide-line">
                     {archived.map((project) => (
@@ -157,8 +160,8 @@ interface ProjectDialogProps {
 }
 
 function ProjectDialog({ project, onClose }: ProjectDialogProps) {
-  const messages = useMessages(settingsMessages).projects
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).projects
+  const app = useMessages({ dictionary: appMessages })
   const palette = usePalette()
   const [draft, setDraft] = useState({
     name: project?.name ?? '',
@@ -189,7 +192,10 @@ function ProjectDialog({ project, onClose }: ProjectDialogProps) {
       <DialogContent
         title={
           project
-            ? fmt(messages.dialog.editTitle, { name: project.name })
+            ? fmt({
+                template: messages.dialog.editTitle,
+                variables: { name: project.name },
+              })
             : messages.dialog.addTitle
         }
         closeLabel={app.actions.close}
@@ -224,7 +230,7 @@ function ProjectDialog({ project, onClose }: ProjectDialogProps) {
             error={
               submitted
                 ? nameOk
-                  ? mutationFieldError(save.error, 'name')
+                  ? mutationFieldError({ error: save.error, field: 'name' })
                   : messages.nameError
                 : null
             }
@@ -247,7 +253,7 @@ function ProjectDialog({ project, onClose }: ProjectDialogProps) {
             error={
               submitted
                 ? keyOk
-                  ? mutationFieldError(save.error, 'key')
+                  ? mutationFieldError({ error: save.error, field: 'key' })
                   : messages.keyError
                 : null
             }
@@ -275,7 +281,7 @@ function ProjectDialog({ project, onClose }: ProjectDialogProps) {
             legend={messages.fields.color}
             value={draft.color}
             onChange={(color) => setDraft({ ...draft, color })}
-            swatches={withCurrent(palette, draft.color)}
+            swatches={withCurrent({ swatches: palette, current: draft.color })}
           />
         </form>
       </DialogContent>
@@ -284,8 +290,8 @@ function ProjectDialog({ project, onClose }: ProjectDialogProps) {
 }
 
 function Tags() {
-  const messages = useMessages(settingsMessages).projects
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).projects
+  const app = useMessages({ dictionary: appMessages })
   const palette = usePalette()
   const [draft, setDraft] = useState<TagInput>({
     name: '',
@@ -324,7 +330,10 @@ function Tags() {
                     variant="ghost"
                     size="icon"
                     className="size-7 rounded-full"
-                    aria-label={fmt(messages.editTag, { name: tag.name })}
+                    aria-label={fmt({
+                      template: messages.editTag,
+                      variables: { name: tag.name },
+                    })}
                     onClick={() => setEditing(tag)}
                   >
                     <Pencil aria-hidden className="size-3.5" />
@@ -333,7 +342,10 @@ function Tags() {
                     variant="ghost"
                     size="icon"
                     className="size-7 rounded-full"
-                    aria-label={fmt(messages.deleteTag, { name: tag.name })}
+                    aria-label={fmt({
+                      template: messages.deleteTag,
+                      variables: { name: tag.name },
+                    })}
                     onClick={() => setDeleting(tag)}
                   >
                     <Trash2 aria-hidden className="size-3.5" />
@@ -362,7 +374,7 @@ function Tags() {
           error={
             submitted
               ? nameOk
-                ? mutationFieldError(create.error, 'name')
+                ? mutationFieldError({ error: create.error, field: 'name' })
                 : messages.tagNameError
               : null
           }
@@ -398,7 +410,10 @@ function Tags() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title={fmt(messages.deleteTagTitle, { name: deleting?.name ?? '' })}
+        title={fmt({
+          template: messages.deleteTagTitle,
+          variables: { name: deleting?.name ?? '' },
+        })}
         description={messages.deleteTagText}
         confirmLabel={app.actions.delete}
         cancelLabel={app.actions.cancel}
@@ -416,8 +431,8 @@ interface TagDialogProps {
 }
 
 function TagDialog({ tag, onClose }: TagDialogProps) {
-  const messages = useMessages(settingsMessages).projects
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).projects
+  const app = useMessages({ dictionary: appMessages })
   const palette = usePalette()
   const [draft, setDraft] = useState<TagInput>({
     name: tag.name,
@@ -432,7 +447,10 @@ function TagDialog({ tag, onClose }: TagDialogProps) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         size="sm"
-        title={fmt(messages.editTag, { name: tag.name })}
+        title={fmt({
+          template: messages.editTag,
+          variables: { name: tag.name },
+        })}
         closeLabel={app.actions.close}
         footer={
           <>
@@ -463,7 +481,7 @@ function TagDialog({ tag, onClose }: TagDialogProps) {
             error={
               submitted
                 ? nameOk
-                  ? mutationFieldError(save.error, 'name')
+                  ? mutationFieldError({ error: save.error, field: 'name' })
                   : messages.tagNameError
                 : null
             }
@@ -484,7 +502,7 @@ function TagDialog({ tag, onClose }: TagDialogProps) {
             legend={messages.tagColor}
             value={draft.color}
             onChange={(color) => setDraft({ ...draft, color })}
-            swatches={withCurrent(palette, draft.color)}
+            swatches={withCurrent({ swatches: palette, current: draft.color })}
           />
         </form>
       </DialogContent>

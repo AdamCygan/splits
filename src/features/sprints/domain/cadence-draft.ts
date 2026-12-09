@@ -15,20 +15,32 @@ interface ScheduleDraft {
   autoCreate: boolean
 }
 
-export function toDraft(
-  cadence: SprintCadence | null,
-  defaultPattern: string,
-): ScheduleDraft {
+export interface ToDraftProps {
+  cadence: SprintCadence | null
+  defaultPattern: string
+}
+
+export function toDraft({
+  cadence,
+  defaultPattern,
+}: ToDraftProps): ScheduleDraft {
   const today = todayIn()
   const days = cadence?.lengthDays ?? 14
 
+  const length = (PRESETS as ReadonlyArray<number>).includes(days)
+    ? (String(days) as LengthChoice)
+    : 'custom'
+  const customDays = String(days)
+  const anchorDate =
+    cadence?.anchorDate ?? startOfWeek({ value: today, weekStartsOn: 1 })
+  const namePattern = cadence?.namePattern ?? defaultPattern
+  const autoCreate = cadence?.autoCreate ?? true
+
   return {
-    length: (PRESETS as ReadonlyArray<number>).includes(days)
-      ? (String(days) as LengthChoice)
-      : 'custom',
-    customDays: String(days),
-    anchorDate: cadence?.anchorDate ?? startOfWeek(today, 1),
-    namePattern: cadence?.namePattern ?? defaultPattern,
-    autoCreate: cadence?.autoCreate ?? true,
+    length,
+    customDays,
+    anchorDate,
+    namePattern,
+    autoCreate,
   }
 }

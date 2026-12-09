@@ -33,8 +33,8 @@ import { WorkspaceMark } from './workspace-switcher'
 
 /** Ustawienia → Przestrzenie: lista, kolejność, kopiowanie, usuwanie i wybory „gdzie zastosować”. */
 export function WorkspacesSettings() {
-  const messages = useMessages(workspacesMessages).settings
-  const sections = useMessages(settingsMessages).sections
+  const messages = useMessages({ dictionary: workspacesMessages }).settings
+  const sections = useMessages({ dictionary: settingsMessages }).sections
 
   return (
     <div className="space-y-6">
@@ -46,8 +46,8 @@ export function WorkspacesSettings() {
 }
 
 function WorkspaceList() {
-  const messages = useMessages(workspacesMessages)
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: workspacesMessages })
+  const app = useMessages({ dictionary: appMessages })
   const { items, current, canCreate, shortcutOf } = useWorkspaces()
   const actions = useWorkspaceActions()
   const [editing, setEditing] = useState<Workspace | null>(null)
@@ -135,8 +135,11 @@ function WorkspaceList() {
                       {messages.settings.copyButton}
                       <span className="sr-only">
                         :{' '}
-                        {fmt(messages.settings.copyLead, {
-                          name: workspace.name,
+                        {fmt({
+                          template: messages.settings.copyLead,
+                          variables: {
+                            name: workspace.name,
+                          },
                         })}
                       </span>
                     </Button>
@@ -190,8 +193,8 @@ interface DeleteWorkspaceProps {
 
 /** Usunięcie przestrzeni z całą zawartością: potwierdzenie wpisaniem nazwy. */
 function DeleteWorkspace({ workspace, onClose }: DeleteWorkspaceProps) {
-  const messages = useMessages(workspacesMessages).settings
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: workspacesMessages }).settings
+  const app = useMessages({ dictionary: appMessages })
   const { remove } = useWorkspaceActions()
   const [typed, setTyped] = useState('')
   const matches = typed.trim() === workspace.name
@@ -200,7 +203,10 @@ function DeleteWorkspace({ workspace, onClose }: DeleteWorkspaceProps) {
     <ConfirmDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={fmt(messages.deleteTitle, { name: workspace.name })}
+      title={fmt({
+        template: messages.deleteTitle,
+        variables: { name: workspace.name },
+      })}
       description={messages.deleteBody}
       confirmLabel={app.actions.delete}
       cancelLabel={app.actions.cancel}
@@ -230,7 +236,7 @@ function DeleteWorkspace({ workspace, onClose }: DeleteWorkspaceProps) {
 
 /** Gdzie trafia każdy rodzaj zmian (pytaj / tylko bieżąca / wszystkie) i pytanie na start dnia. */
 function ApplyPreferences() {
-  const messages = useMessages(workspacesMessages)
+  const messages = useMessages({ dictionary: workspacesMessages })
   const prefs = useApplyPreferences()
 
   return (

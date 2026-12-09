@@ -43,11 +43,20 @@ export const PALETTE = [
 
 export type PaletteName = (typeof PALETTE)[number]['name']
 
-export const sameName = (name: string, otherName: string) =>
+export interface SameNameProps {
+  name: string
+  otherName: string
+}
+
+export const sameName = ({ name, otherName }: SameNameProps) =>
   name.trim().toLocaleLowerCase() === otherName.trim().toLocaleLowerCase()
 
+export interface ExtractTaskKeyProps {
+  url: string
+}
+
 /** Klucz zadania z linku: PAY-142 (Jira) albo !481 (GitLab MR) albo #123 (GitHub). */
-export function extractTaskKey(url: string): string | null {
+export function extractTaskKey({ url }: ExtractTaskKeyProps): string | null {
   const jira = url.match(/\b([A-Z][A-Z0-9]{1,9}-\d+)\b/)
   if (jira) {
     return jira[1]!

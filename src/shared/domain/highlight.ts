@@ -45,8 +45,16 @@ const HASH_COMMENTS = new Set([
   'env',
 ])
 
+export interface HighlightCodeLineProps {
+  line: string
+  language?: string
+}
+
 /** Tokeny jednej linii kodu (komentarze blokowe nie przechodzą między liniami). */
-export function highlightCodeLine(line: string, language = ''): Array<Part> {
+export function highlightCodeLine({
+  line,
+  language = '',
+}: HighlightCodeLineProps): Array<Part> {
   const lang = language.toLowerCase()
   const hash = HASH_COMMENTS.has(lang)
   const sqlDash = lang === 'sql' || lang === ''
@@ -62,7 +70,12 @@ export function highlightCodeLine(line: string, language = ''): Array<Part> {
     plain = ''
   }
 
-  const push = (text: string, kind: CodeKind) => {
+  interface PushProps {
+    text: string
+    kind: CodeKind
+  }
+
+  const push = ({ text, kind }: PushProps) => {
     flush()
     parts.push({ text, kind })
     index += text.length
@@ -75,7 +88,10 @@ export function highlightCodeLine(line: string, language = ''): Array<Part> {
     if (isComment) {
       const close = rest.startsWith('/*') ? rest.indexOf('*/', 2) : -1
 
-      push(close === -1 ? rest : rest.slice(0, close + 2), 'comment')
+      push({
+        text: close === -1 ? rest : rest.slice(0, close + 2),
+        kind: 'comment',
+      })
       continue
     }
 
@@ -86,7 +102,7 @@ export function highlightCodeLine(line: string, language = ''): Array<Part> {
         rest.startsWith('#') &&
         line.slice(0, index).trim() === '')
     if (isLineComment) {
-      push(rest, 'comment')
+      push({ text: rest, kind: 'comment' })
       continue
     }
 
@@ -99,14 +115,17 @@ export function highlightCodeLine(line: string, language = ''): Array<Part> {
         position += rest[position] === '\\' ? 2 : 1
       }
 
-      push(rest.slice(0, Math.min(position + 1, rest.length)), 'string')
+      push({
+        text: rest.slice(0, Math.min(position + 1, rest.length)),
+        kind: 'string',
+      })
       continue
     }
 
     const number = /^(?:0x[\da-f]+|\d[\d_]*(?:\.\d+)?)/i.exec(rest)
     const isNumber = number && !/[\w$]/.test(previous)
     if (isNumber) {
-      push(number[0], 'number')
+      push({ text: number[0], kind: 'number' })
       continue
     }
 
@@ -119,9 +138,9 @@ export function highlightCodeLine(line: string, language = ''): Array<Part> {
         (lang === 'sql' && KEYWORDS.has(firstCharacter.toLowerCase()))
       const isTypeName = /^[A-Z][a-z0-9]+[A-Za-z0-9]*$/.test(firstCharacter)
       if (isKeyword) {
-        push(firstCharacter, 'keyword')
+        push({ text: firstCharacter, kind: 'keyword' })
       } else if (isTypeName) {
-        push(firstCharacter, 'type')
+        push({ text: firstCharacter, kind: 'type' })
       } else {
         plain += firstCharacter
         index += firstCharacter.length
@@ -159,19 +178,29 @@ export interface MarkdownLine {
 const INLINE =
   /(`+)([^`]|[^`][\s\S]*?[^`])\1|\*\*(?=\S)([\s\S]*?\S)\*\*|__(?=\S)([\s\S]*?\S)__|(?<![\w*])\*(?=\S)([^*]*?\S)\*(?![\w*])|(?<![\w_])_(?=\S)([^_]*?\S)_(?![\w_])|\[([^\]\n]*)\]\(([^)\n]*)\)|https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"]/g
 
+interface InlineProps {
+  text: string
+  base?: InlineKind
+}
+
 /** Fragmenty jednej linii tekstu: kod, pogrubienie, kursywa, linki; znaczniki zostają. */
-function inline(text: string, base?: InlineKind): Array<Part> {
+function inline({ text, base }: InlineProps): Array<Part> {
   const parts: Array<Part> = []
   let last = 0
 
-  const add = (fragment: string, kind?: InlineKind) => {
+  interface AddProps {
+    fragment: string
+    kind?: InlineKind
+  }
+
+  const add = ({ fragment, kind }: AddProps) => {
     if (fragment) {
       parts.push({ text: fragment, kind: kind ?? base })
     }
   }
 
   for (const match of text.matchAll(INLINE)) {
-    add(text.slice(last, match.index))
+    add({ fragment: text.slice(last, match.index) })
     const [whole, backticks] = match
     const isBold = match[3] !== undefined || match[4] !== undefined
     const isItalic = match[5] !== undefined || match[6] !== undefined
@@ -179,43 +208,52 @@ function inline(text: string, base?: InlineKind): Array<Part> {
     const linkTarget = match[8]
     const isLink = linkLabel !== undefined
     if (backticks) {
-      add(backticks, 'marker')
-      add(
-        whole.slice(backticks.length, whole.length - backticks.length),
-        'code',
-      )
-      add(backticks, 'marker')
+      add({ fragment: backticks, kind: 'marker' })
+      add({
+        fragment: whole.slice(
+          backticks.length,
+          whole.length - backticks.length,
+        ),
+        kind: 'code',
+      })
+      add({ fragment: backticks, kind: 'marker' })
     } else if (isBold) {
       const mark = whole.slice(0, 2)
 
-      add(mark, 'marker')
-      add(whole.slice(2, -2), 'bold')
-      add(mark, 'marker')
+      add({ fragment: mark, kind: 'marker' })
+      add({ fragment: whole.slice(2, -2), kind: 'bold' })
+      add({ fragment: mark, kind: 'marker' })
     } else if (isItalic) {
-      add(whole[0]!, 'marker')
-      add(whole.slice(1, -1), 'italic')
-      add(whole.at(-1)!, 'marker')
+      add({ fragment: whole[0]!, kind: 'marker' })
+      add({ fragment: whole.slice(1, -1), kind: 'italic' })
+      add({ fragment: whole.at(-1)!, kind: 'marker' })
     } else if (isLink) {
-      add('[', 'marker')
-      add(linkLabel, 'link')
-      add(`](${linkTarget})`, 'marker')
+      add({ fragment: '[', kind: 'marker' })
+      add({ fragment: linkLabel, kind: 'link' })
+      add({ fragment: `](${linkTarget})`, kind: 'marker' })
     } else {
-      add(whole, 'link')
+      add({ fragment: whole, kind: 'link' })
     }
 
     last = match.index + whole.length
   }
 
-  add(text.slice(last))
+  add({ fragment: text.slice(last) })
 
   return parts
+}
+
+export interface MarkdownLinesProps {
+  text: string
 }
 
 /**
  * Markdown notatki linia po linii do podświetlenia w polu edycji: bloki kodu ze składnią,
  * nagłówki, znaczniki list i checkboxy, odhaczone pozycje przekreślone, cytaty.
  */
-export function markdownLines(text: string): Array<MarkdownLine> {
+export function markdownLines({
+  text,
+}: MarkdownLinesProps): Array<MarkdownLine> {
   const out: Array<MarkdownLine> = []
   let fence: { marker: string; language: string } | null = null
 
@@ -230,7 +268,7 @@ export function markdownLines(text: string): Array<MarkdownLine> {
       } else {
         out.push({
           kind: 'code',
-          parts: highlightCodeLine(line, fence.language),
+          parts: highlightCodeLine({ line, language: fence.language }),
         })
       }
 
@@ -249,7 +287,7 @@ export function markdownLines(text: string): Array<MarkdownLine> {
         kind: 'text',
         parts: [
           { text: heading[1]!, kind: 'marker' },
-          ...inline(heading[2]!, 'heading'),
+          ...inline({ text: heading[2]!, base: 'heading' }),
         ],
       })
       continue
@@ -266,7 +304,7 @@ export function markdownLines(text: string): Array<MarkdownLine> {
           ...(indent ? [{ text: indent }] : []),
           { text: marker! + gap!, kind: 'marker' as const },
           ...(box ? [{ text: box, kind: 'checkbox' as const }] : []),
-          ...inline(rest!, done ? 'done' : undefined),
+          ...inline({ text: rest!, base: done ? 'done' : undefined }),
         ],
       })
       continue
@@ -278,13 +316,13 @@ export function markdownLines(text: string): Array<MarkdownLine> {
         kind: 'text',
         parts: [
           { text: quote[1]!, kind: 'marker' },
-          ...inline(quote[2]!, 'quote'),
+          ...inline({ text: quote[2]!, base: 'quote' }),
         ],
       })
       continue
     }
 
-    out.push({ kind: 'text', parts: inline(line) })
+    out.push({ kind: 'text', parts: inline({ text: line }) })
   }
 
   return out

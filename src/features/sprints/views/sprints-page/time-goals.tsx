@@ -16,7 +16,7 @@ export interface TimeGoalsProps {
  * i czy tempo się zgadza (cel rozłożony równo na dni sprintu).
  */
 export function TimeGoals({ progress, types }: TimeGoalsProps) {
-  const messages = useMessages(panelMessages).sprints.timeGoals
+  const messages = useMessages({ dictionary: panelMessages }).sprints.timeGoals
   const format = useFormat()
 
   return (
@@ -30,9 +30,12 @@ export function TimeGoals({ progress, types }: TimeGoalsProps) {
             (taskType) => taskType.id === goalProgress.taskTypeId,
           )
           const name = type?.name ?? '?'
-          const ofGoal = fmt(messages.of, {
-            done: format.minutes(goalProgress.minutes),
-            goal: format.minutes(goalProgress.goal),
+          const ofGoal = fmt({
+            template: messages.of,
+            variables: {
+              done: format.minutes(goalProgress.minutes),
+              goal: format.minutes(goalProgress.goal),
+            },
           })
 
           return (
@@ -46,7 +49,10 @@ export function TimeGoals({ progress, types }: TimeGoalsProps) {
               </p>
               <div
                 role="progressbar"
-                aria-label={fmt(messages.label, { name })}
+                aria-label={fmt({
+                  template: messages.label,
+                  variables: { name },
+                })}
                 aria-valuemin={0}
                 aria-valuemax={goalProgress.goal}
                 aria-valuenow={Math.min(
@@ -59,7 +65,7 @@ export function TimeGoals({ progress, types }: TimeGoalsProps) {
                 <div
                   className="bar-grow h-full rounded-full"
                   style={{
-                    width: `${percentOf(goalProgress.minutes, goalProgress.goal, true)}%`,
+                    width: `${percentOf({ part: goalProgress.minutes, total: goalProgress.goal, limit: true })}%`,
                     background: type?.color ?? 'var(--wt-custom)',
                   }}
                 />
@@ -77,19 +83,25 @@ export function TimeGoals({ progress, types }: TimeGoalsProps) {
               <p className="mt-1 text-sm text-ink-soft">
                 {goalProgress.status === 'done'
                   ? goalProgress.minutes > goalProgress.goal
-                    ? fmt(messages.over, {
-                        time: format.minutes(
-                          goalProgress.minutes - goalProgress.goal,
-                        ),
+                    ? fmt({
+                        template: messages.over,
+                        variables: {
+                          time: format.minutes(
+                            goalProgress.minutes - goalProgress.goal,
+                          ),
+                        },
                       })
                     : messages.done
-                  : `${fmt(messages.left, { time: format.minutes(goalProgress.left) })}; ${
+                  : `${fmt({ template: messages.left, variables: { time: format.minutes(goalProgress.left) } })}; ${
                       goalProgress.status === 'onTrack'
                         ? messages.onTrack
-                        : fmt(messages.behind, {
-                            time: format.minutes(
-                              goalProgress.expected - goalProgress.minutes,
-                            ),
+                        : fmt({
+                            template: messages.behind,
+                            variables: {
+                              time: format.minutes(
+                                goalProgress.expected - goalProgress.minutes,
+                              ),
+                            },
                           })
                     }`}
               </p>

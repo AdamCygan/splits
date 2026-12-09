@@ -16,25 +16,34 @@ export interface TaskProgressProps {
  * Przekroczenie jest bursztynowe, nie czerwone: to informacja, nie błąd.
  */
 export function TaskProgress({ entry, className }: TaskProgressProps) {
-  const messages = useMessages(entriesMessages).progress
+  const messages = useMessages({ dictionary: entriesMessages }).progress
   const format = useFormat()
-  const taskProgress = useTaskProgress(entry)
+  const taskProgress = useTaskProgress({ entry })
   if (!taskProgress) {
     return null
   }
 
   const share = Math.min(100, (taskProgress.worked / taskProgress.budget) * 100)
   const full = [
-    fmt(messages.text, {
-      earned: format.number(taskProgress.earned),
-      sp: format.sp(taskProgress.sp),
-      worked: format.minutes(taskProgress.worked),
-      budget: format.minutes(taskProgress.budget),
+    fmt({
+      template: messages.text,
+      variables: {
+        earned: format.number(taskProgress.earned),
+        sp: format.sp(taskProgress.sp),
+        worked: format.minutes(taskProgress.worked),
+        budget: format.minutes(taskProgress.budget),
+      },
     }),
     taskProgress.over > 0
-      ? fmt(messages.over, { time: format.minutes(taskProgress.over) })
-      : fmt(messages.left, {
-          time: format.minutes(taskProgress.budget - taskProgress.worked),
+      ? fmt({
+          template: messages.over,
+          variables: { time: format.minutes(taskProgress.over) },
+        })
+      : fmt({
+          template: messages.left,
+          variables: {
+            time: format.minutes(taskProgress.budget - taskProgress.worked),
+          },
         }),
     taskProgress.fromEstimate ? messages.fromEstimate : messages.fromScale,
   ].join(' · ')
@@ -59,20 +68,29 @@ export function TaskProgress({ entry, className }: TaskProgressProps) {
         />
       </div>
       <p className="shrink-0 text-xs text-ink-soft tabular-nums">
-        {fmt(messages.ofBudget, {
-          worked: format.minutes(taskProgress.worked),
-          budget: format.minutes(taskProgress.budget),
+        {fmt({
+          template: messages.ofBudget,
+          variables: {
+            worked: format.minutes(taskProgress.worked),
+            budget: format.minutes(taskProgress.budget),
+          },
         })}
         {taskProgress.over > 0 ? (
           <span className="ml-1.5 rounded-full bg-wt-review/15 px-1.5 py-0.5 font-semibold text-ink">
-            {fmt(messages.overShort, {
-              time: format.minutes(taskProgress.over),
+            {fmt({
+              template: messages.overShort,
+              variables: {
+                time: format.minutes(taskProgress.over),
+              },
             })}
           </span>
         ) : (
           <span className="ml-1.5">
-            {fmt(messages.left, {
-              time: format.minutes(taskProgress.budget - taskProgress.worked),
+            {fmt({
+              template: messages.left,
+              variables: {
+                time: format.minutes(taskProgress.budget - taskProgress.worked),
+              },
             })}
           </span>
         )}

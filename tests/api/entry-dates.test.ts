@@ -15,7 +15,7 @@ async function account() {
   const registeredAccount = await registered()
   const types =
     await registeredAccount.apiClient.get<Array<{ id: string }>>('/task-types')
-  const today = todayIn('Europe/Warsaw')
+  const today = todayIn({ timeZone: 'Europe/Warsaw' })
   const entry = (workDate: string, extra: Record<string, unknown> = {}) => ({
     taskTypeId: types.body[0]!.id,
     projectId: null,
@@ -37,7 +37,7 @@ async function account() {
 describe('entry dates', () => {
   it('Should add a forgotten entry to a past day and list it on that day', async () => {
     const { apiClient, today, entry } = await account()
-    const day = addDays(today, -2)
+    const day = addDays({ value: today, days: -2 })
     const created = await apiClient.post<{ workDate: string }>(
       '/time-entries',
       entry(day),
@@ -61,7 +61,7 @@ describe('entry dates', () => {
     const { apiClient, today, entry } = await account()
     const response = await apiClient.post<Problem>(
       '/time-entries',
-      entry(addDays(today, 1)),
+      entry(addDays({ value: today, days: 1 })),
     )
 
     expect(response.status).toBe(400)
@@ -71,7 +71,7 @@ describe('entry dates', () => {
   it('Should start a timer only for today', async () => {
     const { apiClient, today, entry } = await account()
     const past = await apiClient.post<Problem>('/time-entries/timer', {
-      ...entry(addDays(today, -1)),
+      ...entry(addDays({ value: today, days: -1 })),
       // Północ nigdy nie jest „w przyszłości”, więc test nie zależy od pory dnia.
       startTime: '00:00',
     })
@@ -82,8 +82,8 @@ describe('entry dates', () => {
 
   it('Should limit new entries to the last 3 days on Free, not on Pro', async () => {
     const { apiClient, email, today, entry } = await account()
-    const edge = addDays(today, -(FREE_LIMITS.historyDays - 1))
-    const older = addDays(today, -FREE_LIMITS.historyDays)
+    const edge = addDays({ value: today, days: -(FREE_LIMITS.historyDays - 1) })
+    const older = addDays({ value: today, days: -FREE_LIMITS.historyDays })
 
     expect((await apiClient.post('/time-entries', entry(edge))).status).toBe(
       201,

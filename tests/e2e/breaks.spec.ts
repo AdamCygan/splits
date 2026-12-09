@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { expectNoA11yViolations, signInWithSamples } from './helpers'
 
 test.describe('breaks', () => {
-  test.beforeEach(async ({ page }) => signInWithSamples(page))
+  test.beforeEach(async ({ page }) => signInWithSamples({ page }))
 
   test('Should set the daily break limit in settings', async ({ page }) => {
     await page.goto('/app/settings/workday')
@@ -37,7 +37,7 @@ test.describe('breaks', () => {
 
     await expect(bar).toContainText(/left today/)
     await expect(bar.getByRole('timer')).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
     await bar.getByRole('button', { name: 'End break and resume' }).click()
     await expect(page.getByText(/Break over: 1m/)).toBeVisible()
@@ -81,7 +81,7 @@ test.describe('breaks', () => {
     await dialog.getByLabel('To', { exact: true }).fill('12:40')
     await dialog.getByRole('button', { name: 'Add a break' }).click()
     await expect(page.getByText('Break added: 40m')).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
     await page.keyboard.press('Escape')
 
     // 40 z 30 minut: ponad limit.
@@ -116,6 +116,6 @@ test.describe('breaks', () => {
     await expect(
       dialog.getByRole('heading', { name: 'Add a break' }),
     ).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 })

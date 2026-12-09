@@ -13,7 +13,12 @@ if (loadsDotEnv) {
 const environment = process.env
 const isProduction = environment.NODE_ENV === 'production'
 
-function required(name: string, devFallback: string): string {
+interface RequiredProps {
+  name: string
+  devFallback: string
+}
+
+function required({ name, devFallback }: RequiredProps): string {
   const value = environment[name]
   if (value) {
     return value
@@ -26,15 +31,15 @@ function required(name: string, devFallback: string): string {
   return devFallback
 }
 
-const databaseUrl = required(
-  'DATABASE_URL',
-  'postgresql://postgres@localhost:5432/splits',
-)
+const databaseUrl = required({
+  name: 'DATABASE_URL',
+  devFallback: 'postgresql://postgres@localhost:5432/splits',
+})
 
-const jwtSecret = required(
-  'JWT_SECRET',
-  'dev-only-secret-change-me-0123456789abcdef',
-)
+const jwtSecret = required({
+  name: 'JWT_SECRET',
+  devFallback: 'dev-only-secret-change-me-0123456789abcdef',
+})
 const isWeakSecret = isProduction && jwtSecret.length < 32
 if (isWeakSecret) {
   throw new Error('JWT_SECRET musi mieć co najmniej 32 znaki.')

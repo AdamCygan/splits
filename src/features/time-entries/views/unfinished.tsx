@@ -24,7 +24,7 @@ export interface UnfinishedTasksProps {
  * „Kontynuuj” startuje nową sesję (jak „Wznów”), „Zakończone” zdejmuje zadanie z listy.
  */
 export function UnfinishedTasks({ today }: UnfinishedTasksProps) {
-  const messages = useMessages(entriesMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
   const tasks = useQuery(unfinishedQuery).data ?? []
   const resume = useResumeTask()
   const finish = useFinishTask()
@@ -55,7 +55,10 @@ export function UnfinishedTasks({ today }: UnfinishedTasksProps) {
             busy={busy}
             onContinue={() => resume.mutate(task.entry.id)}
             onFinish={() =>
-              finish.mutate({ ref: refOf(task.entry), finished: true })
+              finish.mutate({
+                ref: refOf({ timeEntry: task.entry }),
+                finished: true,
+              })
             }
           />
         ))}
@@ -79,7 +82,7 @@ function UnfinishedRow({
   onContinue,
   onFinish,
 }: UnfinishedRowProps) {
-  const messages = useMessages(entriesMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
   const types = useQuery(taskTypesQuery).data ?? []
   const projects = useQuery(projectsQuery).data ?? []
@@ -87,7 +90,7 @@ function UnfinishedRow({
   const type = types.find((workType) => workType.id === entry.taskTypeId)
   const project = projects.find((candidate) => candidate.id === entry.projectId)
   const when =
-    task.lastDate === addDays(today, -1)
+    task.lastDate === addDays({ value: today, days: -1 })
       ? messages.day.yesterday
       : format.day(task.lastDate)
 
@@ -106,15 +109,23 @@ function UnfinishedRow({
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
             <span>{type?.name}</span>
             <span aria-hidden>·</span>
-            <span>{fmt(messages.unfinished.lastWorked, { date: when })}</span>
+            <span>
+              {fmt({
+                template: messages.unfinished.lastWorked,
+                variables: { date: when },
+              })}
+            </span>
             <span aria-hidden>·</span>
             <span className="tabular-nums">
-              {fmt(messages.unfinished.worked, {
-                time: format.minutes(task.workedMinutes),
-                sessions: format.plural(
-                  messages.unfinished.sessions,
-                  task.sessions,
-                ),
+              {fmt({
+                template: messages.unfinished.worked,
+                variables: {
+                  time: format.minutes(task.workedMinutes),
+                  sessions: format.plural(
+                    messages.unfinished.sessions,
+                    task.sessions,
+                  ),
+                },
               })}
             </span>
             {project && (
@@ -128,8 +139,11 @@ function UnfinishedRow({
             size="sm"
             disabled={busy}
             onClick={onContinue}
-            aria-label={fmt(messages.unfinished.continueNamed, {
-              name: entry.title,
+            aria-label={fmt({
+              template: messages.unfinished.continueNamed,
+              variables: {
+                name: entry.title,
+              },
             })}
           >
             <Play aria-hidden className="size-4" />
@@ -140,8 +154,11 @@ function UnfinishedRow({
             variant="outline"
             disabled={busy}
             onClick={onFinish}
-            aria-label={fmt(messages.unfinished.finishNamed, {
-              name: entry.title,
+            aria-label={fmt({
+              template: messages.unfinished.finishNamed,
+              variables: {
+                name: entry.title,
+              },
             })}
           >
             <Check aria-hidden className="size-4" />

@@ -12,7 +12,7 @@ import type { SectionProps } from './account-section'
  * 2FA (z wyłączeniem po utracie telefonu) i zalogowane urządzenia.
  */
 export function SecuritySection({ viewModel }: SectionProps) {
-  const messages = useMessages(adminMessages).user.security
+  const messages = useMessages({ dictionary: adminMessages }).user.security
   const user = viewModel.user
   if (!user) {
     return null
@@ -51,7 +51,10 @@ export function SecuritySection({ viewModel }: SectionProps) {
             {security.pendingEmail && (
               <span className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-muted/50 px-3.5 py-2.5 text-sm">
                 <span className="min-w-0 flex-1 break-all">
-                  {fmt(messages.pending, { email: security.pendingEmail })}
+                  {fmt({
+                    template: messages.pending,
+                    variables: { email: security.pendingEmail },
+                  })}
                 </span>
                 <Button
                   size="sm"
@@ -80,7 +83,10 @@ export function SecuritySection({ viewModel }: SectionProps) {
           <dt className="text-sm text-ink-soft">{messages.twoFactor}</dt>
           <dd className="flex flex-wrap items-center justify-between gap-2 font-medium">
             {security.twoFactor
-              ? fmt(messages.twoFactorOn, { n: security.recoveryCodesLeft })
+              ? fmt({
+                  template: messages.twoFactorOn,
+                  variables: { n: security.recoveryCodesLeft },
+                })
               : messages.twoFactorOff}
             {security.twoFactor && !viewModel.self && (
               <Button
@@ -102,9 +108,14 @@ export function SecuritySection({ viewModel }: SectionProps) {
 
 /** Zalogowane urządzenia z wylogowaniem pojedynczo albo wszystkich naraz. */
 function Devices({ viewModel }: SectionProps) {
-  const messages = useMessages(adminMessages).user.security
+  const messages = useMessages({ dictionary: adminMessages }).user.security
   const { tag } = useI18n()
-  const stamp = (value: string) =>
+
+  interface StampProps {
+    value: string
+  }
+
+  const stamp = ({ value }: StampProps) =>
     new Date(value).toLocaleString(tag, {
       dateStyle: 'medium',
       timeStyle: 'short',
@@ -133,9 +144,12 @@ function Devices({ viewModel }: SectionProps) {
                   )}
                 </span>
                 <span className="block text-sm text-ink-soft">
-                  {fmt(messages.deviceMeta, {
-                    start: stamp(session.startedAt),
-                    last: stamp(session.lastActiveAt),
+                  {fmt({
+                    template: messages.deviceMeta,
+                    variables: {
+                      start: stamp({ value: session.startedAt }),
+                      last: stamp({ value: session.lastActiveAt }),
+                    },
                   })}
                 </span>
               </span>
@@ -143,8 +157,11 @@ function Devices({ viewModel }: SectionProps) {
                 size="sm"
                 variant="ghost"
                 disabled={viewModel.busy}
-                aria-label={fmt(messages.signOutLabel, {
-                  device: session.label,
+                aria-label={fmt({
+                  template: messages.signOutLabel,
+                  variables: {
+                    device: session.label,
+                  },
                 })}
                 onClick={() =>
                   viewModel.revokeSession({

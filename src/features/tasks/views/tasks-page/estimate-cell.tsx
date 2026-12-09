@@ -13,7 +13,7 @@ export interface EstimateCellProps {
 
 /** Wycena słowami z ikoną; szczegóły (przedział SP albo własna estymata) w dymku. */
 export function EstimateCell({ row, estimate }: EstimateCellProps) {
-  const messages = useMessages(panelMessages).tasks
+  const messages = useMessages({ dictionary: panelMessages }).tasks
   const format = useFormat()
   if (!estimate) {
     return (
@@ -26,14 +26,20 @@ export function EstimateCell({ row, estimate }: EstimateCellProps) {
 
   const detail =
     estimate.source === 'estimate'
-      ? fmt(messages.ownEstimate, {
-          time: format.minutes(estimate.max),
-          actual: format.minutes(row.minutes),
+      ? fmt({
+          template: messages.ownEstimate,
+          variables: {
+            time: format.minutes(estimate.max),
+            actual: format.minutes(row.minutes),
+          },
         })
-      : fmt(messages.range, {
-          sp: format.sp(row.storyPoints ?? 0),
-          min: format.minutes(estimate.min),
-          max: format.minutes(estimate.max),
+      : fmt({
+          template: messages.range,
+          variables: {
+            sp: format.sp(row.storyPoints ?? 0),
+            min: format.minutes(estimate.min),
+            max: format.minutes(estimate.max),
+          },
         })
   const Icon =
     estimate.status === 'over'
@@ -58,7 +64,10 @@ export function EstimateCell({ row, estimate }: EstimateCellProps) {
       <span>
         <span className="sr-only">{messages.columns.estimate}: </span>
         {estimate.status === 'over'
-          ? fmt(messages.overShort, { time: format.minutes(estimate.overBy) })
+          ? fmt({
+              template: messages.overShort,
+              variables: { time: format.minutes(estimate.overBy) },
+            })
           : messages.badge[estimate.status]}
         <span className="sr-only">. {detail}</span>
       </span>

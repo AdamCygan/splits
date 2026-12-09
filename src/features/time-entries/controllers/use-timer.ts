@@ -9,8 +9,12 @@ import { useDataMutation } from '#/shared/data/mutations'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
+export interface ElapsedProps {
+  entry: TimeEntry | null | undefined
+}
+
 /** Licznik sekund od startu, odświeżany co sekundę tylko gdy timer działa. */
-export function useElapsed(entry: TimeEntry | null | undefined) {
+export function useElapsed({ entry }: ElapsedProps) {
   const [now, setNow] = useState(() => Date.now())
   const active = Boolean(entry?.running)
 
@@ -24,67 +28,96 @@ export function useElapsed(entry: TimeEntry | null | undefined) {
     return () => window.clearInterval(id)
   }, [active])
 
-  return entry?.running ? elapsedSeconds(entry.startedAt, now) : 0
+  return entry?.running
+    ? elapsedSeconds({ startedAt: entry.startedAt, now })
+    : 0
 }
 
 /** Zatrzymanie timera z komunikatem o zalogowanym czasie. */
 export function useStopTimer() {
-  const messages = useMessages(entriesMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
 
-  return useDataMutation((id: string) => entriesApi.stop(id), {
-    invalidate: [entryKeys.all],
-    success: (stopped) =>
-      fmt(messages.timer.stopped, {
-        time: format.minutes(stopped.durationMinutes),
-      }),
+  return useDataMutation({
+    callback: (id: string) => entriesApi.stop(id),
+    options: {
+      invalidate: [entryKeys.all],
+      success: (stopped) =>
+        fmt({
+          template: messages.timer.stopped,
+          variables: {
+            time: format.minutes(stopped.durationMinutes),
+          },
+        }),
+    },
   })
 }
 
 /** Przerwa: sesja się kończy, a zadanie czeka na pasku z przyciskiem „Wznów”. */
 export function usePauseTimer() {
-  const messages = useMessages(entriesMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
 
-  return useDataMutation((id: string) => entriesApi.pause(id), {
-    invalidate: [entryKeys.all],
-    success: (paused) =>
-      fmt(messages.timer.pausedDone, {
-        name: paused.title,
-        time: format.minutes(paused.durationMinutes),
-      }),
+  return useDataMutation({
+    callback: (id: string) => entriesApi.pause(id),
+    options: {
+      invalidate: [entryKeys.all],
+      success: (paused) =>
+        fmt({
+          template: messages.timer.pausedDone,
+          variables: {
+            name: paused.title,
+            time: format.minutes(paused.durationMinutes),
+          },
+        }),
+    },
   })
 }
 
 /** Wznowienie zadania (nowy odcinek czasu); działający timer innego zadania zostaje wstrzymany. */
 export function useResumeTask() {
-  const messages = useMessages(entriesMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
 
-  return useDataMutation((id: string) => entriesApi.resume(id), {
-    invalidate: [entryKeys.all],
-    success: (result) =>
-      fmt(messages.timer.resumed, { name: result.started.title }),
-    onSuccess: (result) => {
-      if (result.stopped) {
-        toast(
-          fmt(messages.form.previousStopped, {
-            name: result.stopped.title,
-            time: format.minutes(result.stopped.durationMinutes),
-          }),
-        )
-      }
+  return useDataMutation({
+    callback: (id: string) => entriesApi.resume(id),
+    options: {
+      invalidate: [entryKeys.all],
+      success: (result) =>
+        fmt({
+          template: messages.timer.resumed,
+          variables: { name: result.started.title },
+        }),
+      onSuccess: (result) => {
+        if (result.stopped) {
+          toast(
+            fmt({
+              template: messages.form.previousStopped,
+              variables: {
+                name: result.stopped.title,
+                time: format.minutes(result.stopped.durationMinutes),
+              },
+            }),
+          )
+        }
+      },
     },
   })
 }
 
 /** Zadanie skończone: znika z listy wstrzymanych. */
 export function useDismissPaused() {
-  const messages = useMessages(entriesMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
 
-  return useDataMutation((entry: TimeEntry) => entriesApi.dismiss(entry.id), {
-    invalidate: [entryKeys.all],
-    success: (_unused, entry) =>
-      fmt(messages.timer.dismissed, { name: entry.title }),
+  return useDataMutation({
+    callback: (entry: TimeEntry) => entriesApi.dismiss(entry.id),
+    options: {
+      invalidate: [entryKeys.all],
+      success: (_unused, entry) =>
+        fmt({
+          template: messages.timer.dismissed,
+          variables: { name: entry.title },
+        }),
+    },
   })
 }

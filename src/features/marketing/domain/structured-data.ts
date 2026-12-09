@@ -25,7 +25,7 @@ function pricingOffers(): Array<Record<string, unknown>> {
       billingDuration: BILLING_DURATION[interval],
       valueAddedTaxIncluded: true,
     },
-    url: absoluteUrl(`/register?plan=pro&interval=${interval}`),
+    url: absoluteUrl({ path: `/register?plan=pro&interval=${interval}` }),
   }))
 
   return [
@@ -34,10 +34,14 @@ function pricingOffers(): Array<Record<string, unknown>> {
       name: 'Free',
       price: 0,
       priceCurrency: 'USD',
-      url: absoluteUrl('/register'),
+      url: absoluteUrl({ path: '/register' }),
     },
     ...pro,
   ]
+}
+
+export interface LandingJsonLdProps {
+  locale: Locale
 }
 
 /**
@@ -45,10 +49,12 @@ function pricingOffers(): Array<Record<string, unknown>> {
  * rozszerzonych (FAQ, wideo, cena aplikacji). Sprawdzisz je w:
  * https://search.google.com/test/rich-results
  */
-export function landingJsonLd(locale: Locale): Array<Record<string, unknown>> {
+export function landingJsonLd({
+  locale,
+}: LandingJsonLdProps): Array<Record<string, unknown>> {
   const common = commonMessages[locale]
   const marketingMessage = marketingMessages[locale]
-  const video = promoVideoFiles(locale)
+  const video = promoVideoFiles({ locale })
 
   return [
     {
@@ -56,19 +62,19 @@ export function landingJsonLd(locale: Locale): Array<Record<string, unknown>> {
       '@graph': [
         {
           '@type': 'Organization',
-          '@id': absoluteUrl('/#organization'),
+          '@id': absoluteUrl({ path: '/#organization' }),
           name: site.name,
           url: site.url,
-          logo: absoluteUrl('/icon-512.png'),
+          logo: absoluteUrl({ path: '/icon-512.png' }),
           email: site.supportEmail,
         },
         {
           '@type': 'WebSite',
-          '@id': absoluteUrl('/#website'),
+          '@id': absoluteUrl({ path: '/#website' }),
           url: site.url,
           name: site.name,
           inLanguage: locale,
-          publisher: { '@id': absoluteUrl('/#organization') },
+          publisher: { '@id': absoluteUrl({ path: '/#organization' }) },
         },
         {
           '@type': 'SoftwareApplication',
@@ -79,16 +85,16 @@ export function landingJsonLd(locale: Locale): Array<Record<string, unknown>> {
           applicationSubCategory: 'Time tracking',
           operatingSystem: 'Web',
           inLanguage: locale,
-          image: absoluteUrl(site.ogImage),
-          publisher: { '@id': absoluteUrl('/#organization') },
+          image: absoluteUrl({ path: site.ogImage }),
+          publisher: { '@id': absoluteUrl({ path: '/#organization' }) },
           offers: pricingOffers(),
         },
         {
           '@type': 'VideoObject',
           name: marketingMessage.video.name,
           description: marketingMessage.video.description,
-          thumbnailUrl: [absoluteUrl(video.poster.webp)],
-          contentUrl: absoluteUrl(video.src),
+          thumbnailUrl: [absoluteUrl({ path: video.poster.webp })],
+          contentUrl: absoluteUrl({ path: video.src }),
           uploadDate: promoVideoMeta.uploadDate,
           duration: promoVideoMeta.durationIso[locale],
           inLanguage: locale,

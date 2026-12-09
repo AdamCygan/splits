@@ -5,7 +5,7 @@ import { AdminUsersPage } from '#/features/admin/views/users-page'
 
 export const Route = createFileRoute('/app/admin/')({
   validateSearch: (search: Record<string, unknown>): AdminUserFilter =>
-    parseUserSearch(search),
+    parseUserSearch({ search }),
   component: AdminUsersRoute,
 })
 

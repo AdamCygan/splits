@@ -3,11 +3,17 @@ import { workspaceDisplayName } from '../../src/features/workspaces/domain/works
 
 describe('workspace display name', () => {
   it('Should show the default workspace name in the interface language', () => {
-    expect(workspaceDisplayName('Moja przestrzeń', 'en')).toBe('My workspace')
-    expect(workspaceDisplayName('My workspace', 'pl')).toBe('Moja przestrzeń')
+    expect(
+      workspaceDisplayName({ name: 'Moja przestrzeń', locale: 'en' }),
+    ).toBe('My workspace')
+    expect(workspaceDisplayName({ name: 'My workspace', locale: 'pl' })).toBe(
+      'Moja przestrzeń',
+    )
   })
 
   it('Should keep a name the user typed', () => {
-    expect(workspaceDisplayName('Client ACME', 'pl')).toBe('Client ACME')
+    expect(workspaceDisplayName({ name: 'Client ACME', locale: 'pl' })).toBe(
+      'Client ACME',
+    )
   })
 })

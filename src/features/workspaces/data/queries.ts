@@ -12,13 +12,14 @@ export const workspaceKeys = {
 /** Przestrzenie konta, bieżąca i preferencje (zwykle już z /bootstrap). */
 export const workspacesQuery = queryOptions({
   queryKey: workspaceKeys.state,
-  queryFn: () => unwrap(workspacesApi.state()),
+  queryFn: () => unwrap({ promise: workspacesApi.state() }),
   staleTime: 60_000,
 })
 
 /** Timer działający w innej przestrzeni niż bieżąca (null = brak). */
 export const runningElsewhereQuery = queryOptions({
   queryKey: workspaceKeys.elsewhere,
-  queryFn: async () => (await unwrap(appApi.bootstrap())).runningElsewhere,
+  queryFn: async () =>
+    (await unwrap({ promise: appApi.bootstrap() })).runningElsewhere,
   staleTime: Infinity,
 })

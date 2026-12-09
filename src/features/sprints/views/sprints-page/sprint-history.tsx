@@ -19,7 +19,7 @@ export interface SprintHistoryProps {
 
 /** Zakończone sprinty w tabeli (czas, SP, czas na SP, podział) ze średnią na SP. */
 export function SprintHistory({ viewModel }: SprintHistoryProps) {
-  const messages = useMessages(panelMessages).sprints
+  const messages = useMessages({ dictionary: panelMessages }).sprints
   const format = useFormat()
 
   return (
@@ -39,15 +39,21 @@ export function SprintHistory({ viewModel }: SprintHistoryProps) {
         {viewModel.average !== null && viewModel.averaged > 0 && (
           <div className="text-right">
             <p className="text-sm text-ink-soft">
-              {fmt(messages.average, { n: viewModel.averaged })}
+              {fmt({
+                template: messages.average,
+                variables: { n: viewModel.averaged },
+              })}
             </p>
             <p className="type-heading text-2xl tabular-nums">
               {format.minutes(viewModel.average)}
               <span className="text-base font-normal text-ink-soft"> / SP</span>
             </p>
             <p className="text-sm text-ink-soft">
-              {fmt(messages.averageHint, {
-                time: format.minutes(viewModel.average * 5),
+              {fmt({
+                template: messages.averageHint,
+                variables: {
+                  time: format.minutes(viewModel.average * 5),
+                },
               })}
             </p>
           </div>
@@ -164,7 +170,7 @@ interface SprintRowProps {
 
 /** Nazwa sprintu (link do raportu), daty i dni wolne. */
 function SprintName({ sprintStats, viewModel }: SprintRowProps) {
-  const off = useMessages(daysOffMessages)
+  const off = useMessages({ dictionary: daysOffMessages })
   const format = useFormat()
   const { locale } = useI18n()
   const daysOff = viewModel.availability(sprintStats.sprint).off
@@ -179,11 +185,11 @@ function SprintName({ sprintStats, viewModel }: SprintRowProps) {
         {sprintStats.sprint.name}
       </Link>
       <span className="block text-sm text-ink-soft">
-        {formatDateRange(
+        {formatDateRange({
           locale,
-          sprintStats.sprint.startsOn,
-          sprintStats.sprint.endsOn,
-        )}
+          from: sprintStats.sprint.startsOn,
+          to: sprintStats.sprint.endsOn,
+        })}
         {daysOff > 0 && `, ${format.plural(off.sprint.short, daysOff)}`}
       </span>
     </>

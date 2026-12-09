@@ -14,8 +14,8 @@ export interface LoginFormProps {
 }
 
 export function LoginForm({ redirectTo }: LoginFormProps) {
-  const messages = useMessages(authMessages)
-  const { form, formError } = useLogin(redirectTo)
+  const messages = useMessages({ dictionary: authMessages })
+  const { form, formError } = useLogin({ redirectTo })
 
   return (
     <form
@@ -39,7 +39,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
             value={field.state.value}
             onBlur={field.handleBlur}
             onChange={(event) => field.handleChange(event.target.value)}
-            errors={errorMessages(field.state.meta.errors)}
+            errors={errorMessages({ errors: field.state.meta.errors })}
           />
         )}
       </form.Field>
@@ -54,7 +54,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
             value={field.state.value}
             onBlur={field.handleBlur}
             onChange={(event) => field.handleChange(event.target.value)}
-            errors={errorMessages(field.state.meta.errors)}
+            errors={errorMessages({ errors: field.state.meta.errors })}
             labelAction={
               <Link
                 to="/forgot-password"

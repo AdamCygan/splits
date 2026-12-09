@@ -7,8 +7,8 @@ export const templateInput = z
     taskTypeId: uuid,
     projectId: uuid.nullable(),
     askProject: z.boolean().default(false),
-    label: trimmed(1, LIMITS.templateLabel),
-    title: trimmed(1, LIMITS.templateTitle),
+    label: trimmed({ min: 1, max: LIMITS.templateLabel }),
+    title: trimmed({ min: 1, max: LIMITS.templateTitle }),
     storyPoints: storyPoints.nullable(),
     defaultDurationMinutes: z
       .number()

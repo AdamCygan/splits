@@ -9,29 +9,37 @@ import type { Sprint, SprintInput } from '../data/dto'
 
 /** Zapis kadencji sprintów (albo jej wyłączenie, gdy null). */
 export function useSaveCadence() {
-  const messages = useMessages(settingsMessages).sprints
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).sprints
+  const app = useMessages({ dictionary: appMessages })
 
-  return useApplyMutation('sprints', sprintsApi.setCadence, {
-    invalidate: [keys.cadence, keys.sprints],
-    success: (result) => (result ? messages.scheduleSaved : app.status.saved),
-    onSuccess: () => markSetupStep('sprints'),
+  return useApplyMutation({
+    kind: 'sprints',
+    callback: sprintsApi.setCadence,
+    options: {
+      invalidate: [keys.cadence, keys.sprints],
+      success: (result) => (result ? messages.scheduleSaved : app.status.saved),
+      onSuccess: () => markSetupStep({ step: 'sprints' }),
+    },
   })
 }
 
-/** Usunięcie sprintu z listy. */
-export function useRemoveSprint(onRemoved: () => void) {
-  const messages = useMessages(settingsMessages).sprints
+export interface RemoveSprintProps {
+  onRemoved: () => void
+}
 
-  return useApplyMutation(
-    'sprints',
-    (id: string, apply) => sprintsApi.remove(id, apply),
-    {
+/** Usunięcie sprintu z listy. */
+export function useRemoveSprint({ onRemoved }: RemoveSprintProps) {
+  const messages = useMessages({ dictionary: settingsMessages }).sprints
+
+  return useApplyMutation({
+    kind: 'sprints',
+    callback: (id: string, apply) => sprintsApi.remove(id, apply),
+    options: {
       invalidate: [keys.sprints],
       success: messages.deleted,
       onSuccess: onRemoved,
     },
-  )
+  })
 }
 
 export interface SaveSprintOptions {
@@ -42,19 +50,19 @@ export interface SaveSprintOptions {
 
 /** Zapis sprintu: nowy albo zmiana istniejącego. */
 export function useSaveSprint({ sprint, onSaved }: SaveSprintOptions) {
-  const messages = useMessages(settingsMessages).sprints
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).sprints
+  const app = useMessages({ dictionary: appMessages })
 
-  return useApplyMutation(
-    'sprints',
-    (input: SprintInput, apply) =>
+  return useApplyMutation({
+    kind: 'sprints',
+    callback: (input: SprintInput, apply) =>
       sprint
         ? sprintsApi.update(sprint.id, input, apply)
         : sprintsApi.create(input, apply),
-    {
+    options: {
       invalidate: [keys.sprints],
       success: sprint ? app.status.saved : messages.created,
       onSuccess: onSaved,
     },
-  )
+  })
 }

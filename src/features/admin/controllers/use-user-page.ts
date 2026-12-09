@@ -25,22 +25,26 @@ export type UserDialog = 'block' | 'delete' | 'twoFactor' | null
 /** Najmniejsza długość powodu wyłączenia 2FA (jak na serwerze). */
 const REASON_MIN = 10
 
+export interface UserPageViewModelProps {
+  id: string
+}
+
 /**
  * ViewModel strony konta w panelu admina: dane, bezpieczeństwo, urządzenia, płatności
  * i historia zmian, z akcjami obsługi klienta. Każda akcja odświeża konto i dziennik.
  */
-export function useUserPageViewModel(id: string) {
-  const messages = useMessages(adminMessages)
+export function useUserPageViewModel({ id }: UserPageViewModelProps) {
+  const messages = useMessages({ dictionary: adminMessages })
   const navigate = useNavigate()
   const me = useCurrentUser()
-  const user = useQuery(adminUserQuery(id))
+  const user = useQuery(adminUserQuery({ id }))
   const [historyPage, setHistoryPage] = useState(1)
   const history = useQuery(
-    adminActionsQuery({ targetId: id, page: historyPage }),
+    adminActionsQuery({ filter: { targetId: id, page: historyPage } }),
   )
   const [showInvoices, setShowInvoices] = useState(false)
   const invoices = useQuery({
-    ...adminInvoicesQuery(id),
+    ...adminInvoicesQuery({ id }),
     enabled: showInvoices,
   })
   const [plan, setPlan] = useState<PlanCode | null>(null)
@@ -60,72 +64,95 @@ export function useUserPageViewModel(id: string) {
     setSubmitted(false)
   }
 
-  const update = useDataMutation(
-    (change: AdminUserChange) => adminApi.updateUser(id, change),
-    {
+  const update = useDataMutation({
+    callback: (change: AdminUserChange) => adminApi.updateUser(id, change),
+    options: {
       invalidate: refresh,
       success: (_unused, change) =>
         change.plan
-          ? fmt(messages.toast.plan, { plan: messages.plans[change.plan] })
+          ? fmt({
+              template: messages.toast.plan,
+              variables: { plan: messages.plans[change.plan] },
+            })
           : change.role
-            ? fmt(
-                change.role === 'admin'
-                  ? messages.toast.roleOn
-                  : messages.toast.roleOff,
-                {
+            ? fmt({
+                template:
+                  change.role === 'admin'
+                    ? messages.toast.roleOn
+                    : messages.toast.roleOff,
+                variables: {
                   name,
                 },
-              )
-            : fmt(
-                change.disabled
+              })
+            : fmt({
+                template: change.disabled
                   ? messages.toast.blocked
                   : messages.toast.unblocked,
-                {
+                variables: {
                   name,
                 },
-              ),
+              }),
       onSuccess: () => {
         setPlan(null)
         closeDialog()
       },
     },
-  )
-  const revokeAll = useDataMutation(() => adminApi.revokeSessions(id), {
-    invalidate: refresh,
-    success: fmt(messages.toast.revoked, { name }),
   })
-  const revokeOne = useDataMutation(
-    ({ sessionId }: SessionTarget) => adminApi.revokeSession(id, sessionId),
-    {
+  const revokeAll = useDataMutation({
+    callback: () => adminApi.revokeSessions(id),
+    options: {
+      invalidate: refresh,
+      success: fmt({ template: messages.toast.revoked, variables: { name } }),
+    },
+  })
+  const revokeOne = useDataMutation({
+    callback: ({ sessionId }: SessionTarget) =>
+      adminApi.revokeSession(id, sessionId),
+    options: {
       invalidate: refresh,
       success: (_unused, sessionTarget) =>
-        fmt(messages.user.security.signedOut, { device: sessionTarget.label }),
+        fmt({
+          template: messages.user.security.signedOut,
+          variables: { device: sessionTarget.label },
+        }),
     },
-  )
-  const resend = useDataMutation(() => adminApi.resendVerification(id), {
-    invalidate: refresh,
-    success: fmt(messages.user.security.resent, { email: data?.email ?? '' }),
   })
-  const cancelPending = useDataMutation(() => adminApi.cancelEmailChange(id), {
-    invalidate: refresh,
-    success: messages.user.security.pendingCanceled,
-  })
-  const disable2fa = useDataMutation(
-    (value: string) => adminApi.disableTwoFactor(id, value),
-    {
+  const resend = useDataMutation({
+    callback: () => adminApi.resendVerification(id),
+    options: {
       invalidate: refresh,
-      success: fmt(messages.user.security.disabled2fa, { name }),
+      success: fmt({
+        template: messages.user.security.resent,
+        variables: { email: data?.email ?? '' },
+      }),
+    },
+  })
+  const cancelPending = useDataMutation({
+    callback: () => adminApi.cancelEmailChange(id),
+    options: {
+      invalidate: refresh,
+      success: messages.user.security.pendingCanceled,
+    },
+  })
+  const disable2fa = useDataMutation({
+    callback: (value: string) => adminApi.disableTwoFactor(id, value),
+    options: {
+      invalidate: refresh,
+      success: fmt({
+        template: messages.user.security.disabled2fa,
+        variables: { name },
+      }),
       onSuccess: closeDialog,
     },
-  )
-  const remove = useDataMutation(
-    (value: string) => adminApi.deleteUser(id, value),
-    {
+  })
+  const remove = useDataMutation({
+    callback: (value: string) => adminApi.deleteUser(id, value),
+    options: {
       invalidate: [adminKeys.all],
-      success: fmt(messages.toast.deleted, { name }),
+      success: fmt({ template: messages.toast.deleted, variables: { name } }),
       onSuccess: () => void navigate({ to: '/app/admin' }),
     },
-  )
+  })
 
   const self = data?.id === me?.id
   const reasonValid = reason.trim().length >= REASON_MIN
@@ -136,74 +163,106 @@ export function useUserPageViewModel(id: string) {
     remove.isPending ||
     disable2fa.isPending
 
+  const locked = self || Boolean(data?.isOwner)
+  const planValue = plan ?? data?.plan ?? 'free'
+  const planChanged = plan !== null && plan !== data?.plan
+  const reasonError =
+    submitted && !reasonValid ? messages.user.security.reasonError : null
+  const confirmError = mutationFieldError({
+    error: remove.error,
+    field: 'confirmEmail',
+  })
+  const sessions = (data?.sessions ?? []).map((session) => {
+    const device = describeDevice({ userAgent: session.userAgent })
+
+    const label = device
+      ? `${device.browser}, ${device.operatingSystem}`
+      : messages.user.security.unknownDevice
+
+    return {
+      ...session,
+      label,
+    }
+  })
+  const invoicesValue = invoices.data ?? []
+  const invoicesPending = showInvoices && invoices.isPending
+  const historyValue = history.data?.items ?? []
+  const historyPages = history.data
+    ? pageCount({
+        total: history.data.total,
+        pageSize: history.data.pageSize,
+      })
+    : 1
+  const savePlan = () => plan && update.mutate({ plan })
+  const setRole = (admin: boolean) =>
+    update.mutate({ role: admin ? 'admin' : 'client' })
+  const unblock = () => update.mutate({ disabled: false })
+  const block = () => update.mutate({ disabled: true })
+  const revokeAllValue = () => revokeAll.mutate(undefined)
+  const revokeSession = (session: SessionTarget) => revokeOne.mutate(session)
+  const resendValue = () => resend.mutate(undefined)
+  const cancelPendingValue = () => cancelPending.mutate(undefined)
+  const loadInvoices = () => setShowInvoices(true)
+
+  const submitTwoFactor = (formEvent: FormEvent) => {
+    formEvent.preventDefault()
+    setSubmitted(true)
+
+    if (reasonValid) {
+      disable2fa.mutate(reason.trim())
+    }
+  }
+
+  const submitDelete = (formEvent: FormEvent) => {
+    formEvent.preventDefault()
+    remove.mutate(confirmEmail.trim())
+  }
+
   return {
     user: data,
     pending: user.isPending,
     missing: user.isError,
     self,
     // Własne konto i konto właściciela: bez zmiany roli, blokady, 2FA i usuwania.
-    locked: self || Boolean(data?.isOwner),
-    plan: plan ?? data?.plan ?? 'free',
-    planChanged: plan !== null && plan !== data?.plan,
+    locked,
+    plan: planValue,
+    planChanged,
     busy,
     dialog,
     reason,
     confirmEmail,
-    reasonError:
-      submitted && !reasonValid ? messages.user.security.reasonError : null,
-    confirmError: mutationFieldError(remove.error, 'confirmEmail'),
+    reasonError,
+    confirmError,
     blocking: update.isPending,
     deleting: remove.isPending,
     disabling: disable2fa.isPending,
     resending: resend.isPending,
     canceling: cancelPending.isPending,
-    sessions: (data?.sessions ?? []).map((session) => {
-      const device = describeDevice(session.userAgent)
-
-      return {
-        ...session,
-        label: device
-          ? `${device.browser}, ${device.operatingSystem}`
-          : messages.user.security.unknownDevice,
-      }
-    }),
+    sessions,
     showInvoices,
-    invoices: invoices.data ?? [],
-    invoicesPending: showInvoices && invoices.isPending,
-    history: history.data?.items ?? [],
+    invoices: invoicesValue,
+    invoicesPending,
+    history: historyValue,
     historyPage,
-    historyPages: history.data
-      ? pageCount(history.data.total, history.data.pageSize)
-      : 1,
+    historyPages,
     // akcje
     setPlan,
-    savePlan: () => plan && update.mutate({ plan }),
-    setRole: (admin: boolean) =>
-      update.mutate({ role: admin ? 'admin' : 'client' }),
-    unblock: () => update.mutate({ disabled: false }),
-    block: () => update.mutate({ disabled: true }),
-    revokeAll: () => revokeAll.mutate(undefined),
-    revokeSession: (session: SessionTarget) => revokeOne.mutate(session),
-    resend: () => resend.mutate(undefined),
-    cancelPending: () => cancelPending.mutate(undefined),
-    loadInvoices: () => setShowInvoices(true),
+    savePlan,
+    setRole,
+    unblock,
+    block,
+    revokeAll: revokeAllValue,
+    revokeSession,
+    resend: resendValue,
+    cancelPending: cancelPendingValue,
+    loadInvoices,
     setHistoryPage,
     openDialog: setDialog,
     closeDialog,
     setReason,
     setConfirmEmail,
-    submitTwoFactor: (formEvent: FormEvent) => {
-      formEvent.preventDefault()
-      setSubmitted(true)
-
-      if (reasonValid) {
-        disable2fa.mutate(reason.trim())
-      }
-    },
-    submitDelete: (formEvent: FormEvent) => {
-      formEvent.preventDefault()
-      remove.mutate(confirmEmail.trim())
-    },
+    submitTwoFactor,
+    submitDelete,
   }
 }
 

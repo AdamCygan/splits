@@ -8,14 +8,23 @@ import { createLocalStore } from './local-store'
 export type ClockPref = 'auto' | 'h24' | 'h12'
 export const clockPrefs: readonly ClockPref[] = ['auto', 'h24', 'h12']
 
-const store = createLocalStore<ClockPref>('ph-clock', clockPrefs, 'auto')
+const store = createLocalStore<ClockPref>({
+  key: 'ph-clock',
+  values: clockPrefs,
+  fallback: 'auto',
+})
 
 export const readClock = store.read
 export const setClock = store.set
 export const useClockPref = store.use
 
+export interface Uses12hProps {
+  tag: string
+  preference?: ClockPref
+}
+
 /** Czy pokazywać 12-godzinny zegar (AM/PM) dla danego języka. */
-export function uses12h(tag: string, preference: ClockPref = readClock()) {
+export function uses12h({ tag, preference = readClock() }: Uses12hProps) {
   const isExplicit = preference !== 'auto'
   if (isExplicit) {
     return preference === 'h12'
@@ -27,22 +36,38 @@ export function uses12h(tag: string, preference: ClockPref = readClock()) {
   )
 }
 
+export interface HourOptionsProps {
+  tag: string
+}
+
 /** Opcje Intl dla godziny zgodne z preferencją. */
-export function hourOptions(tag: string): Intl.DateTimeFormatOptions {
-  return uses12h(tag)
+export function hourOptions({
+  tag,
+}: HourOptionsProps): Intl.DateTimeFormatOptions {
+  return uses12h({ tag })
     ? { hour: 'numeric', minute: '2-digit', hourCycle: 'h12' }
     : { hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }
 }
 
+export interface ClockTimeProps {
+  tag: string
+  time: string
+}
+
 /** Godzina "HH:MM" w formacie użytkownika (12h/24h wg preferencji, domyślnie z języka). */
-export const clockTime = (tag: string, time: string) =>
+export const clockTime = ({ tag, time }: ClockTimeProps) =>
   new Intl.DateTimeFormat(tag, {
-    ...hourOptions(tag),
+    ...hourOptions({ tag }),
     timeZone: 'UTC',
   }).format(new Date(`1970-01-01T${time}:00Z`))
 
+export interface DisplayTimeProps {
+  value: string
+  twelve: boolean
+}
+
 /** "HH:MM" (24h) do wyświetlenia w polu: "14:30" albo "2:30 PM". */
-export function displayTime(value: string, twelve: boolean) {
+export function displayTime({ value, twelve }: DisplayTimeProps) {
   const match = /^(\d{2}):(\d{2})$/.exec(value)
   if (!match) {
     return value
@@ -56,11 +81,15 @@ export function displayTime(value: string, twelve: boolean) {
   return `${hours % 12 === 0 ? 12 : hours % 12}:${match[2]} ${hours < 12 ? 'AM' : 'PM'}`
 }
 
+export interface ParseTimeProps {
+  raw: string
+}
+
 /**
  * Wpisany tekst do "HH:MM" (24h) albo null. Rozumie: 9, 930, 0930, 9:30, 9.30, 14:05,
  * 2:30pm, 2 PM, 12am. Bez AM/PM godzina jest w zapisie 24h (14:30), bez zgadywania.
  */
-export function parseTime(raw: string): string | null {
+export function parseTime({ raw }: ParseTimeProps): string | null {
   const text = raw.trim().toLowerCase().replace(/\s+/g, '')
   if (!text) {
     return null
@@ -98,5 +127,5 @@ export function parseTime(raw: string): string | null {
     return null
   }
 
-  return `${pad(hours)}:${pad(min)}`
+  return `${pad({ count: hours })}:${pad({ count: min })}`
 }

@@ -11,25 +11,34 @@ import { templatesApi } from '../data/api'
 import type { QuickTemplate, QuickTemplateInput } from '../data/dto'
 import { templatesQuery } from '../data/queries'
 
+export interface TemplatesProps {
+  onRemoved: () => void
+}
+
 /** Kolejność i usuwanie szablonów oraz limit szablonów w planie Free. */
-export function useTemplates(onRemoved: () => void) {
-  const messages = useMessages(settingsMessages).templates
+export function useTemplates({ onRemoved }: TemplatesProps) {
+  const messages = useMessages({ dictionary: settingsMessages }).templates
   const count = (useQuery(templatesQuery).data ?? []).length
   const isFree = useFreePlan()
-  const reorder = useDataMutation(
-    (ids: Array<string>) => templatesApi.reorder(ids),
-    { invalidate: [keys.templates] },
-  )
-  const remove = useDataMutation((id: string) => templatesApi.remove(id), {
-    invalidate: [keys.templates],
-    success: messages.deleted,
-    onSuccess: onRemoved,
+  const reorder = useDataMutation({
+    callback: (ids: Array<string>) => templatesApi.reorder(ids),
+    options: { invalidate: [keys.templates] },
   })
+  const remove = useDataMutation({
+    callback: (id: string) => templatesApi.remove(id),
+    options: {
+      invalidate: [keys.templates],
+      success: messages.deleted,
+      onSuccess: onRemoved,
+    },
+  })
+
+  const atLimit = isFree && count >= FREE_LIMITS.quickTemplates
 
   return {
     reorder,
     remove,
-    atLimit: isFree && count >= FREE_LIMITS.quickTemplates,
+    atLimit,
   }
 }
 
@@ -41,21 +50,21 @@ export interface SaveTemplateOptions {
 
 /** Zapis szablonu (nowy albo zmiana); krok konfiguracji „szablony” zaliczony. */
 export function useSaveTemplate({ template, onSaved }: SaveTemplateOptions) {
-  const messages = useMessages(settingsMessages).templates
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).templates
+  const app = useMessages({ dictionary: appMessages })
 
-  return useDataMutation(
-    (input: QuickTemplateInput) =>
+  return useDataMutation({
+    callback: (input: QuickTemplateInput) =>
       template
         ? templatesApi.update(template.id, input)
         : templatesApi.create(input),
-    {
+    options: {
       invalidate: [keys.templates],
       success: template ? app.status.saved : messages.created,
       onSuccess: () => {
-        markSetupStep('templates')
+        markSetupStep({ step: 'templates' })
         onSaved()
       },
     },
-  )
+  })
 }

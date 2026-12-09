@@ -15,11 +15,15 @@ export interface DeleteTaskOptions {
 
 /** Usunięcie sesji zadania (z jednego dnia albo wszystkich). */
 export function useDeleteTask({ date, title, onDeleted }: DeleteTaskOptions) {
-  const messages = useMessages(entriesMessages).deleteTask
+  const messages = useMessages({ dictionary: entriesMessages }).deleteTask
 
-  return useDataMutation((ref: TaskRef) => entriesApi.removeTask(ref, date), {
-    invalidate: [entryKeys.all],
-    success: () => fmt(messages.deleted, { name: title }),
-    onSuccess: onDeleted,
+  return useDataMutation({
+    callback: (ref: TaskRef) => entriesApi.removeTask(ref, date),
+    options: {
+      invalidate: [entryKeys.all],
+      success: () =>
+        fmt({ template: messages.deleted, variables: { name: title } }),
+      onSuccess: onDeleted,
+    },
   })
 }

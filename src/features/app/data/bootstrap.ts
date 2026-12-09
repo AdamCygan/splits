@@ -7,8 +7,13 @@ import { keys } from '#/shared/data/query-keys'
 import { entryKeys } from '#/features/time-entries/data/queries'
 import { workspaceKeys } from '#/features/workspaces/data/queries'
 
+export interface PrimeCacheProps {
+  client: QueryClient
+  boot: Bootstrap
+}
+
 /** Rozkłada odpowiedź /bootstrap do pamięci zapytań, pod te same klucze co pojedyncze endpointy. */
-export function primeCache(client: QueryClient, boot: Bootstrap) {
+export function primeCache({ client, boot }: PrimeCacheProps) {
   client.setQueryData(keys.me, boot.user)
   client.setQueryData(keys.settings, boot.settings)
   client.setQueryData(keys.taskTypes, boot.taskTypes)
@@ -20,7 +25,7 @@ export function primeCache(client: QueryClient, boot: Bootstrap) {
   client.setQueryData(entryKeys.running, boot.running)
   client.setQueryData(workspaceKeys.state, boot.workspaces)
   client.setQueryData(workspaceKeys.elsewhere, boot.runningElsewhere)
-  setCurrentUser(boot.user)
+  setCurrentUser({ user: boot.user })
 }
 
 /**
@@ -42,7 +47,7 @@ export function useBootstrap() {
         return false
       }
 
-      primeCache(client, result.value)
+      primeCache({ client, boot: result.value })
 
       return true
     },

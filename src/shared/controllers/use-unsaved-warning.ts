@@ -1,7 +1,11 @@
 import { useEffect } from 'react'
 
+export interface UnsavedWarningProps {
+  dirty: boolean
+}
+
 /** Ostrzega przed opuszczeniem strony z niezapisanymi zmianami (zamknięcie karty). */
-export function useUnsavedWarning(dirty: boolean) {
+export function useUnsavedWarning({ dirty }: UnsavedWarningProps) {
   useEffect(() => {
     if (!dirty) {
       return

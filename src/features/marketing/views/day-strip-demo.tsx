@@ -101,15 +101,19 @@ const TIMER_START_SECONDS = 42 * 60 + 13
 let idCounter = 0
 const newId = () => `demo-${++idCounter}`
 
-const clock = (minutesFromStart: number) => {
+interface ClockProps {
+  minutesFromStart: number
+}
+
+const clock = ({ minutesFromStart }: ClockProps) => {
   const total = DAY_START + minutesFromStart
 
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
 export function DayStripDemo() {
-  const messages = useMessages(marketingMessages).demo
-  const workTypes = useMessages(commonMessages).workTypes
+  const messages = useMessages({ dictionary: marketingMessages }).demo
+  const workTypes = useMessages({ dictionary: commonMessages }).workTypes
   const format = useFormat()
   const { tag } = useI18n()
   const dateLabel = DEMO_DATE.toLocaleDateString(tag, {
@@ -176,7 +180,11 @@ export function DayStripDemo() {
     return { byKind, points, total }
   }, [entries, timerRunning, runningMinutes])
 
-  const addTemplate = (template: (typeof templates)[number]) => {
+  interface AddTemplateProps {
+    template: (typeof templates)[number]
+  }
+
+  const addTemplate = ({ template }: AddTemplateProps) => {
     const isOutOfTime = freeMinutes < template.duration
     if (isOutOfTime) {
       return
@@ -240,9 +248,12 @@ export function DayStripDemo() {
           <div className="flex justify-between text-sm">
             <span className="text-ink-soft">{messages.logged}</span>
             <span className="font-semibold">
-              {fmt(messages.ofTarget, {
-                logged: format.minutes(summary.total),
-                target: format.minutes(DAY_TARGET),
+              {fmt({
+                template: messages.ofTarget,
+                variables: {
+                  logged: format.minutes(summary.total),
+                  target: format.minutes(DAY_TARGET),
+                },
               })}
             </span>
           </div>
@@ -260,9 +271,12 @@ export function DayStripDemo() {
         <div
           className="relative h-14 overflow-hidden rounded-lg bg-[repeating-linear-gradient(90deg,var(--muted)_0,var(--muted)_calc(12.5%-1px),var(--line)_calc(12.5%-1px),var(--line)_12.5%)]"
           role="img"
-          aria-label={fmt(messages.timelineLabel, {
-            count: format.plural(messages.entries, entries.length),
-            total: format.minutes(summary.total),
+          aria-label={fmt({
+            template: messages.timelineLabel,
+            variables: {
+              count: format.plural(messages.entries, entries.length),
+              total: format.minutes(summary.total),
+            },
           })}
         >
           {entries.map((demoEntry, index) => (
@@ -278,7 +292,7 @@ export function DayStripDemo() {
                     ? `${150 + index * 110}ms`
                     : '0ms',
               }}
-              title={`${clock(demoEntry.start)}–${clock(demoEntry.start + demoEntry.duration)} ${messages.titles[demoEntry.title]}`}
+              title={`${clock({ minutesFromStart: demoEntry.start })}–${clock({ minutesFromStart: demoEntry.start + demoEntry.duration })} ${messages.titles[demoEntry.title]}`}
             />
           ))}
           {timerRunning && runningMinutes > 0 && (
@@ -349,7 +363,7 @@ export function DayStripDemo() {
                 <button
                   key={template.title}
                   type="button"
-                  onClick={() => addTemplate(template)}
+                  onClick={() => addTemplate({ template })}
                   disabled={freeMinutes < template.duration}
                   className="inline-flex items-center gap-2 rounded-full border border-line bg-surface py-1.5 pr-3.5 pl-2 text-sm font-medium transition-colors hover:border-ink-faint disabled:opacity-40"
                 >
@@ -390,8 +404,10 @@ export function DayStripDemo() {
                   style={{ background: workKindColors[demoEntry.kind].color }}
                 />
                 <span className="w-24 shrink-0 text-ink-faint tabular-nums">
-                  {clock(demoEntry.start)}–
-                  {clock(demoEntry.start + demoEntry.duration)}
+                  {clock({ minutesFromStart: demoEntry.start })}–
+                  {clock({
+                    minutesFromStart: demoEntry.start + demoEntry.duration,
+                  })}
                 </span>
                 <span className="min-w-0 flex-1 truncate">
                   {messages.titles[demoEntry.title]}

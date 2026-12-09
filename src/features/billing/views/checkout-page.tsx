@@ -34,12 +34,13 @@ export function CheckoutPage({
   canceled,
   onIntervalChange,
 }: CheckoutPageProps) {
-  const messages = useMessages(billingMessages).checkout
-  const features = useMessages(marketingMessages).pricing.features
+  const messages = useMessages({ dictionary: billingMessages }).checkout
+  const features = useMessages({ dictionary: marketingMessages }).pricing
+    .features
   const { tag, locale } = useI18n()
   const { status, owned, pay, redirecting } = useCheckout()
-  const plan = planById('pro')
-  const price = formatPrice(PRO_PRICES[interval], tag)
+  const plan = planById({ id: 'pro' })
+  const price = formatPrice({ amount: PRO_PRICES[interval], tag })
   const [accepted, setAccepted] = useState(false)
   const consentId = useId()
 
@@ -48,19 +49,19 @@ export function CheckoutPage({
     label: messages.intervals[value],
     description:
       value === 'year'
-        ? `${formatPrice(PRO_PRICES.year, tag)}, ${messages.saveBadge}`
-        : formatPrice(PRO_PRICES.month, tag),
+        ? `${formatPrice({ amount: PRO_PRICES.year, tag })}, ${messages.saveBadge}`
+        : formatPrice({ amount: PRO_PRICES.month, tag }),
   }))
 
-  const renewal = formatDate(
+  const renewal = formatDate({
     locale,
-    renewalDate(interval).toISOString().slice(0, 10),
-    {
+    date: renewalDate({ interval }).toISOString().slice(0, 10),
+    options: {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
     },
-  )
+  })
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -106,7 +107,10 @@ export function CheckoutPage({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 id="cart-item" className="type-heading text-2xl">
-                  {fmt(messages.item, { plan: plan.name })}
+                  {fmt({
+                    template: messages.item,
+                    variables: { plan: plan.name },
+                  })}
                 </h2>
                 <p className="mt-1 text-ink-soft">
                   {messages.itemPeriod[interval]}
@@ -146,7 +150,12 @@ export function CheckoutPage({
             </h2>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between gap-3">
-                <dt>{fmt(messages.line[interval], { plan: plan.name })}</dt>
+                <dt>
+                  {fmt({
+                    template: messages.line[interval],
+                    variables: { plan: plan.name },
+                  })}
+                </dt>
                 <dd className="tabular-nums">{price}</dd>
               </div>
               <div className="flex justify-between gap-3 text-ink-soft">
@@ -159,7 +168,10 @@ export function CheckoutPage({
               </div>
             </dl>
             <p className="mt-3 text-sm text-ink-soft">
-              {fmt(messages.renews, { date: renewal, price })}
+              {fmt({
+                template: messages.renews,
+                variables: { date: renewal, price },
+              })}
             </p>
             <p className="mt-1 text-sm text-ink-soft">{messages.promo}</p>
 
@@ -215,7 +227,12 @@ interface ConsentProps {
 
 /** Zgoda z linkami do dokumentów (otwierają się w nowej karcie, koszyk zostaje). */
 function Consent({ text, terms, privacy }: ConsentProps) {
-  const link = (to: '/terms' | '/privacy', label: string) => (
+  interface LinkProps {
+    to: '/terms' | '/privacy'
+    label: string
+  }
+
+  const link = ({ to, label }: LinkProps) => (
     <a
       href={to}
       target="_blank"
@@ -231,9 +248,9 @@ function Consent({ text, terms, privacy }: ConsentProps) {
   return (
     <>
       {before}
-      {link('/terms', terms)}
+      {link({ to: '/terms', label: terms })}
       {middle}
-      {link('/privacy', privacy)}
+      {link({ to: '/privacy', label: privacy })}
       {after}
     </>
   )

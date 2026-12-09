@@ -24,11 +24,13 @@ export type SummaryValues = Record<SummaryPlaceholder, string>
 
 export const SUMMARY_TEMPLATE_MAX = 2000
 
+export interface SameTaskProps {
+  entry: Pick<TimeEntry, 'link' | 'title' | 'taskTypeId'>
+  otherEntry: Pick<TimeEntry, 'link' | 'title' | 'taskTypeId'>
+}
+
 /** Wpisy należące do tego samego zadania: ten sam link, a bez linku ten sam tytuł i typ. */
-export function sameTask(
-  entry: Pick<TimeEntry, 'link' | 'title' | 'taskTypeId'>,
-  otherEntry: Pick<TimeEntry, 'link' | 'title' | 'taskTypeId'>,
-) {
+export function sameTask({ entry, otherEntry }: SameTaskProps) {
   const { link } = entry
   const otherLink = otherEntry.link
   const bothHaveLinks = link && otherLink
@@ -76,21 +78,29 @@ export interface TaskStats {
   last: string
 }
 
+export interface MaxPointsProps {
+  entries: ReadonlyArray<Pick<TimeEntry, 'storyPoints'>>
+}
+
 /** SP zadania: największa wartość z jego wpisów, null gdy żaden wpis nie ma SP. */
-export function maxPoints(
-  entries: ReadonlyArray<Pick<TimeEntry, 'storyPoints'>>,
-): number | null {
-  return maxOf(entries.map((part) => part.storyPoints))
+export function maxPoints({ entries }: MaxPointsProps): number | null {
+  return maxOf({ values: entries.map((part) => part.storyPoints) })
+}
+
+export interface MaxEstimateProps {
+  entries: ReadonlyArray<Pick<TimeEntry, 'estimateMinutes'>>
 }
 
 /** Estymata zadania: największa podana w jego sesjach (null = żadna). */
-export function maxEstimate(
-  entries: ReadonlyArray<Pick<TimeEntry, 'estimateMinutes'>>,
-): number | null {
-  return maxOf(entries.map((part) => part.estimateMinutes))
+export function maxEstimate({ entries }: MaxEstimateProps): number | null {
+  return maxOf({ values: entries.map((part) => part.estimateMinutes) })
 }
 
-export function taskStats(entries: ReadonlyArray<TimeEntry>): TaskStats {
+export interface TaskStatsProps {
+  entries: ReadonlyArray<TimeEntry>
+}
+
+export function taskStats({ entries }: TaskStatsProps): TaskStats {
   const sorted = [...entries].sort((left, right) =>
     (left.workDate + (left.startTime ?? '')).localeCompare(
       right.workDate + (right.startTime ?? ''),
@@ -105,47 +115,65 @@ export function taskStats(entries: ReadonlyArray<TimeEntry>): TaskStats {
     )
   }
 
-  return {
-    totalMinutes: sorted.reduce(
-      (sum, timeEntry) => sum + timeEntry.durationMinutes,
-      0,
-    ),
-    sessions: sorted.length,
-    days: [...byDay].map(([date, minutes]) => ({ date, minutes })),
-    intervals: sorted.map((timeEntry) => ({
+  const totalMinutes = sorted.reduce(
+    (sum, timeEntry) => sum + timeEntry.durationMinutes,
+    0,
+  )
+  const days = [...byDay].map(([date, minutes]) => ({ date, minutes }))
+  const intervals = sorted.map((timeEntry) => ({
+    date: timeEntry.workDate,
+    start: timeEntry.startTime,
+    end: timeEntry.endTime,
+    minutes: timeEntry.durationMinutes,
+  }))
+  const storyPoints = maxPoints({ entries: sorted })
+  const notes = sorted
+    .filter((timeEntry) => timeEntry.note?.trim())
+    .map((timeEntry) => ({
       date: timeEntry.workDate,
       start: timeEntry.startTime,
       end: timeEntry.endTime,
       minutes: timeEntry.durationMinutes,
-    })),
-    storyPoints: maxPoints(sorted),
-    notes: sorted
-      .filter((timeEntry) => timeEntry.note?.trim())
-      .map((timeEntry) => ({
-        date: timeEntry.workDate,
-        start: timeEntry.startTime,
-        end: timeEntry.endTime,
-        minutes: timeEntry.durationMinutes,
-        note: timeEntry.note!.trim(),
-      })),
-    overtimeMinutes: sorted.reduce(
-      (sum, timeEntry) => sum + (timeEntry.overtimeMinutes ?? 0),
-      0,
-    ),
-    overtimeNotes: sorted
-      .filter((timeEntry) => timeEntry.overtimeMinutes !== null)
-      .map((timeEntry) => ({
-        date: timeEntry.workDate,
-        minutes: timeEntry.overtimeMinutes!,
-        note: timeEntry.overtimeNote?.trim() ?? '',
-      })),
-    first: sorted[0]?.workDate ?? '',
-    last: sorted.at(-1)?.workDate ?? '',
+      note: timeEntry.note!.trim(),
+    }))
+  const overtimeMinutes = sorted.reduce(
+    (sum, timeEntry) => sum + (timeEntry.overtimeMinutes ?? 0),
+    0,
+  )
+  const overtimeNotes = sorted
+    .filter((timeEntry) => timeEntry.overtimeMinutes !== null)
+    .map((timeEntry) => ({
+      date: timeEntry.workDate,
+      minutes: timeEntry.overtimeMinutes!,
+      note: timeEntry.overtimeNote?.trim() ?? '',
+    }))
+  const first = sorted[0]?.workDate ?? ''
+  const last = sorted.at(-1)?.workDate ?? ''
+
+  return {
+    totalMinutes,
+    sessions: sorted.length,
+    days,
+    intervals,
+    storyPoints,
+    notes,
+    overtimeMinutes,
+    overtimeNotes,
+    first,
+    last,
   }
 }
 
+export interface RenderSummaryProps {
+  template: string
+  values: SummaryValues
+}
+
 /** Wypełnia {pola}; nieznane pola zostają bez zmian, żeby literówka była widoczna w podglądzie. */
-export function renderSummary(template: string, values: SummaryValues): string {
+export function renderSummary({
+  template,
+  values,
+}: RenderSummaryProps): string {
   return template.replace(/\{(\w+)\}/g, (match, name: string) =>
     (SUMMARY_PLACEHOLDERS as ReadonlyArray<string>).includes(name)
       ? values[name as SummaryPlaceholder]
@@ -153,8 +181,14 @@ export function renderSummary(template: string, values: SummaryValues): string {
   )
 }
 
+export interface UnknownPlaceholdersProps {
+  template: string
+}
+
 /** Pola z szablonu, których nie znamy (do ostrzeżenia w edytorze). */
-export function unknownPlaceholders(template: string): Array<string> {
+export function unknownPlaceholders({
+  template,
+}: UnknownPlaceholdersProps): Array<string> {
   const names = [...template.matchAll(/\{(\w+)\}/g)].map(
     (regExpExecArray) => regExpExecArray[1]!,
   )
@@ -169,5 +203,9 @@ export function unknownPlaceholders(template: string): Array<string> {
   ]
 }
 
-export const taskKeyOf = (entry: Pick<TimeEntry, 'link'>) =>
-  entry.link ? extractTaskKey(entry.link) : null
+export interface TaskKeyOfProps {
+  entry: Pick<TimeEntry, 'link'>
+}
+
+export const taskKeyOf = ({ entry }: TaskKeyOfProps) =>
+  entry.link ? extractTaskKey({ url: entry.link }) : null

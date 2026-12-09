@@ -13,50 +13,71 @@ export const entryKeys = {
     ['time-entries', 'range', from, to] as const,
 }
 
+export interface RangeEntriesQueryProps {
+  from: string
+  to: string
+}
+
 /** Wpisy z zakresu dni do raportów (unieważniane razem z innymi wpisami). */
-export const rangeEntriesQuery = (from: string, to: string) =>
+export const rangeEntriesQuery = ({ from, to }: RangeEntriesQueryProps) =>
   queryOptions({
     queryKey: entryKeys.range(from, to),
-    queryFn: () => unwrap(entriesApi.range(from, to)),
+    queryFn: () => unwrap({ promise: entriesApi.range(from, to) }),
   })
 
-export const entriesQuery = (workDate: string) =>
+export interface EntriesQueryProps {
+  workDate: string
+}
+
+export const entriesQuery = ({ workDate }: EntriesQueryProps) =>
   queryOptions({
     queryKey: entryKeys.day(workDate),
-    queryFn: () => unwrap(entriesApi.list(workDate)),
+    queryFn: () => unwrap({ promise: entriesApi.list(workDate) }),
   })
 
 export const pausedQuery = queryOptions({
   queryKey: entryKeys.paused,
-  queryFn: () => unwrap(entriesApi.paused()),
+  queryFn: () => unwrap({ promise: entriesApi.paused() }),
 })
 
 export const unfinishedQuery = queryOptions({
   queryKey: entryKeys.unfinished,
-  queryFn: () => unwrap(entriesApi.unfinished()),
+  queryFn: () => unwrap({ promise: entriesApi.unfinished() }),
 })
 
 export const runningQuery = queryOptions({
   queryKey: entryKeys.running,
-  queryFn: () => unwrap(entriesApi.running()),
+  queryFn: () => unwrap({ promise: entriesApi.running() }),
 })
 
+export interface TaskQueryKeyProps {
+  ref: TaskRef
+}
+
 /** Klucz zapytania o wszystkie sesje jednego zadania (unieważniany po zmianach wpisów). */
-export const taskQueryKey = (ref: TaskRef) =>
+export const taskQueryKey = ({ ref }: TaskQueryKeyProps) =>
   [...entryKeys.all, 'task', ref.taskTypeId, ref.link ?? '', ref.title] as const
 
+export interface TaskSessionsQueryProps {
+  ref: TaskRef
+}
+
 /** Wszystkie sesje zadania, od najstarszej. */
-export const taskSessionsQuery = (ref: TaskRef) =>
+export const taskSessionsQuery = ({ ref }: TaskSessionsQueryProps) =>
   queryOptions({
-    queryKey: taskQueryKey(ref),
-    queryFn: () => unwrap(entriesApi.forTask(ref)),
+    queryKey: taskQueryKey({ ref }),
+    queryFn: () => unwrap({ promise: entriesApi.forTask(ref) }),
   })
 
+export interface TaskSearchQueryProps {
+  query: string
+}
+
 /** Wyszukiwanie zadań po tytule albo linku (od 2 znaków), wyniki ważne 10 s. */
-export const taskSearchQuery = (query: string) =>
+export const taskSearchQuery = ({ query }: TaskSearchQueryProps) =>
   queryOptions({
     queryKey: [...entryKeys.all, 'search', query],
-    queryFn: () => unwrap(entriesApi.search(query)),
+    queryFn: () => unwrap({ promise: entriesApi.search(query) }),
     enabled: query.length >= 2,
     staleTime: 10_000,
   })

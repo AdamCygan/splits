@@ -10,7 +10,11 @@ export type ConfirmState =
 
 const attempts = new Map<string, Promise<ConfirmState>>()
 
-async function confirm(token: string): Promise<ConfirmState> {
+interface ConfirmProps {
+  token: string
+}
+
+async function confirm({ token }: ConfirmProps): Promise<ConfirmState> {
   const result = await authApi.confirmEmail(token)
   // Zalogowany użytkownik od razu widzi nowy adres i znika prośba o potwierdzenie.
   const signedIn = await refreshSession()
@@ -20,12 +24,18 @@ async function confirm(token: string): Promise<ConfirmState> {
     : { status: 'failed', error: result.error, signedIn }
 }
 
+export interface ConfirmEmailOnceProps {
+  token: string
+}
+
 /**
  * Link jest jednorazowy: jedno wywołanie na token, także gdy strona zamontuje się
  * dwa razy (StrictMode, powrót wstecz). Wynik zostaje w pamięci karty.
  */
-export function confirmEmailOnce(token: string): Promise<ConfirmState> {
-  const pending = attempts.get(token) ?? confirm(token)
+export function confirmEmailOnce({
+  token,
+}: ConfirmEmailOnceProps): Promise<ConfirmState> {
+  const pending = attempts.get(token) ?? confirm({ token })
 
   attempts.set(token, pending)
 

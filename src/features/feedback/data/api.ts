@@ -32,22 +32,33 @@ export interface FeedbackApi {
 
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const feedbackApi: FeedbackApi = {
-  send: (input) => send('POST', '/feedback', feedbackSchema, input),
+  send: (input) =>
+    send({
+      method: 'POST',
+      path: '/feedback',
+      schema: feedbackSchema,
+      body: input,
+    }),
   attach: (id, image) =>
-    send(
-      'POST',
-      `/feedback/${id}/screenshots`,
-      feedbackScreenshotSchema,
-      image,
-    ),
-  mine: () => get('/feedback', z.array(feedbackSchema)),
+    send({
+      method: 'POST',
+      path: `/feedback/${id}/screenshots`,
+      schema: feedbackScreenshotSchema,
+      body: image,
+    }),
+  mine: () => get({ path: '/feedback', schema: z.array(feedbackSchema) }),
   admin: {
     list: (filter) =>
-      get(
-        `/admin/feedback${queryString({ ...filter })}`,
-        adminFeedbackPageSchema,
-      ),
+      get({
+        path: `/admin/feedback${queryString({ params: { ...filter } })}`,
+        schema: adminFeedbackPageSchema,
+      }),
     update: (id, change) =>
-      send('PATCH', `/admin/feedback/${id}`, adminFeedbackSchema, change),
+      send({
+        method: 'PATCH',
+        path: `/admin/feedback/${id}`,
+        schema: adminFeedbackSchema,
+        body: change,
+      }),
   },
 }

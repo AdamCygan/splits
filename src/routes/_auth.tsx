@@ -57,10 +57,10 @@ const colors = {
 } as const
 
 function AuthLayout() {
-  const messages = useMessages(authMessages)
-  const common = useMessages(commonMessages)
+  const messages = useMessages({ dictionary: authMessages })
+  const common = useMessages({ dictionary: commonMessages })
   const { locale } = useI18n()
-  const days = weekdayNames(locale, 'short').slice(1, 6)
+  const days = weekdayNames({ locale, style: 'short' }).slice(1, 6)
 
   return (
     <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">

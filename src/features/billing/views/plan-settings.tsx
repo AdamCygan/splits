@@ -33,7 +33,7 @@ export interface PlanSettingsProps {
 }
 
 export function PlanSettings({ checkoutSession }: PlanSettingsProps) {
-  const messages = useMessages(settingsMessages)
+  const messages = useMessages({ dictionary: settingsMessages })
 
   return (
     <div className="space-y-6">
@@ -67,8 +67,8 @@ interface CheckoutReturnProps {
  * odświeżamy plan i czyścimy adres, żeby odświeżenie strony nie powtarzało tego kroku.
  */
 function CheckoutReturn({ sessionId }: CheckoutReturnProps) {
-  const messages = useMessages(billingMessages).plan
-  const { pending, paid } = useCheckoutReturn(sessionId)
+  const messages = useMessages({ dictionary: billingMessages }).plan
+  const { pending, paid } = useCheckoutReturn({ sessionId })
   if (pending) {
     return null
   }
@@ -103,9 +103,9 @@ interface PlanDetailsProps {
 }
 
 function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
-  const messages = useMessages(settingsMessages).plan
-  const copy = useMessages(billingMessages).plan
-  const pricing = useMessages(marketingMessages).pricing
+  const messages = useMessages({ dictionary: settingsMessages }).plan
+  const copy = useMessages({ dictionary: billingMessages }).plan
+  const pricing = useMessages({ dictionary: marketingMessages }).pricing
   const { tag, locale } = useI18n()
   const billing = useQuery(billingQuery).data
   const portal = useBillingPortal()
@@ -114,14 +114,23 @@ function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
     ? 'Admin'
     : planId === 'lifetime'
       ? 'Lifetime'
-      : planById(planId).name
+      : planById({ id: planId }).name
   const featureList = pricing.features[planId === 'free' ? 'free' : 'pro']
   const subscription = billing?.subscription
-  const day = (isoDate: string) =>
-    formatDate(locale, isoDate.slice(0, 10), {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
+
+  interface DayProps {
+    isoDate: string
+  }
+
+  const day = ({ isoDate }: DayProps) =>
+    formatDate({
+      locale,
+      date: isoDate.slice(0, 10),
+      options: {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      },
     })
 
   return (
@@ -147,14 +156,14 @@ function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
             {subscription.status === 'past_due'
               ? copy.pastDue
               : subscription.currentPeriodEnd
-                ? fmt(
-                    subscription.cancelAtPeriodEnd
+                ? fmt({
+                    template: subscription.cancelAtPeriodEnd
                       ? copy.endsOn
                       : copy.renewsOn,
-                    {
-                      date: day(subscription.currentPeriodEnd),
+                    variables: {
+                      date: day({ isoDate: subscription.currentPeriodEnd }),
                     },
-                  )
+                  })
                 : null}
           </p>
         )}
@@ -186,8 +195,11 @@ function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
               search={{ interval: 'year' }}
               className={buttonVariants()}
             >
-              {fmt(copy.buyPro.year, {
-                price: formatPrice(PRO_PRICES.year, tag),
+              {fmt({
+                template: copy.buyPro.year,
+                variables: {
+                  price: formatPrice({ amount: PRO_PRICES.year, tag }),
+                },
               })}
             </Link>
             <Link
@@ -195,8 +207,11 @@ function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
               search={{ interval: 'month' }}
               className={buttonVariants({ variant: 'outline' })}
             >
-              {fmt(copy.buyPro.month, {
-                price: formatPrice(PRO_PRICES.month, tag),
+              {fmt({
+                template: copy.buyPro.month,
+                variables: {
+                  price: formatPrice({ amount: PRO_PRICES.month, tag }),
+                },
               })}
             </Link>
           </div>
@@ -231,7 +246,7 @@ function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
 
 /** Ile z limitów Free jest już zajęte; wyczerpane limity wyróżnione. */
 function FreeUsageCard() {
-  const messages = useMessages(billingMessages).usage
+  const messages = useMessages({ dictionary: billingMessages }).usage
   const rows = useFreeUsage()
 
   return (
@@ -251,7 +266,10 @@ function FreeUsageCard() {
             >
               {row.limit === 0
                 ? messages.none
-                : fmt(messages.count, { used: row.used, limit: row.limit })}
+                : fmt({
+                    template: messages.count,
+                    variables: { used: row.used, limit: row.limit },
+                  })}
             </dd>
             {row.limit > 0 && (
               <dd className="col-span-2 mt-2">
@@ -266,7 +284,10 @@ function FreeUsageCard() {
         {[
           [
             messages.history,
-            fmt(messages.historyValue, { days: FREE_LIMITS.historyDays }),
+            fmt({
+              template: messages.historyValue,
+              variables: { days: FREE_LIMITS.historyDays },
+            }),
           ],
           [messages.reminders, messages.proOnly],
           [messages.csv, messages.proOnly],

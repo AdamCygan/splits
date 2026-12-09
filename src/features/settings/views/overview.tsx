@@ -23,7 +23,7 @@ const stepRoutes: Record<SetupStep, string> = {
 
 /** Przegląd: lista kroków na start z podsumowaniem tego, co już ustawione. */
 export function SettingsOverview() {
-  const messages = useMessages(settingsMessages)
+  const messages = useMessages({ dictionary: settingsMessages })
   const { locale } = useI18n()
   const format = useFormat()
   const marked = useSetupSteps()
@@ -33,8 +33,13 @@ export function SettingsOverview() {
   const types = useQuery(taskTypesQuery).data
   const templates = useQuery(templatesQuery).data
 
-  const dayNames = weekdayNames(locale, 'short')
-  const lengthLabel = (days: number) =>
+  const dayNames = weekdayNames({ locale, style: 'short' })
+
+  interface LengthLabelProps {
+    days: number
+  }
+
+  const lengthLabel = ({ days }: LengthLabelProps) =>
     days in messages.sprints.lengths
       ? messages.sprints.lengths[days as 7 | 14 | 21 | 28]
       : format.plural(messages.counts.days, days)
@@ -45,11 +50,14 @@ export function SettingsOverview() {
         id: 'workday',
         done: marked.includes('workday'),
         summary: settings
-          ? fmt(messages.overview.steps.workday.done, {
-              hours: format.minutes(settings.workdayTargetMinutes),
-              days: settings.workingDays
-                .map((workingDay) => dayNames[workingDay])
-                .join(', '),
+          ? fmt({
+              template: messages.overview.steps.workday.done,
+              variables: {
+                hours: format.minutes(settings.workdayTargetMinutes),
+                days: settings.workingDays
+                  .map((workingDay) => dayNames[workingDay])
+                  .join(', '),
+              },
             })
           : null,
       },
@@ -57,9 +65,12 @@ export function SettingsOverview() {
         id: 'sprints',
         done: marked.includes('sprints') || Boolean(cadence),
         summary: cadence
-          ? fmt(messages.overview.steps.sprints.done, {
-              length: lengthLabel(cadence.lengthDays),
-              date: formatDate(locale, cadence.anchorDate),
+          ? fmt({
+              template: messages.overview.steps.sprints.done,
+              variables: {
+                length: lengthLabel({ days: cadence.lengthDays }),
+                date: formatDate({ locale, date: cadence.anchorDate }),
+              },
             })
           : null,
       },
@@ -103,9 +114,12 @@ export function SettingsOverview() {
             {messages.overview.progressLabel}
           </span>
           <span className="text-ink-soft">
-            {fmt(messages.overview.progress, {
-              done: doneCount,
-              total: steps.length,
+            {fmt({
+              template: messages.overview.progress,
+              variables: {
+                done: doneCount,
+                total: steps.length,
+              },
             })}
           </span>
         </div>
@@ -115,9 +129,12 @@ export function SettingsOverview() {
           aria-valuemin={0}
           aria-valuemax={steps.length}
           aria-valuenow={doneCount}
-          aria-valuetext={fmt(messages.overview.progress, {
-            done: doneCount,
-            total: steps.length,
+          aria-valuetext={fmt({
+            template: messages.overview.progress,
+            variables: {
+              done: doneCount,
+              total: steps.length,
+            },
           })}
           className="h-2 overflow-hidden rounded-full bg-muted"
         >

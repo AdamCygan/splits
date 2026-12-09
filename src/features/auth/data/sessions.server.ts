@@ -14,16 +14,22 @@ export interface ActiveSession {
   current: boolean
 }
 
+export interface ActiveSessionsProps {
+  rows: ReadonlyArray<Row>
+  currentFamily: string | null
+  now?: Date
+}
+
 /**
  * Aktywne sesje = rodziny refresh tokenów, których najnowszy token nie jest unieważniony
  * ani przeterminowany. Start rodziny to logowanie, najnowszy token to ostatnia aktywność.
  * Bieżące urządzenie pierwsze, potem od ostatnio używanego.
  */
-export function activeSessions(
-  rows: ReadonlyArray<Row>,
-  currentFamily: string | null,
+export function activeSessions({
+  rows,
+  currentFamily,
   now = new Date(),
-): Array<ActiveSession> {
+}: ActiveSessionsProps): Array<ActiveSession> {
   const families = new Map<string, Array<Row>>()
 
   for (const row of rows) {

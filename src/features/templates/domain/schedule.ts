@@ -12,15 +12,20 @@ export interface ScheduledMeeting {
   end: string
 }
 
+export interface ScheduledOnProps {
+  templates: ReadonlyArray<QuickTemplate>
+  date: string
+}
+
 /**
  * Powtarzane szablony (np. daily) zaplanowane na `date`, od najwcześniejszego.
  * Koniec = start + czas trwania szablonu (najpóźniej 23:59).
  */
-export function scheduledOn(
-  templates: ReadonlyArray<QuickTemplate>,
-  date: string,
-): Array<ScheduledMeeting> {
-  const day = weekday(date)
+export function scheduledOn({
+  templates,
+  date,
+}: ScheduledOnProps): Array<ScheduledMeeting> {
+  const day = weekday({ value: date })
 
   return templates
     .flatMap((template) => {
@@ -33,18 +38,25 @@ export function scheduledOn(
         return []
       }
 
-      const end = Math.min(toMinutes(slot.time) + duration, 23 * 60 + 59)
+      const end = Math.min(
+        toMinutes({ time: slot.time }) + duration,
+        23 * 60 + 59,
+      )
 
-      return [{ template, start: slot.time, end: fromMinutes(end) }]
+      return [
+        { template, start: slot.time, end: fromMinutes({ minutes: end }) },
+      ]
     })
     .sort((left, right) => left.start.localeCompare(right.start))
 }
 
+export interface IsLoggedProps {
+  entries: ReadonlyArray<Pick<TimeEntry, 'taskTypeId' | 'title'>>
+  template: Pick<QuickTemplate, 'taskTypeId' | 'title'>
+}
+
 /** Czy spotkanie z szablonu jest już wpisane tego dnia (ten sam typ i tytuł). */
-export function isLogged(
-  entries: ReadonlyArray<Pick<TimeEntry, 'taskTypeId' | 'title'>>,
-  template: Pick<QuickTemplate, 'taskTypeId' | 'title'>,
-) {
+export function isLogged({ entries, template }: IsLoggedProps) {
   const title = template.title.trim().toLocaleLowerCase()
 
   return entries.some(
@@ -54,21 +66,30 @@ export function isLogged(
   )
 }
 
+export interface SameTimeProps {
+  schedule: TemplateSchedule
+}
+
 /** Godzina wspólna dla wszystkich dni harmonogramu; null = dni mają różne godziny. */
-export function sameTime(schedule: TemplateSchedule): string | null {
+export function sameTime({ schedule }: SameTimeProps): string | null {
   const times = new Set(schedule.map((slot) => slot.time))
 
   return times.size === 1 ? schedule[0]!.time : null
+}
+
+export interface ScheduleRunsProps {
+  schedule: TemplateSchedule
+  weekStartsOn: number
 }
 
 /**
  * Harmonogram do krótkiego opisu: kolejne dni tygodnia (od `weekStartsOn`) z tą samą
  * godziną łączą się w jeden przedział, np. pn 10:00, wt–pt 9:30.
  */
-export function scheduleRuns(
-  schedule: TemplateSchedule,
-  weekStartsOn: number,
-): Array<{ from: number; to: number; time: string }> {
+export function scheduleRuns({
+  schedule,
+  weekStartsOn,
+}: ScheduleRunsProps): Array<{ from: number; to: number; time: string }> {
   const order = Array.from(
     { length: 7 },
     (_unused, index) => (weekStartsOn + index) % 7,

@@ -23,19 +23,24 @@ export function ScheduledToday({ viewModel }: ScheduledTodayProps) {
   const messages = viewModel.t.scheduled
   const format = useFormat()
   const timeZone = useQuery(settingsQuery).data?.timezone
-  const entries = useQuery(entriesQuery(viewModel.workDate)).data ?? []
-  const dayOff = useQuery(daysOffQuery(viewModel.workDate, viewModel.workDate))
-    .data?.[0]
-  const meetings = scheduledOn(viewModel.templates, viewModel.workDate)
+  const entries =
+    useQuery(entriesQuery({ workDate: viewModel.workDate })).data ?? []
+  const dayOff = useQuery(
+    daysOffQuery({ from: viewModel.workDate, to: viewModel.workDate }),
+  ).data?.[0]
+  const meetings = scheduledOn({
+    templates: viewModel.templates,
+    date: viewModel.workDate,
+  })
   const hasNothingScheduled = meetings.length === 0 || dayOff
   if (hasNothingScheduled) {
     return null
   }
 
-  const now = viewModel.isToday ? nowTimeIn(timeZone) : '24:00'
+  const now = viewModel.isToday ? nowTimeIn({ timeZone }) : '24:00'
   const rows = meetings.map((scheduledMeeting) => ({
     ...scheduledMeeting,
-    logged: isLogged(entries, scheduledMeeting.template),
+    logged: isLogged({ entries, template: scheduledMeeting.template }),
     started: scheduledMeeting.start <= now,
   }))
   const open = rows.filter((row) => !row.logged && row.started)
@@ -56,7 +61,7 @@ export function ScheduledToday({ viewModel }: ScheduledTodayProps) {
             disabled={viewModel.busy}
             onClick={() => viewModel.logAll(open)}
           >
-            {fmt(messages.logAll, { n: open.length })}
+            {fmt({ template: messages.logAll, variables: { n: open.length } })}
           </Button>
         )}
       </div>
@@ -92,9 +97,12 @@ export function ScheduledToday({ viewModel }: ScheduledTodayProps) {
                   size="sm"
                   disabled={viewModel.busy}
                   onClick={() => viewModel.use(row.template, row)}
-                  aria-label={fmt(messages.logNamed, {
-                    name: row.template.label,
-                    time: when,
+                  aria-label={fmt({
+                    template: messages.logNamed,
+                    variables: {
+                      name: row.template.label,
+                      time: when,
+                    },
                   })}
                 >
                   <Plus aria-hidden className="size-4" />

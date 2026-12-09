@@ -6,8 +6,12 @@ import { ensureSession, getCurrentUser, startSession } from '../data/session'
 
 let starting: Promise<ApiFailure | null> | null = null
 
+interface OpenDemoProps {
+  locale: Locale
+}
+
 /** Zakłada konto demo, chyba że ktoś już jest zalogowany. Zwraca błąd albo null. */
-async function openDemo(locale: Locale): Promise<ApiFailure | null> {
+async function openDemo({ locale }: OpenDemoProps): Promise<ApiFailure | null> {
   const hasSession = getCurrentUser() ?? (await ensureSession())
   if (hasSession) {
     return null
@@ -19,10 +23,14 @@ async function openDemo(locale: Locale): Promise<ApiFailure | null> {
     return result.error
   }
 
-  startSession(result.value)
-  track('demo_started', { locale })
+  startSession({ auth: result.value })
+  track({ event: 'demo_started', properties: { locale } })
 
   return null
+}
+
+export interface StartDemoProps {
+  locale: Locale
 }
 
 /**
@@ -30,8 +38,10 @@ async function openDemo(locale: Locale): Promise<ApiFailure | null> {
  * Kto jest już zalogowany (także w trwającym demo), zostaje na swoim koncie.
  * Jedno wywołanie naraz, nawet gdy komponent zamontuje się dwa razy.
  */
-export function startDemo(locale: Locale): Promise<ApiFailure | null> {
-  starting ??= openDemo(locale).finally(() => {
+export function startDemo({
+  locale,
+}: StartDemoProps): Promise<ApiFailure | null> {
+  starting ??= openDemo({ locale }).finally(() => {
     starting = null
   })
 

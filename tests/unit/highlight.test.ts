@@ -4,17 +4,21 @@ import {
   markdownLines,
 } from '../../src/shared/domain/highlight'
 
-const joined = (lines: ReturnType<typeof markdownLines>) =>
+interface JoinedProps {
+  lines: ReturnType<typeof markdownLines>
+}
+
+const joined = ({ lines }: JoinedProps) =>
   lines
     .map((markdownLine) => markdownLine.parts.map((part) => part.text).join(''))
     .join('\n')
 
 describe('code highlighting', () => {
   it('Should mark keywords, strings, numbers, comments and types', () => {
-    const parts = highlightCodeLine(
-      "const retries = 3 // max\nawait send('x')".split('\n')[0]!,
-      'ts',
-    )
+    const parts = highlightCodeLine({
+      line: "const retries = 3 // max\nawait send('x')".split('\n')[0]!,
+      language: 'ts',
+    })
 
     expect(parts).toEqual([
       { text: 'const', kind: 'keyword' },
@@ -23,7 +27,9 @@ describe('code highlighting', () => {
       { text: ' ' },
       { text: '// max', kind: 'comment' },
     ])
-    expect(highlightCodeLine('new Retry("a\\"b")', 'ts')).toEqual([
+    expect(
+      highlightCodeLine({ line: 'new Retry("a\\"b")', language: 'ts' }),
+    ).toEqual([
       { text: 'new', kind: 'keyword' },
       { text: ' ' },
       { text: 'Retry', kind: 'type' },
@@ -34,16 +40,22 @@ describe('code highlighting', () => {
   })
 
   it('Should know hash comments and SQL keywords', () => {
-    expect(highlightCodeLine('x = 1  # note', 'py').at(-1)).toEqual({
+    expect(
+      highlightCodeLine({ line: 'x = 1  # note', language: 'py' }).at(-1),
+    ).toEqual({
       text: '# note',
       kind: 'comment',
     })
-    expect(highlightCodeLine('SELECT id FROM t', 'sql')[0]).toEqual({
+    expect(
+      highlightCodeLine({ line: 'SELECT id FROM t', language: 'sql' })[0],
+    ).toEqual({
       text: 'SELECT',
       kind: 'keyword',
     })
     // Liczba w nazwie to nie liczba.
-    expect(highlightCodeLine('v2', 'ts')).toEqual([{ text: 'v2' }])
+    expect(highlightCodeLine({ line: 'v2', language: 'ts' })).toEqual([
+      { text: 'v2' },
+    ])
   })
 })
 
@@ -58,10 +70,10 @@ describe('markdown in the editor', () => {
     'See https://timeblame.com',
     '',
   ].join('\n')
-  const lines = markdownLines(text)
+  const lines = markdownLines({ text })
 
   it('Should keep every character, so the layer lines up with the text field', () => {
-    expect(joined(lines)).toBe(text)
+    expect(joined({ lines })).toBe(text)
     expect(lines).toHaveLength(8)
   })
 
@@ -94,7 +106,7 @@ describe('markdown in the editor', () => {
   })
 
   it('Should treat an unclosed code block as code until the end', () => {
-    const open = markdownLines('```\nlet x\n- not a list')
+    const open = markdownLines({ text: '```\nlet x\n- not a list' })
 
     expect(open.map((markdownLine) => markdownLine.kind)).toEqual([
       'fence',
@@ -104,8 +116,8 @@ describe('markdown in the editor', () => {
   })
 
   it('Should leave snake_case and plain text alone', () => {
-    expect(markdownLines('Fix snake_case_var now')[0]!.parts).toEqual([
-      { text: 'Fix snake_case_var now' },
-    ])
+    expect(markdownLines({ text: 'Fix snake_case_var now' })[0]!.parts).toEqual(
+      [{ text: 'Fix snake_case_var now' }],
+    )
   })
 })

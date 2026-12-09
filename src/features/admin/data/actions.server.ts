@@ -21,13 +21,24 @@ export const actionsInput = z.object({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
 })
 
-export const like = (value: string) => `%${value.replace(/[\\%_]/g, '\\$&')}%`
+export interface LikeProps {
+  value: string
+}
 
-export async function listActions(input: z.infer<typeof actionsInput>) {
+export const like = ({ value }: LikeProps) =>
+  `%${value.replace(/[\\%_]/g, '\\$&')}%`
+
+export interface ListActionsProps {
+  input: z.infer<typeof actionsInput>
+}
+
+export async function listActions({ input }: ListActionsProps) {
   const where = and(
-    input.admin ? ilike(adminActions.adminEmail, like(input.admin)) : undefined,
+    input.admin
+      ? ilike(adminActions.adminEmail, like({ value: input.admin }))
+      : undefined,
     input.target
-      ? or(ilike(adminActions.targetEmail, like(input.target)))
+      ? or(ilike(adminActions.targetEmail, like({ value: input.target })))
       : undefined,
     input.targetId ? eq(adminActions.targetUserId, input.targetId) : undefined,
     input.action ? eq(adminActions.action, input.action) : undefined,
@@ -43,17 +54,20 @@ export async function listActions(input: z.infer<typeof actionsInput>) {
       .offset((input.page - 1) * PAGE_SIZE),
   ])
 
+  const items = rows.map((row) => ({
+    id: row.id,
+    adminEmail: row.adminEmail,
+    targetUserId: row.targetUserId,
+    targetEmail: row.targetEmail,
+    action: row.action,
+    detail: row.detail,
+    createdAt: row.createdAt.toISOString(),
+  }))
+  const totalValue = total?.count ?? 0
+
   return {
-    items: rows.map((row) => ({
-      id: row.id,
-      adminEmail: row.adminEmail,
-      targetUserId: row.targetUserId,
-      targetEmail: row.targetEmail,
-      action: row.action,
-      detail: row.detail,
-      createdAt: row.createdAt.toISOString(),
-    })),
-    total: total?.count ?? 0,
+    items,
+    total: totalValue,
     page: input.page,
     pageSize: PAGE_SIZE,
   }

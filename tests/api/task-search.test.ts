@@ -12,21 +12,28 @@ interface Result {
 
 describe('task search', () => {
   it('Should find tasks by title or link, finished ones too, and only your own', async () => {
-    const { apiClient } = await registered('en', { pro: true })
+    const { apiClient } = await registered({ locale: 'en', pro: true })
     const types =
       await apiClient.get<
         Array<{ id: string; kind: string; storyPointsRequirement: string }>
       >('/task-types')
     const task = types.body.find((taskType) => taskType.kind === 'task')!
-    const today = todayIn('Europe/Warsaw')
-    const log = (title: string, link: string | null, daysAgo: number) =>
+    const today = todayIn({ timeZone: 'Europe/Warsaw' })
+
+    interface LogProps {
+      title: string
+      link: string | null
+      daysAgo: number
+    }
+
+    const log = ({ title, link, daysAgo }: LogProps) =>
       apiClient.post<{ id: string }>('/time-entries', {
         taskTypeId: task.id,
         projectId: null,
         title,
         link,
         storyPoints: task.storyPointsRequirement === 'required' ? 3 : null,
-        workDate: addDays(today, -daysAgo),
+        workDate: addDays({ value: today, days: -daysAgo }),
         startTime: null,
         endTime: null,
         durationMinutes: 45,
@@ -34,9 +41,13 @@ describe('task search', () => {
         running: false,
       })
 
-    await log('Refund ledger', null, 20)
-    await log('Refund ledger', null, 18)
-    await log('Checkout copy', 'https://acme.atlassian.net/browse/PAY-777', 3)
+    await log({ title: 'Refund ledger', link: null, daysAgo: 20 })
+    await log({ title: 'Refund ledger', link: null, daysAgo: 18 })
+    await log({
+      title: 'Checkout copy',
+      link: 'https://acme.atlassian.net/browse/PAY-777',
+      daysAgo: 3,
+    })
     await apiClient.post('/time-entries/task/finish', {
       ref: { taskTypeId: task.id, title: 'Refund ledger', link: null },
       finished: true,
@@ -78,21 +89,28 @@ describe('task search', () => {
   })
 
   it('Should search notes and every word, ranking title matches first', async () => {
-    const { apiClient } = await registered('en', { pro: true })
+    const { apiClient } = await registered({ locale: 'en', pro: true })
     const types =
       await apiClient.get<
         Array<{ id: string; kind: string; storyPointsRequirement: string }>
       >('/task-types')
     const task = types.body.find((taskType) => taskType.kind === 'task')!
-    const today = todayIn('Europe/Warsaw')
-    const log = (title: string, note: string | null, daysAgo: number) =>
+    const today = todayIn({ timeZone: 'Europe/Warsaw' })
+
+    interface LogParams {
+      title: string
+      note: string | null
+      daysAgo: number
+    }
+
+    const log = ({ title, note, daysAgo }: LogParams) =>
       apiClient.post<{ id: string }>('/time-entries', {
         taskTypeId: task.id,
         projectId: null,
         title,
         link: null,
         storyPoints: task.storyPointsRequirement === 'required' ? 3 : null,
-        workDate: addDays(today, -daysAgo),
+        workDate: addDays({ value: today, days: -daysAgo }),
         startTime: null,
         endTime: null,
         durationMinutes: 30,
@@ -100,14 +118,14 @@ describe('task search', () => {
         running: false,
       })
 
-    await log('Webhook retry queue', null, 20)
-    await log(
-      'Payment gateway',
-      '- [ ] **Retry** policy for webhook 5xx responses',
-      2,
-    )
-    await log('Payment gateway', null, 1)
-    await log('Ledger export', 'Nothing about it', 1)
+    await log({ title: 'Webhook retry queue', note: null, daysAgo: 20 })
+    await log({
+      title: 'Payment gateway',
+      note: '- [ ] **Retry** policy for webhook 5xx responses',
+      daysAgo: 2,
+    })
+    await log({ title: 'Payment gateway', note: null, daysAgo: 1 })
+    await log({ title: 'Ledger export', note: 'Nothing about it', daysAgo: 1 })
 
     type Ranked = Result & { snippet: string | null }
     const response = await apiClient.get<Array<Ranked>>(

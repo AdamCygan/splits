@@ -22,8 +22,8 @@ export interface AdminUserPageProps {
  * bezpieczeństwo, płatności, historia zmian i usunięcie.
  */
 export function AdminUserPage({ id }: AdminUserPageProps) {
-  const messages = useMessages(adminMessages)
-  const viewModel = useUserPageViewModel(id)
+  const messages = useMessages({ dictionary: adminMessages })
+  const viewModel = useUserPageViewModel({ id })
   const user = viewModel.user
   const back = (
     <Link

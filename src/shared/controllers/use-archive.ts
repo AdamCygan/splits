@@ -13,34 +13,42 @@ export interface ArchiveOptions {
   messages: { archived: string; restored: string }
 }
 
+export interface ArchiveProps<TData> {
+  setArchived: (id: string, archived: boolean) => R<TData>
+  options: ArchiveOptions
+}
+
 /**
  * Archiwizacja i przywracanie pozycji ustawień (rodzaje pracy, projekty, statusy):
  * jedna mutacja z odświeżeniem listy i komunikatem „Zarchiwizowano/Przywrócono {name}”.
  */
-export function useArchive<TData>(
-  setArchived: (id: string, archived: boolean) => R<TData>,
-  options: ArchiveOptions,
-) {
-  const mutation = useDataMutation(
-    ({ id, archived }: Named & { archived: boolean }) =>
+export function useArchive<TData>({
+  setArchived,
+  options,
+}: ArchiveProps<TData>) {
+  const mutation = useDataMutation({
+    callback: ({ id, archived }: Named & { archived: boolean }) =>
       setArchived(id, archived),
-    {
+    options: {
       invalidate: [options.invalidate],
       success: (_result, change) =>
-        fmt(
-          change.archived
+        fmt({
+          template: change.archived
             ? options.messages.archived
             : options.messages.restored,
-          { name: change.name },
-        ),
+          variables: { name: change.name },
+        }),
     },
-  )
+  })
+
+  const archive = ({ id, name }: Named) =>
+    mutation.mutate({ id, name, archived: true })
+  const restore = ({ id, name }: Named) =>
+    mutation.mutate({ id, name, archived: false })
 
   return {
     pending: mutation.isPending,
-    archive: ({ id, name }: Named) =>
-      mutation.mutate({ id, name, archived: true }),
-    restore: ({ id, name }: Named) =>
-      mutation.mutate({ id, name, archived: false }),
+    archive,
+    restore,
   }
 }

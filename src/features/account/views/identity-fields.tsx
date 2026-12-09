@@ -27,7 +27,7 @@ export function IdentityFields({
   passwordError,
   codeError,
 }: IdentityFieldsProps) {
-  const messages = useMessages(settingsMessages).security
+  const messages = useMessages({ dictionary: settingsMessages }).security
 
   return (
     <>

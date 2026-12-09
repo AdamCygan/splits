@@ -43,7 +43,11 @@ function snapshot(): Array<SetupStep> {
   return cache.value
 }
 
-export function markSetupStep(step: SetupStep) {
+export interface MarkSetupStepProps {
+  step: SetupStep
+}
+
+export function markSetupStep({ step }: MarkSetupStepProps) {
   const steps = read()
   const isDone = steps.includes(step)
   if (isDone) {

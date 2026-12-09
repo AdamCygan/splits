@@ -38,7 +38,7 @@ export const Route = createFileRoute('/_auth/register')({
 
 function RegisterPage() {
   const { plan, interval = 'year' } = Route.useSearch()
-  const messages = useMessages(authMessages)
+  const messages = useMessages({ dictionary: authMessages })
   const pro = plan === 'pro'
   const note = pro ? messages.register.planNote[interval] : null
   const checkoutUrl = `/app/checkout?interval=${interval}`

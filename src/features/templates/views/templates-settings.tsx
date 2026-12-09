@@ -43,28 +43,35 @@ import { useSaveTemplate, useTemplates } from '../controllers/use-templates'
 const ANY = '__any'
 
 export function TemplateSettings() {
-  const messages = useMessages(settingsMessages).templates
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).templates
+  const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
   const types = useQuery(taskTypesQuery).data ?? []
   const projects = useQuery(projectsQuery).data ?? []
-  const limits = useMessages(billingMessages).limits
+  const limits = useMessages({ dictionary: billingMessages }).limits
   const [editing, setEditing] = useState<QuickTemplate | 'new' | null>(null)
   const [deleting, setDeleting] = useState<QuickTemplate | null>(null)
   const [announcer, announce] = useAnnouncer()
   const { locale } = useI18n()
   const weekStartsOn = useQuery(settingsQuery).data?.weekStartsOn ?? 1
-  const shortDays = weekdayNames(locale, 'short')
+  const shortDays = weekdayNames({ locale, style: 'short' })
+
+  interface DescribeScheduleProps {
+    schedule: QuickTemplate['schedule']
+  }
+
   /** „pn 10:00, wt–pt 9:30” */
-  const describeSchedule = (schedule: QuickTemplate['schedule']) =>
-    scheduleRuns(schedule, weekStartsOn)
+  const describeSchedule = ({ schedule }: DescribeScheduleProps) =>
+    scheduleRuns({ schedule, weekStartsOn })
       .map(
         (scheduleRun) =>
           `${shortDays[scheduleRun.from]}${scheduleRun.to !== scheduleRun.from ? `–${shortDays[scheduleRun.to]}` : ''} ${format.time(scheduleRun.time)}`,
       )
       .join(', ')
 
-  const { reorder, remove, atLimit } = useTemplates(() => setDeleting(null))
+  const { reorder, remove, atLimit } = useTemplates({
+    onRemoved: () => setDeleting(null),
+  })
 
   return (
     <div>
@@ -114,15 +121,18 @@ export function TemplateSettings() {
                         itemName={template.label}
                         onMove={(from, to) => {
                           reorder.mutate(
-                            move(templates, from, to).map(
+                            move({ list: templates, from, to }).map(
                               (listedTemplate) => listedTemplate.id,
                             ),
                           )
                           announce(
-                            fmt(messages.moved, {
-                              name: template.label,
-                              position: to + 1,
-                              total: templates.length,
+                            fmt({
+                              template: messages.moved,
+                              variables: {
+                                name: template.label,
+                                position: to + 1,
+                                total: templates.length,
+                              },
                             }),
                           )
                         }}
@@ -131,7 +141,10 @@ export function TemplateSettings() {
                         <span className="w-16 shrink-0">
                           {template.hotkey ? (
                             <Kbd variant="key">
-                              {fmt(messages.shortcut, { n: template.hotkey })}
+                              {fmt({
+                                template: messages.shortcut,
+                                variables: { n: template.hotkey },
+                              })}
                             </Kbd>
                           ) : (
                             <span className="text-xs text-ink-soft">
@@ -145,9 +158,12 @@ export function TemplateSettings() {
                         <div className="min-w-0 flex-1">
                           <h3 className="font-semibold">{template.label}</h3>
                           <p className="truncate text-sm text-ink-soft">
-                            {fmt(messages.summary, {
-                              type: type?.name ?? '—',
-                              duration,
+                            {fmt({
+                              template: messages.summary,
+                              variables: {
+                                type: type?.name ?? '—',
+                                duration,
+                              },
                             })}
                             {template.storyPoints !== null && (
                               <>, {format.sp(template.storyPoints)}</>
@@ -161,8 +177,13 @@ export function TemplateSettings() {
                           </p>
                           {template.schedule.length > 0 && (
                             <p className="text-sm text-ink-soft">
-                              {fmt(messages.schedule.summary, {
-                                when: describeSchedule(template.schedule),
+                              {fmt({
+                                template: messages.schedule.summary,
+                                variables: {
+                                  when: describeSchedule({
+                                    schedule: template.schedule,
+                                  }),
+                                },
                               })}
                             </p>
                           )}
@@ -206,7 +227,10 @@ export function TemplateSettings() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title={fmt(messages.deleteTitle, { name: deleting?.label ?? '' })}
+        title={fmt({
+          template: messages.deleteTitle,
+          variables: { name: deleting?.label ?? '' },
+        })}
         description={messages.deleteText}
         confirmLabel={app.actions.delete}
         cancelLabel={app.actions.cancel}
@@ -224,17 +248,17 @@ interface TemplateDialogProps {
 }
 
 function TemplateDialog({ template, onClose }: TemplateDialogProps) {
-  const messages = useMessages(settingsMessages).templates
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).templates
+  const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
-  const types = selectable(
-    useQuery(taskTypesQuery).data ?? [],
-    template?.taskTypeId,
-  )
-  const projects = selectable(
-    useQuery(projectsQuery).data ?? [],
-    template?.projectId,
-  )
+  const types = selectable({
+    items: useQuery(taskTypesQuery).data ?? [],
+    currentId: template?.taskTypeId,
+  })
+  const projects = selectable({
+    items: useQuery(projectsQuery).data ?? [],
+    currentId: template?.projectId,
+  })
   const scale = useQuery(scaleQuery).data ?? []
   const others = (useQuery(templatesQuery).data ?? []).filter(
     (otherTemplate) => otherTemplate.id !== template?.id,
@@ -250,7 +274,7 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
     hotkey: template?.hotkey?.toString() ?? '',
   })
   const [schedule, setSchedule] = useState(() =>
-    scheduleDraft(template?.schedule ?? []),
+    scheduleDraft({ schedule: template?.schedule ?? [] }),
   )
   const weekStartsOn = useQuery(settingsQuery).data?.weekStartsOn ?? 1
   const [submitted, setSubmitted] = useState(false)
@@ -275,7 +299,10 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
         ? null
         : messages.durationError,
   }
-  const scheduleIssues = scheduleErrors(schedule, messages.schedule)
+  const scheduleIssues = scheduleErrors({
+    draft: schedule,
+    scheduleErrorMessages: messages.schedule,
+  })
   const durationMissing =
     schedule.enabled && duration === null
       ? messages.schedule.durationNeeded
@@ -290,7 +317,12 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
   const selectedType = types.find(
     (archivable) => archivable.id === draft.taskTypeId,
   )
-  const show = (error: string | null) => (submitted ? error : null)
+
+  interface ShowProps {
+    error: string | null
+  }
+
+  const show = ({ error }: ShowProps) => (submitted ? error : null)
 
   const onSubmit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
@@ -313,7 +345,7 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
       projectId: draft.projectId === ANY ? null : draft.projectId || null,
       askProject: draft.projectId === ANY,
       hotkey: draft.hotkey === '' ? null : Number(draft.hotkey),
-      schedule: scheduleFromDraft(schedule),
+      schedule: scheduleFromDraft({ draft: schedule }),
     })
   }
 
@@ -322,7 +354,10 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
       <DialogContent
         title={
           template
-            ? fmt(messages.dialog.editTitle, { name: template.label })
+            ? fmt({
+                template: messages.dialog.editTitle,
+                variables: { name: template.label },
+              })
             : messages.dialog.addTitle
         }
         description={messages.dialog.description}
@@ -357,7 +392,7 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
             <Field
               label={messages.fields.label}
               hint={messages.fields.labelHint}
-              error={show(errors.label)}
+              error={show({ error: errors.label })}
             >
               {(fieldProps) => (
                 <Input
@@ -389,7 +424,10 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
               )}
             </Field>
           </div>
-          <Field label={messages.fields.title} error={show(errors.title)}>
+          <Field
+            label={messages.fields.title}
+            error={show({ error: errors.title })}
+          >
             {(fieldProps) => (
               <Input
                 {...fieldProps}
@@ -405,7 +443,7 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
             <Field
               label={messages.fields.duration}
               hint={messages.fields.durationHint}
-              error={show(errors.duration ?? durationMissing)}
+              error={show({ error: errors.duration ?? durationMissing })}
             >
               {(fieldProps) => (
                 <Input
@@ -433,11 +471,14 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
                     }
                   >
                     <option value="">
-                      {fmt(messages.fields.spDefault, {
-                        sp:
-                          selectedType?.defaultStoryPoints != null
-                            ? format.sp(selectedType.defaultStoryPoints)
-                            : messages.fields.spNone,
+                      {fmt({
+                        template: messages.fields.spDefault,
+                        variables: {
+                          sp:
+                            selectedType?.defaultStoryPoints != null
+                              ? format.sp(selectedType.defaultStoryPoints)
+                              : messages.fields.spNone,
+                        },
                       })}
                     </option>
                     {scale.map((step) => (
@@ -480,7 +521,9 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
             <Field
               label={messages.fields.hotkey}
               error={
-                submitted ? mutationFieldError(save.error, 'hotkey') : null
+                submitted
+                  ? mutationFieldError({ error: save.error, field: 'hotkey' })
+                  : null
               }
             >
               {(fieldProps) => (
@@ -505,11 +548,17 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
                           disabled={Boolean(taken)}
                         >
                           {taken
-                            ? fmt(messages.usedBy, {
-                                n: part,
-                                label: taken.label,
+                            ? fmt({
+                                template: messages.usedBy,
+                                variables: {
+                                  n: part,
+                                  label: taken.label,
+                                },
                               })
-                            : fmt(messages.shortcut, { n: part })}
+                            : fmt({
+                                template: messages.shortcut,
+                                variables: { n: part },
+                              })}
                         </option>
                       )
                     },

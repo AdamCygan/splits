@@ -5,15 +5,15 @@ import { keys } from '#/shared/data/query-keys'
 
 export const meQuery = queryOptions({
   queryKey: keys.me,
-  queryFn: () => unwrap(accountApi.me()),
+  queryFn: () => unwrap({ promise: accountApi.me() }),
 })
 
 export const securityQuery = queryOptions({
   queryKey: keys.security,
-  queryFn: () => unwrap(accountApi.security()),
+  queryFn: () => unwrap({ promise: accountApi.security() }),
 })
 
 export const sessionsQuery = queryOptions({
   queryKey: keys.sessions,
-  queryFn: () => unwrap(accountApi.sessions()),
+  queryFn: () => unwrap({ promise: accountApi.sessions() }),
 })

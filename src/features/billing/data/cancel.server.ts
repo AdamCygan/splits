@@ -6,8 +6,14 @@ import { subscriptions } from '#/server/db/schema'
 
 import { stripe } from './stripe.server'
 
+export interface CancelSubscriptionsForProps {
+  userId: string
+}
+
 /** Przy usuwaniu konta: aktywne subskrypcje kończą się od razu (bez dalszych obciążeń). */
-export async function cancelSubscriptionsFor(userId: string) {
+export async function cancelSubscriptionsFor({
+  userId,
+}: CancelSubscriptionsForProps) {
   const rows = await database
     .select({ id: subscriptions.id, status: subscriptions.status })
     .from(subscriptions)

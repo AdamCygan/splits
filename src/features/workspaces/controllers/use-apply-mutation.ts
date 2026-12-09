@@ -25,22 +25,29 @@ export interface ApplyMutationOptions<TVars, TData> {
   asks?: (variables: TVars) => boolean
 }
 
+export interface ApplyMutationProps<TVars, TData> {
+  kind: ApplyKind
+  callback: (variables: TVars, apply: ApplyTo) => R<TData>
+  options: ApplyMutationOptions<TVars, TData>
+}
+
 /**
  * Mutacja zmiany, która może trafić do wszystkich przestrzeni (dni wolne, sprinty, rodzaje
  * pracy…). `mutate` najpierw ustala, gdzie ją zastosować (zapamiętany wybór albo pytanie),
  * a anulowane pytanie nic nie zapisuje. Komunikat po zapisie mówi, gdy zmiana poszła wszędzie.
  */
-export function useApplyMutation<TVars, TData>(
-  kind: ApplyKind,
-  callback: (variables: TVars, apply: ApplyTo) => R<TData>,
-  options: ApplyMutationOptions<TVars, TData>,
-) {
-  const messages = useMessages(workspacesMessages).apply
+export function useApplyMutation<TVars, TData>({
+  kind,
+  callback,
+  options,
+}: ApplyMutationProps<TVars, TData>) {
+  const messages = useMessages({ dictionary: workspacesMessages }).apply
   const target = useApplyTarget()
   const { success, onSuccess, asks } = options
-  const inner = useDataMutation(
-    ({ variables, apply }: Applied<TVars>) => callback(variables, apply),
-    {
+  const inner = useDataMutation({
+    callback: ({ variables, apply }: Applied<TVars>) =>
+      callback(variables, apply),
+    options: {
       invalidate: options.invalidate,
       success: success
         ? (data, applied) => {
@@ -56,7 +63,7 @@ export function useApplyMutation<TVars, TData>(
         ? (data, applied) => onSuccess(data, applied.variables)
         : undefined,
     },
-  )
+  })
   const { mutate: run, mutateAsync: runAsync } = inner
   const resolve = useCallback(
     async (variables: TVars) =>

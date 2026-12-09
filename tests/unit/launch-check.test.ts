@@ -24,19 +24,21 @@ const ready = {
 
 describe('launchProblems', () => {
   it('Should pass with real company data', () => {
-    expect(launchProblems(ready)).toEqual([])
+    expect(launchProblems({ input: ready })).toEqual([])
   })
 
   it('Should list every placeholder and example address', () => {
     const problems = launchProblems({
-      ...ready,
-      legal: {
-        ...ready.legal,
-        operator: { ...ready.legal.operator, ids: '[NIP: …]' },
-        email: { ...ready.legal.email, privacy: 'privacy@example.com' },
+      input: {
+        ...ready,
+        legal: {
+          ...ready.legal,
+          operator: { ...ready.legal.operator, ids: '[NIP: …]' },
+          email: { ...ready.legal.email, privacy: 'privacy@example.com' },
+        },
+        supportEmail: 'support@example.com',
+        appUrl: 'http://localhost:3000',
       },
-      supportEmail: 'support@example.com',
-      appUrl: 'http://localhost:3000',
     })
 
     expect(problems).toHaveLength(4)

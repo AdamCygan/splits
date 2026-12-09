@@ -12,18 +12,24 @@ import type { TaskType, TaskTypeInput } from '../data/dto'
 
 /** Archiwizacja rodzajów pracy i limit własnych rodzajów w planie Free. */
 export function useWorkTypes() {
-  const messages = useMessages(settingsMessages).workTypes
-  const limited = !hasProAccess(useCurrentUser())
-  const archive = useApplyArchive('workTypes', taskTypesApi.setArchived, {
-    invalidate: keys.taskTypes,
-    messages,
+  const messages = useMessages({ dictionary: settingsMessages }).workTypes
+  const limited = !hasProAccess({ user: useCurrentUser() })
+  const archive = useApplyArchive({
+    kind: 'workTypes',
+    setArchived: taskTypesApi.setArchived,
+    options: {
+      invalidate: keys.taskTypes,
+      messages,
+    },
   })
+
+  const atLimit = (customCount: number) =>
+    limited && customCount >= FREE_LIMITS.customWorkTypes
 
   return {
     archive,
     /** Czy plan Free nie pozwala dodać kolejnego własnego rodzaju pracy. */
-    atLimit: (customCount: number) =>
-      limited && customCount >= FREE_LIMITS.customWorkTypes,
+    atLimit,
   }
 }
 
@@ -35,22 +41,22 @@ export interface SaveWorkTypeOptions {
 
 /** Zapis rodzaju pracy (nowy albo zmiana); krok konfiguracji „rodzaje pracy” zaliczony. */
 export function useSaveWorkType({ type, onSaved }: SaveWorkTypeOptions) {
-  const messages = useMessages(settingsMessages).workTypes
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).workTypes
+  const app = useMessages({ dictionary: appMessages })
 
-  return useApplyMutation(
-    'workTypes',
-    (input: TaskTypeInput, apply) =>
+  return useApplyMutation({
+    kind: 'workTypes',
+    callback: (input: TaskTypeInput, apply) =>
       type
         ? taskTypesApi.update(type.id, input, apply)
         : taskTypesApi.create(input, apply),
-    {
+    options: {
       invalidate: [keys.taskTypes],
       success: type ? app.status.saved : messages.created,
       onSuccess: () => {
-        markSetupStep('workTypes')
+        markSetupStep({ step: 'workTypes' })
         onSaved()
       },
     },
-  )
+  })
 }

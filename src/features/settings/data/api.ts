@@ -10,7 +10,12 @@ export interface SettingsApi {
 
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const settingsApi: SettingsApi = {
-  get: () => get('/settings', settingsSchema),
+  get: () => get({ path: '/settings', schema: settingsSchema }),
   update: (input, apply) =>
-    send('PUT', withApply('/settings', apply), settingsSchema, input),
+    send({
+      method: 'PUT',
+      path: withApply({ path: '/settings', apply }),
+      schema: settingsSchema,
+      body: input,
+    }),
 }

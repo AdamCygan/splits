@@ -21,30 +21,30 @@ import { ErrorCode } from '#/shared/domain/error-code'
 export const billingRoutes = new Hono<AppEnv>()
   /** Stan planu i subskrypcji do strony „Plan” i koszyka. */
   .get('/', async (context) => {
-    const user = await currentUser(context.get('userId'))
+    const user = await currentUser({ userId: context.get('userId') })
 
-    return context.json(await getBillingStatus(user))
+    return context.json(await getBillingStatus({ user }))
   })
 
   /** Faktury i paragony ze Stripe (ostatnie 24), z linkami do PDF i strony płatności. */
   .get('/invoices', async (context) => {
-    const user = await currentUser(context.get('userId'))
+    const user = await currentUser({ userId: context.get('userId') })
 
-    return context.json(await getInvoices(user))
+    return context.json(await getInvoices({ user }))
   })
 
   /** Koszyk → Stripe Checkout: subskrypcja Pro płatna z góry za miesiąc albo za rok. */
   .post('/checkout', async (context) => {
-    const user = await currentUser(context.get('userId'))
+    const user = await currentUser({ userId: context.get('userId') })
     // Płatność tylko z potwierdzonym adresem: na niego idą faktury i e-maile o odnowieniu.
     const needsVerifiedEmail = !user.emailVerifiedAt && !user.isDemo
     if (needsVerifiedEmail) {
       throw new ApiError('auth.email_unverified', ErrorCode.Forbidden)
     }
 
-    const { plan, interval } = await body(context, checkoutInput)
+    const { plan, interval } = await body({ context, schema: checkoutInput })
 
-    return context.json(await openCheckout(user, plan, interval))
+    return context.json(await openCheckout({ user, plan, interval }))
   })
 
   /**
@@ -53,16 +53,16 @@ export const billingRoutes = new Hono<AppEnv>()
    */
   .post('/sync', async (context) => {
     const userId = context.get('userId')
-    const { sessionId } = await body(context, syncInput)
+    const { sessionId } = await body({ context, schema: syncInput })
 
-    return context.json(await syncCheckout(userId, sessionId))
+    return context.json(await syncCheckout({ userId, sessionId }))
   })
 
   /** Stripe Customer Portal: faktury, karta, anulowanie na koniec okresu. */
   .post('/portal', async (context) => {
-    const user = await currentUser(context.get('userId'))
+    const user = await currentUser({ userId: context.get('userId') })
 
-    return context.json(await openPortal(user))
+    return context.json(await openPortal({ user }))
   })
 
 /**
@@ -92,7 +92,7 @@ export const stripeWebhookRoutes = new Hono<AppEnv>().post(
       throw new ApiError('validation.invalid', ErrorCode.Validation)
     }
 
-    const handled = await handleStripeEvent(event)
+    const handled = await handleStripeEvent({ event })
 
     return context.json(
       handled ? { received: true } : { received: true, duplicate: true },

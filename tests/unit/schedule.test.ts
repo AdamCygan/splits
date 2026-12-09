@@ -38,60 +38,75 @@ const retro: QuickTemplate = {
 describe('recurring meetings', () => {
   it('Should use the time set for that weekday', () => {
     // 2026-11-23 to poniedziałek, 2026-11-27 piątek.
-    expect(scheduledOn([daily], '2026-11-23')).toEqual([
+    expect(scheduledOn({ templates: [daily], date: '2026-11-23' })).toEqual([
       { template: daily, start: '10:00', end: '10:15' },
     ])
     expect(
-      scheduledOn([daily, retro], '2026-11-27').map((scheduledMeeting) => [
-        scheduledMeeting.template.label,
-        scheduledMeeting.start,
-        scheduledMeeting.end,
-      ]),
+      scheduledOn({ templates: [daily, retro], date: '2026-11-27' }).map(
+        (scheduledMeeting) => [
+          scheduledMeeting.template.label,
+          scheduledMeeting.start,
+          scheduledMeeting.end,
+        ],
+      ),
     ).toEqual([
       ['Retro', '09:00', '10:00'],
       ['Daily', '09:30', '09:45'],
     ])
-    expect(scheduledOn([daily], '2026-11-22')).toEqual([])
+    expect(scheduledOn({ templates: [daily], date: '2026-11-22' })).toEqual([])
   })
 
   it('Should need a duration and stay within the day', () => {
     expect(
-      scheduledOn([{ ...daily, defaultDurationMinutes: null }], '2026-11-23'),
+      scheduledOn({
+        templates: [{ ...daily, defaultDurationMinutes: null }],
+        date: '2026-11-23',
+      }),
     ).toEqual([])
     const late = { ...retro, schedule: [{ day: 5, time: '23:30' }] }
 
-    expect(scheduledOn([late], '2026-11-27')[0]!.end).toBe('23:59')
+    expect(scheduledOn({ templates: [late], date: '2026-11-27' })[0]!.end).toBe(
+      '23:59',
+    )
   })
 
   it('Should know when the meeting is already logged that day', () => {
     expect(
-      isLogged([{ taskTypeId: 'meet', title: ' daily stand-up ' }], daily),
+      isLogged({
+        entries: [{ taskTypeId: 'meet', title: ' daily stand-up ' }],
+        template: daily,
+      }),
     ).toBe(true)
     expect(
-      isLogged([{ taskTypeId: 'task', title: 'Daily stand-up' }], daily),
+      isLogged({
+        entries: [{ taskTypeId: 'task', title: 'Daily stand-up' }],
+        template: daily,
+      }),
     ).toBe(false)
   })
 
   it('Should describe the schedule in week order, joining days with the same time', () => {
-    expect(scheduleRuns(daily.schedule, 1)).toEqual([
-      { from: 1, to: 1, time: '10:00' },
-      { from: 2, to: 5, time: '09:30' },
-    ])
+    expect(scheduleRuns({ schedule: daily.schedule, weekStartsOn: 1 })).toEqual(
+      [
+        { from: 1, to: 1, time: '10:00' },
+        { from: 2, to: 5, time: '09:30' },
+      ],
+    )
     expect(
-      scheduleRuns(
-        [
+      scheduleRuns({
+        schedule: [
           { day: 0, time: '09:00' },
           { day: 1, time: '09:00' },
           { day: 3, time: '09:00' },
         ],
-        1,
-      ),
+        weekStartsOn: 1,
+      }),
     ).toEqual([
       { from: 1, to: 1, time: '09:00' },
       { from: 3, to: 3, time: '09:00' },
       { from: 0, to: 0, time: '09:00' },
     ])
-    expect(sameTime(daily.schedule)).toBeNull()
-    expect(sameTime(retro.schedule)).toBe('09:00')
+    expect(sameTime({ schedule: daily.schedule })).toBeNull()
+    expect(sameTime({ schedule: retro.schedule })).toBe('09:00')
   })
 })

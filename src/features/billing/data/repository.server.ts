@@ -39,15 +39,25 @@ import { ErrorCode } from '#/shared/domain/error-code'
 /** Statusy, przy których plan działa (past_due: Stripe ponawia płatność, dajemy czas). */
 export const ACTIVE = ['active', 'trialing', 'past_due'] as const
 
-export const isActive = (status: string) =>
+export interface IsActiveProps {
+  status: string
+}
+
+export const isActive = ({ status }: IsActiveProps) =>
   (ACTIVE as ReadonlyArray<string>).includes(status)
 
+export interface SyncSubscriptionProps {
+  transaction: Tx
+  subscription: Stripe.Subscription
+  knownUserId?: string | null
+}
+
 /** Kopia subskrypcji ze Stripe w bazie + przeliczenie planu użytkownika. */
-export async function syncSubscription(
-  transaction: Tx,
-  subscription: Stripe.Subscription,
-  knownUserId?: string | null,
-) {
+export async function syncSubscription({
+  transaction,
+  subscription,
+  knownUserId,
+}: SyncSubscriptionProps) {
   const customerId =
     typeof subscription.customer === 'string'
       ? subscription.customer
@@ -75,7 +85,7 @@ export async function syncSubscription(
   }
 
   const item = subscription.items.data[0]
-  const plan = item ? planForPrice(item.price) : null
+  const plan = item ? planForPrice({ price: item.price }) : null
   const isUnknownItem = !item || !plan
   if (isUnknownItem) {
     return null
@@ -87,7 +97,7 @@ export async function syncSubscription(
     status: subscription.status,
     plan,
     priceId: item.price.id,
-    interval: intervalOfPrice(item.price),
+    interval: intervalOfPrice({ price: item.price }),
     quantity: item.quantity ?? 1,
     currentPeriodEnd: item.current_period_end
       ? new Date(item.current_period_end * 1000)
@@ -104,13 +114,21 @@ export async function syncSubscription(
     .update(users)
     .set({ stripeCustomerId: customerId })
     .where(and(eq(users.id, userId), isNull(users.stripeCustomerId)))
-  await recomputePlan(transaction, userId)
+  await recomputePlan({ transaction, userId })
 
   return userId
 }
 
+export interface RecomputePlanProps {
+  transaction: Tx
+  userId: string
+}
+
 /** Plan = najlepsza aktywna subskrypcja; Lifetime (dawne zakupy) zostaje na zawsze. */
-export async function recomputePlan(transaction: Tx, userId: string) {
+export async function recomputePlan({
+  transaction,
+  userId,
+}: RecomputePlanProps) {
   const [user] = await transaction
     .select({ plan: users.plan })
     .from(users)
@@ -138,7 +156,11 @@ export async function recomputePlan(transaction: Tx, userId: string) {
   }
 }
 
-export async function latestSubscription(userId: string) {
+export interface LatestSubscriptionProps {
+  userId: string
+}
+
+export async function latestSubscription({ userId }: LatestSubscriptionProps) {
   const [row] = await database
     .select()
     .from(subscriptions)
@@ -149,10 +171,14 @@ export async function latestSubscription(userId: string) {
   return row ?? null
 }
 
+export interface CustomerForProps {
+  user: typeof users.$inferSelect
+}
+
 /** Klient Stripe dla konta: tworzony raz, z e-mailem i id użytkownika w metadanych. */
-export async function customerFor(user: typeof users.$inferSelect) {
+export async function customerFor({ user }: CustomerForProps) {
   const savedCustomer = user.stripeCustomerId
-    ? await existingCustomer(user.stripeCustomerId)
+    ? await existingCustomer({ customerId: user.stripeCustomerId })
     : null
   if (savedCustomer) {
     return savedCustomer
@@ -176,11 +202,15 @@ export async function customerFor(user: typeof users.$inferSelect) {
   return customer.id
 }
 
+interface ExistingCustomerProps {
+  customerId: string
+}
+
 /**
  * Zapisany klient, o ile istnieje w bieżącym trybie Stripe. Tryb testowy i live mają
  * osobnych klientów: po przejściu na klucze live klient z testów zostaje zastąpiony nowym.
  */
-async function existingCustomer(customerId: string) {
+async function existingCustomer({ customerId }: ExistingCustomerProps) {
   const customer = await stripe()
     .customers.retrieve(customerId)
     .catch((error: unknown) => {
@@ -207,8 +237,12 @@ export const checkoutInput = z.object({
 
 export const syncInput = z.object({ sessionId: z.string().regex(/^cs_[\w]+$/) })
 
+export interface ListInvoicesProps {
+  customerId: string | null
+}
+
 /** Faktury klienta Stripe (ostatnie 24); bez płatności albo bez klienta pusta lista. */
-export async function listInvoices(customerId: string | null) {
+export async function listInvoices({ customerId }: ListInvoicesProps) {
   const cannotListInvoices = !billingEnabled() || !customerId
   if (cannotListInvoices) {
     return []
@@ -233,8 +267,12 @@ export async function listInvoices(customerId: string | null) {
   }))
 }
 
+export interface StripeCustomerUrlProps {
+  customerId: string | null
+}
+
 /** Karta klienta w panelu Stripe (tryb testowy dla kluczy sk_test/rk_test). */
-export function stripeCustomerUrl(customerId: string | null) {
+export function stripeCustomerUrl({ customerId }: StripeCustomerUrlProps) {
   const key = serverEnv.stripe?.secretKey
   const isNotConfigured = !key || !customerId
   if (isNotConfigured) {
@@ -246,11 +284,15 @@ export function stripeCustomerUrl(customerId: string | null) {
   return `https://dashboard.stripe.com/${test ? 'test/' : ''}customers/${customerId}`
 }
 
+export interface RecordChargeProps {
+  charge: Stripe.Charge
+}
+
 /**
  * Wpłata do statystyk przychodu: zapłacona kwota i zwroty z obciążenia Stripe. To samo
  * obciążenie przychodzi przy zapłacie i przy każdym zwrocie, więc zapis jest idempotentny.
  */
-export async function recordCharge(charge: Stripe.Charge) {
+export async function recordCharge({ charge }: RecordChargeProps) {
   const isNotSucceeded = charge.status !== 'succeeded'
   if (isNotSucceeded) {
     return
@@ -292,12 +334,16 @@ export const SUBSCRIPTION_EVENTS = new Set([
   'customer.subscription.resumed',
 ])
 
+export interface EndAfterRefundProps {
+  charge: Stripe.Charge
+}
+
 /**
  * Pełny zwrot (np. w ramach 14 dni) kończy subskrypcję od razu: bez tego klient po zwrocie
  * nadal miałby Pro, a za rok Stripe obciążyłby go ponownie. Częściowy zwrot (rabat, gest
  * dobrej woli) niczego nie zmienia.
  */
-export async function endAfterRefund(charge: Stripe.Charge) {
+export async function endAfterRefund({ charge }: EndAfterRefundProps) {
   const { customer } = charge
   const isNotRefunded = !charge.refunded || !customer
   if (isNotRefunded) {
@@ -325,48 +371,60 @@ export async function endAfterRefund(charge: Stripe.Charge) {
           })
 
     await database.transaction((transaction) =>
-      syncSubscription(transaction, ended),
+      syncSubscription({ transaction, subscription: ended }),
     )
   }
 }
 
+export interface GetBillingStatusProps {
+  user: Awaited<ReturnType<typeof currentUser>>
+}
+
 /** Stan planu i subskrypcji do strony „Plan” i koszyka. */
-export async function getBillingStatus(
-  user: Awaited<ReturnType<typeof currentUser>>,
-) {
-  const subscription = await latestSubscription(user.id)
+export async function getBillingStatus({ user }: GetBillingStatusProps) {
+  const subscription = await latestSubscription({ userId: user.id })
+
+  const enabled = billingEnabled()
+  const subscriptionValue = subscription
+    ? {
+        status: subscription.status,
+        plan: subscription.plan,
+        interval: subscription.interval,
+        active: isActive({ status: subscription.status }),
+        currentPeriodEnd: subscription.currentPeriodEnd?.toISOString() ?? null,
+        cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+      }
+    : null
 
   return {
-    enabled: billingEnabled(),
+    enabled,
     plan: user.plan,
-    subscription: subscription
-      ? {
-          status: subscription.status,
-          plan: subscription.plan,
-          interval: subscription.interval,
-          active: isActive(subscription.status),
-          currentPeriodEnd:
-            subscription.currentPeriodEnd?.toISOString() ?? null,
-          cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-        }
-      : null,
+    subscription: subscriptionValue,
   }
 }
 
+export interface GetInvoicesProps {
+  user: Awaited<ReturnType<typeof currentUser>>
+}
+
 /** Faktury i paragony ze Stripe (ostatnie 24), z linkami do PDF i strony płatności. */
-export async function getInvoices(
-  user: Awaited<ReturnType<typeof currentUser>>,
-) {
-  return await listInvoices(user.stripeCustomerId)
+export async function getInvoices({ user }: GetInvoicesProps) {
+  return await listInvoices({ customerId: user.stripeCustomerId })
+}
+
+export interface OpenCheckoutProps {
+  user: Awaited<ReturnType<typeof currentUser>>
+  plan: z.infer<typeof checkoutInput>['plan']
+  interval: z.infer<typeof checkoutInput>['interval']
 }
 
 /** Koszyk → Stripe Checkout: subskrypcja Pro płatna z góry za miesiąc albo za rok. */
-export async function openCheckout(
-  user: Awaited<ReturnType<typeof currentUser>>,
-  plan: z.infer<typeof checkoutInput>['plan'],
-  interval: z.infer<typeof checkoutInput>['interval'],
-) {
-  assertNotDemo(user)
+export async function openCheckout({
+  user,
+  plan,
+  interval,
+}: OpenCheckoutProps) {
+  assertNotDemo({ user })
   const isBillingDisabled = !billingEnabled()
   if (isBillingDisabled) {
     throw new ApiError('billing.unavailable', ErrorCode.Unavailable)
@@ -379,9 +437,11 @@ export async function openCheckout(
     throw new ApiError('billing.already_subscribed', ErrorCode.Conflict)
   }
 
-  const subscription = await latestSubscription(user.id)
+  const subscription = await latestSubscription({ userId: user.id })
   const isAlreadySubscribed =
-    subscription && isActive(subscription.status) && subscription.plan === plan
+    subscription &&
+    isActive({ status: subscription.status }) &&
+    subscription.plan === plan
   if (isAlreadySubscribed) {
     throw new ApiError('billing.already_subscribed', ErrorCode.Conflict)
   }
@@ -391,8 +451,8 @@ export async function openCheckout(
     .from(userSettings)
     .where(eq(userSettings.userId, user.id))
   // Zmiana miesięczny ↔ roczny przy aktywnej subskrypcji idzie przez Customer Portal.
-  const price = await priceFor(interval)
-  const customer = await customerFor(user)
+  const price = await priceFor({ interval })
+  const customer = await customerFor({ user })
   const session = await stripe()
     .checkout.sessions.create({
       mode: 'subscription',
@@ -421,14 +481,16 @@ export async function openCheckout(
   return { url: session.url }
 }
 
+export interface SyncCheckoutProps {
+  userId: string
+  sessionId: z.infer<typeof syncInput>['sessionId']
+}
+
 /**
  * Po powrocie z płatności: synchronizacja od razu (webhook bywa o kilka sekund wolniejszy).
  * Sesja musi należeć do zalogowanego użytkownika.
  */
-export async function syncCheckout(
-  userId: string,
-  sessionId: z.infer<typeof syncInput>['sessionId'],
-) {
+export async function syncCheckout({ userId, sessionId }: SyncCheckoutProps) {
   const session = await stripe()
     .checkout.sessions.retrieve(sessionId)
     .catch(() => {
@@ -447,20 +509,24 @@ export async function syncCheckout(
     const subscription = await stripe().subscriptions.retrieve(subId)
 
     await database.transaction((transaction) =>
-      syncSubscription(transaction, subscription, userId),
+      syncSubscription({ transaction, subscription, knownUserId: userId }),
     )
   }
 
-  const user = await currentUser(userId)
+  const user = await currentUser({ userId })
 
-  return { plan: user.plan, paid: session.payment_status === 'paid' }
+  const paid = session.payment_status === 'paid'
+
+  return { plan: user.plan, paid }
+}
+
+export interface OpenPortalProps {
+  user: Awaited<ReturnType<typeof currentUser>>
 }
 
 /** Stripe Customer Portal: faktury, karta, anulowanie na koniec okresu. */
-export async function openPortal(
-  user: Awaited<ReturnType<typeof currentUser>>,
-) {
-  assertNotDemo(user)
+export async function openPortal({ user }: OpenPortalProps) {
+  assertNotDemo({ user })
 
   if (!user.stripeCustomerId) {
     throw new ApiError('not_found', ErrorCode.NotFound)
@@ -478,12 +544,16 @@ export async function openPortal(
   return { url: session.url }
 }
 
+export interface HandleStripeEventProps {
+  event: Stripe.Event
+}
+
 /**
  * Zdarzenie Stripe (z poprawnym podpisem). Każde obsługujemy raz (tabela stripe_events),
  * a subskrypcję zawsze pobieramy świeżą ze Stripe, więc kolejność zdarzeń nie ma znaczenia.
  * false = zdarzenie już było obsłużone.
  */
-export async function handleStripeEvent(event: Stripe.Event) {
+export async function handleStripeEvent({ event }: HandleStripeEventProps) {
   const fresh = await database
     .insert(stripeEvents)
     .values({ id: event.id, type: event.type })
@@ -507,22 +577,22 @@ export async function handleStripeEvent(event: Stripe.Event) {
           const subscription = await stripe().subscriptions.retrieve(subId)
 
           await database.transaction((transaction) =>
-            syncSubscription(
+            syncSubscription({
               transaction,
               subscription,
-              session.client_reference_id,
-            ),
+              knownUserId: session.client_reference_id,
+            }),
           )
         }
 
         break
       }
       case 'charge.succeeded':
-        await recordCharge(event.data.object)
+        await recordCharge({ charge: event.data.object })
         break
       case 'charge.refunded':
-        await recordCharge(event.data.object)
-        await endAfterRefund(event.data.object)
+        await recordCharge({ charge: event.data.object })
+        await endAfterRefund({ charge: event.data.object })
         break
       default: {
         const isSubscriptionEvent = SUBSCRIPTION_EVENTS.has(event.type)
@@ -531,7 +601,7 @@ export async function handleStripeEvent(event: Stripe.Event) {
           const subscription = await stripe().subscriptions.retrieve(id)
 
           await database.transaction((transaction) =>
-            syncSubscription(transaction, subscription),
+            syncSubscription({ transaction, subscription }),
           )
         }
       }

@@ -26,7 +26,7 @@ export function DayPicker({
   limited,
   onChange,
 }: DayPickerProps) {
-  const messages = useMessages(entriesMessages).day
+  const messages = useMessages({ dictionary: entriesMessages }).day
   const format = useFormat()
   const isToday = value === today
   const atMin = min !== null && value <= min
@@ -38,7 +38,7 @@ export function DayPicker({
           variant="outline"
           size="icon"
           disabled={atMin}
-          onClick={() => onChange(addDays(value, -1))}
+          onClick={() => onChange(addDays({ value, days: -1 }))}
         >
           <ChevronLeft aria-hidden className="size-4" />
           <span className="sr-only">{messages.previous}</span>
@@ -86,7 +86,7 @@ export function DayPicker({
           variant="outline"
           size="icon"
           disabled={isToday}
-          onClick={() => onChange(addDays(value, 1))}
+          onClick={() => onChange(addDays({ value, days: 1 }))}
         >
           <ChevronRight aria-hidden className="size-4" />
           <span className="sr-only">{messages.next}</span>

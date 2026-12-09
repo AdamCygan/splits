@@ -17,8 +17,8 @@ export interface ConfirmEmailPageProps {
  * zmianie w ustawieniach. Działa też bez logowania (link otwarty na innym urządzeniu).
  */
 export function ConfirmEmailPage({ token }: ConfirmEmailPageProps) {
-  const messages = useMessages(authMessages).confirmEmail
-  const viewModel = useConfirmEmailViewModel(token)
+  const messages = useMessages({ dictionary: authMessages }).confirmEmail
+  const viewModel = useConfirmEmailViewModel({ token })
   const { state } = viewModel
 
   const isChecking = state.status === 'checking'
@@ -68,7 +68,7 @@ interface NextStepProps {
 
 /** Dalej: do aplikacji (albo do ustawień po nowy link), a bez sesji do logowania. */
 function NextStep({ viewModel, failed = false }: NextStepProps) {
-  const messages = useMessages(authMessages).confirmEmail
+  const messages = useMessages({ dictionary: authMessages }).confirmEmail
   const className = cn(buttonVariants({ size: 'lg' }), 'mt-8 h-11 text-base')
   if (!viewModel.signedIn) {
     return (

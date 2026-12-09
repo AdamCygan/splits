@@ -7,9 +7,11 @@ export function csvCell(value: string | number | boolean | null) {
   return /[",;\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
 }
 
+export interface ToCsvProps {
+  rows: ReadonlyArray<ReadonlyArray<string | number | boolean | null>>
+}
+
 /** Wiersze jako CSV (RFC 4180: przecinki, CRLF, nowa linia na końcu). */
-export function toCsv(
-  rows: ReadonlyArray<ReadonlyArray<string | number | boolean | null>>,
-) {
+export function toCsv({ rows }: ToCsvProps) {
   return `${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`
 }

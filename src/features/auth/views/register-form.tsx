@@ -21,7 +21,7 @@ export function RegisterForm({
   next = 'setup',
   interval = 'year',
 }: RegisterFormProps) {
-  const messages = useMessages(authMessages)
+  const messages = useMessages({ dictionary: authMessages })
   const { form, formError, serverErrors, clearServerError } = useRegister({
     next,
     interval,
@@ -53,10 +53,12 @@ export function RegisterForm({
               field.handleChange(event.target.value)
             }}
             hint={messages.register.usernameHint}
-            errors={errorMessages([
-              ...field.state.meta.errors,
-              ...(serverErrors.username ?? []),
-            ])}
+            errors={errorMessages({
+              errors: [
+                ...field.state.meta.errors,
+                ...(serverErrors.username ?? []),
+              ],
+            })}
           />
         )}
       </form.Field>
@@ -74,10 +76,12 @@ export function RegisterForm({
               clearServerError('email')
               field.handleChange(event.target.value)
             }}
-            errors={errorMessages([
-              ...field.state.meta.errors,
-              ...(serverErrors.email ?? []),
-            ])}
+            errors={errorMessages({
+              errors: [
+                ...field.state.meta.errors,
+                ...(serverErrors.email ?? []),
+              ],
+            })}
           />
         )}
       </form.Field>
@@ -96,17 +100,19 @@ export function RegisterForm({
               field.handleChange(event.target.value)
             }}
             hint={messages.register.passwordHint}
-            errors={errorMessages([
-              ...field.state.meta.errors,
-              ...(serverErrors.password ?? []),
-            ])}
+            errors={errorMessages({
+              errors: [
+                ...field.state.meta.errors,
+                ...(serverErrors.password ?? []),
+              ],
+            })}
           />
         )}
       </form.Field>
 
       <form.Field name="acceptTerms">
         {(field) => {
-          const errors = errorMessages(field.state.meta.errors)
+          const errors = errorMessages({ errors: field.state.meta.errors })
 
           return (
             <div className="space-y-1.5">
@@ -165,7 +171,12 @@ interface TermsTextProps {
 
 /** Zdanie zgody z linkami do regulaminu i polityki prywatności (otwierane w nowej karcie, formularz zostaje). */
 function TermsText({ template, terms, privacy }: TermsTextProps) {
-  const link = (to: '/terms' | '/privacy', label: string) => (
+  interface LinkProps {
+    to: '/terms' | '/privacy'
+    label: string
+  }
+
+  const link = ({ to, label }: LinkProps) => (
     <Link
       key={to}
       to={to}
@@ -182,9 +193,9 @@ function TermsText({ template, terms, privacy }: TermsTextProps) {
         .split(/(\{terms\}|\{privacy\})/)
         .map((part, index) =>
           part === '{terms}' ? (
-            link('/terms', terms)
+            link({ to: '/terms', label: terms })
           ) : part === '{privacy}' ? (
-            link('/privacy', privacy)
+            link({ to: '/privacy', label: privacy })
           ) : (
             <span key={index}>{part}</span>
           ),

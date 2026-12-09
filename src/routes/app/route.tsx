@@ -73,7 +73,7 @@ export const Route = createFileRoute('/app')({
 })
 
 function AppPending() {
-  const messages = useMessages(commonMessages)
+  const messages = useMessages({ dictionary: commonMessages })
 
   return (
     <div
@@ -118,7 +118,7 @@ interface DemoBannerProps {
 
 /** Pasek konta demo: jasno mówi, że dane są przykładowe, i prowadzi do rejestracji. */
 function DemoBanner({ onRegister }: DemoBannerProps) {
-  const messages = useMessages(panelMessages).demo
+  const messages = useMessages({ dictionary: panelMessages }).demo
 
   // Kolor marki zamiast granatu: baner demo nie może wyglądać jak pasek timera pod nim.
   return (
@@ -148,10 +148,10 @@ function AppShell() {
   const pathname = useLocation({
     select: (routerLocation) => routerLocation.pathname,
   })
-  const messages = useMessages(appMessages)
-  const common = useMessages(commonMessages)
-  const admin = useMessages(adminMessages)
-  const feedback = useMessages(feedbackMessages)
+  const messages = useMessages({ dictionary: appMessages })
+  const common = useMessages({ dictionary: commonMessages })
+  const admin = useMessages({ dictionary: adminMessages })
+  const feedback = useMessages({ dictionary: feedbackMessages })
   // Konto, konfiguracja i dzisiejszy dzień jednym żądaniem, zanim ekrany zaczną pytać osobno.
   const boot = useBootstrap()
 
@@ -161,18 +161,20 @@ function AppShell() {
   // a po zalogowaniu na tę samą stronę.
   useEffect(
     () =>
-      onSessionExpired(() => {
-        queryClient.clear()
-        const here = `${window.location.pathname}${window.location.search}`
+      onSessionExpired({
+        listener: () => {
+          queryClient.clear()
+          const here = `${window.location.pathname}${window.location.search}`
 
-        void navigate({
-          to: '/login',
-          search: {
-            ...(here.startsWith('/app') ? { redirect: here } : {}),
-            expired: true,
-          },
-          replace: true,
-        })
+          void navigate({
+            to: '/login',
+            search: {
+              ...(here.startsWith('/app') ? { redirect: here } : {}),
+              expired: true,
+            },
+            replace: true,
+          })
+        },
       }),
     [navigate, queryClient],
   )
@@ -191,7 +193,7 @@ function AppShell() {
   useEffect(() => {
     applyTheme()
 
-    return () => applyTheme(false)
+    return () => applyTheme({ on: false })
   }, [])
 
   // Zmiana formatu godziny przerysowuje stronę, żeby wszystkie godziny poszły za nią.

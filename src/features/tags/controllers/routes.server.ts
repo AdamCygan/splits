@@ -16,40 +16,47 @@ import {
 } from '../data/repository.server'
 
 export const tagRoutes = new Hono<AppEnv>()
-  .get('/', async (context) => context.json(await listTags(scopeOf(context))))
+  .get('/', async (context) =>
+    context.json(await listTags({ scope: scopeOf({ context }) })),
+  )
   .post('/', async (context) => {
-    const input = await body(context, tagInput)
-    const scope = scopeOf(context)
-    const created = await mirrored(
+    const input = await body({ context, schema: tagInput })
+    const scope = scopeOf({ context })
+    const created = await mirrored({
       scope,
-      applyOf(context),
-      'tags',
-      null,
-      () => createTag(scope, input),
-      (tag) => tag.id,
-    )
+      apply: applyOf({ context }),
+      kind: 'tags',
+      id: null,
+      operation: () => createTag({ scope, input }),
+      idOf: (tag) => tag.id,
+    })
 
     return context.json(created, 201)
   })
   .put('/:id', async (context) => {
-    const input = await body(context, tagInput)
-    const scope = scopeOf(context)
+    const input = await body({ context, schema: tagInput })
+    const scope = scopeOf({ context })
     const id = context.req.param('id')
 
     return context.json(
-      await mirrored(scope, applyOf(context), 'tags', id, () =>
-        updateTag(scope, id, input),
-      ),
+      await mirrored({
+        scope,
+        apply: applyOf({ context }),
+        kind: 'tags',
+        id,
+        operation: () => updateTag({ scope, id, input }),
+      }),
     )
   })
   .delete('/:id', async (context) => {
-    await removedEverywhere(
-      scopeOf(context),
-      applyOf(context),
-      'tags',
-      context.req.param('id'),
-      removeTag,
-    )
+    await removedEverywhere({
+      scope: scopeOf({ context }),
+      apply: applyOf({ context }),
+      kind: 'tags',
+      id: context.req.param('id'),
+      operation: (target, targetId) =>
+        removeTag({ scope: target, id: targetId }),
+    })
 
     return context.body(null, 204)
   })

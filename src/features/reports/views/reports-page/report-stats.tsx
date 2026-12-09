@@ -10,7 +10,7 @@ export interface ReportStatsProps {
 
 /** Liczby okresu: czas (z nadgodzinami i przedłużeniami), SP, zadania, czas na SP, estymaty. */
 export function ReportStats({ viewModel }: ReportStatsProps) {
-  const messages = useMessages(reportsMessages)
+  const messages = useMessages({ dictionary: reportsMessages })
   const format = useFormat()
   const { totals } = viewModel
   const estimated = totals.estimated
@@ -19,13 +19,19 @@ export function ReportStats({ viewModel }: ReportStatsProps) {
   const timeHint =
     [
       totals.overtimeMinutes > 0
-        ? fmt(messages.stats.overtime, {
-            time: format.minutes(totals.overtimeMinutes),
+        ? fmt({
+            template: messages.stats.overtime,
+            variables: {
+              time: format.minutes(totals.overtimeMinutes),
+            },
           })
         : null,
       totals.extensionMinutes > 0
-        ? fmt(messages.stats.extension, {
-            time: format.minutes(totals.extensionMinutes),
+        ? fmt({
+            template: messages.stats.extension,
+            variables: {
+              time: format.minutes(totals.extensionMinutes),
+            },
           })
         : null,
     ]
@@ -60,9 +66,12 @@ export function ReportStats({ viewModel }: ReportStatsProps) {
         <StatTile
           className="col-span-2 lg:col-span-1"
           label={messages.stats.estimate}
-          value={fmt(messages.stats.estimateValue, {
-            actual: format.minutes(estimated.actualMinutes),
-            estimate: format.minutes(estimated.estimateMinutes),
+          value={fmt({
+            template: messages.stats.estimateValue,
+            variables: {
+              actual: format.minutes(estimated.actualMinutes),
+              estimate: format.minutes(estimated.estimateMinutes),
+            },
           })}
           hint={format
             .plural(messages.stats.estimateHint, estimated.tasks)

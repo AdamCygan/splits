@@ -24,7 +24,7 @@ import { useUnsavedWarning } from '#/shared/controllers/use-unsaved-warning'
 import { useSaveSummaryTemplate } from '../controllers/use-save-settings'
 
 export function SummarySettings() {
-  const messages = useMessages(settingsMessages).summaries
+  const messages = useMessages({ dictionary: settingsMessages }).summaries
 
   return (
     <div>
@@ -41,9 +41,9 @@ interface TemplateEditorProps {
 }
 
 function TemplateEditor({ settings }: TemplateEditorProps) {
-  const messages = useMessages(settingsMessages).summaries
+  const messages = useMessages({ dictionary: settingsMessages }).summaries
   const { locale } = useI18n()
-  const fallback = defaultSummaryTemplate(locale)
+  const fallback = defaultSummaryTemplate({ locale })
   const saved = settings.summaryTemplate ?? fallback
   const [value, setValue] = useState(saved)
   const [submitted, setSubmitted] = useState(false)
@@ -51,17 +51,24 @@ function TemplateEditor({ settings }: TemplateEditorProps) {
 
   useEffect(() => setValue(saved), [saved])
 
-  const save = useSaveSummaryTemplate(settings)
+  const save = useSaveSummaryTemplate({ settings })
 
   const dirty = value !== saved
 
-  useUnsavedWarning(dirty)
+  useUnsavedWarning({ dirty })
   const tooLong = value.length > SUMMARY_TEMPLATE_MAX
-  const unknown = unknownPlaceholders(value)
-  const preview = renderSummary(value, sampleValues(locale))
+  const unknown = unknownPlaceholders({ template: value })
+  const preview = renderSummary({
+    template: value,
+    values: sampleValues({ locale }),
+  })
+
+  interface InsertProps {
+    name: SummaryPlaceholder
+  }
 
   /** Wstawia {pole} w miejscu kursora i zostawia kursor za nim. */
-  const insert = (name: SummaryPlaceholder) => {
+  const insert = ({ name }: InsertProps) => {
     const element = ref.current
     const token = `{${name}}`
     const start = element?.selectionStart ?? value.length
@@ -113,7 +120,7 @@ function TemplateEditor({ settings }: TemplateEditorProps) {
             <button
               key={name}
               type="button"
-              onClick={() => insert(name)}
+              onClick={() => insert({ name })}
               className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm hover:border-ink/40"
             >
               <code className="font-mono text-xs text-ink-soft">{`{${name}}`}</code>
@@ -149,10 +156,13 @@ function TemplateEditor({ settings }: TemplateEditorProps) {
           {submitted && tooLong
             ? messages.tooLong
             : unknown.length
-              ? fmt(messages.unknown, {
-                  names: unknown
-                    .map((placeholder) => `{${placeholder}}`)
-                    .join(', '),
+              ? fmt({
+                  template: messages.unknown,
+                  variables: {
+                    names: unknown
+                      .map((placeholder) => `{${placeholder}}`)
+                      .join(', '),
+                  },
                 })
               : `${value.length}/${SUMMARY_TEMPLATE_MAX}`}
         </p>

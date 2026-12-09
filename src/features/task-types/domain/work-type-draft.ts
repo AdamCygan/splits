@@ -1,6 +1,10 @@
 import type { TaskTypeInput } from '#/features/task-types/data/dto'
 
-export const blankType = (titleLabel: string): TaskTypeInput => ({
+export interface BlankTypeProps {
+  titleLabel: string
+}
+
+export const blankType = ({ titleLabel }: BlankTypeProps): TaskTypeInput => ({
   name: '',
   color: '#8B5CF6',
   titleLabel,

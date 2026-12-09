@@ -31,7 +31,7 @@ export interface RegisterOptions {
 /** Rejestracja: walidacja, konto w API, sesja, zdarzenie analityki i dalszy krok. */
 export function useRegister({ next, interval }: RegisterOptions) {
   const navigate = useNavigate()
-  const messages = useMessages(authMessages)
+  const messages = useMessages({ dictionary: authMessages })
   const { locale } = useI18n()
   const errorText = useErrorText()
   const [formError, setFormError] = useState<string | null>(null)
@@ -39,7 +39,9 @@ export function useRegister({ next, interval }: RegisterOptions) {
 
   const form = useForm({
     defaultValues,
-    validators: { onSubmit: registerSchema(messages.validation) },
+    validators: {
+      onSubmit: registerSchema({ validationMessages: messages.validation }),
+    },
     onSubmit: async ({ value }) => {
       setFormError(null)
       setServerErrors({})
@@ -51,7 +53,7 @@ export function useRegister({ next, interval }: RegisterOptions) {
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
       })
       if (!result.ok) {
-        const fieldErrors = fieldErrorsOf(result.error)
+        const fieldErrors = fieldErrorsOf({ failure: result.error })
 
         setServerErrors(fieldErrors)
         const isValid = Object.keys(fieldErrors).length === 0
@@ -62,10 +64,13 @@ export function useRegister({ next, interval }: RegisterOptions) {
         return
       }
 
-      startSession(result.value)
-      track('signup_completed', {
-        plan: next === 'checkout' ? `pro_${interval}` : 'free',
-        locale,
+      startSession({ auth: result.value })
+      track({
+        event: 'signup_completed',
+        properties: {
+          plan: next === 'checkout' ? `pro_${interval}` : 'free',
+          locale,
+        },
       })
       // Wybrany na cenniku Pro: po założeniu konta od razu koszyk.
       await (next === 'checkout'

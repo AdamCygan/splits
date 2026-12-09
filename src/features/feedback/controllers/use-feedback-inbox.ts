@@ -19,40 +19,63 @@ export interface FeedbackInboxOptions {
 
 /** ViewModel skrzynki zgłoszeń: filtry w adresie, stronicowanie, liczniki otwartych. */
 export function useFeedbackInbox({ filter, onFilter }: FeedbackInboxOptions) {
-  const inbox = useQuery(adminFeedbackQuery(filter))
-  const update = (patch: Partial<AdminFeedbackFilter>) =>
+  const inbox = useQuery(adminFeedbackQuery({ filter }))
+
+  interface UpdateProps {
+    patch: Partial<AdminFeedbackFilter>
+  }
+
+  const update = ({ patch }: UpdateProps) =>
     onFilter({ ...filter, ...patch, page: patch.page })
   const data = inbox.data
 
+  const items = data?.items ?? []
+  const total = data?.total ?? 0
+  const open = data?.open ?? { new: 0, inProgress: 0 }
+  const pageValue = filter.page ?? 1
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
+  const setStatus = (status: AdminFeedbackFilter['status']) =>
+    update({ patch: { status } })
+  const setKind = (kind: AdminFeedbackFilter['kind']) =>
+    update({ patch: { kind } })
+  const setPage = (page: number) => update({ patch: { page } })
+
   return {
     filter,
-    items: data?.items ?? [],
+    items,
     pending: inbox.isPending,
-    total: data?.total ?? 0,
-    open: data?.open ?? { new: 0, inProgress: 0 },
-    page: filter.page ?? 1,
-    pages: data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1,
-    setStatus: (status: AdminFeedbackFilter['status']) => update({ status }),
-    setKind: (kind: AdminFeedbackFilter['kind']) => update({ kind }),
-    setPage: (page: number) => update({ page }),
+    total,
+    open,
+    page: pageValue,
+    pages,
+    setStatus,
+    setKind,
+    setPage,
   }
 }
 
 export type FeedbackInboxViewModel = ReturnType<typeof useFeedbackInbox>
 
-/** Zapis stanu, odpowiedzi i notatki jednego zgłoszenia. */
-export function useUpdateFeedback(report: AdminFeedback) {
-  const messages = useMessages(feedbackMessages).admin
+export interface UpdateFeedbackProps {
+  report: AdminFeedback
+}
 
-  return useDataMutation(
-    (change: AdminFeedbackChange) =>
+/** Zapis stanu, odpowiedzi i notatki jednego zgłoszenia. */
+export function useUpdateFeedback({ report }: UpdateFeedbackProps) {
+  const messages = useMessages({ dictionary: feedbackMessages }).admin
+
+  return useDataMutation({
+    callback: (change: AdminFeedbackChange) =>
       feedbackApi.admin.update(report.id, change),
-    {
+    options: {
       invalidate: [feedbackKeys.all],
       success: (_saved, change) =>
         change.reply && change.reply !== report.reply
-          ? fmt(messages.replied, { email: report.user.email })
+          ? fmt({
+              template: messages.replied,
+              variables: { email: report.user.email },
+            })
           : messages.saved,
     },
-  )
+  })
 }

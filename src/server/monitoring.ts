@@ -14,7 +14,11 @@ interface Dsn {
   dsn: string
 }
 
-export function parseDsn(dsn: string | null): Dsn | null {
+export interface ParseDsnProps {
+  dsn: string | null
+}
+
+export function parseDsn({ dsn }: ParseDsnProps): Dsn | null {
   if (!dsn) {
     return null
   }
@@ -27,8 +31,10 @@ export function parseDsn(dsn: string | null): Dsn | null {
       return null
     }
 
+    const endpoint = `${url.protocol}//${url.host}/api/${projectId}/envelope/`
+
     return {
-      endpoint: `${url.protocol}//${url.host}/api/${projectId}/envelope/`,
+      endpoint,
       publicKey: url.username,
       dsn,
     }
@@ -69,17 +75,26 @@ function parseFrame(line: string): Frame | null {
 
   const file = location.slice(0, position.index)
 
+  const functionValue = open >= 0 ? rest.slice(0, open) : undefined
+  const lineno = Number(position[1])
+  const colno = Number(position[2])
+  const in_app = !file.includes('node_modules') && !file.startsWith('node:')
+
   return {
-    function: open >= 0 ? rest.slice(0, open) : undefined,
+    function: functionValue,
     filename: file,
-    lineno: Number(position[1]),
-    colno: Number(position[2]),
-    in_app: !file.includes('node_modules') && !file.startsWith('node:'),
+    lineno,
+    colno,
+    in_app,
   }
 }
 
+export interface StackFramesProps {
+  stack: string | undefined
+}
+
 /** Ramki stosu V8 („at fn (plik:linia:kolumna)”), od najstarszej, jak oczekuje Sentry. */
-export function stackFrames(stack: string | undefined): Array<Frame> {
+export function stackFrames({ stack }: StackFramesProps): Array<Frame> {
   if (!stack) {
     return []
   }
@@ -110,8 +125,12 @@ export interface MonitoringTestOptions {
   dsn?: string | null
 }
 
+export interface SetMonitoringForTestsProps {
+  options: MonitoringTestOptions
+}
+
 /** Tylko testy: własny fetch i DSN. */
-export function setMonitoringForTests(options: MonitoringTestOptions) {
+export function setMonitoringForTests({ options }: SetMonitoringForTestsProps) {
   if (options.fetch) {
     fetcher = options.fetch
   }
@@ -119,24 +138,35 @@ export function setMonitoringForTests(options: MonitoringTestOptions) {
   dsnOverride = options.dsn
 }
 
-export function buildEvent(error: unknown, context: ErrorContext = {}) {
+export interface BuildEventProps {
+  error: unknown
+  context?: ErrorContext
+}
+
+export function buildEvent({ error, context = {} }: BuildEventProps) {
   const caughtError =
     error instanceof Error ? error : new Error(String(error ?? 'Unknown error'))
 
+  const event_id = randomUUID().replace(/-/g, '')
+  const timestamp = Date.now() / 1000
+  const level = context.level ?? 'error'
+  const environment = serverEnv.isProduction ? 'production' : 'development'
+  const server_name = process.env.FLY_MACHINE_ID ?? undefined
+
   return {
-    event_id: randomUUID().replace(/-/g, ''),
-    timestamp: Date.now() / 1000,
+    event_id,
+    timestamp,
     platform: 'node',
-    level: context.level ?? 'error',
-    environment: serverEnv.isProduction ? 'production' : 'development',
+    level,
+    environment,
     ...(serverEnv.release ? { release: serverEnv.release } : {}),
-    server_name: process.env.FLY_MACHINE_ID ?? undefined,
+    server_name,
     exception: {
       values: [
         {
           type: caughtError.name,
           value: caughtError.message,
-          stacktrace: { frames: stackFrames(caughtError.stack) },
+          stacktrace: { frames: stackFrames({ stack: caughtError.stack }) },
         },
       ],
     },
@@ -151,22 +181,27 @@ export function buildEvent(error: unknown, context: ErrorContext = {}) {
   }
 }
 
+export interface ReportErrorProps {
+  error: unknown
+  context?: ErrorContext
+}
+
 /**
  * Zgłasza błąd (log zawsze, Sentry gdy skonfigurowany). Nigdy nie rzuca i nie blokuje odpowiedzi
  * na dłużej niż 3 s; błąd wysyłki ląduje tylko w logach.
  */
-export async function reportError(
-  error: unknown,
-  context: ErrorContext = {},
-): Promise<void> {
-  const target = parseDsn(
-    dsnOverride === undefined ? serverEnv.sentryDsn : dsnOverride,
-  )
+export async function reportError({
+  error,
+  context = {},
+}: ReportErrorProps): Promise<void> {
+  const target = parseDsn({
+    dsn: dsnOverride === undefined ? serverEnv.sentryDsn : dsnOverride,
+  })
   if (!target) {
     return
   }
 
-  const event = buildEvent(error, context)
+  const event = buildEvent({ error, context })
   const body = [
     JSON.stringify({
       event_id: event.event_id,
@@ -208,6 +243,6 @@ export function installProcessHandlers() {
   processHooks = true
   process.on('unhandledRejection', (reason) => {
     console.error('[process] unhandledRejection', reason)
-    void reportError(reason, { tags: { area: 'process' } })
+    void reportError({ error: reason, context: { tags: { area: 'process' } } })
   })
 }

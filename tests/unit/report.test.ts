@@ -12,7 +12,12 @@ import {
 } from '../../src/features/reports/domain/report'
 
 let count = 0
-const entry = (patch: Partial<TimeEntry>): TimeEntry => ({
+
+interface EntryProps {
+  patch: Partial<TimeEntry>
+}
+
+const entry = ({ patch }: EntryProps): TimeEntry => ({
   id: String(++count),
   finishedAt: null,
   taskTypeId: 'task',
@@ -45,34 +50,42 @@ const types = [
 
 describe('report', () => {
   const entries = [
-    entry({ durationMinutes: 130 }),
-    entry({ durationMinutes: 95, workDate: '2026-11-03', storyPoints: 5 }),
+    entry({ patch: { durationMinutes: 130 } }),
     entry({
-      taskTypeId: 'cr',
-      title: 'CR !481',
-      link: 'https://gitlab.com/a/-/merge_requests/481',
-      storyPoints: null,
-      durationMinutes: 25,
+      patch: { durationMinutes: 95, workDate: '2026-11-03', storyPoints: 5 },
     }),
     entry({
-      taskTypeId: 'cr',
-      title: 'CR !479',
-      link: 'https://gitlab.com/a/-/merge_requests/479',
-      storyPoints: 0.5,
-      durationMinutes: 20,
+      patch: {
+        taskTypeId: 'cr',
+        title: 'CR !481',
+        link: 'https://gitlab.com/a/-/merge_requests/481',
+        storyPoints: null,
+        durationMinutes: 25,
+      },
+    }),
+    entry({
+      patch: {
+        taskTypeId: 'cr',
+        title: 'CR !479',
+        link: 'https://gitlab.com/a/-/merge_requests/479',
+        storyPoints: 0.5,
+        durationMinutes: 20,
+      },
     }),
     // Spotkanie z SP zapisanymi zanim typ dostał „bez SP”: w raporcie się nie liczą.
     entry({
-      taskTypeId: 'meeting',
-      title: 'Planning',
-      link: null,
-      storyPoints: 0.5,
-      durationMinutes: 60,
+      patch: {
+        taskTypeId: 'meeting',
+        title: 'Planning',
+        link: null,
+        storyPoints: 0.5,
+        durationMinutes: 60,
+      },
     }),
   ]
 
   it('Should group sessions of a task and count its SP once', () => {
-    const rows = groupTasks(entries, types)
+    const rows = groupTasks({ entries, types })
 
     expect(rows).toHaveLength(4)
     const pay = rows.find((taskRow) => taskRow.taskKey === 'PAY-142')!
@@ -94,7 +107,7 @@ describe('report', () => {
   })
 
   it('Should total time and SP, with time per SP from tasks that have SP', () => {
-    const totals = totalsOf(groupTasks(entries, types))
+    const totals = totalsOf({ rows: groupTasks({ entries, types }) })
 
     expect(totals).toEqual({
       minutes: 330,
@@ -106,11 +119,14 @@ describe('report', () => {
       extensionMinutes: 0,
       estimated: { tasks: 0, estimateMinutes: 0, actualMinutes: 0 },
     })
-    expect(totalsOf([]).minutesPerSp).toBeNull()
+    expect(totalsOf({ rows: [] }).minutesPerSp).toBeNull()
   })
 
   it('Should split by kind of work in the order of work types', () => {
-    const rows = byType(groupTasks(entries, types), ['task', 'cr', 'meeting'])
+    const rows = byType({
+      rows: groupTasks({ entries, types }),
+      typeOrder: ['task', 'cr', 'meeting'],
+    })
 
     expect(
       rows.map((typeRow) => [
@@ -127,7 +143,11 @@ describe('report', () => {
   })
 
   it('Should sort tasks without SP below the ones with SP', () => {
-    const rows = sortRows(groupTasks(entries, types), 'storyPoints', 'desc')
+    const rows = sortRows({
+      rows: groupTasks({ entries, types }),
+      by: 'storyPoints',
+      direction: 'desc',
+    })
 
     expect(rows.map((taskRow) => taskRow.storyPoints)).toEqual([
       5,
@@ -143,56 +163,88 @@ describe('report', () => {
       defaultStoryPoints: null,
     } as const
 
-    expect(spForType(review, null)).toBeNull()
-    expect(spForType(review, 2)).toBe(2)
+    expect(spForType({ type: review, value: null })).toBeNull()
+    expect(spForType({ type: review, value: 2 })).toBe(2)
     expect(
-      spForType(
-        { storyPointsRequirement: 'hidden', defaultStoryPoints: null },
-        3,
-      ),
+      spForType({
+        type: { storyPointsRequirement: 'hidden', defaultStoryPoints: null },
+        value: 3,
+      }),
     ).toBeNull()
     expect(
-      spForType(
-        { storyPointsRequirement: 'required', defaultStoryPoints: 2 },
-        null,
-      ),
+      spForType({
+        type: { storyPointsRequirement: 'required', defaultStoryPoints: 2 },
+        value: null,
+      }),
     ).toBe(2)
   })
 
   it('Should build calendar ranges', () => {
     // 2026-11-04 to środa; tydzień od poniedziałku.
-    expect(presetRange('this_week', '2026-11-04', 1)).toEqual({
+    expect(
+      presetRange({
+        preset: 'this_week',
+        today: '2026-11-04',
+        weekStartsOn: 1,
+      }),
+    ).toEqual({
       from: '2026-11-02',
       to: '2026-11-08',
     })
-    expect(presetRange('last_week', '2026-11-04', 1)).toEqual({
+    expect(
+      presetRange({
+        preset: 'last_week',
+        today: '2026-11-04',
+        weekStartsOn: 1,
+      }),
+    ).toEqual({
       from: '2026-10-26',
       to: '2026-11-01',
     })
-    expect(presetRange('this_month', '2026-11-04', 1)).toEqual({
+    expect(
+      presetRange({
+        preset: 'this_month',
+        today: '2026-11-04',
+        weekStartsOn: 1,
+      }),
+    ).toEqual({
       from: '2026-11-01',
       to: '2026-11-30',
     })
-    expect(presetRange('last_month', '2026-01-15', 1)).toEqual({
+    expect(
+      presetRange({
+        preset: 'last_month',
+        today: '2026-01-15',
+        weekStartsOn: 1,
+      }),
+    ).toEqual({
       from: '2025-12-01',
       to: '2025-12-31',
     })
-    expect(presetRange('last_30', '2026-11-04', 1)).toEqual({
+    expect(
+      presetRange({ preset: 'last_30', today: '2026-11-04', weekStartsOn: 1 }),
+    ).toEqual({
       from: '2026-10-06',
       to: '2026-11-04',
     })
-    expect(isValidRange({ from: '2026-11-05', to: '2026-11-04' })).toBe(false)
-    expect(isValidRange({ from: '2026-02-30', to: '2026-03-04' })).toBe(false)
+    expect(
+      isValidRange({ range: { from: '2026-11-05', to: '2026-11-04' } }),
+    ).toBe(false)
+    expect(
+      isValidRange({ range: { from: '2026-02-30', to: '2026-03-04' } }),
+    ).toBe(false)
   })
 
   it('Should export CSV safe for spreadsheets', () => {
-    const csv = reportCsv(
-      groupTasks(
-        [entry({ title: '=HYPERLINK("x"), "quoted"', link: null })],
+    const csv = reportCsv({
+      rows: groupTasks({
+        entries: [
+          entry({ patch: { title: '=HYPERLINK("x"), "quoted"', link: null } }),
+        ],
         types,
-      ),
-      { head: ['Task'], typeName: () => 'Task', projectName: () => '' },
-    )
+      }),
+      labels: { head: ['Task'], typeName: () => 'Task', projectName: () => '' },
+    })
     const line = csv.split('\r\n')[1]!
 
     expect(line.startsWith(`"'=HYPERLINK(""x""), ""quoted"""`)).toBe(true)
@@ -204,11 +256,13 @@ describe('task summary intervals', () => {
   it('Should list time ranges per day for {intervals}', async () => {
     const { sampleValues } =
       await import('../../src/features/time-entries/domain/summary')
-    const english = sampleValues('en').intervals
+    const english = sampleValues({ locale: 'en' }).intervals
 
     expect(english).toContain('9:15 AM–11:25 AM (2h 10m)')
     expect(english).toContain('6:40 AM–7:20 AM (40m)')
     expect(english.split('\n')).toHaveLength(3)
-    expect(sampleValues('pl').intervals).toContain('6:40–7:20 (40 min)')
+    expect(sampleValues({ locale: 'pl' }).intervals).toContain(
+      '6:40–7:20 (40 min)',
+    )
   })
 })

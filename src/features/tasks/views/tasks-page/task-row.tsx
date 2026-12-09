@@ -38,7 +38,7 @@ export function TaskRowView({
   item: { row, estimate },
   viewModel,
 }: TaskRowViewProps) {
-  const messages = useMessages(panelMessages).tasks
+  const messages = useMessages({ dictionary: panelMessages }).tasks
   const format = useFormat()
   const type = viewModel.typeOf(row.taskTypeId)
   const entry = viewModel.latestOf(row)
@@ -63,16 +63,19 @@ export function TaskRowView({
           {row.link && (
             <>
               <a
-                href={safeUrl(row.link)}
+                href={safeUrl({ value: row.link })}
                 target="_blank"
                 rel="noreferrer noopener"
                 className="inline-flex items-center gap-1 rounded-sm font-medium text-ink underline-offset-4 hover:underline"
               >
                 <ExternalLink aria-hidden className="size-3.5" />
-                {linkLabel(row.link, row.taskKey)}
+                {linkLabel({ link: row.link, taskKey: row.taskKey })}
                 <span className="sr-only">
                   {': '}
-                  {fmt(messages.open, { name: row.title })}
+                  {fmt({
+                    template: messages.open,
+                    variables: { name: row.title },
+                  })}
                 </span>
               </a>
               <span aria-hidden> · </span>
@@ -87,13 +90,19 @@ export function TaskRowView({
           )}
           {viewModel.grouping !== 'day' && (
             <>
-              {fmt(messages.lastShort, { date: format.day(row.last) })}
+              {fmt({
+                template: messages.lastShort,
+                variables: { date: format.day(row.last) },
+              })}
               <span aria-hidden> · </span>
             </>
           )}
-          {fmt(messages.meta, {
-            sessions: format.plural(messages.sessions, row.sessions),
-            days: format.plural(messages.days, row.days),
+          {fmt({
+            template: messages.meta,
+            variables: {
+              sessions: format.plural(messages.sessions, row.sessions),
+              days: format.plural(messages.days, row.days),
+            },
           })}
         </p>
       </div>
@@ -117,8 +126,11 @@ export function TaskRowView({
                 className="text-xs text-ink-soft"
                 title={row.overtimeNotes.join('\n')}
               >
-                {fmt(messages.summary.overtime, {
-                  time: format.minutes(row.overtimeMinutes),
+                {fmt({
+                  template: messages.summary.overtime,
+                  variables: {
+                    time: format.minutes(row.overtimeMinutes),
+                  },
                 })}
               </span>
             )}
@@ -141,7 +153,10 @@ export function TaskRowView({
                 size="sm"
                 variant="outline"
                 disabled={viewModel.resumeBusy || row.running}
-                aria-label={fmt(messages.continueLabel, { name: row.title })}
+                aria-label={fmt({
+                  template: messages.continueLabel,
+                  variables: { name: row.title },
+                })}
                 onClick={() => viewModel.resume(entry)}
               >
                 <Play aria-hidden fill="currentColor" className="size-3.5" />
@@ -154,7 +169,10 @@ export function TaskRowView({
                   size="icon"
                   variant="ghost"
                   className="size-9"
-                  aria-label={fmt(messages.moreActions, { name: row.title })}
+                  aria-label={fmt({
+                    template: messages.moreActions,
+                    variables: { name: row.title },
+                  })}
                 >
                   <MoreHorizontal aria-hidden className="size-4" />
                 </Button>
@@ -176,7 +194,7 @@ export function TaskRowView({
                 {row.link && (
                   <DropdownMenuItem asChild>
                     <a
-                      href={safeUrl(row.link)}
+                      href={safeUrl({ value: row.link })}
                       target="_blank"
                       rel="noreferrer noopener"
                     >

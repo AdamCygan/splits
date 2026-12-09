@@ -8,15 +8,27 @@ import { ACCESS_TOKEN_MINUTES } from './tokens.server'
  */
 const cutOff = new Map<string, number>()
 
-export function cutAccess(userId: string) {
+export interface CutAccessProps {
+  userId: string
+}
+
+export function cutAccess({ userId }: CutAccessProps) {
   cutOff.set(userId, Date.now() + ACCESS_TOKEN_MINUTES * 60_000)
 }
 
-export function restoreAccess(userId: string) {
+export interface RestoreAccessProps {
+  userId: string
+}
+
+export function restoreAccess({ userId }: RestoreAccessProps) {
   cutOff.delete(userId)
 }
 
-export function isCutOff(userId: string) {
+export interface IsCutOffProps {
+  userId: string
+}
+
+export function isCutOff({ userId }: IsCutOffProps) {
   const until = cutOff.get(userId)
   const hasNoCutOff = until === undefined
   if (hasNoCutOff) {

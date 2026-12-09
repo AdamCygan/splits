@@ -7,7 +7,7 @@ import {
 
 test.describe('progress, quick delete, sprint tasks and charts', () => {
   test.beforeEach(async ({ page }) =>
-    signInWithSamples(page, { subscription: 'active' }),
+    signInWithSamples({ page, localeOrOptions: { subscription: 'active' } }),
   )
 
   test('Should show on Today the story points earned by the time worked', async ({
@@ -78,7 +78,7 @@ test.describe('progress, quick delete, sprint tasks and charts', () => {
         .first(),
     ).toBeVisible()
 
-    await openTaskFilters(page)
+    await openTaskFilters({ page })
     await page.getByLabel('Period or sprint').selectOption('d30')
     await expect(page).not.toHaveURL(/sprint=/)
   })
@@ -140,13 +140,16 @@ test.describe('progress, quick delete, sprint tasks and charts', () => {
     await expect(
       charts.getByRole('columnheader', { name: 'Total' }),
     ).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 })
 
 test.describe('tasks list', () => {
   test.beforeEach(async ({ page }) => {
-    await signInWithSamples(page, { subscription: 'active' })
+    await signInWithSamples({
+      page,
+      localeOrOptions: { subscription: 'active' },
+    })
   })
 
   test('Should group a sprint’s tasks by kind of work and filter by status', async ({
@@ -169,10 +172,10 @@ test.describe('tasks list', () => {
       }),
     ).toBeVisible()
     await expect(page.getByRole('region', { name: 'Meeting' })).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
     // Tylko zadania w toku: zakończony PAY-139 znika, MOB-77 zostaje.
-    await openTaskFilters(page)
+    await openTaskFilters({ page })
     await page
       .locator('label')
       .filter({ hasText: /^In progress$/ })

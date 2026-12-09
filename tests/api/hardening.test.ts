@@ -14,7 +14,11 @@ interface TaskType {
   storyPointsRequirement: string
 }
 
-async function entryWithLink(link: string) {
+interface EntryWithLinkProps {
+  link: string
+}
+
+async function entryWithLink({ link }: EntryWithLinkProps) {
   const { apiClient } = await registered()
   const types = await apiClient.get<Array<TaskType>>('/task-types')
   const task = types.body.find((taskType) => taskType.kind === 'task')!
@@ -25,7 +29,7 @@ async function entryWithLink(link: string) {
     title: 'Linked task',
     link,
     storyPoints: task.storyPointsRequirement === 'required' ? 2 : null,
-    workDate: todayIn('Europe/Warsaw'),
+    workDate: todayIn({ timeZone: 'Europe/Warsaw' }),
     startTime: null,
     endTime: null,
     durationMinutes: 30,
@@ -73,7 +77,7 @@ describe('API hardening', () => {
       duplex: 'half',
     } as RequestInit)
 
-    await expect(readBody(request)).rejects.toMatchObject({
+    await expect(readBody({ request })).rejects.toMatchObject({
       reason: 'validation.too_large',
       code: ErrorCode.PayloadTooLarge,
       status: 413,
@@ -95,14 +99,16 @@ describe('API hardening', () => {
     'data:text/html,<script>alert(1)</script>',
     'vbscript:msgbox(1)',
   ])('Should reject the task link %s', async (link) => {
-    const response = await entryWithLink(link)
+    const response = await entryWithLink({ link })
 
     expect(response.status).toBe(400)
     expect(Object.keys(response.body.errors)).toEqual(['link'])
   })
 
   it('Should keep an https task link', async () => {
-    const response = await entryWithLink('https://jira.example.com/browse/PH-1')
+    const response = await entryWithLink({
+      link: 'https://jira.example.com/browse/PH-1',
+    })
 
     expect(response.status).toBe(201)
   })

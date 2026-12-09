@@ -23,25 +23,32 @@ export interface SummaryDialogProps {
 
 /** Podsumowanie zadania z wszystkich jego wpisów, według szablonu użytkownika. */
 export function SummaryDialog({ entry, type, onClose }: SummaryDialogProps) {
-  const messages = useMessages(entriesMessages).taskSummary
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: entriesMessages }).taskSummary
+  const app = useMessages({ dictionary: appMessages })
   const { locale } = useI18n()
   const template =
     useQuery(settingsQuery).data?.summaryTemplate ??
-    defaultSummaryTemplate(locale)
+    defaultSummaryTemplate({ locale })
   const related = useQuery(
     taskSessionsQuery({
-      title: entry.title,
-      link: entry.link,
-      taskTypeId: entry.taskTypeId,
+      ref: {
+        title: entry.title,
+        link: entry.link,
+        taskTypeId: entry.taskTypeId,
+      },
     }),
   )
   const entries = related.data ?? []
   const text = entries.length
-    ? renderSummary(
+    ? renderSummary({
         template,
-        summaryValues(locale, taskStats(entries), entry, type),
-      )
+        values: summaryValues({
+          locale,
+          stats: taskStats({ entries }),
+          entry,
+          type,
+        }),
+      })
     : ''
 
   const copy = async () => {
@@ -57,7 +64,10 @@ export function SummaryDialog({ entry, type, onClose }: SummaryDialogProps) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         size="lg"
-        title={fmt(messages.title, { name: entry.title })}
+        title={fmt({
+          template: messages.title,
+          variables: { name: entry.title },
+        })}
         description={messages.description}
         closeLabel={app.actions.close}
         footer={

@@ -38,7 +38,7 @@ const categoryTone = {
 } as const
 
 export function StatusSettings() {
-  const messages = useMessages(settingsMessages).statuses
+  const messages = useMessages({ dictionary: settingsMessages }).statuses
 
   return (
     <div>
@@ -55,27 +55,32 @@ interface StatusListProps {
 }
 
 function StatusList({ statuses }: StatusListProps) {
-  const messages = useMessages(settingsMessages).statuses
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).statuses
+  const app = useMessages({ dictionary: appMessages })
   const [editing, setEditing] = useState<TaskStatus | 'new' | null>(null)
   const [announcer, announce] = useAnnouncer()
-  const { active, archived } = splitArchived(statuses)
-  const limits = useMessages(billingMessages).limits
+  const { active, archived } = splitArchived({ items: statuses })
+  const limits = useMessages({ dictionary: billingMessages }).limits
 
-  const { reorder, makeDefault, archive, atLimit } = useStatuses(active.length)
+  const { reorder, makeDefault, archive, atLimit } = useStatuses({
+    activeCount: active.length,
+  })
 
   const onMove = (from: number, to: number) => {
-    const next = move(active, from, to)
+    const next = move({ list: active, from, to })
 
     reorder.mutate([
       ...next.map((taskStatus) => taskStatus.id),
       ...archived.map((taskStatus) => taskStatus.id),
     ])
     announce(
-      fmt(messages.moved, {
-        name: active[from]!.name,
-        position: to + 1,
-        total: active.length,
+      fmt({
+        template: messages.moved,
+        variables: {
+          name: active[from]!.name,
+          position: to + 1,
+          total: active.length,
+        },
       }),
     )
   }
@@ -120,9 +125,12 @@ function StatusList({ statuses }: StatusListProps) {
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                 <h3 className="font-semibold">
                   <span className="sr-only">
-                    {fmt(messages.position, {
-                      position: index + 1,
-                      total: active.length,
+                    {fmt({
+                      template: messages.position,
+                      variables: {
+                        position: index + 1,
+                        total: active.length,
+                      },
                     })}
                     :{' '}
                   </span>
@@ -185,7 +193,10 @@ function StatusList({ statuses }: StatusListProps) {
       {archived.length > 0 && (
         <details className="mt-4">
           <summary className="w-fit cursor-pointer rounded-md text-sm font-medium">
-            {fmt(messages.archivedTitle, { count: archived.length })}
+            {fmt({
+              template: messages.archivedTitle,
+              variables: { count: archived.length },
+            })}
           </summary>
           <ul className="mt-2 divide-y divide-line">
             {archived.map((status) => (
@@ -225,8 +236,8 @@ interface StatusDialogProps {
 }
 
 function StatusDialog({ status, onClose }: StatusDialogProps) {
-  const messages = useMessages(settingsMessages).statuses
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: settingsMessages }).statuses
+  const app = useMessages({ dictionary: appMessages })
   const palette = usePalette()
   const [draft, setDraft] = useState<TaskStatusInput>(() =>
     status
@@ -240,7 +251,7 @@ function StatusDialog({ status, onClose }: StatusDialogProps) {
   const nameOk =
     draft.name.trim().length > 0 && draft.name.length <= LIMITS.statusName
   const nameError = nameOk
-    ? mutationFieldError(save.error, 'name')
+    ? mutationFieldError({ error: save.error, field: 'name' })
     : messages.nameError
 
   const onSubmit = (formEvent: FormEvent) => {
@@ -257,7 +268,10 @@ function StatusDialog({ status, onClose }: StatusDialogProps) {
       <DialogContent
         title={
           status
-            ? fmt(messages.dialog.editTitle, { name: status.name })
+            ? fmt({
+                template: messages.dialog.editTitle,
+                variables: { name: status.name },
+              })
             : messages.dialog.addTitle
         }
         description={messages.dialog.description}
@@ -339,7 +353,7 @@ function StatusDialog({ status, onClose }: StatusDialogProps) {
             legend={messages.fields.color}
             value={draft.color}
             onChange={(color) => setDraft({ ...draft, color })}
-            swatches={withCurrent(palette, draft.color)}
+            swatches={withCurrent({ swatches: palette, current: draft.color })}
           />
         </form>
       </DialogContent>

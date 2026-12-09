@@ -3,9 +3,9 @@ import { color, requirement, storyPoints, trimmed } from '#/server/http/inputs'
 import { z } from 'zod'
 
 export const taskTypeInput = z.object({
-  name: trimmed(1, LIMITS.taskTypeName),
+  name: trimmed({ min: 1, max: LIMITS.taskTypeName }),
   color,
-  titleLabel: trimmed(1, LIMITS.linkLabel),
+  titleLabel: trimmed({ min: 1, max: LIMITS.linkLabel }),
   defaultTitle: z.string().trim().max(LIMITS.templateTitle).default(''),
   linkRequirement: requirement,
   linkLabel: z.string().trim().max(LIMITS.linkLabel),

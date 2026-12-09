@@ -12,38 +12,56 @@ export interface TextState {
   end: number
 }
 
+interface LineRangeProps {
+  value: string
+  start: number
+  end: number
+}
+
 /** Początek i koniec linii obejmujących zaznaczenie. */
-function lineRange(value: string, start: number, end: number) {
+function lineRange({ value, start, end }: LineRangeProps) {
   const from = value.lastIndexOf('\n', start - 1) + 1
   // Zaznaczenie kończące się tuż po nowej linii nie obejmuje kolejnej linii.
   const last = end > start && value[end - 1] === '\n' ? end - 1 : end
   const newline = value.indexOf('\n', last)
 
-  return { from, to: newline === -1 ? value.length : newline }
+  const to = newline === -1 ? value.length : newline
+
+  return { from, to }
+}
+
+export interface ToggleWrapProps {
+  textState: TextState
+  marker: string
+  placeholder: string
 }
 
 /**
  * Otacza zaznaczenie znacznikami (`**`, `_`, `` ` ``); bez zaznaczenia wstawia `placeholder`
  * i go zaznacza. Gdy zaznaczenie już jest otoczone tymi znacznikami, zdejmuje je.
  */
-export function toggleWrap(
-  textState: TextState,
-  marker: string,
-  placeholder: string,
-): TextState {
+export function toggleWrap({
+  textState,
+  marker,
+  placeholder,
+}: ToggleWrapProps): TextState {
   const { value, start, end } = textState
   const markerLength = marker.length
   const before = value.slice(start - markerLength, start)
   const after = value.slice(end, end + markerLength)
   const isWrapped = before === marker && after === marker
   if (isWrapped) {
+    const valueValue =
+      value.slice(0, start - markerLength) +
+      value.slice(start, end) +
+      value.slice(end + markerLength)
+    const startValue = start - markerLength
+    const endValue = end - markerLength
+
     return {
-      value:
-        value.slice(0, start - markerLength) +
-        value.slice(start, end) +
-        value.slice(end + markerLength),
-      start: start - markerLength,
-      end: end - markerLength,
+      value: valueValue,
+      start: startValue,
+      end: endValue,
     }
   }
 
@@ -55,37 +73,50 @@ export function toggleWrap(
   if (isSelectionWrapped) {
     const inner = selected.slice(markerLength, -markerLength)
 
+    const valueValue = value.slice(0, start) + inner + value.slice(end)
+    const endValue = start + inner.length
+
     return {
-      value: value.slice(0, start) + inner + value.slice(end),
+      value: valueValue,
       start,
-      end: start + inner.length,
+      end: endValue,
     }
   }
 
   const inner = selected || placeholder
 
+  const valueValue =
+    value.slice(0, start) + marker + inner + marker + value.slice(end)
+  const startValue = start + markerLength
+  const endValue = start + markerLength + inner.length
+
   return {
-    value: value.slice(0, start) + marker + inner + marker + value.slice(end),
-    start: start + markerLength,
-    end: start + markerLength + inner.length,
+    value: valueValue,
+    start: startValue,
+    end: endValue,
   }
 }
 
 const LIST_PREFIX = /^(\s*)(?:[-*+] \[[ xX]\] |[-*+] |\d+[.)] |#{1,6} )/
 
+export interface ToggleLinePrefixProps {
+  textState: TextState
+  prefix: string
+}
+
 /**
  * Przełącza prefiks linii (`## `, `- `, `- [ ] `, `1. `) dla wszystkich zaznaczonych linii.
  * Gdy wszystkie już go mają, zdejmuje; inny prefiks listy/nagłówka zamienia na nowy.
  */
-export function toggleLinePrefix(
-  textState: TextState,
-  prefix: string,
-): TextState {
-  const { from, to } = lineRange(
-    textState.value,
-    textState.start,
-    textState.end,
-  )
+export function toggleLinePrefix({
+  textState,
+  prefix,
+}: ToggleLinePrefixProps): TextState {
+  const { from, to } = lineRange({
+    value: textState.value,
+    start: textState.start,
+    end: textState.end,
+  })
   const lines = textState.value.slice(from, to).split('\n')
   const numbered = prefix === '1. '
 
@@ -134,14 +165,21 @@ export function toggleLinePrefix(
     return { value, start: position, end: position }
   }
 
-  return { value, start: from, end: from + replaced.length }
+  const end = from + replaced.length
+
+  return { value, start: from, end }
+}
+
+export interface InsertCodeBlockProps {
+  textState: TextState
+  language?: string
 }
 
 /** Blok kodu wokół zaznaczonych linii (albo pusty blok z kursorem w środku). */
-export function insertCodeBlock(
-  textState: TextState,
+export function insertCodeBlock({
+  textState,
   language = '',
-): TextState {
+}: InsertCodeBlockProps): TextState {
   const { value, start, end } = textState
   const isCollapsed = start === end
   if (isCollapsed) {
@@ -151,31 +189,45 @@ export function insertCodeBlock(
     const tail =
       value[start] === '\n' || start === value.length ? '\n```' : '\n```\n'
 
+    const valueValue = value.slice(0, start) + fence + tail + value.slice(start)
+    const startValue = start + fence.length
+    const endValue = start + fence.length
+
     return {
-      value: value.slice(0, start) + fence + tail + value.slice(start),
-      start: start + fence.length,
-      end: start + fence.length,
+      value: valueValue,
+      start: startValue,
+      end: endValue,
     }
   }
 
-  const { from, to } = lineRange(value, start, end)
+  const { from, to } = lineRange({ value, start, end })
   const body = value.slice(from, to)
   const block = `\`\`\`${language}\n${body}\n\`\`\``
 
+  const valueValue = value.slice(0, from) + block + value.slice(to)
+  const startValue = from + 4 + language.length
+  const endValue = from + 4 + language.length + body.length
+
   return {
-    value: value.slice(0, from) + block + value.slice(to),
-    start: from + 4 + language.length,
-    end: from + 4 + language.length + body.length,
+    value: valueValue,
+    start: startValue,
+    end: endValue,
   }
 }
 
 const CONTINUE = /^(\s*)([-*+] \[[ xX]\] |[-*+] |(\d+)([.)]) )/
 
+export interface ContinueListProps {
+  textState: TextState
+}
+
 /**
  * Enter w liście: nowa pozycja z tym samym znacznikiem (numer +1, pusty checkbox).
  * Enter w pustej pozycji kończy listę. `null` = zwykły Enter.
  */
-export function continueList(textState: TextState): TextState | null {
+export function continueList({
+  textState,
+}: ContinueListProps): TextState | null {
   const { value, start, end } = textState
   const hasSelection = start !== end
   if (hasSelection) {
@@ -204,17 +256,21 @@ export function continueList(textState: TextState): TextState | null {
     // Pusta pozycja zagnieżdżona: wraca poziom wyżej (jak w edytorach tekstu).
     const isIndented = indent!.length > 0
     if (isIndented) {
-      return indentList(textState, -1)
+      return indentList({ textState, direction: -1 })
     }
 
     // Pusta pozycja: koniec listy. Zostaje pusta linia, żeby dalszy tekst nie dokleił się
     // do ostatniej pozycji (w Markdown linia tuż pod listą jest jej częścią).
     const blank = from > 0 && value[from - 2] !== '\n' ? '\n' : ''
 
+    const valueValue = value.slice(0, from) + blank + value.slice(start)
+    const startValue = from + blank.length
+    const endValue = from + blank.length
+
     return {
-      value: value.slice(0, from) + blank + value.slice(start),
-      start: from + blank.length,
-      end: from + blank.length,
+      value: valueValue,
+      start: startValue,
+      end: endValue,
     }
   }
 
@@ -224,29 +280,46 @@ export function continueList(textState: TextState): TextState | null {
       : marker!.replace(/\[[xX]\]/, '[ ]')
   const insert = `\n${indent}${nextMarker}`
 
+  const valueValue = value.slice(0, start) + insert + value.slice(end)
+  const startValue = start + insert.length
+  const endValue = start + insert.length
+
   return {
-    value: value.slice(0, start) + insert + value.slice(end),
-    start: start + insert.length,
-    end: start + insert.length,
+    value: valueValue,
+    start: startValue,
+    end: endValue,
   }
 }
 
 const LIST_ITEM = /^( *)([-*+]|\d+[.)]) /
 
+interface MarkerWidthProps {
+  marker: string
+}
+
 /** Szerokość znacznika z odstępem: zagnieżdżona pozycja zaczyna się pod tekstem rodzica. */
-const markerWidth = (marker: string) => marker.length + 1
+const markerWidth = ({ marker }: MarkerWidthProps) => marker.length + 1
+
+export interface IndentListProps {
+  textState: TextState
+  direction: 1 | -1
+}
 
 /**
  * Tab / Shift+Tab w liście: pozycja schodzi poziom niżej (pod poprzednią pozycję) albo
  * wraca poziom wyżej. Wcięcie liczy się od znacznika rodzica (`- ` = 2, `1. ` = 3 spacje),
  * tak jak wymaga Markdown. `null` = w zaznaczeniu nie ma pozycji listy (Tab przenosi fokus).
  */
-export function indentList(
-  textState: TextState,
-  direction: 1 | -1,
-): TextState | null {
+export function indentList({
+  textState,
+  direction,
+}: IndentListProps): TextState | null {
   const { value } = textState
-  const { from, to } = lineRange(value, textState.start, textState.end)
+  const { from, to } = lineRange({
+    value,
+    start: textState.start,
+    end: textState.end,
+  })
   const before = value.slice(0, from).split('\n')
 
   before.pop() // pusty fragment po ostatnim \n (albo cały tekst przed pierwszą linią)
@@ -257,7 +330,11 @@ export function indentList(
   }
 
   // Poprzednie pozycje listy (z już zmienionymi liniami zaznaczenia), najbliższe najpierw.
-  const previous = (upTo: Array<string>) => {
+  interface PreviousProps {
+    upTo: Array<string>
+  }
+
+  const previous = ({ upTo }: PreviousProps) => {
     const items: Array<{ indent: number; marker: string }> = []
 
     for (let index = upTo.length - 1; index >= 0; index--) {
@@ -285,7 +362,7 @@ export function indentList(
     }
 
     const indent = match[1]!.length
-    const items = previous([...before, ...done])
+    const items = previous({ upTo: [...before, ...done] })
     let next = indent
     const isIndenting = direction === 1
     const isNested = indent > 0
@@ -294,7 +371,7 @@ export function indentList(
       const sibling = items.find((item) => item.indent <= indent)
       const isSibling = sibling && sibling.indent === indent
       if (isSibling) {
-        next = indent + markerWidth(sibling.marker)
+        next = indent + markerWidth({ marker: sibling.marker })
       }
     } else if (isNested) {
       next = items.find((item) => item.indent < indent)?.indent ?? 0
@@ -318,14 +395,24 @@ export function indentList(
     return { value: result, start: position, end: position }
   }
 
-  return { value: result, start: from, end: from + replaced.length }
+  const end = from + replaced.length
+
+  return { value: result, start: from, end }
+}
+
+export interface ToggleTaskAtProps {
+  text: string
+  offset: number
 }
 
 /**
  * Przełącza checkbox pozycji listy zaczynającej się na `offset` (pozycja z parsera Markdown).
  * Zwraca `null`, gdy w tym miejscu nie ma checkboxa.
  */
-export function toggleTaskAt(text: string, offset: number): string | null {
+export function toggleTaskAt({
+  text,
+  offset,
+}: ToggleTaskAtProps): string | null {
   const match = /^[ \t>]*(?:[-*+]|\d+[.)])[ \t]+\[( |x|X)\]/.exec(
     text.slice(offset),
   )
@@ -339,8 +426,12 @@ export function toggleTaskAt(text: string, offset: number): string | null {
   return text.slice(0, at) + next + text.slice(at + 1)
 }
 
+export interface NotePlainTextProps {
+  text: string
+}
+
 /** Notatka jako zwykły tekst (krótkie podglądy, czytniki ekranu w skrótach). */
-export function notePlainText(text: string): string {
+export function notePlainText({ text }: NotePlainTextProps): string {
   return text
     .replace(/^```[^\n]*\n?/gm, '')
     .replace(/^\s{0,3}#{1,6}\s+/gm, '')

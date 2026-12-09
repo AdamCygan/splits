@@ -40,7 +40,7 @@ export function WorkspaceHosts() {
 function NewWorkspaceHost() {
   const [open, setOpen] = useState(false)
 
-  useNewWorkspaceRequests(useCallback(() => setOpen(true), []))
+  useNewWorkspaceRequests({ onOpen: useCallback(() => setOpen(true), []) })
 
   if (!open) {
     return null
@@ -51,8 +51,8 @@ function NewWorkspaceHost() {
 
 /** „W czym dziś pracujesz?”: duże przyciski przestrzeni z numerami skrótów. */
 function DailyPicker() {
-  const messages = useMessages(workspacesMessages).picker
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: workspacesMessages }).picker
+  const app = useMessages({ dictionary: appMessages })
   const picker = useDailyPicker()
   if (!picker.open) {
     return null
@@ -69,7 +69,7 @@ function DailyPicker() {
         <ul className="grid gap-2">
           {picker.items.map((workspace, index) => {
             const current = workspace.id === picker.current?.id
-            const shortcut = workspaceShortcut(index)
+            const shortcut = workspaceShortcut({ index })
 
             return (
               <li key={workspace.id}>
@@ -118,8 +118,8 @@ function DailyPicker() {
 
 /** Pytanie, czy zmiana (dni wolne, sprint, rodzaj pracy…) ma trafić do wszystkich przestrzeni. */
 function ApplyDialog() {
-  const messages = useMessages(workspacesMessages)
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: workspacesMessages })
+  const app = useMessages({ dictionary: appMessages })
   const dialog = useApplyDialog()
   const { kind } = dialog
   const isClosed = !dialog.open || !kind
@@ -131,7 +131,10 @@ function ApplyDialog() {
   const options = [
     {
       value: 'this' as const,
-      label: fmt(messages.apply.onlyHere, { name: dialog.currentName }),
+      label: fmt({
+        template: messages.apply.onlyHere,
+        variables: { name: dialog.currentName },
+      }),
       hint: null,
     },
     {
@@ -146,7 +149,10 @@ function ApplyDialog() {
       <DialogContent
         size="sm"
         title={messages.apply.title}
-        description={fmt(messages.apply.lead, { count: dialog.count, thing })}
+        description={fmt({
+          template: messages.apply.lead,
+          variables: { count: dialog.count, thing },
+        })}
         closeLabel={app.actions.close}
         footer={
           <>
@@ -200,7 +206,7 @@ function ApplyDialog() {
           />
           <span>
             <span className="font-medium">
-              {fmt(messages.apply.dontAsk, { thing })}
+              {fmt({ template: messages.apply.dontAsk, variables: { thing } })}
             </span>
             <span className="block text-ink-soft">
               {messages.apply.dontAskHint}
@@ -217,7 +223,7 @@ function ApplyDialog() {
  * do tamtej przestrzeni. Znika, gdy timer ruszy tutaj.
  */
 export function RunningElsewhere() {
-  const messages = useMessages(workspacesMessages).elsewhere
+  const messages = useMessages({ dictionary: workspacesMessages }).elsewhere
   const elsewhere = useRunningElsewhere()
   if (!elsewhere) {
     return null
@@ -233,10 +239,13 @@ export function RunningElsewhere() {
       <Timer aria-hidden className="size-4 shrink-0" />
       <WorkspaceMark workspace={workspace} className="size-5 text-[0.625rem]" />
       <span className="min-w-0 flex-1 truncate">
-        {fmt(messages.running, { name: workspace.name, title: entry.title })}
+        {fmt({
+          template: messages.running,
+          variables: { name: workspace.name, title: entry.title },
+        })}
       </span>
       <Button size="sm" variant="outline" onClick={go}>
-        {fmt(messages.go, { name: workspace.name })}
+        {fmt({ template: messages.go, variables: { name: workspace.name } })}
       </Button>
     </div>
   )

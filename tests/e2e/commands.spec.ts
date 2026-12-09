@@ -6,7 +6,11 @@ import {
   signInWithSamples,
 } from './helpers'
 
-async function openPalette(page: Page) {
+interface OpenPaletteProps {
+  page: Page
+}
+
+async function openPalette({ page }: OpenPaletteProps) {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page.keyboard.press('Control+k')
   const palette = page.getByRole('dialog', { name: 'Search and commands' })
@@ -21,13 +25,13 @@ async function openPalette(page: Page) {
 
 test.describe('command palette', () => {
   test.beforeEach(async ({ page }) => {
-    await signInWithSamples(page)
+    await signInWithSamples({ page })
   })
 
   test('Should find a task by title and open it, then a settings page', async ({
     page,
   }) => {
-    const { palette, input } = await openPalette(page)
+    const { palette, input } = await openPalette({ page })
 
     await expect(
       palette.getByRole('group', { name: 'Recent tasks' }),
@@ -35,7 +39,7 @@ test.describe('command palette', () => {
     await expect(
       palette.getByRole('option', { name: /^Log time/ }),
     ).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
 
     await input.fill('pay-142')
     await expect(
@@ -56,7 +60,7 @@ test.describe('command palette', () => {
   test('Should find a task by a word from its notes and show the snippet', async ({
     page,
   }) => {
-    const { palette, input } = await openPalette(page)
+    const { palette, input } = await openPalette({ page })
 
     await input.fill('idempotency')
     const option = palette.getByRole('option', {
@@ -65,14 +69,14 @@ test.describe('command palette', () => {
 
     await expect(option).toBeVisible()
     await expect(option).toContainText('idempotency key')
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 
   test('Should lead “create task” to the log form and use the typed text as the title', async ({
     page,
   }) => {
     await page.goto('/app/tasks')
-    const { palette, input } = await openPalette(page)
+    const { palette, input } = await openPalette({ page })
 
     await input.fill('create task')
     await expect(
@@ -98,7 +102,7 @@ test.describe('command palette', () => {
   })
 
   test('Should run a quick template and open a typed day', async ({ page }) => {
-    const { palette, input } = await openPalette(page)
+    const { palette, input } = await openPalette({ page })
 
     await input.fill('stand-up')
     await palette.getByRole('option', { name: /^Log “Daily stand-up”/ }).click()
@@ -123,7 +127,7 @@ test.describe('command palette', () => {
     await form.getByRole('button', { name: 'Start timer' }).click()
     await expect(page.getByRole('region', { name: 'Running' })).toBeVisible()
 
-    const { palette, input } = await openPalette(page)
+    const { palette, input } = await openPalette({ page })
 
     await expect(
       palette.getByRole('group', { name: 'Running now' }),
@@ -139,7 +143,7 @@ test.describe('command palette', () => {
     await expect(
       palette.getByRole('heading', { name: 'Keyboard shortcuts' }),
     ).toBeVisible()
-    await expectNoA11yViolations(page)
+    await expectNoA11yViolations({ page })
   })
 
   test('Should open from the search button and switch the theme', async ({
@@ -151,7 +155,7 @@ test.describe('command palette', () => {
       .locator('visible=true')
     const isClosed = (await open.count()) === 0
     if (isClosed) {
-      await chooseAccountAction(page, /Search and commands/)
+      await chooseAccountAction({ page, name: /Search and commands/ })
     } else {
       await open.click()
     }

@@ -7,34 +7,54 @@ import { notFound } from '#/server/http/errors'
 import type { TagInput } from './dto'
 import { toTag } from './mappers.server'
 
-const ownTag = (scope: Scope, id: string) =>
-  and(eq(schema.tags.id, id), inScope(schema.tags, scope))
+interface OwnTagProps {
+  scope: Scope
+  id: string
+}
+
+const ownTag = ({ scope, id }: OwnTagProps) =>
+  and(eq(schema.tags.id, id), inScope({ table: schema.tags, scope }))
+
+export interface ListTagsProps {
+  scope: Scope
+}
 
 /** Tagi konta, alfabetycznie. */
-export async function listTags(scope: Scope) {
+export async function listTags({ scope }: ListTagsProps) {
   const rows = await database
     .select()
     .from(schema.tags)
-    .where(inScope(schema.tags, scope))
+    .where(inScope({ table: schema.tags, scope }))
     .orderBy(asc(schema.tags.name))
 
   return rows.map(toTag)
 }
 
-export async function createTag(scope: Scope, input: TagInput) {
+export interface CreateTagProps {
+  scope: Scope
+  input: TagInput
+}
+
+export async function createTag({ scope, input }: CreateTagProps) {
   const [created] = await database
     .insert(schema.tags)
-    .values({ ...input, ...owner(scope) })
+    .values({ ...input, ...owner({ scope }) })
     .returning()
 
   return toTag(created!)
 }
 
-export async function updateTag(scope: Scope, id: string, input: TagInput) {
+export interface UpdateTagProps {
+  scope: Scope
+  id: string
+  input: TagInput
+}
+
+export async function updateTag({ scope, id, input }: UpdateTagProps) {
   const [row] = await database
     .update(schema.tags)
     .set(input)
-    .where(ownTag(scope, id))
+    .where(ownTag({ scope, id }))
     .returning()
   if (!row) {
     throw notFound()
@@ -43,6 +63,11 @@ export async function updateTag(scope: Scope, id: string, input: TagInput) {
   return toTag(row)
 }
 
-export async function removeTag(scope: Scope, id: string) {
-  await database.delete(schema.tags).where(ownTag(scope, id))
+export interface RemoveTagProps {
+  scope: Scope
+  id: string
+}
+
+export async function removeTag({ scope, id }: RemoveTagProps) {
+  await database.delete(schema.tags).where(ownTag({ scope, id }))
 }

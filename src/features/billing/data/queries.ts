@@ -7,19 +7,23 @@ export const billingKeys = { status: ['billing', 'status'] as const }
 
 export const billingQuery = queryOptions({
   queryKey: billingKeys.status,
-  queryFn: () => unwrap(billingApi.status()),
+  queryFn: () => unwrap({ promise: billingApi.status() }),
 })
 
 export const invoicesQuery = queryOptions({
   queryKey: keys.invoices,
-  queryFn: () => unwrap(billingApi.invoices()),
+  queryFn: () => unwrap({ promise: billingApi.invoices() }),
 })
 
+export interface CheckoutSyncQueryProps {
+  sessionId: string
+}
+
 /** Potwierdzenie płatności po powrocie ze Stripe (raz na sesję Checkout). */
-export const checkoutSyncQuery = (sessionId: string) =>
+export const checkoutSyncQuery = ({ sessionId }: CheckoutSyncQueryProps) =>
   queryOptions({
     queryKey: ['billing', 'sync', sessionId],
-    queryFn: () => unwrap(billingApi.sync(sessionId)),
+    queryFn: () => unwrap({ promise: billingApi.sync(sessionId) }),
     retry: 2,
     staleTime: Infinity,
   })

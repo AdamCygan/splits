@@ -7,7 +7,7 @@ import { useExportData } from '../controllers/use-export-data'
 
 /** Pobranie wszystkich danych konta jako plik JSON (RODO: prawo do przenoszenia danych). */
 export function ExportDataCard() {
-  const messages = useMessages(panelMessages).export
+  const messages = useMessages({ dictionary: panelMessages }).export
   const exportData = useExportData()
 
   return (

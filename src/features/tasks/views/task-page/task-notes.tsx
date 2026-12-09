@@ -12,9 +12,9 @@ export interface TaskNotesProps {
 
 /** Notatki z sesji, z nadgodzinami i przedłużeniami, od najstarszej. */
 export function TaskNotes({ viewModel }: TaskNotesProps) {
-  const messages = useMessages(taskViewMessages).notes
+  const messages = useMessages({ dictionary: taskViewMessages }).notes
   const format = useFormat()
-  const notes = taskNotes(viewModel.sessions)
+  const notes = taskNotes({ sessions: viewModel.sessions })
 
   return (
     <Panel title={messages.title}>

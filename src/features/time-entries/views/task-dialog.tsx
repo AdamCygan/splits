@@ -42,15 +42,15 @@ export interface TaskDialogProps {
  * sesjach naraz oraz lista sesji z edycją czasu, usuwaniem i przejściem do dnia.
  */
 export function TaskDialog({ task, onClose }: TaskDialogProps) {
-  const messages = useMessages(entriesMessages)
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
+  const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
   // Po zmianie tytułu albo linku zadanie ma nowy „adres”: śledzimy go dalej.
   const [ref, setRef] = useState<TaskRef>(task)
   const type = (useQuery(taskTypesQuery).data ?? []).find(
     (taskType) => taskType.id === ref.taskTypeId,
   )
-  const sessions = useQuery(taskSessionsQuery(ref))
+  const sessions = useQuery(taskSessionsQuery({ ref }))
   const list = sessions.data ?? []
   const total = list.reduce((sum, entry) => sum + entry.durationMinutes, 0)
 
@@ -61,9 +61,12 @@ export function TaskDialog({ task, onClose }: TaskDialogProps) {
         title={messages.task.title}
         description={
           list.length
-            ? `${ref.title}. ${fmt(messages.task.total, {
-                sessions: format.plural(messages.task.sessions, list.length),
-                time: format.minutes(total),
+            ? `${ref.title}. ${fmt({
+                template: messages.task.total,
+                variables: {
+                  sessions: format.plural(messages.task.sessions, list.length),
+                  time: format.minutes(total),
+                },
               })}`
             : ref.title
         }
@@ -105,16 +108,16 @@ export interface TaskDetailsProps {
 }
 
 export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
-  const messages = useMessages(entriesMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
   const latest = entries.at(-1)!
-  const projects = selectable(
-    useQuery(projectsQuery).data ?? [],
-    latest.projectId,
-  )
+  const projects = selectable({
+    items: useQuery(projectsQuery).data ?? [],
+    currentId: latest.projectId,
+  })
   const scale = useQuery(scaleQuery).data ?? []
-  const storyPoints = maxPoints(entries)
-  const estimate = maxEstimate(entries)
+  const storyPoints = maxPoints({ entries })
+  const estimate = maxEstimate({ entries })
   const actual = entries.reduce(
     (sum, timeEntry) => sum + timeEntry.durationMinutes,
     0,
@@ -152,7 +155,7 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
     link:
       linkMode === 'required' && !draft.link.trim()
         ? messages.issues.link.required
-        : draft.link.trim() && !isUrl(draft.link)
+        : draft.link.trim() && !isUrl({ value: draft.link })
           ? messages.issues.link.invalid_url
           : null,
     storyPoints:
@@ -162,17 +165,25 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
     estimate:
       draft.estimate.trim() &&
       !(
-        (parseDuration(draft.estimate) ?? 0) >= 1 &&
-        (parseDuration(draft.estimate) ?? 0) <= ENTRY_LIMITS.maxEstimate
+        (parseDuration({ raw: draft.estimate }) ?? 0) >= 1 &&
+        (parseDuration({ raw: draft.estimate }) ?? 0) <=
+          ENTRY_LIMITS.maxEstimate
       )
         ? messages.issues.estimate.invalid
         : null,
   }
   const estimateMinutes = draft.estimate.trim()
-    ? parseDuration(draft.estimate)
+    ? parseDuration({ raw: draft.estimate })
     : null
-  const show = (field: keyof typeof errors) =>
-    submitted ? (errors[field] ?? mutationFieldError(save.error, field)) : null
+
+  interface ShowProps {
+    field: keyof typeof errors
+  }
+
+  const show = ({ field }: ShowProps) =>
+    submitted
+      ? (errors[field] ?? mutationFieldError({ error: save.error, field }))
+      : null
   const points = [
     ...new Set([
       ...scale.map((step) => step.points),
@@ -211,7 +222,7 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
       <form noValidate onSubmit={submit} className="mt-4 space-y-5">
         <Field
           label={type?.titleLabel || messages.task.titleField}
-          error={show('title')}
+          error={show({ field: 'title' })}
         >
           {(fieldProps) => (
             <Input
@@ -227,7 +238,7 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
         {linkMode !== 'hidden' && (
           <Field
             label={type?.linkLabel || messages.form.link}
-            error={show('link')}
+            error={show({ field: 'link' })}
           >
             {(fieldProps) => (
               <Input
@@ -264,7 +275,10 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
             )}
           </Field>
           {spMode !== 'hidden' && (
-            <Field label={messages.task.sp} error={show('storyPoints')}>
+            <Field
+              label={messages.task.sp}
+              error={show({ field: 'storyPoints' })}
+            >
               {(fieldProps) => (
                 <Select
                   {...fieldProps}
@@ -290,13 +304,16 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
               label={messages.form.estimate}
               hint={
                 estimateMinutes
-                  ? fmt(messages.task.estimateVs, {
-                      actual: format.minutes(actual),
-                      estimate: format.minutes(estimateMinutes),
+                  ? fmt({
+                      template: messages.task.estimateVs,
+                      variables: {
+                        actual: format.minutes(actual),
+                        estimate: format.minutes(estimateMinutes),
+                      },
                     })
                   : messages.form.estimateHint
               }
-              error={show('estimate')}
+              error={show({ field: 'estimate' })}
             >
               {(fieldProps) => (
                 <Input
@@ -330,15 +347,20 @@ export interface SessionsProps {
 }
 
 export function Sessions({ entries }: SessionsProps) {
-  const messages = useMessages(entriesMessages)
-  const app = useMessages(appMessages)
+  const messages = useMessages({ dictionary: entriesMessages })
+  const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
   const [editing, setEditing] = useState<TimeEntry | null>(null)
   const [deleting, setDeleting] = useState<TimeEntry | null>(null)
-  const dayLabel = (entry: TimeEntry) =>
+
+  interface DayLabelProps {
+    entry: TimeEntry
+  }
+
+  const dayLabel = ({ entry }: DayLabelProps) =>
     format.day(entry.workDate, { year: true })
 
-  const remove = useRemoveSession(() => setDeleting(null))
+  const remove = useRemoveSession({ onRemoved: () => setDeleting(null) })
 
   return (
     <section aria-labelledby="task-sessions">
@@ -352,7 +374,7 @@ export function Sessions({ entries }: SessionsProps) {
             entry.startTime && entry.endTime
               ? format.timeRange(entry.startTime, entry.endTime)
               : null
-          const day = dayLabel(entry)
+          const day = dayLabel({ entry })
 
           return (
             <li
@@ -372,22 +394,28 @@ export function Sessions({ entries }: SessionsProps) {
                   </span>
                   {entry.extensionMinutes !== null && (
                     <Badge tone="muted">
-                      {fmt(messages.extension.badge, {
-                        time: format.minutes(entry.extensionMinutes),
+                      {fmt({
+                        template: messages.extension.badge,
+                        variables: {
+                          time: format.minutes(entry.extensionMinutes),
+                        },
                       })}
                     </Badge>
                   )}
                   {entry.overtimeMinutes !== null && (
                     <Badge tone="muted">
-                      {fmt(messages.form.overtime.badge, {
-                        time: format.minutes(entry.overtimeMinutes),
+                      {fmt({
+                        template: messages.form.overtime.badge,
+                        variables: {
+                          time: format.minutes(entry.overtimeMinutes),
+                        },
                       })}
                     </Badge>
                   )}
                 </p>
                 {entry.note && (
                   <p className="mt-1 line-clamp-2 text-sm whitespace-pre-line text-ink-soft">
-                    {notePlainText(entry.note)}
+                    {notePlainText({ text: entry.note })}
                   </p>
                 )}
               </div>
@@ -395,7 +423,10 @@ export function Sessions({ entries }: SessionsProps) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  aria-label={fmt(messages.task.editSession, { date: day })}
+                  aria-label={fmt({
+                    template: messages.task.editSession,
+                    variables: { date: day },
+                  })}
                   onClick={() => setEditing(entry)}
                 >
                   <Pencil aria-hidden className="size-4" />
@@ -404,7 +435,10 @@ export function Sessions({ entries }: SessionsProps) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  aria-label={fmt(messages.task.removeSession, { date: day })}
+                  aria-label={fmt({
+                    template: messages.task.removeSession,
+                    variables: { date: day },
+                  })}
                   onClick={() => setDeleting(entry)}
                 >
                   <Trash2 aria-hidden className="size-4" />
@@ -413,7 +447,10 @@ export function Sessions({ entries }: SessionsProps) {
                 <Link
                   to="/app"
                   search={{ date: entry.workDate }}
-                  aria-label={fmt(messages.task.openDayOf, { date: day })}
+                  aria-label={fmt({
+                    template: messages.task.openDayOf,
+                    variables: { date: day },
+                  })}
                   className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium hover:bg-muted"
                 >
                   <CalendarDays aria-hidden className="size-4" />
@@ -429,7 +466,10 @@ export function Sessions({ entries }: SessionsProps) {
         <Dialog open onOpenChange={(open) => !open && setEditing(null)}>
           <DialogContent
             size="lg"
-            title={fmt(messages.task.editSession, { date: dayLabel(editing) })}
+            title={fmt({
+              template: messages.task.editSession,
+              variables: { date: dayLabel({ entry: editing }) },
+            })}
             description={editing.title}
             closeLabel={app.actions.close}
             footer={
@@ -456,8 +496,11 @@ export function Sessions({ entries }: SessionsProps) {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title={fmt(messages.task.deleteTitle, {
-          date: deleting ? dayLabel(deleting) : '',
+        title={fmt({
+          template: messages.task.deleteTitle,
+          variables: {
+            date: deleting ? dayLabel({ entry: deleting }) : '',
+          },
         })}
         description={messages.task.deleteText}
         confirmLabel={messages.task.remove}

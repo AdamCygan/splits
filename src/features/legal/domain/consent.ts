@@ -8,8 +8,12 @@ export const CONSENT_MAX_AGE = 60 * 60 * 24 * 365 // 12 miesięcy
 
 export type Consent = 'necessary' | 'analytics'
 
+export interface ParseConsentProps {
+  raw: string | undefined
+}
+
 /** Wartość ciasteczka („v1:analytics”) → zgoda; inna wersja albo śmieci = brak zgody. */
-export const parseConsent = (raw: string | undefined): Consent | null => {
+export const parseConsent = ({ raw }: ParseConsentProps): Consent | null => {
   const [version, value] = (raw ?? '').split(':')
   const isOutdated = version !== CONSENT_VERSION
   if (isOutdated) {

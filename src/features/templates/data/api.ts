@@ -15,11 +15,33 @@ export interface TemplatesApi {
 
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const templatesApi: TemplatesApi = {
-  list: () => get('/quick-templates', z.array(templateSchema)),
-  create: (input) => send('POST', '/quick-templates', templateSchema, input),
+  list: () =>
+    get({ path: '/quick-templates', schema: z.array(templateSchema) }),
+  create: (input) =>
+    send({
+      method: 'POST',
+      path: '/quick-templates',
+      schema: templateSchema,
+      body: input,
+    }),
   update: (id, input) =>
-    send('PUT', `/quick-templates/${id}`, templateSchema, input),
+    send({
+      method: 'PUT',
+      path: `/quick-templates/${id}`,
+      schema: templateSchema,
+      body: input,
+    }),
   reorder: (ids) =>
-    send('PUT', '/quick-templates/order', z.array(templateSchema), { ids }),
-  remove: (id) => send('DELETE', `/quick-templates/${id}`, emptyResponse),
+    send({
+      method: 'PUT',
+      path: '/quick-templates/order',
+      schema: z.array(templateSchema),
+      body: { ids },
+    }),
+  remove: (id) =>
+    send({
+      method: 'DELETE',
+      path: `/quick-templates/${id}`,
+      schema: emptyResponse,
+    }),
 }

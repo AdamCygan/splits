@@ -9,18 +9,18 @@ import { getSettings, updateSettings } from '../data/repository.server'
 
 export const settingsRoutes = new Hono<AppEnv>()
   .get('/', async (context) =>
-    context.json(await getSettings(scopeOf(context))),
+    context.json(await getSettings({ scope: scopeOf({ context }) })),
   )
   .put('/', async (context) => {
-    const input = await body(context, settingsInput)
-    const scope = scopeOf(context)
+    const input = await body({ context, schema: settingsInput })
+    const scope = scopeOf({ context })
 
     // Dzień pracy (cel, dni robocze…) może trafić do wszystkich przestrzeni naraz.
     return context.json(
-      await updateSettings(
+      await updateSettings({
         scope,
         input,
-        await targetIds(scope, applyOf(context)),
-      ),
+        workspaceIds: await targetIds({ scope, applyTo: applyOf({ context }) }),
+      }),
     )
   })

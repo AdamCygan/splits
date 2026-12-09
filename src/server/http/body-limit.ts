@@ -23,19 +23,29 @@ export const limitBody: MiddlewareHandler = async (context, next) => {
   await next()
 }
 
+export interface ReadBodyProps {
+  request: Request
+  maxBytes?: number
+}
+
 /** Czyta ciało jako tekst, przerywając po przekroczeniu limitu (bez wczytywania reszty). */
-export async function readBody(
-  request: Request,
-  maxBytes: number = MAX_BODY_BYTES,
-): Promise<string> {
-  return Buffer.from(await readBytes(request, maxBytes)).toString('utf8')
+export async function readBody({
+  request,
+  maxBytes = MAX_BODY_BYTES,
+}: ReadBodyProps): Promise<string> {
+  return Buffer.from(await readBytes({ request, maxBytes })).toString('utf8')
+}
+
+export interface ReadBytesProps {
+  request: Request
+  maxBytes?: number
 }
 
 /** Czyta ciało jako bajty (np. zrzut ekranu), z tym samym limitem. */
-export async function readBytes(
-  request: Request,
-  maxBytes: number = MAX_BODY_BYTES,
-): Promise<Uint8Array> {
+export async function readBytes({
+  request,
+  maxBytes = MAX_BODY_BYTES,
+}: ReadBytesProps): Promise<Uint8Array> {
   if (!request.body) {
     return new Uint8Array()
   }

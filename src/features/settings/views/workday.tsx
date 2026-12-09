@@ -23,7 +23,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 
 export function WorkdaySettings() {
-  const messages = useMessages(settingsMessages)
+  const messages = useMessages({ dictionary: settingsMessages })
 
   return (
     <div>
@@ -43,14 +43,16 @@ interface WorkdayFormProps {
 }
 
 function WorkdayForm({ settings }: WorkdayFormProps) {
-  const messages = useMessages(settingsMessages).workday
-  const limits = useMessages(billingMessages).limits
+  const messages = useMessages({ dictionary: settingsMessages }).workday
+  const limits = useMessages({ dictionary: billingMessages }).limits
   const isFree = useFreePlan()
   const { locale, tag } = useI18n()
-  const [draft, setDraft] = useState<Draft>(() => toDraft(settings))
+  const [draft, setDraft] = useState<Draft>(() =>
+    toDraft({ userSettings: settings }),
+  )
   const [submitted, setSubmitted] = useState(false)
 
-  useEffect(() => setDraft(toDraft(settings)), [settings])
+  useEffect(() => setDraft(toDraft({ userSettings: settings })), [settings])
 
   const save = useSaveWorkday()
 
@@ -91,20 +93,23 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
     (part) => JSON.stringify(next[part]) !== JSON.stringify(saved[part]),
   )
 
-  useUnsavedWarning(dirty)
+  useUnsavedWarning({ dirty })
 
-  const days = weekdayNames(locale, 'long')
-  const shortDays = weekdayNames(locale, 'short')
+  const days = weekdayNames({ locale, style: 'long' })
+  const shortDays = weekdayNames({ locale, style: 'short' })
   const orderedDays = Array.from(
     { length: 7 },
     (_unused, index) => (draft.weekStartsOn + index) % 7,
   )
-  const zones = useMemo(() => timeZones(settings.timezone), [settings.timezone])
+  const zones = useMemo(
+    () => timeZones({ current: settings.timezone }),
+    [settings.timezone],
+  )
   const localTime = useMemo(() => {
     try {
       return new Date().toLocaleTimeString(tag, {
         timeZone: draft.timezone,
-        ...hourOptions(tag),
+        ...hourOptions({ tag }),
       })
     } catch {
       return '—'
@@ -122,7 +127,11 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
     save.mutate(next)
   }
 
-  const show = (error: string | null) => (submitted ? error : null)
+  interface ShowProps {
+    error: string | null
+  }
+
+  const show = ({ error }: ShowProps) => (submitted ? error : null)
 
   return (
     <form noValidate onSubmit={onSubmit} className="space-y-6">
@@ -131,7 +140,7 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
           <Field
             label={messages.target}
             hint={messages.targetHint}
-            error={show(errors.target)}
+            error={show({ error: errors.target })}
           >
             {(fieldProps) => (
               <div className="flex items-center gap-2">
@@ -170,7 +179,10 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
                   <option key={roundingOption} value={roundingOption}>
                     {roundingOption === 0
                       ? messages.roundingOff
-                      : fmt(messages.roundingValue, { n: roundingOption })}
+                      : fmt({
+                          template: messages.roundingValue,
+                          variables: { n: roundingOption },
+                        })}
                   </option>
                 ))}
               </Select>
@@ -194,7 +206,10 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
                     <option key={count} value={count}>
                       {count === 0
                         ? messages.breakOff
-                        : fmt(messages.roundingValue, { n: count })}
+                        : fmt({
+                            template: messages.roundingValue,
+                            variables: { n: count },
+                          })}
                     </option>
                   ))}
               </Select>
@@ -208,7 +223,7 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
           <CheckboxGroup
             legend={messages.workingDays}
             hint={messages.workingDaysHint}
-            error={show(errors.days)}
+            error={show({ error: errors.days })}
             value={draft.workingDays}
             onChange={(value) => setDraft({ ...draft, workingDays: value })}
             options={orderedDays.map((orderedDay) => ({
@@ -239,7 +254,10 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
             </Field>
             <Field
               label={messages.timezone}
-              hint={fmt(messages.timezoneHint, { time: localTime })}
+              hint={fmt({
+                template: messages.timezoneHint,
+                variables: { time: localTime },
+              })}
             >
               {(fieldProps) => (
                 <Select
@@ -277,7 +295,10 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
             }
           />
           {draft.reminderOn && (
-            <Field label={messages.reminderTime} error={show(errors.reminder)}>
+            <Field
+              label={messages.reminderTime}
+              error={show({ error: errors.reminder })}
+            >
               {(fieldProps) => (
                 <TimeInput
                   {...fieldProps}
@@ -297,7 +318,7 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
         dirty={dirty}
         saving={save.isPending}
         onDiscard={() => {
-          setDraft(toDraft(settings))
+          setDraft(toDraft({ userSettings: settings }))
           setSubmitted(false)
         }}
       />

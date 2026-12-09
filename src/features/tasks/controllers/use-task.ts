@@ -29,15 +29,15 @@ export function useTaskViewModel({ task, onRename }: TaskPageProps) {
   const types = useQuery(taskTypesQuery).data ?? []
   const projects = useQuery(projectsQuery).data ?? []
   const sessions = useQuery({
-    queryKey: taskQueryKey(task),
-    queryFn: () => unwrap(entriesApi.forTask(task)),
+    queryKey: taskQueryKey({ ref: task }),
+    queryFn: () => unwrap({ promise: entriesApi.forTask(task) }),
   })
   const list = sessions.data ?? []
   const first = list[0]?.workDate
   const last = list.at(-1)?.workDate
   const sameDays =
     useQuery({
-      ...rangeEntriesQuery(first ?? '', last ?? ''),
+      ...rangeEntriesQuery({ from: first ?? '', to: last ?? '' }),
       enabled: !!first && !!last,
     }).data ?? list
   const finish = useFinishTask()
@@ -48,8 +48,35 @@ export function useTaskViewModel({ task, onRename }: TaskPageProps) {
   const latest = list.at(-1)
   const type = types.find((workType) => workType.id === task.taskTypeId)
   const finishedAt = list.find((entry) => entry.finishedAt)?.finishedAt ?? null
-  const insights = taskInsights(list, sameDays)
-  const estimate = maxEstimate(list)
+  const insights = taskInsights({ sessions: list, sameDays })
+  const estimate = maxEstimate({ entries: list })
+
+  const color = type?.color ?? 'var(--wt-custom)'
+  const projectValue = projects.find(
+    (project) => project.id === latest?.projectId,
+  )
+  const storyPoints = maxPoints({ entries: list })
+  const overEstimate =
+    estimate === null || !insights ? 0 : insights.minutes - estimate
+  const typeOf = (id: string) => types.find((workType) => workType.id === id)
+  const toggleFinished = () =>
+    finish.mutate({ ref: task, finished: finishedAt === null })
+  const resumeValue = () => latest && resume.mutate(latest.id)
+  const openSummary = () => setSummarizing(true)
+  const closeSummary = () => setSummarizing(false)
+  const saveNote = (id: string, note: string) =>
+    updateNote.mutateAsync({ id, note })
+
+  const saved = (entries: ReadonlyArray<TimeEntry>) => {
+    const next = entries.at(-1)
+    if (next) {
+      onRename({
+        title: next.title,
+        link: next.link,
+        taskTypeId: next.taskTypeId,
+      })
+    }
+  }
 
   return {
     task,
@@ -60,37 +87,25 @@ export function useTaskViewModel({ task, onRename }: TaskPageProps) {
     insights,
     types,
     type,
-    color: type?.color ?? 'var(--wt-custom)',
-    project: projects.find((project) => project.id === latest?.projectId),
-    sp: maxPoints(list),
+    color,
+    project: projectValue,
+    sp: storyPoints,
     estimate,
     /** Czas ponad estymatę (ujemny = poniżej, 0 = bez estymaty). */
-    overEstimate:
-      estimate === null || !insights ? 0 : insights.minutes - estimate,
+    overEstimate,
     finishedAt,
     finishing: finish.isPending,
     resuming: resume.isPending,
     summarizing,
-    typeOf: (id: string) => types.find((workType) => workType.id === id),
+    typeOf,
     // akcje
-    toggleFinished: () =>
-      finish.mutate({ ref: task, finished: finishedAt === null }),
-    resume: () => latest && resume.mutate(latest.id),
-    openSummary: () => setSummarizing(true),
-    closeSummary: () => setSummarizing(false),
-    saveNote: (id: string, note: string) =>
-      updateNote.mutateAsync({ id, note }),
+    toggleFinished,
+    resume: resumeValue,
+    openSummary,
+    closeSummary,
+    saveNote,
     /** Zapis szczegółów zmienia tytuł albo link, więc i adres strony. */
-    saved: (entries: ReadonlyArray<TimeEntry>) => {
-      const next = entries.at(-1)
-      if (next) {
-        onRename({
-          title: next.title,
-          link: next.link,
-          taskTypeId: next.taskTypeId,
-        })
-      }
-    },
+    saved,
   }
 }
 
