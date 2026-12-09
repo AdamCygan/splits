@@ -1,4 +1,5 @@
 import {
+  MirrorKind,
   applyOf,
   inTargets,
   mirrored,
@@ -52,7 +53,7 @@ export const sprintRoutes = new Hono<AppEnv>()
     const created = await mirrored({
       scope,
       apply: applyOf({ context }),
-      kind: 'sprints',
+      kind: MirrorKind.Sprints,
       id: null,
       operation: () => createSprint({ scope, input }),
       idOf: (sprint) => sprint.id,
@@ -69,7 +70,7 @@ export const sprintRoutes = new Hono<AppEnv>()
       await mirrored({
         scope,
         apply: applyOf({ context }),
-        kind: 'sprints',
+        kind: MirrorKind.Sprints,
         id,
         operation: () => updateSprint({ scope, id, input }),
       }),
@@ -79,7 +80,7 @@ export const sprintRoutes = new Hono<AppEnv>()
     await removedEverywhere({
       scope: scopeOf({ context }),
       apply: applyOf({ context }),
-      kind: 'sprints',
+      kind: MirrorKind.Sprints,
       id: context.req.param('id'),
       operation: (target, targetId) =>
         removeSprint({ scope: target, id: targetId }),

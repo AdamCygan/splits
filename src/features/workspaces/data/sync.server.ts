@@ -86,7 +86,13 @@ const isRuleError = ({ error }: IsRuleErrorProps) => {
   return isBrokenRule || postgresCode === '23505' || postgresCode === '23514'
 }
 
-export type MirrorKind = 'workTypes' | 'statuses' | 'tags' | 'sprints'
+/** Rodzaj elementu kopiowanego między przestrzeniami (klucz rejestrów odczytu i zapisu). */
+export enum MirrorKind {
+  WorkTypes = 'workTypes',
+  Statuses = 'statuses',
+  Tags = 'tags',
+  Sprints = 'sprints',
+}
 
 /** Jak element wyglądał przed zmianą (do odszukania odpowiedników bez wspólnego sync_id). */
 export interface Snapshot {
@@ -124,6 +130,12 @@ export async function snapshot({
   }
 }
 
+type MirrorSource =
+  | typeof schema.taskTypes.$inferSelect
+  | typeof schema.taskStatuses.$inferSelect
+  | typeof schema.tags.$inferSelect
+  | typeof schema.sprints.$inferSelect
+
 interface SourceRowProps {
   transaction: Tx
   kind: MirrorKind
@@ -131,61 +143,68 @@ interface SourceRowProps {
   id: string
 }
 
+type SourceRowReader = (
+  props: Omit<SourceRowProps, 'kind'>,
+) => Promise<MirrorSource | null>
+
+interface OneProps<TRow> {
+  rows: Promise<Array<TRow>>
+}
+
+const one = <TRow>({ rows }: OneProps<TRow>) =>
+  rows.then((resultRows) => resultRows[0] ?? null)
+
+/** Rejestr: rodzaj elementu → odczyt jego wiersza w przestrzeni źródłowej. */
+const sourceRowReaders: Record<MirrorKind, SourceRowReader> = {
+  [MirrorKind.WorkTypes]: ({ transaction, scope, id }) =>
+    one({
+      rows: transaction
+        .select()
+        .from(schema.taskTypes)
+        .where(
+          and(
+            eq(schema.taskTypes.id, id),
+            inScope({ table: schema.taskTypes, scope }),
+          ),
+        ),
+    }),
+  [MirrorKind.Statuses]: ({ transaction, scope, id }) =>
+    one({
+      rows: transaction
+        .select()
+        .from(schema.taskStatuses)
+        .where(
+          and(
+            eq(schema.taskStatuses.id, id),
+            inScope({ table: schema.taskStatuses, scope }),
+          ),
+        ),
+    }),
+  [MirrorKind.Tags]: ({ transaction, scope, id }) =>
+    one({
+      rows: transaction
+        .select()
+        .from(schema.tags)
+        .where(
+          and(eq(schema.tags.id, id), inScope({ table: schema.tags, scope })),
+        ),
+    }),
+  [MirrorKind.Sprints]: ({ transaction, scope, id }) =>
+    one({
+      rows: transaction
+        .select()
+        .from(schema.sprints)
+        .where(
+          and(
+            eq(schema.sprints.id, id),
+            inScope({ table: schema.sprints, scope }),
+          ),
+        ),
+    }),
+}
+
 function sourceRow({ transaction, kind, scope, id }: SourceRowProps) {
-  interface OneProps<TRow> {
-    rows: Promise<Array<TRow>>
-  }
-
-  const one = <TRow>({ rows }: OneProps<TRow>) =>
-    rows.then((resultRows) => resultRows[0] ?? null)
-
-  switch (kind) {
-    case 'workTypes':
-      return one({
-        rows: transaction
-          .select()
-          .from(schema.taskTypes)
-          .where(
-            and(
-              eq(schema.taskTypes.id, id),
-              inScope({ table: schema.taskTypes, scope }),
-            ),
-          ),
-      })
-    case 'statuses':
-      return one({
-        rows: transaction
-          .select()
-          .from(schema.taskStatuses)
-          .where(
-            and(
-              eq(schema.taskStatuses.id, id),
-              inScope({ table: schema.taskStatuses, scope }),
-            ),
-          ),
-      })
-    case 'tags':
-      return one({
-        rows: transaction
-          .select()
-          .from(schema.tags)
-          .where(
-            and(eq(schema.tags.id, id), inScope({ table: schema.tags, scope })),
-          ),
-      })
-    case 'sprints':
-      return one({
-        rows: transaction
-          .select()
-          .from(schema.sprints)
-          .where(
-            and(
-              eq(schema.sprints.id, id),
-              inScope({ table: schema.sprints, scope }),
-            ),
-          ),
-      })
-  }
+  return sourceRowReaders[kind]({ transaction, scope, id })
 }
 
 export interface MirroredProps<T> {
@@ -242,7 +261,7 @@ export async function mirrored<T>({
 export interface RemovedEverywhereProps {
   scope: Scope
   apply: ApplyTarget | undefined
-  kind: 'tags' | 'sprints'
+  kind: MirrorKind.Tags | MirrorKind.Sprints
   id: string
   operation: (target: Scope, id: string) => Promise<unknown>
 }
@@ -375,157 +394,196 @@ async function mirrorInto({
     },
   })
 
-  switch (kind) {
-    case 'workTypes': {
-      const sourceTaskType = source as typeof schema.taskTypes.$inferSelect
-      const {
-        id: _id,
-        userId: _userId,
-        workspaceId: _workspaceId,
-        createdAt: _createdAt,
-        ...data
-      } = sourceTaskType
-      if (match) {
-        await transaction
-          .update(schema.taskTypes)
-          .set(data)
-          .where(eq(schema.taskTypes.id, match.id))
-      } else {
-        await transaction.insert(schema.taskTypes).values({
-          ...data,
-          sortOrder: await nextOrder({
-            transaction,
-            table: schema.taskTypes,
-            scope: to,
-          }),
-          ...owner({ scope: to }),
-        })
-      }
+  await mirrorWriters[kind]({ transaction, source, match, from, to })
+}
 
-      return
-    }
-    case 'statuses': {
-      const sourceStatus = source as typeof schema.taskStatuses.$inferSelect
-      const {
-        id: _id,
-        userId: _userId,
-        workspaceId: _workspaceId,
-        sortOrder: _sortOrder,
-        ...data
-      } = sourceStatus
-      const restoresMatch = match && data.archivedAt
-      if (restoresMatch) {
-        // Archiwizacja nie może zostawić grupy bez aktywnego statusu.
-        const [left] = await transaction
-          .select({ n: sql<number>`count(*)::int` })
-          .from(schema.taskStatuses)
-          .where(
-            and(
-              inScope({ table: schema.taskStatuses, scope: to }),
-              eq(schema.taskStatuses.category, data.category),
-              isNull(schema.taskStatuses.archivedAt),
-              ne(schema.taskStatuses.id, match.id),
-            ),
-          )
-        const isUnused = (left?.n ?? 0) === 0
-        if (isUnused) {
-          return
-        }
-      }
+interface MirrorWriterProps {
+  transaction: Tx
+  source: MirrorSource
+  match: { id: string } | null
+  from: Scope
+  to: Scope
+}
 
-      if (data.isDefault) {
-        await transaction
-          .update(schema.taskStatuses)
-          .set({ isDefault: false })
-          .where(inScope({ table: schema.taskStatuses, scope: to }))
-      }
+/** Typ pracy: aktualizacja odpowiednika albo nowy typ na końcu listy. */
+async function mirrorWorkType({
+  transaction,
+  source,
+  match,
+  to,
+}: MirrorWriterProps) {
+  const sourceTaskType = source as typeof schema.taskTypes.$inferSelect
+  const {
+    id: _id,
+    userId: _userId,
+    workspaceId: _workspaceId,
+    createdAt: _createdAt,
+    ...data
+  } = sourceTaskType
+  if (match) {
+    await transaction
+      .update(schema.taskTypes)
+      .set(data)
+      .where(eq(schema.taskTypes.id, match.id))
+  } else {
+    await transaction.insert(schema.taskTypes).values({
+      ...data,
+      sortOrder: await nextOrder({
+        transaction,
+        table: schema.taskTypes,
+        scope: to,
+      }),
+      ...owner({ scope: to }),
+    })
+  }
+}
 
-      if (match) {
-        await transaction
-          .update(schema.taskStatuses)
-          .set(data)
-          .where(eq(schema.taskStatuses.id, match.id))
-      } else {
-        await transaction.insert(schema.taskStatuses).values({
-          ...data,
-          sortOrder: await nextOrder({
-            transaction,
-            table: schema.taskStatuses,
-            scope: to,
-          }),
-          ...owner({ scope: to }),
-        })
-      }
-
-      return
-    }
-    case 'tags': {
-      const sourceTag = source as typeof schema.tags.$inferSelect
-      const {
-        id: _id,
-        userId: _userId,
-        workspaceId: _workspaceId,
-        ...data
-      } = sourceTag
-      if (match) {
-        await transaction
-          .update(schema.tags)
-          .set(data)
-          .where(eq(schema.tags.id, match.id))
-      } else {
-        await transaction
-          .insert(schema.tags)
-          .values({ ...data, ...owner({ scope: to }) })
-      }
-
-      return
-    }
-    case 'sprints': {
-      const sourceSprint = source as typeof schema.sprints.$inferSelect
-      const {
-        id: _id,
-        userId: _userId,
-        workspaceId: _workspaceId,
-        ...data
-      } = sourceSprint
-      const types = await taskTypeMap({ transaction, from, to })
-      const values = {
-        ...data,
-        timeGoals: sourceSprint.timeGoals.flatMap((sprintTimeGoal) => {
-          const typeId = types.get(sprintTimeGoal.taskTypeId)
-
-          return typeId ? [{ ...sprintTimeGoal, taskTypeId: typeId }] : []
-        }),
-      }
-      // Sprinty w przestrzeni nie mogą na siebie nachodzić (poza tym, który zmieniamy).
-      const overlapping = await transaction
-        .select({ id: schema.sprints.id })
-        .from(schema.sprints)
-        .where(
-          and(
-            inScope({ table: schema.sprints, scope: to }),
-            match ? ne(schema.sprints.id, match.id) : undefined,
-            sql`${schema.sprints.startsOn} <= ${values.endsOn} and ${schema.sprints.endsOn} >= ${values.startsOn}`,
-          ),
-        )
-      if (overlapping.length) {
-        return
-      }
-
-      if (match) {
-        await transaction
-          .update(schema.sprints)
-          .set(values)
-          .where(eq(schema.sprints.id, match.id))
-      } else {
-        await transaction
-          .insert(schema.sprints)
-          .values({ ...values, ...owner({ scope: to }) })
-      }
-
+/** Status: bez osierocenia kategorii i z jednym domyślnym statusem. */
+async function mirrorStatus({
+  transaction,
+  source,
+  match,
+  to,
+}: MirrorWriterProps) {
+  const sourceStatus = source as typeof schema.taskStatuses.$inferSelect
+  const {
+    id: _id,
+    userId: _userId,
+    workspaceId: _workspaceId,
+    sortOrder: _sortOrder,
+    ...data
+  } = sourceStatus
+  const restoresMatch = match && data.archivedAt
+  if (restoresMatch) {
+    // Archiwizacja nie może zostawić grupy bez aktywnego statusu.
+    const [left] = await transaction
+      .select({ n: sql<number>`count(*)::int` })
+      .from(schema.taskStatuses)
+      .where(
+        and(
+          inScope({ table: schema.taskStatuses, scope: to }),
+          eq(schema.taskStatuses.category, data.category),
+          isNull(schema.taskStatuses.archivedAt),
+          ne(schema.taskStatuses.id, match.id),
+        ),
+      )
+    const isUnused = (left?.n ?? 0) === 0
+    if (isUnused) {
       return
     }
   }
+
+  if (data.isDefault) {
+    await transaction
+      .update(schema.taskStatuses)
+      .set({ isDefault: false })
+      .where(inScope({ table: schema.taskStatuses, scope: to }))
+  }
+
+  if (match) {
+    await transaction
+      .update(schema.taskStatuses)
+      .set(data)
+      .where(eq(schema.taskStatuses.id, match.id))
+  } else {
+    await transaction.insert(schema.taskStatuses).values({
+      ...data,
+      sortOrder: await nextOrder({
+        transaction,
+        table: schema.taskStatuses,
+        scope: to,
+      }),
+      ...owner({ scope: to }),
+    })
+  }
+}
+
+/** Tag: aktualizacja odpowiednika albo nowy tag. */
+async function mirrorTag({
+  transaction,
+  source,
+  match,
+  to,
+}: MirrorWriterProps) {
+  const sourceTag = source as typeof schema.tags.$inferSelect
+  const {
+    id: _id,
+    userId: _userId,
+    workspaceId: _workspaceId,
+    ...data
+  } = sourceTag
+  if (match) {
+    await transaction
+      .update(schema.tags)
+      .set(data)
+      .where(eq(schema.tags.id, match.id))
+  } else {
+    await transaction
+      .insert(schema.tags)
+      .values({ ...data, ...owner({ scope: to }) })
+  }
+}
+
+/** Sprint: cele czasu na typach z przestrzeni docelowej, bez nachodzenia na inne sprinty. */
+async function mirrorSprint({
+  transaction,
+  source,
+  match,
+  from,
+  to,
+}: MirrorWriterProps) {
+  const sourceSprint = source as typeof schema.sprints.$inferSelect
+  const {
+    id: _id,
+    userId: _userId,
+    workspaceId: _workspaceId,
+    ...data
+  } = sourceSprint
+  const types = await taskTypeMap({ transaction, from, to })
+  const values = {
+    ...data,
+    timeGoals: sourceSprint.timeGoals.flatMap((sprintTimeGoal) => {
+      const typeId = types.get(sprintTimeGoal.taskTypeId)
+
+      return typeId ? [{ ...sprintTimeGoal, taskTypeId: typeId }] : []
+    }),
+  }
+  // Sprinty w przestrzeni nie mogą na siebie nachodzić (poza tym, który zmieniamy).
+  const overlapping = await transaction
+    .select({ id: schema.sprints.id })
+    .from(schema.sprints)
+    .where(
+      and(
+        inScope({ table: schema.sprints, scope: to }),
+        match ? ne(schema.sprints.id, match.id) : undefined,
+        sql`${schema.sprints.startsOn} <= ${values.endsOn} and ${schema.sprints.endsOn} >= ${values.startsOn}`,
+      ),
+    )
+  if (overlapping.length) {
+    return
+  }
+
+  if (match) {
+    await transaction
+      .update(schema.sprints)
+      .set(values)
+      .where(eq(schema.sprints.id, match.id))
+  } else {
+    await transaction
+      .insert(schema.sprints)
+      .values({ ...values, ...owner({ scope: to }) })
+  }
+}
+
+/** Rejestr: rodzaj elementu → zapis jego kopii w przestrzeni docelowej. */
+const mirrorWriters: Record<
+  MirrorKind,
+  (props: MirrorWriterProps) => Promise<void>
+> = {
+  [MirrorKind.WorkTypes]: mirrorWorkType,
+  [MirrorKind.Statuses]: mirrorStatus,
+  [MirrorKind.Tags]: mirrorTag,
+  [MirrorKind.Sprints]: mirrorSprint,
 }
 
 interface NextOrderProps {

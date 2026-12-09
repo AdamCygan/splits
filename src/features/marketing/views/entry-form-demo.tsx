@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { KeyboardEvent } from 'react'
+import type { ComponentType, KeyboardEvent } from 'react'
 import { Check } from 'lucide-react'
 import { workKindColors } from '#/features/task-types/domain/work-types'
 import type { WorkKind } from '#/features/task-types/domain/work-types'
@@ -17,12 +17,44 @@ import { cn } from '#/lib/utils'
 
 type Copy = MarketingMessages['formDemo']
 
+/** Rodzaje pól w podglądzie formularza (klucz rejestru komponentów pól). */
+enum DemoField {
+  Text = 'text',
+  StoryPoints = 'sp',
+  Range = 'range',
+  Duration = 'duration',
+  Toggles = 'toggles',
+}
+
+interface TextSpec {
+  kind: DemoField.Text
+  label: string
+  value: string
+  required?: boolean
+}
+
+interface StoryPointsSpec {
+  kind: DemoField.StoryPoints
+  value: number
+}
+
+interface RangeSpec {
+  kind: DemoField.Range
+  from: string
+  to: string
+}
+
+interface DurationSpec {
+  kind: DemoField.Duration
+  value: string
+}
+
+interface TogglesSpec {
+  kind: DemoField.Toggles
+}
+
 type FieldSpec =
-  | { kind: 'text'; label: string; value: string; required?: boolean }
-  | { kind: 'sp'; value: number }
-  | { kind: 'range'; from: string; to: string }
-  | { kind: 'duration'; value: string }
-  | { kind: 'toggles' }
+  TextSpec | StoryPointsSpec | RangeSpec | DurationSpec | TogglesSpec
 
 type FormKind = Exclude<WorkKind, 'meeting'>
 
@@ -41,20 +73,20 @@ function buildForms({ copy, tabLabel }: BuildFormsProps) {
         'task',
         [
           {
-            kind: 'text',
+            kind: DemoField.Text,
             label: fieldLabels.title,
             value: values.taskTitle,
             required: true,
           },
           {
-            kind: 'text',
+            kind: DemoField.Text,
             label: fieldLabels.taskLink,
             value: 'https://jira.example.com/browse/PAY-142',
           },
-          { kind: 'sp', value: 3 },
-          { kind: 'range', from: '09:15', to: '11:25' },
+          { kind: DemoField.StoryPoints, value: 3 },
+          { kind: DemoField.Range, from: '09:15', to: '11:25' },
           {
-            kind: 'text',
+            kind: DemoField.Text,
             label: fieldLabels.description,
             value: values.description,
           },
@@ -64,51 +96,51 @@ function buildForms({ copy, tabLabel }: BuildFormsProps) {
         'code_review',
         [
           {
-            kind: 'text',
+            kind: DemoField.Text,
             label: fieldLabels.mrLink,
             value: 'https://gitlab.example.com/shop/-/merge_requests/481',
             required: true,
           },
-          { kind: 'duration', value: '25 min' },
-          { kind: 'sp', value: 0.5 },
+          { kind: DemoField.Duration, value: '25 min' },
+          { kind: DemoField.StoryPoints, value: 0.5 },
         ],
       ],
       [
         'pair_programming',
         [
           {
-            kind: 'text',
+            kind: DemoField.Text,
             label: fieldLabels.title,
             value: values.pairTitle,
             required: true,
           },
-          { kind: 'duration', value: '1 h' },
-          { kind: 'sp', value: 1 },
+          { kind: DemoField.Duration, value: '1 h' },
+          { kind: DemoField.StoryPoints, value: 1 },
         ],
       ],
       [
         'additional_work',
         [
           {
-            kind: 'text',
+            kind: DemoField.Text,
             label: fieldLabels.title,
             value: values.extraTitle,
             required: true,
           },
-          { kind: 'duration', value: '40 min' },
-          { kind: 'sp', value: 0.5 },
+          { kind: DemoField.Duration, value: '40 min' },
+          { kind: DemoField.StoryPoints, value: 0.5 },
         ],
       ],
       [
         'custom',
         [
           {
-            kind: 'text',
+            kind: DemoField.Text,
             label: fieldLabels.typeName,
             value: values.customTitle,
             required: true,
           },
-          { kind: 'toggles' },
+          { kind: DemoField.Toggles },
         ],
       ],
     ] as Array<[FormKind, Array<FieldSpec>]>
@@ -143,84 +175,112 @@ function FakeInput({ label, value, required, requiredLabel }: FakeInputProps) {
   )
 }
 
-interface FieldProps {
-  spec: FieldSpec
+interface FieldViewProps<TSpec> {
+  spec: TSpec
   messages: Copy
 }
 
+type FieldProps = FieldViewProps<FieldSpec>
+
+function TextField({ spec, messages }: FieldViewProps<TextSpec>) {
+  return (
+    <FakeInput
+      label={spec.label}
+      value={spec.value}
+      required={spec.required}
+      requiredLabel={messages.required}
+    />
+  )
+}
+
+function DurationField({ spec, messages }: FieldViewProps<DurationSpec>) {
+  return (
+    <FakeInput
+      label={messages.duration}
+      value={spec.value}
+      required
+      requiredLabel={messages.required}
+    />
+  )
+}
+
+function RangeField({ spec, messages }: FieldViewProps<RangeSpec>) {
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <FakeInput
+        label={messages.start}
+        value={spec.from}
+        required
+        requiredLabel={messages.required}
+      />
+      <FakeInput
+        label={messages.end}
+        value={spec.to}
+        required
+        requiredLabel={messages.required}
+      />
+    </div>
+  )
+}
+
+function StoryPointsField({ spec, messages }: FieldViewProps<StoryPointsSpec>) {
+  return (
+    <div>
+      <p className="mb-1 text-sm font-medium">{messages.storyPoints}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {spScale.map((points) => (
+          <span
+            key={points}
+            className={cn(
+              'min-w-10 rounded-md border px-2 py-1 text-center text-sm',
+              points === spec.value
+                ? 'border-ink bg-ink font-semibold text-white'
+                : 'border-line text-ink-soft',
+            )}
+          >
+            {points}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function TogglesField({ messages }: FieldViewProps<TogglesSpec>) {
+  return (
+    <ul className="space-y-2 text-sm">
+      {messages.toggles.map(([name, value]) => (
+        <li
+          key={name}
+          className="flex items-center justify-between rounded-lg border border-line px-3 py-2"
+        >
+          <span>{name}</span>
+          <span className="font-medium">{value}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+type FieldViews = {
+  [Kind in DemoField]: ComponentType<
+    FieldViewProps<Extract<FieldSpec, { kind: Kind }>>
+  >
+}
+
+/** Rejestr: rodzaj pola → komponent, który je rysuje. */
+const fieldViews: FieldViews = {
+  [DemoField.Text]: TextField,
+  [DemoField.StoryPoints]: StoryPointsField,
+  [DemoField.Range]: RangeField,
+  [DemoField.Duration]: DurationField,
+  [DemoField.Toggles]: TogglesField,
+}
+
 function Field({ spec, messages }: FieldProps) {
-  switch (spec.kind) {
-    case 'text':
-      return (
-        <FakeInput
-          label={spec.label}
-          value={spec.value}
-          required={spec.required}
-          requiredLabel={messages.required}
-        />
-      )
-    case 'duration':
-      return (
-        <FakeInput
-          label={messages.duration}
-          value={spec.value}
-          required
-          requiredLabel={messages.required}
-        />
-      )
-    case 'range':
-      return (
-        <div className="grid grid-cols-2 gap-3">
-          <FakeInput
-            label={messages.start}
-            value={spec.from}
-            required
-            requiredLabel={messages.required}
-          />
-          <FakeInput
-            label={messages.end}
-            value={spec.to}
-            required
-            requiredLabel={messages.required}
-          />
-        </div>
-      )
-    case 'sp':
-      return (
-        <div>
-          <p className="mb-1 text-sm font-medium">{messages.storyPoints}</p>
-          <div className="flex flex-wrap gap-1.5">
-            {spScale.map((points) => (
-              <span
-                key={points}
-                className={cn(
-                  'min-w-10 rounded-md border px-2 py-1 text-center text-sm',
-                  points === spec.value
-                    ? 'border-ink bg-ink font-semibold text-white'
-                    : 'border-line text-ink-soft',
-                )}
-              >
-                {points}
-              </span>
-            ))}
-          </div>
-        </div>
-      )
-    case 'toggles':
-      return (
-        <ul className="space-y-2 text-sm">
-          {messages.toggles.map(([name, value]) => (
-            <li
-              key={name}
-              className="flex items-center justify-between rounded-lg border border-line px-3 py-2"
-            >
-              <span>{name}</span>
-              <span className="font-medium">{value}</span>
-            </li>
-          ))}
-        </ul>
-      )
-  }
+  const View = fieldViews[spec.kind] as ComponentType<FieldProps>
+
+  return <View spec={spec} messages={messages} />
 }
 
 export function EntryFormDemo() {

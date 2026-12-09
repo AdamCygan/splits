@@ -1,4 +1,8 @@
-import { applyOf, mirrored } from '#/features/workspaces/data/sync.server'
+import {
+  MirrorKind,
+  applyOf,
+  mirrored,
+} from '#/features/workspaces/data/sync.server'
 import { scopeOf } from '#/server/http/scope'
 import { Hono } from 'hono'
 import type { AppEnv } from '#/server/http/context'
@@ -24,7 +28,7 @@ export const taskTypeRoutes = new Hono<AppEnv>()
     const created = await mirrored({
       scope,
       apply: applyOf({ context }),
-      kind: 'workTypes',
+      kind: MirrorKind.WorkTypes,
       id: null,
       operation: () => createTaskType({ scope, input }),
       idOf: (taskType) => taskType.id,
@@ -43,7 +47,7 @@ export const taskTypeRoutes = new Hono<AppEnv>()
       await mirrored({
         scope,
         apply: applyOf({ context }),
-        kind: 'workTypes',
+        kind: MirrorKind.WorkTypes,
         id,
         operation: () => updateTaskType({ scope, id, input }),
       }),
@@ -58,7 +62,7 @@ export const taskTypeRoutes = new Hono<AppEnv>()
       await mirrored({
         scope,
         apply: applyOf({ context }),
-        kind: 'workTypes',
+        kind: MirrorKind.WorkTypes,
         id,
         operation: () => setTaskTypeArchived({ scope, id, archived }),
       }),

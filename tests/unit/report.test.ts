@@ -8,7 +8,7 @@ import {
   reportCsv,
   sortRows,
   spForType,
-  totalsOf,
+  totalsOf, PeriodPreset
 } from '../../src/features/reports/domain/report'
 
 let count = 0
@@ -183,7 +183,7 @@ describe('report', () => {
     // 2026-11-04 to środa; tydzień od poniedziałku.
     expect(
       presetRange({
-        preset: 'this_week',
+        preset: PeriodPreset.ThisWeek,
         today: '2026-11-04',
         weekStartsOn: 1,
       }),
@@ -193,7 +193,7 @@ describe('report', () => {
     })
     expect(
       presetRange({
-        preset: 'last_week',
+        preset: PeriodPreset.LastWeek,
         today: '2026-11-04',
         weekStartsOn: 1,
       }),
@@ -203,7 +203,7 @@ describe('report', () => {
     })
     expect(
       presetRange({
-        preset: 'this_month',
+        preset: PeriodPreset.ThisMonth,
         today: '2026-11-04',
         weekStartsOn: 1,
       }),
@@ -213,7 +213,7 @@ describe('report', () => {
     })
     expect(
       presetRange({
-        preset: 'last_month',
+        preset: PeriodPreset.LastMonth,
         today: '2026-01-15',
         weekStartsOn: 1,
       }),
@@ -222,7 +222,11 @@ describe('report', () => {
       to: '2025-12-31',
     })
     expect(
-      presetRange({ preset: 'last_30', today: '2026-11-04', weekStartsOn: 1 }),
+      presetRange({
+        preset: PeriodPreset.Last30,
+        today: '2026-11-04',
+        weekStartsOn: 1,
+      }),
     ).toEqual({
       from: '2026-10-06',
       to: '2026-11-04',

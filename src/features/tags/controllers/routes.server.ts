@@ -1,4 +1,5 @@
 import {
+  MirrorKind,
   applyOf,
   mirrored,
   removedEverywhere,
@@ -25,7 +26,7 @@ export const tagRoutes = new Hono<AppEnv>()
     const created = await mirrored({
       scope,
       apply: applyOf({ context }),
-      kind: 'tags',
+      kind: MirrorKind.Tags,
       id: null,
       operation: () => createTag({ scope, input }),
       idOf: (tag) => tag.id,
@@ -42,7 +43,7 @@ export const tagRoutes = new Hono<AppEnv>()
       await mirrored({
         scope,
         apply: applyOf({ context }),
-        kind: 'tags',
+        kind: MirrorKind.Tags,
         id,
         operation: () => updateTag({ scope, id, input }),
       }),
@@ -52,7 +53,7 @@ export const tagRoutes = new Hono<AppEnv>()
     await removedEverywhere({
       scope: scopeOf({ context }),
       apply: applyOf({ context }),
-      kind: 'tags',
+      kind: MirrorKind.Tags,
       id: context.req.param('id'),
       operation: (target, targetId) =>
         removeTag({ scope: target, id: targetId }),

@@ -38,6 +38,11 @@ const codeRules = [
   ...namingRules,
   httpStatusComparison,
   {
+    selector: 'SwitchStatement',
+    message:
+      'Use an enum-keyed registry instead of switch: `const handlers: Record<State, Handler | Component | value> = { [State.A]: … }` and look the state up.',
+  },
+  {
     selector:
       ':function > :matches(Identifier, ObjectPattern, ArrayPattern).params > TSTypeAnnotation > TSTypeLiteral',
     message:

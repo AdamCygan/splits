@@ -9,19 +9,28 @@ interface IsHandledElsewhereProps {
   failure: ApiFailure
 }
 
+type FailureCheck = (props: IsHandledElsewhereProps) => boolean
+
+/** Formularz pokazuje błąd pod polem. */
+const hasFieldErrors: FailureCheck = ({ failure }) =>
+  Object.keys(failure.fieldErrors).length > 0
+
+/**
+ * Rejestr: kod błędu → czy pokazuje go ktoś inny niż toast. Kod spoza rejestru idzie do toastu.
+ * Koniec sesji obsługuje session.ts (odnowienie albo logowanie z komunikatem).
+ */
+const handledElsewhere: Partial<Record<ErrorCode, FailureCheck>> = {
+  [ErrorCode.Unauthorized]: ({ failure }) =>
+    failure.reason === 'auth.no_session',
+  [ErrorCode.Validation]: hasFieldErrors,
+  [ErrorCode.Conflict]: hasFieldErrors,
+}
+
 /** Błąd, który pokazuje ktoś inny niż toast: sesja, formularz pod polem. */
 function isHandledElsewhere({ failure }: IsHandledElsewhereProps) {
-  switch (failure.code) {
-    case ErrorCode.Unauthorized:
-      // Koniec sesji: odnowienie albo przejście na logowanie z komunikatem (session.ts).
-      return failure.reason === 'auth.no_session'
-    case ErrorCode.Validation:
-    case ErrorCode.Conflict:
-      // Formularz pokazuje błąd pod polem.
-      return Object.keys(failure.fieldErrors).length > 0
-    default:
-      return false
-  }
+  const check = handledElsewhere[failure.code]
+
+  return check ? check({ failure }) : false
 }
 
 /**

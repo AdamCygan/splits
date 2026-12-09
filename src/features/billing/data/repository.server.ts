@@ -327,13 +327,22 @@ export async function recordCharge({ charge }: RecordChargeProps) {
     })
 }
 
-export const SUBSCRIPTION_EVENTS = new Set([
-  'customer.subscription.created',
-  'customer.subscription.updated',
-  'customer.subscription.deleted',
-  'customer.subscription.paused',
-  'customer.subscription.resumed',
-])
+/** Zdarzenia Stripe, które obsługujemy (pozostałe pomijamy). */
+export enum StripeEventType {
+  CheckoutCompleted = 'checkout.session.completed',
+  ChargeSucceeded = 'charge.succeeded',
+  ChargeRefunded = 'charge.refunded',
+  SubscriptionCreated = 'customer.subscription.created',
+  SubscriptionUpdated = 'customer.subscription.updated',
+  SubscriptionDeleted = 'customer.subscription.deleted',
+  SubscriptionPaused = 'customer.subscription.paused',
+  SubscriptionResumed = 'customer.subscription.resumed',
+}
+
+const stripeEventTypes = new Set<string>(Object.values(StripeEventType))
+
+const isStripeEventType = (type: string): type is StripeEventType =>
+  stripeEventTypes.has(type)
 
 export interface EndAfterRefundProps {
   charge: Stripe.Charge
@@ -551,6 +560,64 @@ export interface HandleStripeEventProps {
   event: Stripe.Event
 }
 
+/** Sesja Checkout zakończona: subskrypcja z niej trafia do bazy z właścicielem z koszyka. */
+async function onCheckoutCompleted({ event }: HandleStripeEventProps) {
+  const session = event.data.object as Stripe.Checkout.Session
+  const subId =
+    typeof session.subscription === 'string'
+      ? session.subscription
+      : session.subscription?.id
+  const isSubscriptionCheckout = session.mode === 'subscription' && subId
+  if (isSubscriptionCheckout) {
+    const subscription = await stripe().subscriptions.retrieve(subId)
+
+    await database.transaction((transaction) =>
+      syncSubscription({
+        transaction,
+        subscription,
+        knownUserId: session.client_reference_id,
+      }),
+    )
+  }
+}
+
+async function onChargeSucceeded({ event }: HandleStripeEventProps) {
+  await recordCharge({ charge: event.data.object as Stripe.Charge })
+}
+
+/** Zwrot: zapis płatności i koniec planu, gdy zwrot był pełny. */
+async function onChargeRefunded({ event }: HandleStripeEventProps) {
+  const charge = event.data.object as Stripe.Charge
+
+  await recordCharge({ charge })
+  await endAfterRefund({ charge })
+}
+
+/** Zmiana subskrypcji: stan zawsze świeży ze Stripe, więc kolejność zdarzeń nie ma znaczenia. */
+async function onSubscriptionChanged({ event }: HandleStripeEventProps) {
+  const { id } = event.data.object as Stripe.Subscription
+  const subscription = await stripe().subscriptions.retrieve(id)
+
+  await database.transaction((transaction) =>
+    syncSubscription({ transaction, subscription }),
+  )
+}
+
+/** Rejestr: rodzaj zdarzenia Stripe → jego obsługa. */
+const stripeEventHandlers: Record<
+  StripeEventType,
+  (props: HandleStripeEventProps) => Promise<void>
+> = {
+  [StripeEventType.CheckoutCompleted]: onCheckoutCompleted,
+  [StripeEventType.ChargeSucceeded]: onChargeSucceeded,
+  [StripeEventType.ChargeRefunded]: onChargeRefunded,
+  [StripeEventType.SubscriptionCreated]: onSubscriptionChanged,
+  [StripeEventType.SubscriptionUpdated]: onSubscriptionChanged,
+  [StripeEventType.SubscriptionDeleted]: onSubscriptionChanged,
+  [StripeEventType.SubscriptionPaused]: onSubscriptionChanged,
+  [StripeEventType.SubscriptionResumed]: onSubscriptionChanged,
+}
+
 /**
  * Zdarzenie Stripe (z poprawnym podpisem). Każde obsługujemy raz (tabela stripe_events),
  * a subskrypcję zawsze pobieramy świeżą ze Stripe, więc kolejność zdarzeń nie ma znaczenia.
@@ -568,47 +635,11 @@ export async function handleStripeEvent({ event }: HandleStripeEventProps) {
   }
 
   try {
-    switch (event.type) {
-      case 'checkout.session.completed': {
-        const session = event.data.object
-        const subId =
-          typeof session.subscription === 'string'
-            ? session.subscription
-            : session.subscription?.id
-        const isSubscriptionCheckout = session.mode === 'subscription' && subId
-        if (isSubscriptionCheckout) {
-          const subscription = await stripe().subscriptions.retrieve(subId)
+    const handler = isStripeEventType(event.type)
+      ? stripeEventHandlers[event.type]
+      : undefined
 
-          await database.transaction((transaction) =>
-            syncSubscription({
-              transaction,
-              subscription,
-              knownUserId: session.client_reference_id,
-            }),
-          )
-        }
-
-        break
-      }
-      case 'charge.succeeded':
-        await recordCharge({ charge: event.data.object })
-        break
-      case 'charge.refunded':
-        await recordCharge({ charge: event.data.object })
-        await endAfterRefund({ charge: event.data.object })
-        break
-      default: {
-        const isSubscriptionEvent = SUBSCRIPTION_EVENTS.has(event.type)
-        if (isSubscriptionEvent) {
-          const { id } = event.data.object as Stripe.Subscription
-          const subscription = await stripe().subscriptions.retrieve(id)
-
-          await database.transaction((transaction) =>
-            syncSubscription({ transaction, subscription }),
-          )
-        }
-      }
-    }
+    await handler?.({ event })
   } catch (error) {
     // Zdarzenie nie zostało obsłużone: usuwamy znacznik, żeby ponowienie Stripe je przetworzyło.
     await database.delete(stripeEvents).where(eq(stripeEvents.id, event.id))

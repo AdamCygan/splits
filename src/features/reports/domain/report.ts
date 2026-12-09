@@ -366,13 +366,52 @@ export interface ReportRange {
   to: string
 }
 
-export type PeriodPreset =
-  'this_week' | 'last_week' | 'this_month' | 'last_month' | 'last_30'
+/** Gotowe okresy raportu (wartości są też w adresie strony, np. ?period=last_week). */
+export enum PeriodPreset {
+  ThisWeek = 'this_week',
+  LastWeek = 'last_week',
+  ThisMonth = 'this_month',
+  LastMonth = 'last_month',
+  Last30 = 'last_30',
+}
 
 export interface PresetRangeProps {
   preset: PeriodPreset
   today: string
   weekStartsOn: number
+}
+
+interface PresetAnchors {
+  today: string
+  week: string
+  month: string
+}
+
+/** Rejestr: gotowy okres → jego zakres dat liczony od dziś, początku tygodnia i miesiąca. */
+const presetRanges: Record<
+  PeriodPreset,
+  (anchors: PresetAnchors) => ReportRange
+> = {
+  [PeriodPreset.ThisWeek]: ({ week }) => ({
+    from: week,
+    to: addDays({ value: week, days: 6 }),
+  }),
+  [PeriodPreset.LastWeek]: ({ week }) => ({
+    from: addDays({ value: week, days: -7 }),
+    to: addDays({ value: week, days: -1 }),
+  }),
+  [PeriodPreset.ThisMonth]: ({ month }) => ({
+    from: month,
+    to: addDays({ value: nextMonth({ first: month }), days: -1 }),
+  }),
+  [PeriodPreset.LastMonth]: ({ month }) => ({
+    from: previousMonth({ first: month }),
+    to: addDays({ value: month, days: -1 }),
+  }),
+  [PeriodPreset.Last30]: ({ today }) => ({
+    from: addDays({ value: today, days: -29 }),
+    to: today,
+  }),
 }
 
 export function presetRange({
@@ -383,35 +422,7 @@ export function presetRange({
   const week = startOfWeek({ value: today, weekStartsOn })
   const month = `${today.slice(0, 8)}01`
 
-  switch (preset) {
-    case 'this_week': {
-      const to = addDays({ value: week, days: 6 })
-
-      return { from: week, to }
-    }
-    case 'last_week': {
-      const from = addDays({ value: week, days: -7 })
-      const to = addDays({ value: week, days: -1 })
-
-      return { from, to }
-    }
-    case 'this_month': {
-      const to = addDays({ value: nextMonth({ first: month }), days: -1 })
-
-      return { from: month, to }
-    }
-    case 'last_month': {
-      const previous = previousMonth({ first: month })
-      const to = addDays({ value: month, days: -1 })
-
-      return { from: previous, to }
-    }
-    case 'last_30': {
-      const from = addDays({ value: today, days: -29 })
-
-      return { from, to: today }
-    }
-  }
+  return presetRanges[preset]({ today, week, month })
 }
 
 interface NextMonthProps {
@@ -439,11 +450,11 @@ function previousMonth({ first }: PreviousMonthProps) {
 }
 
 export const REPORT_PRESETS: ReadonlyArray<PeriodPreset> = [
-  'this_week',
-  'last_week',
-  'this_month',
-  'last_month',
-  'last_30',
+  PeriodPreset.ThisWeek,
+  PeriodPreset.LastWeek,
+  PeriodPreset.ThisMonth,
+  PeriodPreset.LastMonth,
+  PeriodPreset.Last30,
 ]
 
 /** Okres raportu: sprint, gotowy zakres kalendarza albo własne daty. */

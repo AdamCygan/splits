@@ -7,6 +7,7 @@ import type { TaskRef } from '#/features/time-entries/data/dto'
 import { addDays, todayIn } from '#/shared/domain/dates'
 import { percentOf } from '#/shared/domain/numbers'
 import {
+  PeriodPreset,
   byType,
   groupTasks,
   isValidRange,
@@ -89,7 +90,9 @@ export function useReportsViewModel({
   const recent =
     linked && !started.includes(linked) ? [...started, linked] : started
   const current = currentSprint({ sprints: recent, today })
-  const fallback: ReportPeriod = current ? `sprint:${current.id}` : 'this_week'
+  const fallback: ReportPeriod = current
+    ? `sprint:${current.id}`
+    : PeriodPreset.ThisWeek
   // Nieznany sprint w adresie (usunięty, cudzy) = zwykły domyślny okres.
   const period: ReportPeriod =
     chosen?.startsWith('sprint:') &&

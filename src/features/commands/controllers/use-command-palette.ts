@@ -61,6 +61,17 @@ interface Selection {
 
 type IndexUpdate = number | ((index: number) => number)
 
+/** Klawisze, które paleta obsługuje sama (reszta trafia do pola wyszukiwania). */
+enum PaletteKey {
+  ArrowDown = 'ArrowDown',
+  ArrowUp = 'ArrowUp',
+  Enter = 'Enter',
+}
+
+const paletteKeys = new Set<string>(Object.values(PaletteKey))
+
+const isPaletteKey = (key: string): key is PaletteKey => paletteKeys.has(key)
+
 /**
  * ViewModel palety poleceń: otwieranie (Ctrl/⌘+K, zdarzenie z menu), zapytanie
  * z opóźnieniem do wyszukiwarki na serwerze, dane i akcje dla modelu, wyniki, aktywna
@@ -280,23 +291,25 @@ export function useCommandPaletteViewModel() {
     }
   }
 
-  /** Strzałki przesuwają aktywną opcję, Enter ją uruchamia (Ctrl/⌘+Enter: druga akcja). */
+  /** Rejestr klawiszy palety: strzałki przesuwają aktywną opcję, Enter ją uruchamia (Ctrl/⌘+Enter: druga akcja). */
+  const keyActions: Record<PaletteKey, (event: KeyboardEvent) => void> = {
+    [PaletteKey.ArrowDown]: () =>
+      setActive((currentActive) =>
+        Math.min(results.length - 1, currentActive + 1),
+      ),
+    [PaletteKey.ArrowUp]: () =>
+      setActive((currentActive) => Math.max(0, currentActive - 1)),
+    [PaletteKey.Enter]: (event) =>
+      run(results.at(active), event.ctrlKey || event.metaKey),
+  }
+
   const onInputKeyDown = (keyboardEvent: KeyboardEvent<HTMLInputElement>) => {
-    switch (keyboardEvent.key) {
-      case 'ArrowDown':
-        keyboardEvent.preventDefault()
-        setActive((currentActive) =>
-          Math.min(results.length - 1, currentActive + 1),
-        )
-        break
-      case 'ArrowUp':
-        keyboardEvent.preventDefault()
-        setActive((currentActive) => Math.max(0, currentActive - 1))
-        break
-      case 'Enter':
-        keyboardEvent.preventDefault()
-        run(results.at(active), keyboardEvent.ctrlKey || keyboardEvent.metaKey)
-        break
+    const action = isPaletteKey(keyboardEvent.key)
+      ? keyActions[keyboardEvent.key]
+      : undefined
+    if (action) {
+      keyboardEvent.preventDefault()
+      action(keyboardEvent)
     }
   }
 

@@ -17,7 +17,7 @@ import {
   timelineAxis,
 } from '../../src/features/day/domain/day-summary'
 import { maxOf, percentOf } from '../../src/shared/domain/numbers'
-import { nextSort, reportRange } from '../../src/features/reports/domain/report'
+import { nextSort, reportRange, PeriodPreset } from '../../src/features/reports/domain/report'
 import {
   taskDayTimeline,
   taskNotes,
@@ -360,7 +360,8 @@ describe('report period', () => {
       }).range,
     ).toEqual({ from: '2026-11-19', to: '2026-12-02' })
     expect(
-      reportRange({ options: { ...base, period: 'this_week' } }).range,
+      reportRange({ options: { ...base, period: PeriodPreset.ThisWeek } })
+        .range,
     ).toEqual({
       from: '2026-11-23',
       to: '2026-11-29',
