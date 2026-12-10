@@ -1,24 +1,30 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { GoogleSignIn } from '#/features/auth/views/google-sign-in'
 import { RegisterForm } from '#/features/auth/views/register-form'
-import { isBillingInterval } from '#/features/billing/domain/plans'
-import type { BillingInterval } from '#/features/billing/domain/plans'
+import {
+  isBillingInterval,
+  BillingInterval,
+} from '#/features/billing/domain/plans'
 import { useMessages } from '#/i18n/context'
 import { getLocale } from '#/i18n/locale'
 import { authMessages } from '#/i18n/messages/auth'
 import { seo } from '#/lib/seo'
+import { PlanCode } from '#/features/auth/data/dto'
+import { RegisterNext } from '#/features/auth/controllers/use-register'
 
 interface RegisterSearch {
-  plan?: 'pro'
+  plan?: PlanCode.Pro
   interval?: BillingInterval
 }
 
 /** Plan Pro wybrany na stronie cennika (miesięczny albo roczny); koszyk po założeniu konta. */
 const validateSearch = (search: Record<string, unknown>): RegisterSearch =>
-  search.plan === 'pro'
+  search.plan === PlanCode.Pro
     ? {
-        plan: 'pro',
-        interval: isBillingInterval(search.interval) ? search.interval : 'year',
+        plan: PlanCode.Pro,
+        interval: isBillingInterval(search.interval)
+          ? search.interval
+          : BillingInterval.Year,
       }
     : {}
 
@@ -37,9 +43,9 @@ export const Route = createFileRoute('/_auth/register')({
 })
 
 function RegisterPage() {
-  const { plan, interval = 'year' } = Route.useSearch()
+  const { plan, interval = BillingInterval.Year } = Route.useSearch()
   const messages = useMessages({ dictionary: authMessages })
-  const pro = plan === 'pro'
+  const pro = plan === PlanCode.Pro
   const note = pro ? messages.register.planNote[interval] : null
   const checkoutUrl = `/app/checkout?interval=${interval}`
 
@@ -59,7 +65,10 @@ function RegisterPage() {
       {note && (
         <p className="mb-6 rounded-lg bg-muted px-3.5 py-3 text-sm">{note}</p>
       )}
-      <RegisterForm next={pro ? 'checkout' : 'setup'} interval={interval} />
+      <RegisterForm
+        next={pro ? RegisterNext.Checkout : RegisterNext.Setup}
+        interval={interval}
+      />
       <div className="mt-8">
         <GoogleSignIn redirectTo={pro ? checkoutUrl : undefined} />
       </div>

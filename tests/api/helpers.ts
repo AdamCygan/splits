@@ -4,6 +4,8 @@ import { database } from '#/server/db/client'
 import { users } from '#/server/db/schema'
 import { outbox } from '#/server/email'
 import { Role, withRole } from '../../src/shared/domain/roles'
+import { PlanCode } from '../../src/features/auth/data/dto'
+import { Locale } from '../../src/i18n/config'
 
 export interface ApiResponse<TBody> {
   status: number
@@ -128,14 +130,14 @@ export type ApiClient = ReturnType<typeof client>
 let count = 0
 
 export interface RegisteredOptions {
-  locale?: 'en' | 'pl'
+  locale?: Locale
   verify?: boolean
   /** Konto Pro (bez limitów planu Free), gdy test sprawdza coś innego niż limity. */
   pro?: boolean
 }
 
 export async function registered({
-  locale = 'en',
+  locale = Locale.En,
   verify = true,
   pro = false,
 }: RegisteredOptions = {}) {
@@ -163,7 +165,7 @@ export async function registered({
   if (pro) {
     await database
       .update(users)
-      .set({ plan: 'pro' })
+      .set({ plan: PlanCode.Pro })
       .where(sql`lower(${users.email}) = ${`user${id}@example.com`}`)
   }
 

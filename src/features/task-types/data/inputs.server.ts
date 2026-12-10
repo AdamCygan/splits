@@ -1,6 +1,7 @@
 import { LIMITS } from '#/features/task-types/domain/rules'
 import { color, requirement, storyPoints, trimmed } from '#/server/http/inputs'
 import { z } from 'zod'
+import { TimeInputMode } from '#/features/settings/data/dto'
 
 export const taskTypeInput = z.object({
   name: trimmed({ min: 1, max: LIMITS.taskTypeName }),
@@ -12,6 +13,6 @@ export const taskTypeInput = z.object({
   descriptionRequirement: requirement,
   storyPointsRequirement: requirement,
   defaultStoryPoints: storyPoints.nullable(),
-  defaultTimeInput: z.enum(['range', 'duration']),
+  defaultTimeInput: z.enum(TimeInputMode),
   countsAsFocusWork: z.boolean(),
 })

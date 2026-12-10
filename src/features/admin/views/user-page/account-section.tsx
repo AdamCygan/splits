@@ -8,6 +8,7 @@ import { adminMessages } from '#/i18n/messages/admin'
 import { PLANS } from '../../domain/filters'
 import type { UserPageViewModel } from '../../controllers/use-user-page'
 import { isAdmin } from '#/shared/domain/roles'
+import { UserDialog } from '#/features/admin/domain/admin'
 
 export interface SectionProps {
   viewModel: UserPageViewModel
@@ -137,7 +138,7 @@ export function AccountSection({ viewModel }: SectionProps) {
             <Button
               variant="outline"
               disabled={viewModel.busy}
-              onClick={() => viewModel.openDialog('block')}
+              onClick={() => viewModel.openDialog(UserDialog.Block)}
             >
               {account.block}
             </Button>

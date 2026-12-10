@@ -3,7 +3,7 @@ import { Download } from 'lucide-react'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Field, Select } from '#/components/ui/controls'
 import { Input } from '#/components/ui/input'
-import { REPORT_PRESETS } from '#/features/reports/domain/report'
+import { REPORT_PRESETS, CustomPeriod } from '#/features/reports/domain/report'
 import type { ReportPeriod } from '#/features/reports/domain/report'
 import { useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
@@ -58,7 +58,7 @@ export function ReportFilters({ viewModel }: ReportFiltersProps) {
         )}
       </Field>
 
-      {viewModel.period === 'custom' && (
+      {viewModel.period === CustomPeriod.Custom && (
         <>
           <Field
             label={messages.from}

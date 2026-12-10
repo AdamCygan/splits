@@ -38,6 +38,18 @@ const codeRules = [
   ...namingRules,
   httpStatusComparison,
   {
+    selector:
+      ':matches(TSTypeAliasDeclaration > TSUnionType, TSTypeAliasDeclaration) > TSLiteralType > Literal[raw=/^[\'"]/]',
+    message:
+      "Use a string enum (`enum Plan { Free = 'free', … }`) instead of a string-literal union type; compare and pass `Plan.Free`, and build zod/pgEnum lists from the enum.",
+  },
+  {
+    selector:
+      'TSTypeAliasDeclaration TSIndexedAccessType:has(TSTypeQuery) > TSTypeOperator, TSTypeAliasDeclaration > TSIndexedAccessType[indexType.literal.value="number"]:has(TSTypeQuery)',
+    message:
+      'Do not derive a union from an `as const` array (`(typeof LIST)[number]`): declare an enum and use `Object.values(Enum)` for the list.',
+  },
+  {
     selector: 'SwitchStatement',
     message:
       'Use an enum-keyed registry instead of switch: `const handlers: Record<State, Handler | Component | value> = { [State.A]: … }` and look the state up.',

@@ -5,6 +5,8 @@ import { users } from '#/server/db/schema'
 import { serverEnv } from '#/server/env'
 import { client, inSequence, numbered, registered } from './helpers'
 import { Role, isAdmin, withRole } from '../../src/shared/domain/roles'
+import { Locale } from '../../src/i18n/config'
+import { PlanCode } from '../../src/features/auth/data/dto'
 
 interface Session {
   user: { id: string; roles: number }
@@ -54,7 +56,7 @@ afterEach(() => serverEnv.adminEmails.clear())
 
 describe('owner superuser (ADMIN_EMAILS)', () => {
   it('Should become admin on login, but only with a verified email', async () => {
-    const account = await registered({ locale: 'en', verify: false })
+    const account = await registered({ locale: Locale.En, verify: false })
 
     serverEnv.adminEmails.add(account.email)
 
@@ -89,7 +91,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
   })
 
   it('Should confirm the email address through a password reset link', async () => {
-    const account = await registered({ locale: 'en', verify: false })
+    const account = await registered({ locale: Locale.En, verify: false })
 
     serverEnv.adminEmails.add(account.email)
     const logs: Array<string> = []
@@ -175,7 +177,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
     const checkout = await apiClient.post<{ code: string }>(
       '/billing/checkout',
       {
-        plan: 'pro',
+        plan: PlanCode.Pro,
       },
     )
 
@@ -230,8 +232,11 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
 
     // Zmiana planu właściciela jest dozwolona (np. testy płatności).
     expect(
-      (await other.apiClient.patch(`/admin/users/${boss.id}`, { plan: 'pro' }))
-        .status,
+      (
+        await other.apiClient.patch(`/admin/users/${boss.id}`, {
+          plan: PlanCode.Pro,
+        })
+      ).status,
     ).toBe(200)
     expect((await boss.apiClient.get('/admin/stats')).status).toBe(200)
   })

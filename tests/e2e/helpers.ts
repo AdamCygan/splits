@@ -1,9 +1,10 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, request, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { Locale } from '../../src/i18n/config'
 
 export interface SampleAccountOptions {
-  locale?: 'en' | 'pl'
+  locale?: Locale
   /** Domyślnie potwierdzony adres e-mail. */
   emailVerified?: boolean
   /** Subskrypcja Pro w danym stanie Stripe. */
@@ -22,7 +23,7 @@ export interface SampleAccount {
 
 export interface SignInWithSamplesProps {
   page: Page
-  localeOrOptions?: 'en' | 'pl' | SampleAccountOptions
+  localeOrOptions?: Locale | SampleAccountOptions
 }
 
 /**
@@ -31,7 +32,7 @@ export interface SignInWithSamplesProps {
  */
 export async function signInWithSamples({
   page,
-  localeOrOptions = 'en',
+  localeOrOptions = Locale.En,
 }: SignInWithSamplesProps): Promise<SampleAccount> {
   const options =
     typeof localeOrOptions === 'string'
@@ -39,7 +40,7 @@ export async function signInWithSamples({
       : localeOrOptions
   const response = await page.request.post('/api/v1/test/sample-account', {
     data: {
-      locale: options.locale ?? 'en',
+      locale: options.locale ?? Locale.En,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
       emailVerified: options.emailVerified ?? true,
       subscription: options.subscription,
@@ -73,7 +74,7 @@ export async function createSampleAccount({
   })
   const response = await context.post('/api/v1/test/sample-account', {
     data: {
-      locale: options.locale ?? 'en',
+      locale: options.locale ?? Locale.En,
       timezone: 'UTC',
       emailVerified: options.emailVerified ?? true,
       subscription: options.subscription,

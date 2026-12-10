@@ -5,10 +5,17 @@ import type { TodayRequest } from '#/features/time-entries/views/today'
 import { getLocale } from '#/i18n/locale'
 import { entriesMessages } from '#/i18n/messages/entries'
 import { site } from '#/config/site'
+import { TimerMode } from '#/features/time-entries/domain/entry-form'
+import type { DraftMode } from '#/features/time-entries/domain/entry-form'
+import { TimeInputMode } from '#/features/settings/data/dto'
 
 type TodaySearch = TodayRequest & { date?: string }
 
-const MODES = ['timer', 'range', 'duration'] as const
+const MODES: ReadonlyArray<DraftMode> = [
+  TimerMode.Timer,
+  TimeInputMode.Range,
+  TimeInputMode.Duration,
+]
 
 export const Route = createFileRoute('/app/')({
   /**

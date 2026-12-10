@@ -9,16 +9,17 @@ import {
 import type { PaletteContext } from '../../src/features/commands/controllers/commands'
 import { appMessages } from '#/i18n/messages/app'
 import { settingsMessages } from '#/i18n/messages/settings'
+import { Locale } from '../../src/i18n/config'
 
 interface ContextProps {
   patch?: Partial<PaletteContext>
 }
 
 const context = ({ patch = {} }: ContextProps = {}): PaletteContext => ({
-  text: appMessages.en,
-  settingsText: settingsMessages.en,
+  text: appMessages[Locale.En],
+  settingsText: settingsMessages[Locale.En],
   feedbackLabel: 'Report a problem or idea',
-  locale: 'en',
+  locale: Locale.En,
   today: '2026-11-26',
   isPro: false,
   workspaces: {

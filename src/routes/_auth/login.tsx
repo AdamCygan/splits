@@ -8,9 +8,21 @@ import { authMessages } from '#/i18n/messages/auth'
 import { errorMessages } from '#/i18n/messages/errors'
 import { seo } from '#/lib/seo'
 
+/** Błąd logowania przekazany w adresie po powrocie z Google. */
+export enum LoginError {
+  Google = 'google',
+  GoogleUnavailable = 'google_unavailable',
+  Disabled = 'disabled',
+}
+
+const LOGIN_ERRORS: ReadonlyArray<string> = Object.values(LoginError)
+
+const isLoginError = (value: string): value is LoginError =>
+  LOGIN_ERRORS.includes(value)
+
 interface LoginSearch {
   redirect?: string
-  error?: 'google' | 'google_unavailable' | 'disabled'
+  error?: LoginError
   /** Po ustawieniu nowego hasła z linku w e-mailu. */
   reset?: boolean
   /** Sesja wygasła w trakcie pracy w panelu. */
@@ -24,9 +36,7 @@ interface LoginSearch {
 const validateSearch = (search: Record<string, unknown>): LoginSearch => {
   const value = search.redirect
   const error =
-    search.error === 'google' ||
-    search.error === 'google_unavailable' ||
-    search.error === 'disabled'
+    typeof search.error === 'string' && isLoginError(search.error)
       ? search.error
       : undefined
 
@@ -91,9 +101,9 @@ function LoginPage() {
       {error && (
         <div className="mb-6">
           <FormAlert>
-            {error === 'disabled'
+            {error === LoginError.Disabled
               ? errors['auth.account_disabled']
-              : error === 'google'
+              : error === LoginError.Google
                 ? messages.googleError
                 : messages.googleUnavailable}
           </FormAlert>

@@ -1,7 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { useFreePlan } from '#/features/billing/controllers/use-free-plan'
 import { FREE_LIMITS } from '#/features/billing/domain/plans'
-import { markSetupStep } from '#/features/settings/controllers/setup-progress'
+import {
+  markSetupStep,
+  SetupStep,
+} from '#/features/settings/controllers/setup-progress'
 import { useMessages } from '#/i18n/context'
 import { appMessages } from '#/i18n/messages/app'
 import { settingsMessages } from '#/i18n/messages/settings'
@@ -62,7 +65,7 @@ export function useSaveTemplate({ template, onSaved }: SaveTemplateOptions) {
       invalidate: [keys.templates],
       success: template ? app.status.saved : messages.created,
       onSuccess: () => {
-        markSetupStep({ step: 'templates' })
+        markSetupStep({ step: SetupStep.Templates })
         onSaved()
       },
     },

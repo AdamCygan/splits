@@ -5,6 +5,7 @@ import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { panelMessages } from '#/i18n/messages/panel'
 import { cn } from '#/lib/utils'
+import { EstimateStatus } from '#/features/sprints/domain/sprint-stats'
 
 export interface EstimateCellProps {
   row: TaskRow
@@ -42,9 +43,9 @@ export function EstimateCell({ row, estimate }: EstimateCellProps) {
           },
         })
   const Icon =
-    estimate.status === 'over'
+    estimate.status === EstimateStatus.Over
       ? TriangleAlert
-      : estimate.status === 'under'
+      : estimate.status === EstimateStatus.Under
         ? Zap
         : Check
 
@@ -53,9 +54,9 @@ export function EstimateCell({ row, estimate }: EstimateCellProps) {
       title={detail}
       className={cn(
         'flex items-center gap-1.5 text-sm font-medium',
-        estimate.status === 'over'
+        estimate.status === EstimateStatus.Over
           ? 'text-warn'
-          : estimate.status === 'under'
+          : estimate.status === EstimateStatus.Under
             ? 'text-ok'
             : 'text-ink-soft',
       )}
@@ -63,7 +64,7 @@ export function EstimateCell({ row, estimate }: EstimateCellProps) {
       <Icon aria-hidden className="size-4 shrink-0" />
       <span>
         <span className="sr-only">{messages.columns.estimate}: </span>
-        {estimate.status === 'over'
+        {estimate.status === EstimateStatus.Over
           ? fmt({
               template: messages.overShort,
               variables: { time: format.minutes(estimate.overBy) },

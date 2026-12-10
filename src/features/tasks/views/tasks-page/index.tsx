@@ -15,6 +15,7 @@ import { TaskFilters } from './task-filters'
 import { TaskRowView } from './task-row'
 import { useTasksViewModel } from '../../controllers/use-tasks'
 import type { TasksProps, TasksViewModel } from '../../controllers/use-tasks'
+import { TaskGrouping } from '#/features/tasks/domain/task-list'
 
 /**
  * Strona Zadania (widok w MVVM): sprint, liczby, filtry i lista zadań w grupach.
@@ -219,9 +220,9 @@ function TaskList({ viewModel }: TaskListProps) {
   }
 
   const groupTitle = ({ key }: GroupTitleProps) =>
-    viewModel.grouping === 'kind'
+    viewModel.grouping === TaskGrouping.Kind
       ? (viewModel.typeOf(key)?.name ?? '?')
-      : viewModel.grouping === 'day'
+      : viewModel.grouping === TaskGrouping.Day
         ? formatDate({
             locale,
             date: key,
@@ -241,7 +242,7 @@ function TaskList({ viewModel }: TaskListProps) {
       <div className="space-y-5">
         {viewModel.groups.map((group) => {
           const type =
-            viewModel.grouping === 'kind'
+            viewModel.grouping === TaskGrouping.Kind
               ? viewModel.typeOf(group.key)
               : undefined
           const percent = percentOf({
@@ -267,7 +268,7 @@ function TaskList({ viewModel }: TaskListProps) {
                   {format.plural(messages.group.count, group.items.length)}
                   <span aria-hidden> · </span>
                   {format.minutes(group.minutes)}
-                  {viewModel.grouping !== 'none' && (
+                  {viewModel.grouping !== TaskGrouping.None && (
                     <>
                       <span aria-hidden> · </span>
                       {fmt({

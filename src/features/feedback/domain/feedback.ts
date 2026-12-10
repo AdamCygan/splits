@@ -1,15 +1,27 @@
 /** Rodzaj zgłoszenia z aplikacji. */
-export const FEEDBACK_KINDS = ['bug', 'idea', 'question'] as const
-export type FeedbackKind = (typeof FEEDBACK_KINDS)[number]
+export enum FeedbackKind {
+  Bug = 'bug',
+  Idea = 'idea',
+  Question = 'question',
+}
+
+export const FEEDBACK_KINDS = Object.values(FeedbackKind)
 
 /** Stan zgłoszenia: nowe → w toku → zrobione albo odrzucone. */
-export const FEEDBACK_STATUSES = [
-  'new',
-  'in_progress',
-  'done',
-  'dismissed',
-] as const
-export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number]
+export enum FeedbackStatus {
+  New = 'new',
+  InProgress = 'in_progress',
+  Done = 'done',
+  Dismissed = 'dismissed',
+}
+
+export const FEEDBACK_STATUSES = Object.values(FeedbackStatus)
+
+/** Filtry skrzynki poza stanami: niezałatwione (nowe i w toku) albo wszystkie. */
+export enum FeedbackInboxFilter {
+  Open = 'open',
+  All = 'all',
+}
 
 export const FEEDBACK_MESSAGE = { min: 5, max: 4000 } as const
 export const FEEDBACK_REPLY_MAX = 4000
@@ -20,7 +32,7 @@ export interface IsOpenFeedbackProps {
 
 /** Zgłoszenie czeka na reakcję (nowe albo w toku). */
 export const isOpenFeedback = ({ status }: IsOpenFeedbackProps) =>
-  status === 'new' || status === 'in_progress'
+  status === FeedbackStatus.New || status === FeedbackStatus.InProgress
 
 export interface FeedbackPageProps {
   path: string
@@ -41,7 +53,10 @@ export interface FeedbackUserAgentProps {
 export const feedbackUserAgent = ({ userAgent }: FeedbackUserAgentProps) =>
   userAgent.trim().slice(0, 300)
 
-export type FeedbackMessageError = 'tooShort' | 'tooLong'
+export enum FeedbackMessageError {
+  TooShort = 'tooShort',
+  TooLong = 'tooLong',
+}
 
 export interface FeedbackMessageErrorProps {
   message: string
@@ -54,12 +69,12 @@ export function feedbackMessageError({
   const length = message.trim().length
   const isTooShort = length < FEEDBACK_MESSAGE.min
   if (isTooShort) {
-    return 'tooShort'
+    return FeedbackMessageError.TooShort
   }
 
   const isTooLong = length > FEEDBACK_MESSAGE.max
   if (isTooLong) {
-    return 'tooLong'
+    return FeedbackMessageError.TooLong
   }
 
   return null

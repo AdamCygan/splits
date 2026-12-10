@@ -1,11 +1,11 @@
 import { billingSchema, invoiceSchema } from './dto'
 import type { BillingStatus, Invoice } from './dto'
-import { planSchema } from '#/features/auth/data/dto'
-import type { PlanCode } from '#/features/auth/data/dto'
+import { planSchema, PlanCode } from '#/features/auth/data/dto'
 import type { BillingInterval } from '#/features/billing/domain/plans'
 import { z } from '#/lib/zod'
 import { get, send } from '#/shared/data/http'
 import type { R } from '#/shared/data/http'
+import { HttpMethod } from '#/lib/api-client'
 
 export interface BillingApi {
   status: () => R<BillingStatus>
@@ -23,24 +23,24 @@ export const billingApi: BillingApi = {
   status: () => get({ path: '/billing', schema: billingSchema }),
   checkout: (interval) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/billing/checkout',
       schema: z.object({ url: z.url() }),
       body: {
-        plan: 'pro',
+        plan: PlanCode.Pro,
         interval,
       },
     }),
   sync: (sessionId) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/billing/sync',
       schema: z.object({ plan: planSchema, paid: z.boolean() }),
       body: { sessionId },
     }),
   portal: () =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/billing/portal',
       schema: z.object({ url: z.url() }),
     }),

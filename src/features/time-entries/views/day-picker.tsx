@@ -4,6 +4,7 @@ import { Button } from '#/components/ui/button'
 import { addDays } from '#/shared/domain/dates'
 import { useFormat, useMessages } from '#/i18n/context'
 import { entriesMessages } from '#/i18n/messages/entries'
+import { BillingInterval } from '#/features/billing/domain/plans'
 
 export interface DayPickerProps {
   value: string
@@ -102,7 +103,7 @@ export function DayPicker({
           {messages.freeLimit}{' '}
           <Link
             to="/app/checkout"
-            search={{ interval: 'year' }}
+            search={{ interval: BillingInterval.Year }}
             className="font-medium text-ink underline underline-offset-2"
           >
             {messages.upgrade}

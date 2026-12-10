@@ -12,8 +12,11 @@
  *  - endpoint webhooka {APP_URL}/api/v1/stripe/webhook (tylko dla adresu https) i wypisuje jego sekret.
  */
 import Stripe from 'stripe'
-import { PRO_PRICES } from '../src/features/billing/domain/plans'
-import type { BillingInterval } from '../src/features/billing/domain/plans'
+import {
+  PRO_PRICES,
+  BillingInterval,
+} from '../src/features/billing/domain/plans'
+import { PlanCode } from '../src/features/auth/data/dto'
 
 const key = process.env.STRIPE_SECRET_KEY
 if (!key) {
@@ -32,17 +35,17 @@ const PRODUCT = {
   taxCode: 'txcd_10103001',
   /** Tekst na wyciągu z karty (do 22 znaków): klient od razu wie, za co zapłacił. */
   statementDescriptor: 'TIMEBLAME',
-  metadata: { app: 'timeblame', plan: 'pro' },
+  metadata: { app: 'timeblame', plan: PlanCode.Pro },
 }
 
 const LOOKUP_KEYS: Record<BillingInterval, string> = {
-  month: 'timeblame_pro_monthly',
-  year: 'timeblame_pro_yearly',
+  [BillingInterval.Month]: 'timeblame_pro_monthly',
+  [BillingInterval.Year]: 'timeblame_pro_yearly',
 }
 const LEGACY_LOOKUP_KEYS = ['splits_pro_yearly']
 const NICKNAMES: Record<BillingInterval, string> = {
-  month: 'Pro monthly',
-  year: 'Pro yearly',
+  [BillingInterval.Month]: 'Pro monthly',
+  [BillingInterval.Year]: 'Pro yearly',
 }
 
 interface ProductOfProps {
@@ -106,7 +109,7 @@ interface AmountUsdProps {
 }
 
 const amountUsd = ({ cents, interval }: AmountUsdProps) =>
-  `${(cents / 100).toFixed(0)} USD / ${interval === 'month' ? 'miesiąc' : 'rok'}`
+  `${(cents / 100).toFixed(0)} USD / ${interval === BillingInterval.Month ? 'miesiąc' : 'rok'}`
 
 interface EnsurePriceProps {
   productId: string
@@ -147,7 +150,7 @@ async function ensurePrice({ productId, interval }: EnsurePriceProps) {
     // (metadata.plan nadal wskazuje Pro), ale znika z nowych zakupów.
     await stripe.prices.update(current.id, {
       active: false,
-      metadata: { ...current.metadata, plan: 'pro' },
+      metadata: { ...current.metadata, plan: PlanCode.Pro },
     })
     console.log(
       `✓ Nowa cena ${price.id} (${amountUsd({ cents: amount, interval })}) zastąpiła ${current.id}; obecni subskrybenci zostają na starej.`,
@@ -171,7 +174,7 @@ async function retireLegacyPrices() {
 
     await stripe.prices.update(price.id, {
       active: false,
-      metadata: { ...price.metadata, plan: 'pro' },
+      metadata: { ...price.metadata, plan: PlanCode.Pro },
     })
     console.log(
       `✓ Wyłączono dawną cenę ${lookupKey} (${price.id}); obecni subskrybenci ją zachowują.`,
@@ -299,8 +302,8 @@ async function ensureWebhook() {
 
 const productId = await ensureProduct()
 const prices = [
-  await ensurePrice({ productId, interval: 'month' }),
-  await ensurePrice({ productId, interval: 'year' }),
+  await ensurePrice({ productId, interval: BillingInterval.Month }),
+  await ensurePrice({ productId, interval: BillingInterval.Year }),
 ]
 
 await retireLegacyPrices()

@@ -10,8 +10,7 @@ import {
 } from '#/components/ui/record-cards'
 import type { SortOption } from '#/components/ui/record-cards'
 import type { AdminUser } from '#/features/admin/data/dto'
-import { isPaymentProblem } from '#/features/admin/domain/admin'
-import type { AdminUserSort } from '#/features/admin/domain/admin'
+import { isPaymentProblem, AdminUserSort } from '#/features/admin/domain/admin'
 import { useFormat, useI18n, useMessages } from '#/i18n/context'
 import { fmt, formatDate } from '#/i18n/format'
 import { adminMessages } from '#/i18n/messages/admin'
@@ -19,6 +18,7 @@ import { cn } from '#/lib/utils'
 import { Pagination } from '../pagination'
 import type { UsersPageViewModel } from '../../controllers/use-users-page'
 import { isAdmin } from '#/shared/domain/roles'
+import { SortDir } from '#/shared/domain/sort'
 
 export const planTone = {
   free: 'muted',
@@ -36,12 +36,15 @@ export function UsersTable({ viewModel }: UsersTableProps) {
   const format = useFormat()
   const columns = messages.columns
   const sortOptions: ReadonlyArray<SortOption<AdminUserSort>> = [
-    { value: 'created', label: columns.joined },
-    { value: 'name', label: columns.user },
-    { value: 'plan', label: columns.plan },
-    { value: 'lastLogin', label: columns.lastLogin },
-    { value: 'lastActive', label: columns.lastActive },
-    { value: 'entries', label: columns.entries },
+    { value: AdminUserSort.Created, label: columns.joined },
+    { value: AdminUserSort.Name, label: columns.user },
+    { value: AdminUserSort.Plan, label: columns[AdminUserSort.Plan] },
+    { value: AdminUserSort.LastLogin, label: columns[AdminUserSort.LastLogin] },
+    {
+      value: AdminUserSort.LastActive,
+      label: columns[AdminUserSort.LastActive],
+    },
+    { value: AdminUserSort.Entries, label: columns[AdminUserSort.Entries] },
   ]
 
   return (
@@ -90,34 +93,34 @@ export function UsersTable({ viewModel }: UsersTableProps) {
                 <tr className="text-left text-sm text-ink-soft">
                   <SortHeader
                     viewModel={viewModel}
-                    column="name"
+                    column={AdminUserSort.Name}
                     label={messages.columns.user}
                     first
                   />
                   <SortHeader
                     viewModel={viewModel}
-                    column="plan"
-                    label={messages.columns.plan}
+                    column={AdminUserSort.Plan}
+                    label={messages.columns[AdminUserSort.Plan]}
                   />
                   <SortHeader
                     viewModel={viewModel}
-                    column="created"
+                    column={AdminUserSort.Created}
                     label={messages.columns.joined}
                   />
                   <SortHeader
                     viewModel={viewModel}
-                    column="lastLogin"
-                    label={messages.columns.lastLogin}
+                    column={AdminUserSort.LastLogin}
+                    label={messages.columns[AdminUserSort.LastLogin]}
                   />
                   <SortHeader
                     viewModel={viewModel}
-                    column="lastActive"
-                    label={messages.columns.lastActive}
+                    column={AdminUserSort.LastActive}
+                    label={messages.columns[AdminUserSort.LastActive]}
                   />
                   <SortHeader
                     viewModel={viewModel}
-                    column="entries"
-                    label={messages.columns.entries}
+                    column={AdminUserSort.Entries}
+                    label={messages.columns[AdminUserSort.Entries]}
                     numeric
                     last
                   />
@@ -212,15 +215,17 @@ function UserCard({ user, me }: UserRowProps) {
     <RecordCard>
       <UserHeading user={user} me={me} />
       <Facts className="text-sm">
-        <Fact label={columns.plan}>
+        <Fact label={columns[AdminUserSort.Plan]}>
           <Badge tone={planTone[user.plan]}>{messages.plans[user.plan]}</Badge>
         </Fact>
-        <Fact label={columns.entries}>{format.number(user.entries, 0)}</Fact>
+        <Fact label={columns[AdminUserSort.Entries]}>
+          {format.number(user.entries, 0)}
+        </Fact>
         <Fact label={columns.joined}>{day({ value: user.createdAt })}</Fact>
-        <Fact label={columns.lastLogin}>
+        <Fact label={columns[AdminUserSort.LastLogin]}>
           {day({ value: user.lastLoginAt })}
         </Fact>
-        <Fact label={columns.lastActive}>
+        <Fact label={columns[AdminUserSort.LastActive]}>
           {day({ value: user.lastActiveAt })}
         </Fact>
       </Facts>
@@ -291,7 +296,7 @@ function SortHeader({
   const active = viewModel.sort.sort === column
   const Icon = !active
     ? ArrowUpDown
-    : viewModel.sort.dir === 'asc'
+    : viewModel.sort.dir === SortDir.Asc
       ? ArrowUp
       : ArrowDown
 
@@ -300,7 +305,7 @@ function SortHeader({
       scope="col"
       aria-sort={
         active
-          ? viewModel.sort.dir === 'asc'
+          ? viewModel.sort.dir === SortDir.Asc
             ? 'ascending'
             : 'descending'
           : undefined

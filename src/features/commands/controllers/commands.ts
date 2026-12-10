@@ -20,7 +20,7 @@ import {
   Square,
   Sun,
   SunMoon,
-  Timer,
+  Timer as TimerIcon,
   Zap,
   Briefcase,
 } from 'lucide-react'
@@ -41,7 +41,8 @@ import type { appMessages } from '#/i18n/messages/app'
 import type { settingsMessages } from '#/i18n/messages/settings'
 import { clockPrefs } from '#/lib/clock'
 import type { ClockPref } from '#/lib/clock'
-import type { Theme } from '#/lib/theme'
+import { Theme } from '#/lib/theme'
+import { TimerMode } from '#/features/time-entries/domain/entry-form'
 import { openFeedback } from '#/features/feedback/controllers/open-feedback'
 
 /**
@@ -50,30 +51,31 @@ import { openFeedback } from '#/features/feedback/controllers/open-feedback'
  * w `PaletteContext` z ViewModelu, więc całość da się przetestować jednostkowo.
  */
 
-export type Group =
-  | 'timer'
-  | 'tasks'
-  | 'found'
-  | 'create'
-  | 'actions'
-  | 'days'
-  | 'pages'
-  | 'settings'
-  | 'preferences'
-  | 'new'
+export enum Group {
+  Timer = 'timer',
+  Tasks = 'tasks',
+  Found = 'found',
+  Create = 'create',
+  Actions = 'actions',
+  Days = 'days',
+  Pages = 'pages',
+  Settings = 'settings',
+  Preferences = 'preferences',
+  New = 'new',
+}
 
 export const ORDER: ReadonlyArray<Group> = [
-  'timer',
-  'found',
-  'tasks',
-  'create',
-  'actions',
-  'days',
-  'pages',
-  'settings',
-  'preferences',
+  Group.Timer,
+  Group.Found,
+  Group.Tasks,
+  Group.Create,
+  Group.Actions,
+  Group.Days,
+  Group.Pages,
+  Group.Settings,
+  Group.Preferences,
   // Wpisany tekst jako nowy wpis: na końcu, żeby nie przykrywał trafień.
-  'new',
+  Group.New,
 ]
 
 export interface Command {
@@ -240,7 +242,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
     list.push(
       {
         id: 'timer-pause',
-        group: 'timer',
+        group: Group.Timer,
         label: fmt({
           template: commands.pause,
           variables: { title: running.title },
@@ -251,7 +253,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
       },
       {
         id: 'timer-stop',
-        group: 'timer',
+        group: Group.Timer,
         label: fmt({
           template: commands.stop,
           variables: { title: running.title },
@@ -266,7 +268,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
   if (runningBreak) {
     list.push({
       id: 'break-end',
-      group: 'timer',
+      group: Group.Timer,
       label: commands.breakEnd,
       icon: Coffee,
       keywords: KEYWORDS.breakEnd,
@@ -277,7 +279,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
   for (const timeEntry of context.paused) {
     list.push({
       id: `resume-${timeEntry.id}`,
-      group: 'timer',
+      group: Group.Timer,
       label: fmt({
         template: commands.resume,
         variables: { title: timeEntry.title },
@@ -292,7 +294,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
   list.push(
     {
       id: 'log',
-      group: 'create',
+      group: Group.Create,
       label: commands.logTime,
       hint: commands.logTimeHint,
       icon: Plus,
@@ -301,18 +303,18 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
     },
     {
       id: 'timer',
-      group: 'create',
+      group: Group.Create,
       label: commands.timer,
-      icon: Timer,
+      icon: TimerIcon,
       keywords: KEYWORDS.timer,
-      run: go({ to: '/app', search: { mode: 'timer' } }),
+      run: go({ to: '/app', search: { mode: TimerMode.Timer } }),
     },
   )
 
   if (!runningBreak) {
     list.push({
       id: 'break',
-      group: 'actions',
+      group: Group.Actions,
       label: commands.breakStart,
       icon: Coffee,
       keywords: KEYWORDS.breakStart,
@@ -325,7 +327,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
 
     list.push({
       id: `tpl-${template.id}`,
-      group: 'actions',
+      group: Group.Actions,
       label: fmt({
         template: commands.template,
         variables: { name: template.title },
@@ -351,7 +353,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
   list.push(
     {
       id: 'yesterday-log',
-      group: 'days',
+      group: Group.Days,
       label: commands.yesterdayLog,
       icon: CalendarDays,
       keywords: KEYWORDS.day,
@@ -360,7 +362,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
     },
     {
       id: 'yesterday-open',
-      group: 'days',
+      group: Group.Days,
       label: commands.yesterdayOpen,
       icon: CalendarDays,
       keywords: KEYWORDS.day,
@@ -433,13 +435,13 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
     onlyWhenSearching: true,
     run: go({ to: '/app/analytics' }),
   })
-  list.push(...pages.map((page) => ({ ...page, group: 'pages' as const })))
+  list.push(...pages.map((page) => ({ ...page, group: Group.Pages })))
 
   // Ustawienia.
   for (const { to, key, icon } of settingsSections) {
     list.push({
       id: `s-${to}`,
-      group: 'settings',
+      group: Group.Settings,
       label: context.settingsText.sections[key].title,
       hint: context.settingsText.sections[key].text,
       icon,
@@ -451,7 +453,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
 
   list.push({
     id: 'day-off',
-    group: 'settings',
+    group: Group.Settings,
     label: commands.dayOff,
     icon: CalendarOff,
     keywords: KEYWORDS.dayOff,
@@ -469,7 +471,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
 
     list.push({
       id: `ws-${paletteWorkspace.id}`,
-      group: 'actions',
+      group: Group.Actions,
       label: fmt({
         template: context.workspaces.switchLabel,
         variables: {
@@ -486,7 +488,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
 
   list.push({
     id: 'ws-new',
-    group: 'actions',
+    group: Group.Actions,
     label: context.workspaces.createLabel,
     icon: Briefcase,
     keywords: KEYWORDS.workspace,
@@ -495,7 +497,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
   })
   list.push({
     id: 'feedback',
-    group: 'actions',
+    group: Group.Actions,
     label: context.feedbackLabel,
     icon: MessageSquarePlus,
     keywords: KEYWORDS.feedback,
@@ -506,7 +508,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
   if (!context.isPro) {
     list.push({
       id: 'upgrade',
-      group: 'settings',
+      group: Group.Settings,
       label: commands.upgrade,
       icon: CreditCard,
       keywords: KEYWORDS.upgrade,
@@ -516,12 +518,16 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
   }
 
   // Preferencje.
-  const themeIcons = { dark: Moon, light: Sun, system: SunMoon } as const
+  const themeIcons = {
+    [Theme.Dark]: Moon,
+    [Theme.Light]: Sun,
+    [Theme.System]: SunMoon,
+  }
 
-  for (const tableHeader of ['dark', 'light', 'system'] as const) {
+  for (const tableHeader of [Theme.Dark, Theme.Light, Theme.System]) {
     list.push({
       id: `theme-${tableHeader}`,
-      group: 'preferences',
+      group: Group.Preferences,
       label: `${text.menu.theme}: ${text.menu.themes[tableHeader]}`,
       icon: themeIcons[tableHeader],
       keywords: KEYWORDS.theme,
@@ -533,7 +539,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
   for (const preference of clockPrefs) {
     list.push({
       id: `clock-${preference}`,
-      group: 'preferences',
+      group: Group.Preferences,
       label: fmt({
         template: commands.clock,
         variables: { name: text.menu.clocks[preference] },
@@ -550,7 +556,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
   )) {
     list.push({
       id: `lang-${locale}`,
-      group: 'preferences',
+      group: Group.Preferences,
       label: fmt({
         template: commands.language,
         variables: { name: localeNames[locale] },
@@ -565,7 +571,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
   list.push(
     {
       id: 'shortcuts',
-      group: 'preferences',
+      group: Group.Preferences,
       label: commands.shortcuts,
       icon: Keyboard,
       keywords: KEYWORDS.shortcuts,
@@ -574,7 +580,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
     },
     {
       id: 'logout',
-      group: 'preferences',
+      group: Group.Preferences,
       label: commands.logout,
       icon: LogOut,
       keywords: KEYWORDS.logout,
@@ -596,7 +602,7 @@ export interface TaskCommandMeta {
 export interface TaskCommandProps {
   context: PaletteContext
   entry: TimeEntry
-  group: Extract<Group, 'tasks' | 'found'>
+  group: Extract<Group, Group.Tasks | Group.Found>
   meta?: TaskCommandMeta
 }
 
@@ -675,20 +681,20 @@ export function typedCommands({
   const list: Array<Command> = [
     {
       id: 'log-titled',
-      group: 'new',
+      group: Group.New,
       label: fmt({ template: commands.logTitled, variables: { title: typed } }),
       icon: Plus,
       run: go({ to: '/app', search: { log: typed } }),
     },
     {
       id: 'timer-titled',
-      group: 'new',
+      group: Group.New,
       label: fmt({
         template: commands.timerTitled,
         variables: { title: typed },
       }),
-      icon: Timer,
-      run: go({ to: '/app', search: { log: typed, mode: 'timer' } }),
+      icon: TimerIcon,
+      run: go({ to: '/app', search: { log: typed, mode: TimerMode.Timer } }),
     },
   ]
   const date = parseDateQuery({ raw: typed, today: context.today })
@@ -696,7 +702,7 @@ export function typedCommands({
     list.push(
       {
         id: 'date-log',
-        group: 'days',
+        group: Group.Days,
         label: fmt({
           template: commands.dayLog,
           variables: { date: context.formatDay(date) },
@@ -706,7 +712,7 @@ export function typedCommands({
       },
       {
         id: 'date-open',
-        group: 'days',
+        group: Group.Days,
         label: fmt({
           template: commands.dayOpen,
           variables: { date: context.formatDay(date) },

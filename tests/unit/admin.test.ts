@@ -5,6 +5,8 @@ import {
   adminUsersCsv,
   isPaymentProblem,
   nextAdminSort,
+  AdminUserSort,
+  AdminActionKind,
 } from '../../src/features/admin/domain/admin'
 import type { AdminCsvUser } from '../../src/features/admin/domain/admin'
 import { csvCell, toCsv } from '../../src/shared/domain/csv'
@@ -14,6 +16,9 @@ import {
   parseActionSearch,
   parseUserSearch,
 } from '../../src/features/admin/domain/filters'
+import { PlanCode } from '../../src/features/auth/data/dto'
+import { AccountStatusFilter } from '../../src/features/admin/data/dto'
+import { SortDir } from '../../src/shared/domain/sort'
 
 describe('admin sorting', () => {
   it.each<
@@ -25,18 +30,27 @@ describe('admin sorting', () => {
   >([
     [
       'flip the direction of the same column',
-      { current: { sort: 'entries', dir: 'desc' }, sort: 'entries' },
-      { sort: 'entries', dir: 'asc' },
+      {
+        current: { sort: AdminUserSort.Entries, dir: SortDir.Desc },
+        sort: AdminUserSort.Entries,
+      },
+      { sort: AdminUserSort.Entries, dir: SortDir.Asc },
     ],
     [
       'start text columns from A to Z',
-      { current: { sort: 'entries', dir: 'desc' }, sort: 'email' },
-      { sort: 'email', dir: 'asc' },
+      {
+        current: { sort: AdminUserSort.Entries, dir: SortDir.Desc },
+        sort: AdminUserSort.Email,
+      },
+      { sort: AdminUserSort.Email, dir: SortDir.Asc },
     ],
     [
       'start other columns from the largest',
-      { current: { sort: 'name', dir: 'asc' }, sort: 'lastActive' },
-      { sort: 'lastActive', dir: 'desc' },
+      {
+        current: { sort: AdminUserSort.Name, dir: SortDir.Asc },
+        sort: AdminUserSort.LastActive,
+      },
+      { sort: AdminUserSort.LastActive, dir: SortDir.Desc },
     ],
   ])('Should %s', (_case, props, expected) => {
     expect(nextAdminSort(props)).toEqual(expected)
@@ -88,7 +102,7 @@ describe('csv', () => {
       email: 'ada@example.com',
       displayName: 'Ada, L.',
       roles: 1,
-      plan: 'pro',
+      plan: PlanCode.Pro,
       isDemo: false,
       disabledAt: '2026-11-01T00:00:00.000Z',
       emailVerified: true,
@@ -119,23 +133,23 @@ describe('admin filters in the address', () => {
         search: {
           q: '  ada ',
           plan: 'gold',
-          status: 'blocked',
+          status: AccountStatusFilter.Blocked,
           payment: 'problem',
           email: 'unverified',
           twoFactor: 'maybe',
           inactiveDays: '30',
-          sort: 'entries',
+          sort: AdminUserSort.Entries,
           dir: 'up',
           page: '0',
         },
       }),
     ).toEqual({
       q: 'ada',
-      status: 'blocked',
+      status: AccountStatusFilter.Blocked,
       payment: 'problem',
       email: 'unverified',
       inactiveDays: 30,
-      sort: 'entries',
+      sort: AdminUserSort.Entries,
     })
   })
 
@@ -143,19 +157,19 @@ describe('admin filters in the address', () => {
     expect(
       parseActionSearch({
         search: {
-          action: 'user.blocked',
+          action: AdminActionKind.UserBlocked,
           admin: '',
           target: 'ada',
           page: '2',
         },
       }),
-    ).toEqual({ action: 'user.blocked', target: 'ada', page: 2 })
+    ).toEqual({ action: AdminActionKind.UserBlocked, target: 'ada', page: 2 })
   })
 
   it.each([
     [{}, 0],
-    [{ q: 'ada', sort: 'name' as const }, 0],
-    [{ plan: 'pro' as const, inactiveDays: 30 }, 2],
+    [{ q: 'ada', sort: AdminUserSort.Name }, 0],
+    [{ plan: PlanCode.Pro, inactiveDays: 30 }, 2],
   ])('Should count active filters in %o as %i', (filter, count) => {
     expect(activeUserFilters({ filter })).toBe(count)
   })

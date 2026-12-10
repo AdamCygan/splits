@@ -25,7 +25,12 @@ import {
 import type { TextState } from '#/shared/domain/markdown'
 import { useMessages } from '#/i18n/context'
 import { entriesMessages } from '#/i18n/messages/entries'
-import { markdownLines } from '#/shared/domain/highlight'
+import {
+  markdownLines,
+  MarkdownLineKind,
+  CodeKind,
+  InlineKind,
+} from '#/shared/domain/highlight'
 import type { MarkdownLine, Part } from '#/shared/domain/highlight'
 import { isApplePlatform } from '#/lib/platform'
 import { cn } from '#/lib/utils'
@@ -442,20 +447,20 @@ const EDITOR_TEXT =
   '[grid-area:1/1] m-0 block w-full border-0 px-3.5 py-2.5 font-mono text-[0.875rem] leading-relaxed tracking-normal whitespace-pre-wrap break-words [tab-size:4]'
 
 const PART_CLASS: Record<NonNullable<Part['kind']>, string> = {
-  marker: 'text-ink-faint',
-  bold: 'font-bold',
-  italic: 'italic',
-  code: 'rounded-sm bg-ink/10',
-  link: 'text-[var(--tok-type)] underline underline-offset-2',
-  heading: 'font-bold',
-  done: 'text-ink-soft line-through',
-  checkbox: 'font-bold text-ink-soft',
-  quote: 'text-ink-soft',
-  keyword: 'tok-keyword',
-  string: 'tok-string',
-  comment: 'tok-comment',
-  number: 'tok-number',
-  type: 'tok-type',
+  [InlineKind.Marker]: 'text-ink-faint',
+  [InlineKind.Bold]: 'font-bold',
+  [InlineKind.Italic]: 'italic',
+  [InlineKind.Code]: 'rounded-sm bg-ink/10',
+  [InlineKind.Link]: 'text-[var(--tok-type)] underline underline-offset-2',
+  [InlineKind.Heading]: 'font-bold',
+  [InlineKind.Done]: 'text-ink-soft line-through',
+  [InlineKind.Checkbox]: 'font-bold text-ink-soft',
+  [InlineKind.Quote]: 'text-ink-soft',
+  [CodeKind.Keyword]: 'tok-keyword',
+  [CodeKind.String]: 'tok-string',
+  [CodeKind.Comment]: 'tok-comment',
+  [CodeKind.Number]: 'tok-number',
+  [CodeKind.Type]: 'tok-type',
 }
 
 interface EditorLineProps {
@@ -470,7 +475,7 @@ function EditorLine({ line }: EditorLineProps) {
     <span
       className={cn(
         'block',
-        line.kind !== 'text' && '-mx-3.5 bg-ink/[0.06] px-3.5',
+        line.kind !== MarkdownLineKind.Text && '-mx-3.5 bg-ink/[0.06] px-3.5',
       )}
     >
       {line.parts.map((part, index) =>

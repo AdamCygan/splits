@@ -14,11 +14,8 @@ import {
   SortPicker,
 } from '#/components/ui/record-cards'
 import type { SortOption } from '#/components/ui/record-cards'
-import type {
-  SortState,
-  TaskRow,
-  TaskSort,
-} from '#/features/reports/domain/report'
+import type { SortState, TaskRow } from '#/features/reports/domain/report'
+import { TaskSort } from '#/features/reports/domain/report'
 import { linkLabel } from '#/features/tasks/domain/links'
 import { TaskLink } from '#/features/tasks/views/task-link'
 import { useFormat, useI18n, useMessages } from '#/i18n/context'
@@ -27,6 +24,7 @@ import { reportsMessages } from '#/i18n/messages/reports'
 import { cn } from '#/lib/utils'
 import type { ReportsViewModel } from '../../controllers/use-reports'
 import { safeUrl } from '#/features/time-entries/domain/entries'
+import { SortDir } from '#/shared/domain/sort'
 
 export interface TaskTableProps {
   viewModel: ReportsViewModel
@@ -43,10 +41,10 @@ export function TaskTable({ viewModel }: TaskTableProps) {
   }
   const columns = messages.table.columns
   const sortOptions: ReadonlyArray<SortOption<TaskSort>> = [
-    { value: 'minutes', label: columns.minutes },
-    { value: 'storyPoints', label: columns.storyPoints },
-    { value: 'last', label: columns.last },
-    { value: 'title', label: columns.title },
+    { value: TaskSort.Minutes, label: columns.minutes },
+    { value: TaskSort.StoryPoints, label: columns.storyPoints },
+    { value: TaskSort.Last, label: columns.last },
+    { value: TaskSort.Title, label: columns.title },
   ]
 
   return (
@@ -99,7 +97,7 @@ export function TaskTable({ viewModel }: TaskTableProps) {
           <thead className="bg-muted/50 text-ink-soft">
             <tr>
               <SortHeader
-                column="title"
+                column={TaskSort.Title}
                 label={messages.table.columns.title}
                 className="pl-5 sm:pl-6"
                 {...sortProps}
@@ -111,13 +109,13 @@ export function TaskTable({ viewModel }: TaskTableProps) {
                 {messages.table.columns.type}
               </th>
               <SortHeader
-                column="storyPoints"
+                column={TaskSort.StoryPoints}
                 label={messages.table.columns.storyPoints}
                 numeric
                 {...sortProps}
               />
               <SortHeader
-                column="minutes"
+                column={TaskSort.Minutes}
                 label={messages.table.columns.minutes}
                 numeric
                 {...sortProps}
@@ -129,7 +127,7 @@ export function TaskTable({ viewModel }: TaskTableProps) {
                 {messages.table.columns.sessions}
               </th>
               <SortHeader
-                column="last"
+                column={TaskSort.Last}
                 label={messages.table.columns.last}
                 className="hidden pr-5 sm:table-cell sm:pr-6"
                 {...sortProps}
@@ -414,13 +412,21 @@ function SortHeader({
   className,
 }: SortHeaderProps) {
   const active = sort.by === column
-  const Icon = !active ? ArrowUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown
+  const Icon = !active
+    ? ArrowUpDown
+    : sort.dir === SortDir.Asc
+      ? ArrowUp
+      : ArrowDown
 
   return (
     <th
       scope="col"
       aria-sort={
-        active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined
+        active
+          ? sort.dir === SortDir.Asc
+            ? 'ascending'
+            : 'descending'
+          : undefined
       }
       className={cn(
         'px-3 py-1.5 font-medium whitespace-nowrap',

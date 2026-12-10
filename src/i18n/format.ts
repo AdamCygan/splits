@@ -1,5 +1,4 @@
-import { localeTags } from './config'
-import type { Locale } from './config'
+import { localeTags, Locale } from './config'
 
 /** Formy liczby mnogiej. Polski potrzebuje few/many ("2 wpisy", "5 wpisów"). */
 export interface Plural {
@@ -76,7 +75,7 @@ export function formatMinutes({ locale, total }: FormatMinutesProps): string {
   const rounded = Math.round(total)
   const hours = Math.floor(rounded / 60)
   const minutes = rounded % 60
-  const isPolish = locale === 'pl'
+  const isPolish = locale === Locale.Pl
   if (isPolish) {
     const isUnderHour = hours === 0
     if (isUnderHour) {

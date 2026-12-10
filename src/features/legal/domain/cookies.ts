@@ -1,6 +1,7 @@
 import type { Dictionary } from '#/i18n/context'
 import type { LegalDoc } from './types'
 import { CONSENT_COOKIE } from './consent'
+import { Locale } from '#/i18n/config'
 
 /**
  * Polityka cookies (art. 399 ustawy z 12 lipca 2024 r. Prawo komunikacji elektronicznej):
@@ -224,4 +225,7 @@ const english: LegalDoc = {
   ],
 }
 
-export const cookiesDoc: Dictionary<LegalDoc> = { en: english, pl: polish }
+export const cookiesDoc: Dictionary<LegalDoc> = {
+  [Locale.En]: english,
+  [Locale.Pl]: polish,
+}

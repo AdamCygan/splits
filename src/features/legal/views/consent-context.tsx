@@ -12,7 +12,7 @@ import {
   initAnalytics,
 } from '#/integrations/posthog/analytics'
 import { persistConsent } from '../data/consent'
-import type { Consent } from '../domain/consent'
+import { Consent } from '../domain/consent'
 
 interface ConsentState {
   consent: Consent | null
@@ -39,7 +39,7 @@ export function ConsentProvider({ initial, children }: ConsentProviderProps) {
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   useEffect(() => {
-    const allowsAnalytics = consent === 'analytics'
+    const allowsAnalytics = consent === Consent.Analytics
     if (allowsAnalytics) {
       initAnalytics()
     }
@@ -47,7 +47,7 @@ export function ConsentProvider({ initial, children }: ConsentProviderProps) {
 
   const save = useCallback((value: Consent) => {
     persistConsent({ value })
-    const isNecessaryOnly = value === 'necessary'
+    const isNecessaryOnly = value === Consent.Necessary
     if (isNecessaryOnly) {
       disableAnalytics()
     }

@@ -7,14 +7,14 @@ import {
   SCREENSHOT_LIMITS,
   screenshotProblem,
   stripScreenshotMetadata,
+  ScreenshotProblem,
 } from '../domain/screenshot'
-import type { ScreenshotProblem } from '../domain/screenshot'
 import type { FeedbackScreenshot } from './dto'
 
 const problemReason = {
-  type: 'feedback.screenshot_type',
-  size: 'feedback.screenshot_size',
-  dimensions: 'feedback.screenshot_dimensions',
+  [ScreenshotProblem.Type]: 'feedback.screenshot_type',
+  [ScreenshotProblem.Size]: 'feedback.screenshot_size',
+  [ScreenshotProblem.Dimensions]: 'feedback.screenshot_dimensions',
 } as const satisfies Record<ScreenshotProblem, string>
 
 const meta = {

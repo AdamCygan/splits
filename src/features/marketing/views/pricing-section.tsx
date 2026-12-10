@@ -1,24 +1,38 @@
 import { Link } from '@tanstack/react-router'
 import { Check } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import { PRO_PRICES, formatPrice } from '#/features/billing/domain/plans'
+import {
+  BillingInterval,
+  PRO_PRICES,
+  formatPrice,
+} from '#/features/billing/domain/plans'
 import { fmt } from '#/i18n/format'
 import { useI18n, useMessages } from '#/i18n/context'
 import { marketingMessages } from '#/i18n/messages/marketing'
 import { cn } from '#/lib/utils'
+import { PlanCode } from '#/features/auth/data/dto'
 
 export interface PricingSectionProps {
   headingLevel?: 2 | 3
 }
 
-type TileId = 'free' | 'month' | 'year'
+enum TileId {
+  Free = 'free',
+  Month = 'month',
+  Year = 'year',
+}
 
-const TILES: ReadonlyArray<TileId> = ['free', 'month', 'year']
+const TILES: ReadonlyArray<TileId> = [TileId.Free, TileId.Month, TileId.Year]
+
+const TILE_INTERVALS: Record<TileId.Month | TileId.Year, BillingInterval> = {
+  [TileId.Month]: BillingInterval.Month,
+  [TileId.Year]: BillingInterval.Year,
+}
 
 const AMOUNTS: Readonly<Record<TileId, number>> = {
-  free: 0,
-  month: PRO_PRICES.month,
-  year: PRO_PRICES.year,
+  [TileId.Free]: 0,
+  [TileId.Month]: PRO_PRICES[BillingInterval.Month],
+  [TileId.Year]: PRO_PRICES[BillingInterval.Year],
 }
 
 /**
@@ -31,7 +45,7 @@ export function PricingSection({ headingLevel = 3 }: PricingSectionProps) {
   const messages = useMessages({ dictionary: marketingMessages }).pricing
   const { tag } = useI18n()
   const yearlyPerMonth = formatPrice({
-    amount: Math.round((PRO_PRICES.year / 12) * 100) / 100,
+    amount: Math.round((PRO_PRICES[BillingInterval.Year] / 12) * 100) / 100,
     tag,
   })
 
@@ -40,16 +54,17 @@ export function PricingSection({ headingLevel = 3 }: PricingSectionProps) {
       <div className="grid overflow-hidden rounded-2xl border border-line bg-surface md:grid-cols-3">
         {TILES.map((id) => {
           const tile = messages.tiles[id]
-          const featured = id === 'year'
-          const badge = id === 'year' ? messages.tiles.year.badge : null
+          const featured = id === TileId.Year
+          const badge = id === TileId.Year ? messages.tiles.year.badge : null
           const hint =
-            id === 'year'
+            id === TileId.Year
               ? fmt({
                   template: tile.hint,
                   variables: { price: yearlyPerMonth },
                 })
               : tile.hint
-          const features = messages.features[id === 'free' ? 'free' : 'pro']
+          const features =
+            messages.features[id === TileId.Free ? 'free' : 'pro']
 
           return (
             <div
@@ -105,7 +120,7 @@ export function PricingSection({ headingLevel = 3 }: PricingSectionProps) {
               <Button
                 asChild
                 size="lg"
-                variant={id === 'free' ? 'outline' : 'secondary'}
+                variant={id === TileId.Free ? 'outline' : 'secondary'}
                 className={cn(
                   'mt-8 w-full',
                   featured &&
@@ -114,7 +129,11 @@ export function PricingSection({ headingLevel = 3 }: PricingSectionProps) {
               >
                 <Link
                   to="/register"
-                  search={id === 'free' ? {} : { plan: 'pro', interval: id }}
+                  search={
+                    id === TileId.Free
+                      ? {}
+                      : { plan: PlanCode.Pro, interval: TILE_INTERVALS[id] }
+                  }
                 >
                   {messages.cta[id]}
                 </Link>

@@ -1,11 +1,12 @@
-import type { WorkKind } from '#/features/task-types/domain/work-types'
-import type { TimeInputMode } from '#/features/settings/data/dto'
+import { TimeInputMode } from '#/features/settings/data/dto'
 import { z } from '#/lib/zod'
-import { idSchema, requirementSchema, workKindSchema } from '#/shared/data/dto'
+import { idSchema } from '#/shared/data/dto'
+import {
+  FieldRequirement,
+  WorkKind,
+} from '#/features/task-types/domain/work-types'
 
 /** Kontrakt API (task-types): typy DTO i schematy Zod sprawdzające odpowiedzi serwera. */
-
-export type FieldRequirement = 'hidden' | 'optional' | 'required'
 
 export interface TaskType {
   id: string
@@ -36,6 +37,10 @@ export type TaskTypeInput = Omit<
   'id' | 'kind' | 'isSystem' | 'sortOrder' | 'archivedAt'
 >
 
+const requirementSchema = z.enum(FieldRequirement)
+
+const workKindSchema = z.enum(WorkKind)
+
 export const taskTypeSchema = z.object({
   id: idSchema,
   kind: workKindSchema,
@@ -49,7 +54,7 @@ export const taskTypeSchema = z.object({
   descriptionRequirement: requirementSchema,
   storyPointsRequirement: requirementSchema,
   defaultStoryPoints: z.number().nullable(),
-  defaultTimeInput: z.enum(['range', 'duration']),
+  defaultTimeInput: z.enum(TimeInputMode),
   countsAsFocusWork: z.boolean(),
   sortOrder: z.number().int(),
   archivedAt: z.string().nullable(),

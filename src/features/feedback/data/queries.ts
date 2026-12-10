@@ -2,6 +2,7 @@ import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { unwrap } from '#/lib/api-client'
 import { feedbackApi } from './api'
 import type { AdminFeedbackFilter } from './dto'
+import { FeedbackStatus } from '#/features/feedback/domain/feedback'
 
 export const feedbackKeys = {
   all: ['feedback'] as const,
@@ -32,7 +33,11 @@ export const adminFeedbackQuery = ({ filter }: AdminFeedbackQueryProps) =>
 export const adminFeedbackOpenQuery = queryOptions({
   queryKey: feedbackKeys.adminOpen,
   queryFn: async () =>
-    (await unwrap({ promise: feedbackApi.admin.list({ status: 'new' }) })).open,
+    (
+      await unwrap({
+        promise: feedbackApi.admin.list({ status: FeedbackStatus.New }),
+      })
+    ).open,
   refetchInterval: 60_000,
   retry: false,
 })

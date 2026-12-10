@@ -1,9 +1,10 @@
 import { cadenceSchema, sprintSchema } from './dto'
 import type { Sprint, SprintCadence, SprintInput } from './dto'
-import { emptyResponse } from '#/lib/api-client'
+import { emptyResponse, HttpMethod } from '#/lib/api-client'
 import { z } from '#/lib/zod'
 import { get, send, withApply } from '#/shared/data/http'
-import type { ApplyTo, R } from '#/shared/data/http'
+import type { R } from '#/shared/data/http'
+import type { ApplyTo } from '#/shared/domain/apply'
 
 export interface SprintsApi {
   getCadence: () => R<SprintCadence | null>
@@ -23,34 +24,34 @@ export const sprintsApi: SprintsApi = {
   setCadence: (input, apply) =>
     input
       ? send({
-          method: 'PUT',
+          method: HttpMethod.PUT,
           path: withApply({ path: '/sprints/cadence', apply }),
           schema: cadenceSchema,
           body: input,
         })
       : send({
-          method: 'DELETE',
+          method: HttpMethod.DELETE,
           path: withApply({ path: '/sprints/cadence', apply }),
           schema: cadenceSchema,
         }),
   list: () => get({ path: '/sprints', schema: z.array(sprintSchema) }),
   create: (input, apply) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: withApply({ path: '/sprints', apply }),
       schema: sprintSchema,
       body: input,
     }),
   update: (id, input, apply) =>
     send({
-      method: 'PUT',
+      method: HttpMethod.PUT,
       path: withApply({ path: `/sprints/${id}`, apply }),
       schema: sprintSchema,
       body: input,
     }),
   remove: (id, apply) =>
     send({
-      method: 'DELETE',
+      method: HttpMethod.DELETE,
       path: withApply({ path: `/sprints/${id}`, apply }),
       schema: emptyResponse,
     }),

@@ -26,8 +26,6 @@ import {
   stripe,
 } from './stripe.server'
 
-import { BILLING_INTERVALS } from '#/features/billing/domain/plans'
-
 import { ApiError } from '#/server/http/errors'
 
 import {
@@ -36,6 +34,9 @@ import {
 } from '#/features/account/data/repository.server'
 import { ErrorCode } from '#/shared/domain/error-code'
 import { isAdmin } from '#/shared/domain/roles'
+import { Locale } from '#/i18n/config'
+import { BillingInterval } from '#/features/billing/domain/plans'
+import { PlanCode } from '#/features/auth/data/dto'
 
 /** Statusy, przy których plan działa (past_due: Stripe ponawia płatność, dajemy czas). */
 export const ACTIVE = ['active', 'trialing', 'past_due'] as const
@@ -134,7 +135,7 @@ export async function recomputePlan({
     .select({ plan: users.plan })
     .from(users)
     .where(eq(users.id, userId))
-  const isLifetimeOrMissing = !user || user.plan === 'lifetime'
+  const isLifetimeOrMissing = !user || user.plan === PlanCode.Lifetime
   if (isLifetimeOrMissing) {
     return
   }
@@ -148,9 +149,9 @@ export async function recomputePlan({
         inArray(subscriptions.status, [...ACTIVE]),
       ),
     )
-  const plan = active.some((subscription) => subscription.plan === 'pro')
-    ? 'pro'
-    : 'free'
+  const plan = active.some((subscription) => subscription.plan === PlanCode.Pro)
+    ? PlanCode.Pro
+    : PlanCode.Free
   const isPlanChange = plan !== user.plan
   if (isPlanChange) {
     await transaction.update(users).set({ plan }).where(eq(users.id, userId))
@@ -233,7 +234,7 @@ async function existingCustomer({ customerId }: ExistingCustomerProps) {
 export const checkoutInput = z.object({
   plan: z.enum(['pro']),
   /** Co miesiąc albo raz w roku; te same funkcje, inna płatność. Starsze klienty: rok. */
-  interval: z.enum(BILLING_INTERVALS).default('year'),
+  interval: z.enum(BillingInterval).default(BillingInterval.Year),
 })
 
 export const syncInput = z.object({ sessionId: z.string().regex(/^cs_[\w]+$/) })
@@ -442,7 +443,7 @@ export async function openCheckout({
 
   // Administrator ma Pro bez opłat, a Lifetime na zawsze: kupowanie nie ma sensu.
   const alreadyHasPlan =
-    user.plan === 'lifetime' ||
+    user.plan === PlanCode.Lifetime ||
     user.plan === plan ||
     isAdmin({ roles: user.roles })
   if (alreadyHasPlan) {
@@ -478,7 +479,7 @@ export async function openCheckout({
       tax_id_collection: { enabled: true },
       customer_update: { address: 'auto', name: 'auto' },
       automatic_tax: { enabled: serverEnv.stripe?.automaticTax ?? false },
-      locale: settings?.locale === 'pl' ? 'pl' : 'en',
+      locale: settings?.locale === Locale.Pl ? Locale.Pl : Locale.En,
       success_url: `${serverEnv.appUrl}/app/settings/plan?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${serverEnv.appUrl}/app/checkout?interval=${interval}&canceled=1`,
     })

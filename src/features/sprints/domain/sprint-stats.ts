@@ -96,7 +96,11 @@ export function sprintDay({ sprint, today }: SprintDayProps) {
   return { day, total }
 }
 
-export type EstimateStatus = 'under' | 'within' | 'over'
+export enum EstimateStatus {
+  Under = 'under',
+  Within = 'within',
+  Over = 'over',
+}
 
 export interface EstimateOfProps {
   row: Pick<TaskRow, 'storyPoints' | 'minutes'> &
@@ -121,7 +125,11 @@ export function estimateOf({ row, scale }: EstimateOfProps): {
   if (hasOwnStats) {
     const min = Math.floor(own * 0.8)
     const status: EstimateStatus =
-      row.minutes > own ? 'over' : row.minutes < min ? 'under' : 'within'
+      row.minutes > own
+        ? EstimateStatus.Over
+        : row.minutes < min
+          ? EstimateStatus.Under
+          : EstimateStatus.Within
 
     const overBy = Math.max(0, row.minutes - own)
 
@@ -147,10 +155,10 @@ export function estimateOf({ row, scale }: EstimateOfProps): {
 
   const status: EstimateStatus =
     row.minutes > range.max
-      ? 'over'
+      ? EstimateStatus.Over
       : row.minutes <= range.min
-        ? 'under'
-        : 'within'
+        ? EstimateStatus.Under
+        : EstimateStatus.Within
 
   const overBy = Math.max(0, row.minutes - range.max)
 
@@ -162,6 +170,13 @@ export function estimateOf({ row, scale }: EstimateOfProps): {
   }
 }
 
+/** Tempo celu: zrobione, w planie albo z opóźnieniem. */
+export enum GoalPace {
+  Done = 'done',
+  OnTrack = 'onTrack',
+  Behind = 'behind',
+}
+
 export interface GoalProgress {
   taskTypeId: string
   goal: number
@@ -169,7 +184,7 @@ export interface GoalProgress {
   left: number
   /** Ile powinno już być przy równym tempie (do `day` z `total` dni sprintu). */
   expected: number
-  status: 'done' | 'onTrack' | 'behind'
+  status: GoalPace
 }
 
 export interface TimeGoalProgressProps {
@@ -200,10 +215,10 @@ export function timeGoalProgress({
     const left = Math.max(0, sprintTimeGoal.minutes - minutes)
     const statusValue =
       minutes >= sprintTimeGoal.minutes
-        ? 'done'
+        ? GoalPace.Done
         : minutes >= expected * 0.9
-          ? 'onTrack'
-          : 'behind'
+          ? GoalPace.OnTrack
+          : GoalPace.Behind
 
     return {
       taskTypeId: sprintTimeGoal.taskTypeId,

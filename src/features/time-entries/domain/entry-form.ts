@@ -5,21 +5,27 @@ import type {
   TimeEntryInput,
   TimerStartInput,
 } from '#/features/time-entries/data/dto'
-import type { TimeInputMode } from '#/features/settings/data/dto'
+import { TimeInputMode } from '#/features/settings/data/dto'
 import {
   fromMinutes,
   minutesBetween,
   parseDuration,
   toMinutes,
 } from '#/features/time-entries/domain/entries'
+import { FieldRequirement } from '#/features/task-types/domain/work-types'
 
 /**
  * Model formularza wpisu (warstwa M w MVVM): stan szkicu i czyste przejścia między
  * stanami. Bez Reacta i bez sieci, więc każde przejście ma test jednostkowy.
  */
 
-/** 'timer' = start bez godziny końca; zatrzymuje się później jednym kliknięciem. */
-export type DraftMode = TimeInputMode | 'timer'
+/** Timer = start bez godziny końca; zatrzymuje się później jednym kliknięciem. */
+export enum TimerMode {
+  Timer = 'timer',
+}
+
+/** Tryb formularza: zapisane w typie wpisu wprowadzanie czasu albo timer. */
+export type DraftMode = TimeInputMode | TimerMode
 
 /** Zadanie z wyszukiwarki albo palety do wpisania w formularz (`key` zmienia się przy każdym wyborze). */
 export interface EntryPrefill {
@@ -71,7 +77,8 @@ export interface SpDefaultProps {
 
 /** SP zaznaczone na start dla typu pracy; '' = bez SP. */
 export function spDefault({ type }: SpDefaultProps) {
-  const ignoresStoryPoints = !type || type.storyPointsRequirement === 'hidden'
+  const ignoresStoryPoints =
+    !type || type.storyPointsRequirement === FieldRequirement.Hidden
   if (ignoresStoryPoints) {
     return ''
   }
@@ -94,10 +101,10 @@ export function initialDraft({
   if (entry) {
     const link = entry.link ?? ''
     const modeValue = entry.running
-      ? 'timer'
+      ? TimerMode.Timer
       : entry.startTime
-        ? 'range'
-        : 'duration'
+        ? TimeInputMode.Range
+        : TimeInputMode.Duration
     const startValue = entry.startTime ?? ''
     const endValue = entry.endTime ?? ''
     const duration = String(entry.durationMinutes)
@@ -136,7 +143,7 @@ export function initialDraft({
 
   const taskTypeId = type?.id ?? ''
   const title = type?.defaultTitle ?? ''
-  const modeValue = type?.defaultTimeInput ?? 'duration'
+  const modeValue = type?.defaultTimeInput ?? TimeInputMode.Duration
   const startValue = fromMinutes({ minutes: end - 30 })
   const endValue = fromMinutes({ minutes: end })
   const storyPoints = spDefault({ type })
@@ -175,7 +182,8 @@ export function copyDraft({ source }: CopyDraftProps): Draft {
   const start = timed ? toMinutes({ time: source.endTime! }) : 0
   const end = Math.min(start + source.durationMinutes, LAST_MINUTE)
 
-  const modeValue = timed && end > start ? 'range' : 'duration'
+  const modeValue =
+    timed && end > start ? TimeInputMode.Range : TimeInputMode.Duration
   const startValue = timed ? fromMinutes({ minutes: start }) : ''
   const endValue = timed ? fromMinutes({ minutes: end }) : ''
 
@@ -198,12 +206,12 @@ export interface DraftMinutesProps {
 
 /** Minuty z bieżącego trybu czasu (null = jeszcze nie da się policzyć). */
 export function draftMinutes({ draft }: DraftMinutesProps) {
-  const isTimerMode = draft.mode === 'timer'
+  const isTimerMode = draft.mode === TimerMode.Timer
   if (isTimerMode) {
     return null
   }
 
-  return draft.mode === 'range'
+  return draft.mode === TimeInputMode.Range
     ? minutesBetween({ start: draft.start, end: draft.end })
     : parseDuration({ raw: draft.duration })
 }
@@ -219,7 +227,7 @@ export interface OvertimeOfProps {
 export function overtimeOf({
   draft,
 }: OvertimeOfProps): Pick<TimeEntryInput, 'overtimeMinutes' | 'overtimeNote'> {
-  const skipsOvertime = !draft.overtime || draft.mode === 'timer'
+  const skipsOvertime = !draft.overtime || draft.mode === TimerMode.Timer
   if (skipsOvertime) {
     return { overtimeMinutes: null, overtimeNote: null }
   }
@@ -249,20 +257,22 @@ export function toInput({
   const title = draft.title.trim()
   const link = draft.link.trim() || null
   const storyPoints =
-    spRequirement === 'hidden' || draft.storyPoints === ''
+    spRequirement === FieldRequirement.Hidden || draft.storyPoints === ''
       ? null
       : Number(draft.storyPoints)
-  const startTime = draft.mode === 'duration' ? null : draft.start || null
-  const endTime = draft.mode === 'range' ? draft.end || null : null
-  const durationMinutes = draft.mode === 'timer' ? 0 : minutes
+  const startTime =
+    draft.mode === TimeInputMode.Duration ? null : draft.start || null
+  const endTime = draft.mode === TimeInputMode.Range ? draft.end || null : null
+  const durationMinutes = draft.mode === TimerMode.Timer ? 0 : minutes
   const note = draft.note.trim() ? draft.note : null
   const estimateMinutes = draft.estimate.trim()
     ? (parseDuration({ raw: draft.estimate }) ?? -1)
     : null
   const extensionMinutes =
-    draft.mode === 'timer' ? null : draft.extensionMinutes
-  const extensionNote = draft.mode === 'timer' ? null : draft.extensionNote
-  const running = draft.mode === 'timer'
+    draft.mode === TimerMode.Timer ? null : draft.extensionMinutes
+  const extensionNote =
+    draft.mode === TimerMode.Timer ? null : draft.extensionNote
+  const running = draft.mode === TimerMode.Timer
 
   return {
     taskTypeId: draft.taskTypeId,
@@ -357,11 +367,11 @@ export function withMode({ draft, mode, options }: WithModeProps): Draft {
   const minutes = draftMinutes({ draft })
 
   const startValue =
-    mode === 'timer' && draft.mode !== 'timer'
+    mode === TimerMode.Timer && draft.mode !== TimerMode.Timer
       ? (options.entryStart ?? options.now)
       : draft.start
   const duration =
-    mode === 'duration' && !draft.duration && minutes
+    mode === TimeInputMode.Duration && !draft.duration && minutes
       ? String(minutes)
       : draft.duration
 
@@ -383,7 +393,7 @@ export interface WithQuickLogOptions {
 export interface WithQuickLogProps {
   draft: Draft
   type: TaskType
-  minutes: number | 'timer'
+  minutes: number | TimerMode.Timer
   options: WithQuickLogOptions
 }
 
@@ -401,9 +411,9 @@ export function withQuickLog({
     previous: options.previous,
   })
 
-  return minutes === 'timer'
-    ? { ...typed, mode: 'timer', start: options.now }
-    : { ...typed, mode: 'duration', duration: String(minutes) }
+  return minutes === TimerMode.Timer
+    ? { ...typed, mode: TimerMode.Timer, start: options.now }
+    : { ...typed, mode: TimeInputMode.Duration, duration: String(minutes) }
 }
 
 export interface WithPrefillOptions {
@@ -429,15 +439,15 @@ export function withPrefill({
   const entry = prefill.entry
   if (!entry) {
     const mode =
-      prefill.mode === 'timer' && !options.timerAllowed
-        ? 'duration'
+      prefill.mode === TimerMode.Timer && !options.timerAllowed
+        ? TimeInputMode.Duration
         : prefill.mode
 
     return {
       ...draft,
       ...(prefill.title !== undefined ? { title: prefill.title } : {}),
       ...(mode ? { mode } : {}),
-      ...(mode === 'timer' ? { start: options.now } : {}),
+      ...(mode === TimerMode.Timer ? { start: options.now } : {}),
     }
   }
 
@@ -470,7 +480,7 @@ export interface AfterSaveProps {
  */
 export function afterSave({ draft, type }: AfterSaveProps): Draft {
   const fresh = initialDraft({ entry: null, type })
-  const continues = draft.mode === 'range' && draft.end !== ''
+  const continues = draft.mode === TimeInputMode.Range && draft.end !== ''
 
   const startValue = continues ? draft.end : fresh.start
   const endValue = continues
@@ -500,7 +510,7 @@ export function afterTimerStart({ draft, type }: AfterTimerStartProps): Draft {
     ...initialDraft({ entry: null, type }),
     taskTypeId: draft.taskTypeId,
     projectId: draft.projectId,
-    mode: 'duration',
+    mode: TimeInputMode.Duration,
   }
 }
 
@@ -515,10 +525,14 @@ export function timeModesFor({
   timerAllowed,
 }: TimeModesForProps): ReadonlyArray<DraftMode> {
   if (entry) {
-    return entry.running ? ['timer', 'range'] : ['range', 'duration']
+    return entry.running
+      ? [TimerMode.Timer, TimeInputMode.Range]
+      : [TimeInputMode.Range, TimeInputMode.Duration]
   }
 
-  return timerAllowed ? ['range', 'duration', 'timer'] : ['range', 'duration']
+  return timerAllowed
+    ? [TimeInputMode.Range, TimeInputMode.Duration, TimerMode.Timer]
+    : [TimeInputMode.Range, TimeInputMode.Duration]
 }
 
 export interface ScaleWithValueProps {

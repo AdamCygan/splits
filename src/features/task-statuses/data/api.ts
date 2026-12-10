@@ -2,7 +2,9 @@ import { statusSchema } from './dto'
 import type { TaskStatus, TaskStatusInput } from './dto'
 import { z } from '#/lib/zod'
 import { get, send, archive, withApply } from '#/shared/data/http'
-import type { ApplyTo, R } from '#/shared/data/http'
+import type { R } from '#/shared/data/http'
+import { HttpMethod } from '#/lib/api-client'
+import type { ApplyTo } from '#/shared/domain/apply'
 
 export interface StatusesApi {
   list: () => R<Array<TaskStatus>>
@@ -18,28 +20,28 @@ export const statusesApi: StatusesApi = {
   list: () => get({ path: '/task-statuses', schema: z.array(statusSchema) }),
   create: (input, apply) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: withApply({ path: '/task-statuses', apply }),
       schema: statusSchema,
       body: input,
     }),
   update: (id, input, apply) =>
     send({
-      method: 'PUT',
+      method: HttpMethod.PUT,
       path: withApply({ path: `/task-statuses/${id}`, apply }),
       schema: statusSchema,
       body: input,
     }),
   reorder: (ids) =>
     send({
-      method: 'PUT',
+      method: HttpMethod.PUT,
       path: '/task-statuses/order',
       schema: z.array(statusSchema),
       body: { ids },
     }),
   setDefault: (id, apply) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: withApply({ path: `/task-statuses/${id}/default`, apply }),
       schema: z.array(statusSchema),
     }),

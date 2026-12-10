@@ -17,7 +17,13 @@ import {
   timelineAxis,
 } from '../../src/features/day/domain/day-summary'
 import { maxOf, percentOf } from '../../src/shared/domain/numbers'
-import { nextSort, reportRange, PeriodPreset } from '../../src/features/reports/domain/report'
+import {
+  nextSort,
+  reportRange,
+  CustomPeriod,
+  PeriodPreset,
+  TaskSort,
+} from '../../src/features/reports/domain/report'
 import {
   taskDayTimeline,
   taskNotes,
@@ -33,6 +39,12 @@ import {
   dayTotals,
   historyStart,
 } from '../../src/features/settings/domain/workday'
+import { TimeInputMode } from '../../src/features/settings/data/dto'
+import {
+  WorkKind,
+  FieldRequirement,
+} from '../../src/features/task-types/domain/work-types'
+import { SortDir } from '../../src/shared/domain/sort'
 
 let count = 0
 
@@ -71,18 +83,18 @@ interface TypeProps {
 
 const type = ({ patch = {} }: TypeProps = {}): TaskType => ({
   id: 'task',
-  kind: 'task',
+  kind: WorkKind.Task,
   name: 'Task',
   color: '#00f',
   isSystem: true,
   titleLabel: 'Title',
   defaultTitle: '',
-  linkRequirement: 'optional',
+  linkRequirement: FieldRequirement.Optional,
   linkLabel: '',
-  descriptionRequirement: 'optional',
-  storyPointsRequirement: 'required',
+  descriptionRequirement: FieldRequirement.Optional,
+  storyPointsRequirement: FieldRequirement.Required,
   defaultStoryPoints: 1,
-  defaultTimeInput: 'duration',
+  defaultTimeInput: TimeInputMode.Duration,
   countsAsFocusWork: true,
   sortOrder: 0,
   archivedAt: null,
@@ -216,8 +228,8 @@ describe('templates', () => {
   const meeting = type({
     patch: {
       id: 'meeting',
-      kind: 'meeting',
-      storyPointsRequirement: 'hidden',
+      kind: WorkKind.Meeting,
+      storyPointsRequirement: FieldRequirement.Hidden,
     },
   })
 
@@ -367,7 +379,7 @@ describe('report period', () => {
       to: '2026-11-29',
     })
     expect(
-      reportRange({ options: { ...base, period: 'custom' } }).range,
+      reportRange({ options: { ...base, period: CustomPeriod.Custom } }).range,
     ).toEqual(base.custom)
   })
 
@@ -375,7 +387,7 @@ describe('report period', () => {
     const result = reportRange({
       options: {
         ...base,
-        period: 'custom',
+        period: CustomPeriod.Custom,
         oldest: '2026-11-05',
       },
     })
@@ -388,23 +400,32 @@ describe('report period', () => {
 
   it('Should toggle the sort direction or start from the natural one', () => {
     expect(
-      nextSort({ sort: { by: 'minutes', dir: 'desc' }, by: 'minutes' }),
+      nextSort({
+        sort: { by: TaskSort.Minutes, dir: SortDir.Desc },
+        by: TaskSort.Minutes,
+      }),
     ).toEqual({
-      by: 'minutes',
-      dir: 'asc',
+      by: TaskSort.Minutes,
+      dir: SortDir.Asc,
     })
     expect(
-      nextSort({ sort: { by: 'minutes', dir: 'desc' }, by: 'title' }),
+      nextSort({
+        sort: { by: TaskSort.Minutes, dir: SortDir.Desc },
+        by: TaskSort.Title,
+      }),
     ).toEqual({
-      by: 'title',
-      dir: 'asc',
+      by: TaskSort.Title,
+      dir: SortDir.Asc,
     })
-    expect(nextSort({ sort: { by: 'title', dir: 'asc' }, by: 'last' })).toEqual(
-      {
-        by: 'last',
-        dir: 'desc',
-      },
-    )
+    expect(
+      nextSort({
+        sort: { by: TaskSort.Title, dir: SortDir.Asc },
+        by: TaskSort.Last,
+      }),
+    ).toEqual({
+      by: TaskSort.Last,
+      dir: SortDir.Desc,
+    })
   })
 })
 

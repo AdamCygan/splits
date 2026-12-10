@@ -5,6 +5,10 @@ import {
   feedbackPage,
   isOpenFeedback,
 } from '#/features/feedback/domain/feedback'
+import {
+  FeedbackStatus,
+  FeedbackMessageError,
+} from '../../src/features/feedback/domain/feedback'
 
 describe('feedback rules', () => {
   it.each<[string, string]>([
@@ -16,9 +20,9 @@ describe('feedback rules', () => {
   })
 
   it.each<[string, ReturnType<typeof feedbackMessageError>]>([
-    ['  hi  ', 'tooShort'],
+    ['  hi  ', FeedbackMessageError.TooShort],
     ['It breaks when I pause', null],
-    ['x'.repeat(4001), 'tooLong'],
+    ['x'.repeat(4001), FeedbackMessageError.TooLong],
   ])('Should check the length of "%s"', (message, expected) => {
     expect(feedbackMessageError({ message })).toBe(expected)
   })
@@ -41,10 +45,10 @@ describe('feedback rules', () => {
   })
 
   it.each<[Parameters<typeof isOpenFeedback>[0]['status'], boolean]>([
-    ['new', true],
-    ['in_progress', true],
-    ['done', false],
-    ['dismissed', false],
+    [FeedbackStatus.New, true],
+    [FeedbackStatus.InProgress, true],
+    [FeedbackStatus.Done, false],
+    [FeedbackStatus.Dismissed, false],
   ])('Should treat %s as open: %s', (status, open) => {
     expect(isOpenFeedback({ status })).toBe(open)
   })

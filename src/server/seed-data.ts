@@ -1,7 +1,11 @@
 import { addDays, parseDate, startOfWeek, todayIn } from '#/shared/domain/dates'
-import { defaultSpRequirement } from '#/features/task-types/domain/work-types'
+import {
+  defaultSpRequirement,
+  FieldRequirement,
+  WorkKind,
+} from '#/features/task-types/domain/work-types'
 import { scalePresets } from '#/features/story-points/domain/sp-scale'
-import type { Locale } from '#/i18n/config'
+import { Locale } from '#/i18n/config'
 import type { Project } from '#/features/projects/data/dto'
 import type { QuickTemplate } from '#/features/templates/data/dto'
 import type { SpScaleStep } from '#/features/story-points/data/dto'
@@ -11,6 +15,8 @@ import type { TaskStatus } from '#/features/task-statuses/data/dto'
 import type { TaskType } from '#/features/task-types/data/dto'
 import type { TimeEntry } from '#/features/time-entries/data/dto'
 import type { UserSettings } from '#/features/settings/data/dto'
+import { StatusCategory } from '#/features/task-statuses/data/dto'
+import { TimeInputMode } from '#/features/settings/data/dto'
 
 export interface Workspace {
   settings: UserSettings
@@ -50,7 +56,7 @@ type PastEntry = readonly [
 
 /** Nazwy domyślne zapisujemy w języku użytkownika z chwili rejestracji (dalej są edytowalne). */
 const names = {
-  en: {
+  [Locale.En]: {
     types: {
       task: 'Task',
       code_review: 'Code review',
@@ -164,7 +170,7 @@ const names = {
       [4, null, 15, 2, 'Daily stand-up', null, null],
     ] satisfies Array<PastEntry>,
   },
-  pl: {
+  [Locale.Pl]: {
     types: {
       task: 'Zadanie',
       code_review: 'Code Review',
@@ -312,13 +318,14 @@ export function seedWorkspace({
     isSystem: true,
     titleLabel: localizedNames.title,
     defaultTitle: '',
-    linkRequirement: 'hidden',
+    linkRequirement: FieldRequirement.Hidden,
     linkLabel: 'Link',
     // Notatki („co robiłem”) są dostępne w każdym typie; można je ukryć w ustawieniach.
-    descriptionRequirement: 'optional',
+    descriptionRequirement: FieldRequirement.Optional,
     storyPointsRequirement: defaultSpRequirement[kind],
-    defaultStoryPoints: defaultSpRequirement[kind] === 'required' ? 1 : null,
-    defaultTimeInput: 'duration',
+    defaultStoryPoints:
+      defaultSpRequirement[kind] === FieldRequirement.Required ? 1 : null,
+    defaultTimeInput: TimeInputMode.Duration,
     countsAsFocusWork: true,
     sortOrder,
     archivedAt: null,
@@ -327,41 +334,41 @@ export function seedWorkspace({
 
   const taskTypes = [
     type({
-      kind: 'task',
+      kind: WorkKind.Task,
       sortOrder: 0,
       patch: {
         color: '#3D3BF3',
-        linkRequirement: 'optional',
+        linkRequirement: FieldRequirement.Optional,
         linkLabel: localizedNames.taskLink,
-        descriptionRequirement: 'optional',
-        defaultTimeInput: 'range',
+        descriptionRequirement: FieldRequirement.Optional,
+        defaultTimeInput: TimeInputMode.Range,
       },
     }),
     type({
-      kind: 'code_review',
+      kind: WorkKind.CodeReview,
       sortOrder: 1,
       patch: {
         color: '#E8A33D',
-        linkRequirement: 'required',
+        linkRequirement: FieldRequirement.Required,
         linkLabel: localizedNames.mrLink,
       },
     }),
     type({
-      kind: 'pair_programming',
+      kind: WorkKind.PairProgramming,
       sortOrder: 2,
       patch: { color: '#0F9F86' },
     }),
     type({
-      kind: 'additional_work',
+      kind: WorkKind.AdditionalWork,
       sortOrder: 3,
       patch: { color: '#DB4A7C' },
     }),
     type({
-      kind: 'meeting',
+      kind: WorkKind.Meeting,
       sortOrder: 4,
       patch: {
         color: '#8A8FA8',
-        descriptionRequirement: 'optional',
+        descriptionRequirement: FieldRequirement.Optional,
         countsAsFocusWork: false,
       },
     }),
@@ -369,10 +376,10 @@ export function seedWorkspace({
 
   const statusColors = ['#8A8FA8', '#2C8FD6', '#E8A33D', '#0F9F86']
   const categories: Array<TaskStatus['category']> = [
-    'todo',
-    'in_progress',
-    'in_progress',
-    'done',
+    StatusCategory.Todo,
+    StatusCategory.InProgress,
+    StatusCategory.InProgress,
+    StatusCategory.Done,
   ]
   const statuses: Array<TaskStatus> = localizedNames.statuses.map(
     (name, index) => ({

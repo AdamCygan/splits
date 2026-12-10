@@ -3,6 +3,7 @@ import { todayIn } from '../../src/shared/domain/dates'
 import { MAX_BODY_BYTES, readBody } from '#/server/http/body-limit'
 import { client, registered } from './helpers'
 import { ErrorCode } from '#/shared/domain/error-code'
+import { HttpMethod } from '../../src/lib/api-client'
 
 interface Problem {
   code: string
@@ -72,7 +73,7 @@ describe('API hardening', () => {
       },
     })
     const request = new Request('http://localhost/x', {
-      method: 'POST',
+      method: HttpMethod.POST,
       body: stream,
       duplex: 'half',
     } as RequestInit)

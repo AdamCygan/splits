@@ -5,39 +5,37 @@
  *
  * Szczegół (np. „nazwa zajęta”) niesie osobny, też typowany kod: ErrorReason ze słownika błędów.
  */
-export const ErrorCode = {
+export enum ErrorCode {
   /** Złe dane wejściowe (400). */
-  Validation: 'validation',
+  Validation = 'validation',
   /** Brak ważnej sesji albo złe dane logowania (401). */
-  Unauthorized: 'unauthorized',
+  Unauthorized = 'unauthorized',
   /** Zalogowany, ale bez prawa do tej akcji (403). */
-  Forbidden: 'forbidden',
+  Forbidden = 'forbidden',
   /** Nie ma takiego zasobu albo adresu (404). */
-  NotFound: 'not_found',
+  NotFound = 'not_found',
   /** Stan nie pozwala na zmianę, np. zajęta nazwa (409). */
-  Conflict: 'conflict',
+  Conflict = 'conflict',
   /** Za dużo danych w jednym żądaniu (413). */
-  PayloadTooLarge: 'payload_too_large',
+  PayloadTooLarge = 'payload_too_large',
   /** Za dużo prób w krótkim czasie (429). */
-  RateLimited: 'rate_limited',
+  RateLimited = 'rate_limited',
   /** Nieoczekiwany błąd serwera (500). */
-  Server: 'server',
+  Server = 'server',
   /** Usługa zewnętrzna (Stripe, Google, e-mail) odpowiedziała błędem (502). */
-  UpstreamFailed: 'upstream_failed',
+  UpstreamFailed = 'upstream_failed',
   /** Funkcja chwilowo albo w tej konfiguracji niedostępna (503). */
-  Unavailable: 'unavailable',
+  Unavailable = 'unavailable',
   /** Tylko przeglądarka: brak połączenia z serwerem. */
-  Network: 'network',
+  Network = 'network',
   /** Tylko przeglądarka: odpowiedź nie pasuje do oczekiwanego schematu. */
-  InvalidResponse: 'invalid_response',
-} as const
-
-export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
+  InvalidResponse = 'invalid_response',
+}
 
 /** Kody, które może zwrócić serwer (dwa ostatnie powstają tylko w przeglądarce). */
 export type ServerErrorCode = Exclude<
   ErrorCode,
-  typeof ErrorCode.Network | typeof ErrorCode.InvalidResponse
+  ErrorCode.Network | ErrorCode.InvalidResponse
 >
 
 /** Jedyne miejsce, gdzie rodzaj błędu spotyka się ze statusem HTTP. */

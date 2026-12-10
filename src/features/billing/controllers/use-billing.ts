@@ -12,6 +12,7 @@ import type { BillingStatus } from '../data/dto'
 import { billingKeys, billingQuery, checkoutSyncQuery } from '../data/queries'
 import type { BillingInterval } from '../domain/plans'
 import { isAdmin } from '#/shared/domain/roles'
+import { PlanCode } from '#/features/auth/data/dto'
 
 interface StripeRedirectProps<T> {
   open: (argument: T) => R<{ url: string }>
@@ -44,9 +45,10 @@ export interface OwnsProProps {
 /** Czy konto już ma Pro (albo więcej): wtedy koszyk odsyła do ustawień planu. */
 export const ownsPro = ({ status, isAdminAccount }: OwnsProProps) =>
   isAdminAccount ||
-  status?.plan === 'lifetime' ||
-  status?.plan === 'pro' ||
-  (status?.subscription?.active === true && status.subscription.plan === 'pro')
+  status?.plan === PlanCode.Lifetime ||
+  status?.plan === PlanCode.Pro ||
+  (status?.subscription?.active === true &&
+    status.subscription.plan === PlanCode.Pro)
 
 /** Koszyk: stan płatności, czy Pro już jest, i przejście do Stripe Checkout. */
 export function useCheckout() {
@@ -100,7 +102,8 @@ export function useCheckoutReturn({ sessionId }: CheckoutReturnProps) {
     void navigate({ to: '/app/settings/plan', search: {}, replace: true })
   }, [sync.data, queryClient, navigate])
 
-  const paid = sync.data?.plan === 'pro' || sync.data?.plan === 'lifetime'
+  const paid =
+    sync.data?.plan === PlanCode.Pro || sync.data?.plan === PlanCode.Lifetime
 
   return {
     pending: sync.isPending,

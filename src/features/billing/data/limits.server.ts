@@ -3,8 +3,12 @@ import { currentUser } from '#/features/account/data/repository.server'
 import { ApiError } from '#/server/http/errors'
 import { ErrorCode } from '#/shared/domain/error-code'
 
-type FreeLimitCode =
-  'plan.limit_projects' | 'plan.limit_templates' | 'plan.limit_statuses'
+/** Kod błędu przy przekroczeniu limitu planu Free (klucz w słowniku błędów). */
+export enum FreeLimitCode {
+  Projects = 'plan.limit_projects',
+  Templates = 'plan.limit_templates',
+  Statuses = 'plan.limit_statuses',
+}
 
 export interface AssertFreeSlotProps {
   userId: string

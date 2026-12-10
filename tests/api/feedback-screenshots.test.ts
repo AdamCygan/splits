@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { registered, registeredAdmin } from './helpers'
+import { FeedbackKind } from '../../src/features/feedback/domain/feedback'
 
 interface AsciiProps {
   text: string
@@ -81,7 +82,7 @@ interface Report {
 async function reported() {
   const account = await registered()
   const sent = await account.apiClient.post<Report>('/feedback', {
-    kind: 'bug',
+    kind: FeedbackKind.Bug,
     message: 'The timer stops when I switch tabs.',
     page: '/app',
     userAgent: null,

@@ -10,6 +10,8 @@ import {
   registered,
 } from './helpers'
 import { Role } from '../../src/shared/domain/roles'
+import { Locale } from '../../src/i18n/config'
+import { PlanCode } from '../../src/features/auth/data/dto'
 
 interface Security {
   emailVerified: boolean
@@ -36,7 +38,7 @@ afterEach(() => serverEnv.adminEmails.clear())
 describe('email confirmation', () => {
   it('Should send a link on sign-up and confirm the address with it', async () => {
     const { apiClient, email } = await registered({
-      locale: 'en',
+      locale: Locale.En,
       verify: false,
     })
 
@@ -50,7 +52,7 @@ describe('email confirmation', () => {
     const checkout = await apiClient.post<{ code: string }>(
       '/billing/checkout',
       {
-        plan: 'pro',
+        plan: PlanCode.Pro,
       },
     )
 

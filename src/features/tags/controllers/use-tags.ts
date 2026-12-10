@@ -5,6 +5,7 @@ import { settingsMessages } from '#/i18n/messages/settings'
 import { keys } from '#/shared/data/query-keys'
 import { tagsApi } from '../data/api'
 import type { Tag, TagInput } from '../data/dto'
+import { ApplyKind } from '#/features/workspaces/domain/workspaces'
 
 export interface TagActionsOptions {
   onCreated: () => void
@@ -15,7 +16,7 @@ export interface TagActionsOptions {
 export function useTagActions({ onCreated, onRemoved }: TagActionsOptions) {
   const messages = useMessages({ dictionary: settingsMessages }).projects
   const create = useApplyMutation({
-    kind: 'tags',
+    kind: ApplyKind.Tags,
     callback: (input: TagInput, apply) => tagsApi.create(input, apply),
     options: {
       invalidate: [keys.tags],
@@ -24,7 +25,7 @@ export function useTagActions({ onCreated, onRemoved }: TagActionsOptions) {
     },
   })
   const remove = useApplyMutation({
-    kind: 'tags',
+    kind: ApplyKind.Tags,
     callback: (id: string, apply) => tagsApi.remove(id, apply),
     options: {
       invalidate: [keys.tags],
@@ -46,7 +47,7 @@ export function useSaveTag({ tag, onSaved }: SaveTagOptions) {
   const app = useMessages({ dictionary: appMessages })
 
   return useApplyMutation({
-    kind: 'tags',
+    kind: ApplyKind.Tags,
     callback: (input: TagInput, apply) => tagsApi.update(tag.id, input, apply),
     options: {
       invalidate: [keys.tags],

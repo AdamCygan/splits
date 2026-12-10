@@ -1,5 +1,6 @@
 import type { Dictionary } from '#/i18n/context'
 import type { LegalDoc } from './types'
+import { Locale } from '#/i18n/config'
 
 /**
  * Deklaracja dostępności: informacja o tym, jak usługa spełnia wymagania dostępności
@@ -177,6 +178,6 @@ const english: LegalDoc = {
 }
 
 export const accessibilityDoc: Dictionary<LegalDoc> = {
-  pl: polish,
-  en: english,
+  [Locale.Pl]: polish,
+  [Locale.En]: english,
 }

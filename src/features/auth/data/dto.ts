@@ -4,7 +4,11 @@ import { idSchema } from '#/shared/data/dto'
 
 /** Kontrakt API (auth): typy DTO i schematy Zod sprawdzające odpowiedzi serwera. */
 
-export type PlanCode = 'free' | 'pro' | 'lifetime'
+export enum PlanCode {
+  Free = 'free',
+  Pro = 'pro',
+  Lifetime = 'lifetime',
+}
 
 export interface User {
   id: string
@@ -50,7 +54,7 @@ export interface LoginInput {
   password: string
 }
 
-export const planSchema = z.enum(['free', 'pro', 'lifetime'])
+export const planSchema = z.enum(PlanCode)
 
 export const userSchema = z.object({
   id: idSchema,

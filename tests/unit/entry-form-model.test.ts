@@ -7,6 +7,7 @@ import {
   draftMinutes,
   initialDraft,
   scaleWithValue,
+  TimerMode,
   timeModesFor,
   toInput,
   toTimerInput,
@@ -15,6 +16,11 @@ import {
   withQuickLog,
   withType,
 } from '../../src/features/time-entries/domain/entry-form'
+import { TimeInputMode } from '../../src/features/settings/data/dto'
+import {
+  WorkKind,
+  FieldRequirement,
+} from '../../src/features/task-types/domain/work-types'
 
 interface TypeProps {
   patch?: Partial<TaskType>
@@ -22,18 +28,18 @@ interface TypeProps {
 
 const type = ({ patch = {} }: TypeProps = {}): TaskType => ({
   id: 'task',
-  kind: 'task',
+  kind: WorkKind.Task,
   name: 'Task',
   color: '#4040ff',
   isSystem: true,
   titleLabel: 'Title',
   defaultTitle: '',
-  linkRequirement: 'optional',
+  linkRequirement: FieldRequirement.Optional,
   linkLabel: '',
-  descriptionRequirement: 'optional',
-  storyPointsRequirement: 'required',
+  descriptionRequirement: FieldRequirement.Optional,
+  storyPointsRequirement: FieldRequirement.Required,
   defaultStoryPoints: 3,
-  defaultTimeInput: 'range',
+  defaultTimeInput: TimeInputMode.Range,
   countsAsFocusWork: true,
   sortOrder: 0,
   archivedAt: null,
@@ -42,10 +48,10 @@ const type = ({ patch = {} }: TypeProps = {}): TaskType => ({
 const meeting = type({
   patch: {
     id: 'meeting',
-    kind: 'meeting',
-    storyPointsRequirement: 'hidden',
+    kind: WorkKind.Meeting,
+    storyPointsRequirement: FieldRequirement.Hidden,
     defaultStoryPoints: null,
-    defaultTimeInput: 'duration',
+    defaultTimeInput: TimeInputMode.Duration,
   },
 })
 
@@ -84,7 +90,7 @@ describe('entry form model', () => {
 
     expect(draft).toMatchObject({
       taskTypeId: 'task',
-      mode: 'range',
+      mode: TimeInputMode.Range,
       start: '09:35',
       end: '10:05',
       storyPoints: '3',
@@ -92,7 +98,7 @@ describe('entry form model', () => {
     expect(
       initialDraft({ entry: null, type: meeting, now: 600 }),
     ).toMatchObject({
-      mode: 'duration',
+      mode: TimeInputMode.Duration,
       storyPoints: '',
     })
   })
@@ -101,7 +107,7 @@ describe('entry form model', () => {
     const draft = initialDraft({ entry: entry(), type: undefined })
 
     expect(draft).toMatchObject({
-      mode: 'range',
+      mode: TimeInputMode.Range,
       start: '09:00',
       end: '10:30',
       storyPoints: '5',
@@ -116,7 +122,7 @@ describe('entry form model', () => {
     const draft = copyDraft({ source: entry() })
 
     expect(draft).toMatchObject({
-      mode: 'range',
+      mode: TimeInputMode.Range,
       start: '10:30',
       end: '12:00',
       overtime: false,
@@ -134,12 +140,12 @@ describe('entry form model', () => {
       ...initialDraft({ entry: null, type: type(), now: 600 }),
       title: '  Fix  ',
       duration: '1h 15m',
-      mode: 'duration' as const,
+      mode: TimeInputMode.Duration,
     }
     const input = toInput({
       draft,
       workDate: '2026-11-26',
-      spRequirement: 'required',
+      spRequirement: FieldRequirement.Required,
     })
 
     expect(input).toMatchObject({
@@ -151,14 +157,17 @@ describe('entry form model', () => {
       running: false,
     })
     expect(
-      toInput({ draft, workDate: '2026-11-26', spRequirement: 'hidden' })
-        .storyPoints,
+      toInput({
+        draft,
+        workDate: '2026-11-26',
+        spRequirement: FieldRequirement.Hidden,
+      }).storyPoints,
     ).toBeNull()
     const timer = toTimerInput({
       input: toInput({
-        draft: { ...draft, mode: 'timer', start: '08:00' },
+        draft: { ...draft, mode: TimerMode.Timer, start: '08:00' },
         workDate: '2026-11-26',
-        spRequirement: 'required',
+        spRequirement: FieldRequirement.Required,
       }),
     })
 
@@ -171,16 +180,16 @@ describe('entry form model', () => {
     const review = type({
       patch: {
         id: 'review',
-        kind: 'code_review',
+        kind: WorkKind.CodeReview,
         defaultTitle: 'Code review',
-        storyPointsRequirement: 'optional',
+        storyPointsRequirement: FieldRequirement.Optional,
         defaultStoryPoints: null,
       },
     })
     const pair = type({
       patch: {
         id: 'pair',
-        kind: 'pair_programming',
+        kind: WorkKind.PairProgramming,
         defaultTitle: 'Pairing',
       },
     })
@@ -236,7 +245,7 @@ describe('entry form model', () => {
 
     expect(withType({ draft, next: meeting, editing: false })).toMatchObject({
       taskTypeId: 'meeting',
-      mode: 'duration',
+      mode: TimeInputMode.Duration,
       storyPoints: '',
     })
     // Edycja zostawia SP wpisu.
@@ -245,10 +254,15 @@ describe('entry form model', () => {
     )
     // Z godzin na czas trwania: policzone minuty przechodzą do pola.
     expect(
-      withMode({ draft, mode: 'duration', options: { now: '10:00' } }).duration,
+      withMode({
+        draft,
+        mode: TimeInputMode.Duration,
+        options: { now: '10:00' },
+      }).duration,
     ).toBe('30')
     expect(
-      withMode({ draft, mode: 'timer', options: { now: '10:02' } }).start,
+      withMode({ draft, mode: TimerMode.Timer, options: { now: '10:02' } })
+        .start,
     ).toBe('10:02')
     expect(
       withQuickLog({
@@ -257,15 +271,19 @@ describe('entry form model', () => {
         minutes: 45,
         options: { now: '10:00', editing: false },
       }),
-    ).toMatchObject({ taskTypeId: 'meeting', mode: 'duration', duration: '45' })
+    ).toMatchObject({
+      taskTypeId: 'meeting',
+      mode: TimeInputMode.Duration,
+      duration: '45',
+    })
     expect(
       withQuickLog({
         draft,
         type: type(),
-        minutes: 'timer',
+        minutes: TimerMode.Timer,
         options: { now: '10:07', editing: false },
       }),
-    ).toMatchObject({ mode: 'timer', start: '10:07' })
+    ).toMatchObject({ mode: TimerMode.Timer, start: '10:07' })
   })
 
   it('Should take a task from search, or a title and mode from the palette', () => {
@@ -288,10 +306,10 @@ describe('entry form model', () => {
     expect(
       withPrefill({
         draft,
-        prefill: { key: 2, title: 'Docs', mode: 'timer' },
+        prefill: { key: 2, title: 'Docs', mode: TimerMode.Timer },
         options: { timerAllowed: false, now: '10:00' },
       }),
-    ).toMatchObject({ title: 'Docs', mode: 'duration' })
+    ).toMatchObject({ title: 'Docs', mode: TimeInputMode.Duration })
   })
 
   it('Should continue where the saved entry ended', () => {
@@ -312,7 +330,7 @@ describe('entry form model', () => {
     expect(timeModesFor({ entry: null, timerAllowed: true })).toEqual([
       'range',
       'duration',
-      'timer',
+      TimerMode.Timer,
     ])
     expect(timeModesFor({ entry: null, timerAllowed: false })).toEqual([
       'range',
@@ -323,7 +341,7 @@ describe('entry form model', () => {
         entry: entry({ patch: { running: true } }),
         timerAllowed: false,
       }),
-    ).toEqual(['timer', 'range'])
+    ).toEqual([TimerMode.Timer, 'range'])
     const scale = [
       { id: 'a', points: 1, maxMinutes: 60 },
       { id: 'b', points: 3, maxMinutes: 240 },

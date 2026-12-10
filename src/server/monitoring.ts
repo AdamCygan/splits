@@ -7,6 +7,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import { serverEnv } from './env'
+import { HttpMethod } from '#/lib/api-client'
 
 interface Dsn {
   endpoint: string
@@ -107,6 +108,12 @@ export function stackFrames({ stack }: StackFramesProps): Array<Frame> {
     .reverse()
 }
 
+/** Poziom zgłoszenia w Sentry. */
+export enum MonitoringLevel {
+  Error = 'error',
+  Warning = 'warning',
+}
+
 export interface ErrorContext {
   traceId?: string
   method?: string
@@ -114,7 +121,7 @@ export interface ErrorContext {
   userId?: string
   /** Dodatkowe znaczniki do filtrowania w Sentry, np. { area: 'stripe-webhook' }. */
   tags?: Record<string, string>
-  level?: 'error' | 'warning'
+  level?: MonitoringLevel
 }
 
 let fetcher: typeof fetch = (...callArguments) => fetch(...callArguments)
@@ -149,7 +156,7 @@ export function buildEvent({ error, context = {} }: BuildEventProps) {
 
   const event_id = randomUUID().replace(/-/g, '')
   const timestamp = Date.now() / 1000
-  const level = context.level ?? 'error'
+  const level = context.level ?? MonitoringLevel.Error
   const environment = serverEnv.isProduction ? 'production' : 'development'
   const server_name = process.env.FLY_MACHINE_ID ?? undefined
 
@@ -214,7 +221,7 @@ export async function reportError({
 
   try {
     const response = await fetcher(target.endpoint, {
-      method: 'POST',
+      method: HttpMethod.POST,
       headers: {
         'Content-Type': 'application/x-sentry-envelope',
         'X-Sentry-Auth': `Sentry sentry_version=7, sentry_client=timeblame/1.0, sentry_key=${target.publicKey}`,

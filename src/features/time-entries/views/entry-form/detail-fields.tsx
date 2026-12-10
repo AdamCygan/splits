@@ -4,11 +4,16 @@ import { NoteEditor } from '#/components/note/note-editor'
 import {
   ENTRY_LIMITS,
   parseDuration,
+  EntryField,
 } from '#/features/time-entries/domain/entries'
 import { fmt } from '#/i18n/format'
 import { cn } from '#/lib/utils'
 import { FieldError, FieldLabel, fieldA11y } from './fields'
 import type { EntryFormViewModel } from '../../controllers/use-entry-form'
+import {
+  WorkKind,
+  FieldRequirement,
+} from '#/features/task-types/domain/work-types'
 
 export interface DetailFieldsProps {
   viewModel: EntryFormViewModel
@@ -56,7 +61,7 @@ export function DetailFields({ viewModel, focusNotes }: DetailFieldsProps) {
       )}
 
       {/* Estymata całego zadania: raport porówna ją z prawdziwym czasem */}
-      {type.kind !== 'meeting' && (
+      {type.kind !== WorkKind.Meeting && (
         <div>
           <FieldLabel
             htmlFor={viewModel.fieldId('estimate')}
@@ -67,8 +72,8 @@ export function DetailFields({ viewModel, focusNotes }: DetailFieldsProps) {
           <Input
             {...fieldA11y({
               viewModel,
-              field: 'estimate',
-              hint: !viewModel.issueText('estimate'),
+              field: EntryField.Estimate,
+              hint: !viewModel.issueText(EntryField.Estimate),
             })}
             className="mt-2"
             inputMode="text"
@@ -79,8 +84,8 @@ export function DetailFields({ viewModel, focusNotes }: DetailFieldsProps) {
               viewModel.update({ estimate: event.target.value })
             }
           />
-          {viewModel.issueText('estimate') ? (
-            <FieldError viewModel={viewModel} field="estimate" />
+          {viewModel.issueText(EntryField.Estimate) ? (
+            <FieldError viewModel={viewModel} field={EntryField.Estimate} />
           ) : (
             <p
               id={`${viewModel.fieldId('estimate')}-hint`}
@@ -94,13 +99,13 @@ export function DetailFields({ viewModel, focusNotes }: DetailFieldsProps) {
       )}
 
       {/* Notatki: co konkretnie zostało zrobione */}
-      {type.descriptionRequirement !== 'hidden' && (
+      {type.descriptionRequirement !== FieldRequirement.Hidden && (
         <div className="sm:col-span-2">
           <div className="flex items-baseline justify-between gap-3">
             <FieldLabel
               htmlFor={viewModel.fieldId('note')}
               note={
-                type.descriptionRequirement === 'required'
+                type.descriptionRequirement === FieldRequirement.Required
                   ? messages.form.required
                   : messages.form.optional
               }
@@ -118,7 +123,7 @@ export function DetailFields({ viewModel, focusNotes }: DetailFieldsProps) {
             </span>
           </div>
           <NoteEditor
-            {...fieldA11y({ viewModel, field: 'note', hint: true })}
+            {...fieldA11y({ viewModel, field: EntryField.Note, hint: true })}
             rows={5}
             autoFocus={focusNotes}
             maxLength={ENTRY_LIMITS.note}
@@ -145,7 +150,7 @@ export function DetailFields({ viewModel, focusNotes }: DetailFieldsProps) {
               </span>
             )}
           </p>
-          <FieldError viewModel={viewModel} field="note" />
+          <FieldError viewModel={viewModel} field={EntryField.Note} />
         </div>
       )}
     </>

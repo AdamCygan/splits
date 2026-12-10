@@ -1,6 +1,8 @@
 import { Check, Download } from 'lucide-react'
-import { workKindColors } from '#/features/task-types/domain/work-types'
-import type { WorkKind } from '#/features/task-types/domain/work-types'
+import {
+  workKindColors,
+  WorkKind,
+} from '#/features/task-types/domain/work-types'
 import { useMessages } from '#/i18n/context'
 import { commonMessages } from '#/i18n/messages/common'
 import { homeMessages } from '#/i18n/messages/home'
@@ -39,7 +41,7 @@ export function SprintSplit() {
                 className="split-segment h-full"
                 style={{
                   flex: shares[index],
-                  background: workKindColors[row.kind as WorkKind].color,
+                  background: workKindColors[row.kind].color,
                   animationDelay: `${900 + index * 70}ms`,
                 }}
               />
@@ -60,10 +62,10 @@ export function SprintSplit() {
               <span
                 className="size-3 shrink-0 rounded-full"
                 style={{
-                  background: workKindColors[row.kind as WorkKind].color,
+                  background: workKindColors[row.kind].color,
                 }}
               />
-              <span className="flex-1">{types[row.kind as WorkKind]}</span>
+              <span className="flex-1">{types[row.kind]}</span>
               <span className="font-semibold tabular-nums">{row.hours}</span>
               <span className="w-11 text-right text-ink-soft tabular-nums">
                 {row.share}
@@ -87,8 +89,8 @@ export function SprintSplit() {
 /** Przerwane zadanie na osi czasu: dwa odcinki PAY-142 i hotfix pomiędzy nimi. */
 export function IntervalsVisual() {
   const messages = useMessages({ dictionary: homeMessages }).intervals
-  const task = workKindColors.task.color
-  const extra = workKindColors.additional_work.color
+  const task = workKindColors[WorkKind.Task].color
+  const extra = workKindColors[WorkKind.AdditionalWork].color
   // 6:40–10:00 = 200 minut; szerokości w procentach osi.
   const blocks = [
     { width: 20, color: task },

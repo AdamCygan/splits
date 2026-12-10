@@ -6,7 +6,10 @@ import type { WorkBreak } from '#/features/breaks/data/dto'
 
 import { nowTimeIn, todayIn } from '#/shared/domain/dates'
 
-import { minutesBetween } from '#/features/time-entries/domain/entries'
+import {
+  minutesBetween,
+  EntryField,
+} from '#/features/time-entries/domain/entries'
 
 import { database } from '#/server/db/client'
 
@@ -233,7 +236,7 @@ async function assertNotFuture({
   const timezone = await userTimezone({ transaction, scope })
   const isFutureDate = workDate > todayIn({ timeZone: timezone })
   if (isFutureDate) {
-    throw invalid({ field: 'workDate' })
+    throw invalid({ field: EntryField.WorkDate })
   }
 }
 

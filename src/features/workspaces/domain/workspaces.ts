@@ -3,6 +3,10 @@
  * (np. dwóch pracodawców). Reguły wspólne dla serwera, API i interfejsu.
  */
 
+import { Locale } from '#/i18n/config'
+import { ApplyPreference } from '#/shared/domain/apply'
+import type { ApplyTo } from '#/shared/domain/apply'
+
 /** Ciasteczko z bieżącą przestrzenią tej przeglądarki (każde urządzenie pamięta własną). */
 export const WORKSPACE_COOKIE = 'app_ws'
 
@@ -12,21 +16,19 @@ export const WORKSPACE_NAME_MAX = 40
  * Rzeczy, które można zmienić od razu we wszystkich przestrzeniach albo skopiować do innej.
  * Projekty, szablony i wpisy zawsze należą do jednej przestrzeni.
  */
-export const APPLY_KINDS = [
-  'daysOff',
-  'sprints',
-  'workTypes',
-  'statuses',
-  'tags',
-  'storyPoints',
-  'workday',
-] as const
-export type ApplyKind = (typeof APPLY_KINDS)[number]
+export enum ApplyKind {
+  DaysOff = 'daysOff',
+  Sprints = 'sprints',
+  WorkTypes = 'workTypes',
+  Statuses = 'statuses',
+  Tags = 'tags',
+  StoryPoints = 'storyPoints',
+  Workday = 'workday',
+}
 
-/** 'ask' = pytaj przy każdej zmianie, 'this' = tylko bieżąca, 'all' = wszystkie przestrzenie. */
-export const APPLY_PREFERENCES = ['ask', 'this', 'all'] as const
-export type ApplyPreference = (typeof APPLY_PREFERENCES)[number]
-export type ApplyTarget = Exclude<ApplyPreference, 'ask'>
+export const APPLY_KINDS = Object.values(ApplyKind)
+
+export type ApplyTarget = ApplyTo
 export type ApplyPreferences = Partial<Record<ApplyKind, ApplyPreference>>
 
 export const isApplyKind = (value: unknown): value is ApplyKind =>
@@ -44,7 +46,7 @@ export interface ApplyPreferenceProps {
 export const applyPreference = ({
   prefs,
   kind,
-}: ApplyPreferenceProps): ApplyPreference => prefs[kind] ?? 'ask'
+}: ApplyPreferenceProps): ApplyPreference => prefs[kind] ?? ApplyPreference.Ask
 
 export interface ResolveApplyProps {
   prefs: ApplyPreferences
@@ -63,35 +65,36 @@ export function resolveApply({
 }: ResolveApplyProps): ApplyTarget | null {
   const isSingleWorkspace = workspaceCount <= 1
   if (isSingleWorkspace) {
-    return 'this'
+    return ApplyPreference.This
   }
 
   const preference = applyPreference({ prefs, kind })
 
-  return preference === 'ask' ? null : preference
+  return preference === ApplyPreference.Ask ? null : preference
 }
 
 /** Co można skopiować z innej przestrzeni (przy tworzeniu albo później z ustawień). */
-export const COPY_KINDS = [
-  'workTypes',
-  'statuses',
-  'storyPoints',
-  'tags',
-  'templates',
-  'workday',
-  'sprints',
-  'daysOff',
-] as const
-export type CopyKind = (typeof COPY_KINDS)[number]
+export enum CopyKind {
+  WorkTypes = 'workTypes',
+  Statuses = 'statuses',
+  StoryPoints = 'storyPoints',
+  Tags = 'tags',
+  Templates = 'templates',
+  Workday = 'workday',
+  Sprints = 'sprints',
+  DaysOff = 'daysOff',
+}
+
+export const COPY_KINDS = Object.values(CopyKind)
 
 /** Domyślny zestaw kopiowany do nowej przestrzeni: konfiguracja, bez kalendarza. */
 export const DEFAULT_COPY: ReadonlyArray<CopyKind> = [
-  'workTypes',
-  'statuses',
-  'storyPoints',
-  'tags',
-  'templates',
-  'workday',
+  CopyKind.WorkTypes,
+  CopyKind.Statuses,
+  CopyKind.StoryPoints,
+  CopyKind.Tags,
+  CopyKind.Templates,
+  CopyKind.Workday,
 ]
 
 export const isCopyKind = (value: unknown): value is CopyKind =>
@@ -103,25 +106,25 @@ export interface CopyNeedsProps {
 
 /** Szablony wskazują rodzaje pracy, więc bez nich kopiują się tylko te, które pasują nazwą. */
 export const copyNeeds = ({ kinds }: CopyNeedsProps) =>
-  kinds.includes('templates') && !kinds.includes('workTypes')
-    ? [...kinds, 'workTypes' as const]
+  kinds.includes(CopyKind.Templates) && !kinds.includes(CopyKind.WorkTypes)
+    ? [...kinds, CopyKind.WorkTypes]
     : [...kinds]
 
 export interface DefaultWorkspaceNameProps {
-  locale: 'en' | 'pl'
+  locale: Locale
 }
 
 export const defaultWorkspaceName = ({ locale }: DefaultWorkspaceNameProps) =>
-  locale === 'pl' ? 'Moja przestrzeń' : 'My workspace'
+  locale === Locale.Pl ? 'Moja przestrzeń' : 'My workspace'
 
 const DEFAULT_NAMES = new Set([
-  defaultWorkspaceName({ locale: 'en' }),
-  defaultWorkspaceName({ locale: 'pl' }),
+  defaultWorkspaceName({ locale: Locale.En }),
+  defaultWorkspaceName({ locale: Locale.Pl }),
 ])
 
 export interface WorkspaceDisplayNameProps {
   name: string
-  locale: 'en' | 'pl'
+  locale: Locale
 }
 
 /**

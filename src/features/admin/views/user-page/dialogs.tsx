@@ -7,6 +7,7 @@ import { fmt } from '#/i18n/format'
 import { adminMessages } from '#/i18n/messages/admin'
 import { appMessages } from '#/i18n/messages/app'
 import type { SectionProps } from './account-section'
+import { UserDialog } from '#/features/admin/domain/admin'
 
 /** Potwierdzenia: blokada, wyłączenie 2FA (z powodem) i usunięcie (z adresem konta). */
 export function UserDialogs({ viewModel }: SectionProps) {
@@ -23,7 +24,7 @@ export function UserDialogs({ viewModel }: SectionProps) {
   return (
     <>
       <ConfirmDialog
-        open={viewModel.dialog === 'block'}
+        open={viewModel.dialog === UserDialog.Block}
         onOpenChange={close}
         title={fmt({
           template: messages.confirmBlock.title,
@@ -37,7 +38,10 @@ export function UserDialogs({ viewModel }: SectionProps) {
         onConfirm={viewModel.block}
       />
 
-      <Dialog open={viewModel.dialog === 'twoFactor'} onOpenChange={close}>
+      <Dialog
+        open={viewModel.dialog === UserDialog.TwoFactor}
+        onOpenChange={close}
+      >
         <DialogContent
           size="sm"
           title={fmt({
@@ -87,7 +91,10 @@ export function UserDialogs({ viewModel }: SectionProps) {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={viewModel.dialog === 'delete'} onOpenChange={close}>
+      <Dialog
+        open={viewModel.dialog === UserDialog.Delete}
+        onOpenChange={close}
+      >
         <DialogContent
           size="sm"
           title={fmt({

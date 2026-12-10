@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto'
 import { and, asc, desc, eq, gt, isNull } from 'drizzle-orm'
-import type { Locale } from '#/i18n/config'
+import { Locale } from '#/i18n/config'
 import { site } from '#/config/site'
 import { verifyPassword } from '#/features/auth/data/passwords.server'
 import { activeSessions } from '#/features/auth/data/sessions.server'
@@ -18,8 +18,9 @@ import {
   refreshTokens,
   userSettings,
   users,
+  AuthTokenPurpose,
 } from '#/server/db/schema'
-import { accountEmail, sendEmail } from '#/server/email'
+import { accountEmail, sendEmail, EmailKind } from '#/server/email'
 import { serverEnv } from '#/server/env'
 import { ApiError } from '#/server/http/errors'
 import { ErrorCode } from '#/shared/domain/error-code'
@@ -39,7 +40,7 @@ export async function localeOf({ userId }: LocaleOfProps): Promise<Locale> {
     .from(userSettings)
     .where(eq(userSettings.userId, userId))
 
-  return row?.locale === 'pl' ? 'pl' : 'en'
+  return row?.locale === Locale.Pl ? Locale.Pl : Locale.En
 }
 
 interface LinkProps {
@@ -94,7 +95,9 @@ export async function sendEmailConfirmation({
   newEmail,
 }: SendEmailConfirmationProps) {
   // Poprzednie niewykorzystane linki tego rodzaju przestają działać.
-  const purpose = newEmail ? 'email_change' : 'email_verification'
+  const purpose = newEmail
+    ? AuthTokenPurpose.EmailChange
+    : AuthTokenPurpose.EmailVerification
 
   await transaction
     .update(authTokens)
@@ -119,20 +122,20 @@ export async function sendEmailConfirmation({
   if (newEmail) {
     await notify({
       user,
-      kind: 'emailChange',
+      kind: EmailKind.EmailChange,
       variables: { link: url },
       to: newEmail,
     })
     await notify({
       user,
-      kind: 'emailChangeNotice',
+      kind: EmailKind.EmailChangeNotice,
       variables: {
         email: newEmail,
         link: link({ path: '/app/settings/account' }),
       },
     })
   } else {
-    await notify({ user, kind: 'verify', variables: { link: url } })
+    await notify({ user, kind: EmailKind.Verify, variables: { link: url } })
   }
 }
 
@@ -258,7 +261,7 @@ export async function sendDeletionCode({
     .where(
       and(
         eq(authTokens.userId, user.id),
-        eq(authTokens.purpose, 'account_deletion'),
+        eq(authTokens.purpose, AuthTokenPurpose.AccountDeletion),
         isNull(authTokens.usedAt),
       ),
     )
@@ -266,13 +269,13 @@ export async function sendDeletionCode({
 
   await transaction.insert(authTokens).values({
     userId: user.id,
-    purpose: 'account_deletion',
+    purpose: AuthTokenPurpose.AccountDeletion,
     tokenHash: deletionHash({ userId: user.id, code }),
     expiresAt: new Date(Date.now() + DELETE_CODE_MINUTES * 60_000),
   })
   await notify({
     user,
-    kind: 'deleteCode',
+    kind: EmailKind.DeleteCode,
     variables: {
       code,
       minutes: String(DELETE_CODE_MINUTES),
@@ -298,7 +301,7 @@ export async function consumeDeletionCode({
     .where(
       and(
         eq(authTokens.userId, userId),
-        eq(authTokens.purpose, 'account_deletion'),
+        eq(authTokens.purpose, AuthTokenPurpose.AccountDeletion),
         eq(authTokens.tokenHash, deletionHash({ userId, code: code.trim() })),
         isNull(authTokens.usedAt),
         gt(authTokens.expiresAt, new Date()),
@@ -322,7 +325,7 @@ export async function pendingEmailOf({ userId }: PendingEmailOfProps) {
     .where(
       and(
         eq(authTokens.userId, userId),
-        eq(authTokens.purpose, 'email_change'),
+        eq(authTokens.purpose, AuthTokenPurpose.EmailChange),
         isNull(authTokens.usedAt),
         gt(authTokens.expiresAt, new Date()),
       ),
@@ -383,7 +386,7 @@ export async function cancelPendingEmail({
     .where(
       and(
         eq(authTokens.userId, userId),
-        eq(authTokens.purpose, 'email_change'),
+        eq(authTokens.purpose, AuthTokenPurpose.EmailChange),
         isNull(authTokens.usedAt),
       ),
     )

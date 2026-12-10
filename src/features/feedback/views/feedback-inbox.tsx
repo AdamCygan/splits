@@ -22,6 +22,7 @@ import {
 } from '../domain/feedback'
 import type { FeedbackStatus } from '../domain/feedback'
 import { STATUS_TONES } from './help-settings'
+import { FeedbackInboxFilter } from '#/features/feedback/domain/feedback'
 
 export type FeedbackInboxProps = FeedbackInboxOptions
 
@@ -47,7 +48,9 @@ export function FeedbackInbox({ filter, onFilter }: FeedbackInboxProps) {
               }
             >
               <option value="">{messages.admin.filters.allStatuses}</option>
-              <option value="open">{messages.admin.filters.open}</option>
+              <option value={FeedbackInboxFilter.Open}>
+                {messages.admin.filters.open}
+              </option>
               {FEEDBACK_STATUSES.map((status) => (
                 <option key={status} value={status}>
                   {messages.statuses[status]}

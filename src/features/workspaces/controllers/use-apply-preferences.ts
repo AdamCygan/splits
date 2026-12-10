@@ -1,6 +1,7 @@
 import { APPLY_KINDS, applyPreference } from '../domain/workspaces'
-import type { ApplyKind, ApplyPreference } from '../domain/workspaces'
+import type { ApplyKind } from '../domain/workspaces'
 import { useSavePrefs, useWorkspaces } from './use-workspaces'
+import type { ApplyPreference } from '#/shared/domain/apply'
 
 /** Ustawienia: gdzie trafia każdy rodzaj zmian i czy pytać o przestrzeń na start dnia. */
 export function useApplyPreferences() {

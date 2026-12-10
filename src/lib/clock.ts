@@ -5,13 +5,21 @@ import { createLocalStore } from './local-store'
  * Format godziny: automatycznie z języka (EN 12h, PL 24h), albo na stałe 24h lub 12h.
  * Preferencja tej przeglądarki (localStorage), jak motyw: nie wymaga zmian na serwerze.
  */
-export type ClockPref = 'auto' | 'h24' | 'h12'
-export const clockPrefs: readonly ClockPref[] = ['auto', 'h24', 'h12']
+export enum ClockPref {
+  Auto = 'auto',
+  H24 = 'h24',
+  H12 = 'h12',
+}
+export const clockPrefs: readonly ClockPref[] = [
+  ClockPref.Auto,
+  ClockPref.H24,
+  ClockPref.H12,
+]
 
 const store = createLocalStore<ClockPref>({
   key: 'ph-clock',
   values: clockPrefs,
-  fallback: 'auto',
+  fallback: ClockPref.Auto,
 })
 
 export const readClock = store.read
@@ -25,9 +33,9 @@ export interface Uses12hProps {
 
 /** Czy pokazywać 12-godzinny zegar (AM/PM) dla danego języka. */
 export function uses12h({ tag, preference = readClock() }: Uses12hProps) {
-  const isExplicit = preference !== 'auto'
+  const isExplicit = preference !== ClockPref.Auto
   if (isExplicit) {
-    return preference === 'h12'
+    return preference === ClockPref.H12
   }
 
   return (

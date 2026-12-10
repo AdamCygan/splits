@@ -1,7 +1,10 @@
 import { useApplyMutation } from '#/features/workspaces/controllers/use-apply-mutation'
 import { useCurrentUser } from '#/features/auth/data/session'
 import { FREE_LIMITS, hasProAccess } from '#/features/billing/domain/plans'
-import { markSetupStep } from '#/features/settings/controllers/setup-progress'
+import {
+  markSetupStep,
+  SetupStep,
+} from '#/features/settings/controllers/setup-progress'
 import { useMessages } from '#/i18n/context'
 import { appMessages } from '#/i18n/messages/app'
 import { settingsMessages } from '#/i18n/messages/settings'
@@ -9,13 +12,14 @@ import { useApplyArchive } from '#/features/workspaces/controllers/use-apply-arc
 import { keys } from '#/shared/data/query-keys'
 import { taskTypesApi } from '../data/api'
 import type { TaskType, TaskTypeInput } from '../data/dto'
+import { ApplyKind } from '#/features/workspaces/domain/workspaces'
 
 /** Archiwizacja rodzajów pracy i limit własnych rodzajów w planie Free. */
 export function useWorkTypes() {
   const messages = useMessages({ dictionary: settingsMessages }).workTypes
   const limited = !hasProAccess({ user: useCurrentUser() })
   const archive = useApplyArchive({
-    kind: 'workTypes',
+    kind: ApplyKind.WorkTypes,
     setArchived: taskTypesApi.setArchived,
     options: {
       invalidate: keys.taskTypes,
@@ -45,7 +49,7 @@ export function useSaveWorkType({ type, onSaved }: SaveWorkTypeOptions) {
   const app = useMessages({ dictionary: appMessages })
 
   return useApplyMutation({
-    kind: 'workTypes',
+    kind: ApplyKind.WorkTypes,
     callback: (input: TaskTypeInput, apply) =>
       type
         ? taskTypesApi.update(type.id, input, apply)
@@ -54,7 +58,7 @@ export function useSaveWorkType({ type, onSaved }: SaveWorkTypeOptions) {
       invalidate: [keys.taskTypes],
       success: type ? app.status.saved : messages.created,
       onSuccess: () => {
-        markSetupStep({ step: 'workTypes' })
+        markSetupStep({ step: SetupStep.WorkTypes })
         onSaved()
       },
     },

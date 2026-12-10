@@ -1,6 +1,7 @@
 import { LIMITS, USERNAME_RE } from '#/features/task-types/domain/rules'
 import { locale, password, timezone, trimmed } from '#/server/http/inputs'
 import { z } from 'zod'
+import { Locale } from '#/i18n/config'
 
 export const registerInput = z.object({
   username: z.string().trim().regex(USERNAME_RE),
@@ -11,7 +12,7 @@ export const registerInput = z.object({
 })
 
 export const demoInput = z.object({
-  locale: locale.default('en'),
+  locale: locale.default(Locale.En),
   timezone: timezone.optional(),
 })
 

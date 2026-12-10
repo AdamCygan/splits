@@ -11,7 +11,7 @@ import type {
   TimerStartResult,
   UnfinishedTask,
 } from './dto'
-import { emptyResponse } from '#/lib/api-client'
+import { emptyResponse, HttpMethod } from '#/lib/api-client'
 import { z } from '#/lib/zod'
 import { get, send } from '#/shared/data/http'
 import type { R } from '#/shared/data/http'
@@ -74,21 +74,21 @@ export const entriesApi: EntriesApi = {
     }),
   create: (input) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/time-entries',
       schema: createdEntrySchema,
       body: input,
     }),
   update: (id, input) =>
     send({
-      method: 'PUT',
+      method: HttpMethod.PUT,
       path: `/time-entries/${id}`,
       schema: updatedEntrySchema,
       body: input,
     }),
   remove: (id) =>
     send({
-      method: 'DELETE',
+      method: HttpMethod.DELETE,
       path: `/time-entries/${id}`,
       schema: emptyResponse,
     }),
@@ -103,7 +103,7 @@ export const entriesApi: EntriesApi = {
     }),
   updateTask: (ref, input) =>
     send({
-      method: 'PUT',
+      method: HttpMethod.PUT,
       path: '/time-entries/task',
       schema: z.array(timeEntrySchema),
       body: {
@@ -117,14 +117,14 @@ export const entriesApi: EntriesApi = {
     }),
   updateNote: (id, note) =>
     send({
-      method: 'PATCH',
+      method: HttpMethod.PATCH,
       path: `/time-entries/${id}/note`,
       schema: timeEntrySchema,
       body: { note },
     }),
   finishTask: (ref, finished) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/time-entries/task/finish',
       schema: z.object({ updated: z.number() }),
       body: {
@@ -175,7 +175,7 @@ export const entriesApi: EntriesApi = {
     }),
   removeTask: (ref, date) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/time-entries/task/delete',
       schema: z.object({ deleted: z.number() }),
       body: {
@@ -187,7 +187,7 @@ export const entriesApi: EntriesApi = {
     get({ path: '/time-entries/running', schema: timeEntrySchema.nullable() }),
   start: (input) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/time-entries/timer',
       schema: z.object({
         started: timeEntrySchema,
@@ -197,19 +197,19 @@ export const entriesApi: EntriesApi = {
     }),
   stop: (id) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: `/time-entries/${id}/stop`,
       schema: timeEntrySchema,
     }),
   pause: (id) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: `/time-entries/${id}/pause`,
       schema: timeEntrySchema,
     }),
   resume: (id) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: `/time-entries/${id}/resume`,
       schema: z.object({
         started: timeEntrySchema,
@@ -218,7 +218,7 @@ export const entriesApi: EntriesApi = {
     }),
   dismiss: (id) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: `/time-entries/${id}/dismiss`,
       schema: emptyResponse,
     }),

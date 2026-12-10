@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TimeEntry } from '../../src/features/time-entries/data/dto'
+import { WorkKind } from '../../src/features/task-types/domain/work-types'
 import {
   UNFINISHED_LIMIT,
   unfinishedTasks,
@@ -36,7 +37,7 @@ const makeTimeEntry = ({ over }: MakeTimeEntryProps): TimeEntry => ({
   createdAt: `2026-11-17T08:00:${String(count).padStart(2, '0')}Z`,
   ...over,
 })
-const kinds = { task: 'task', meet: 'meeting' } as const
+const kinds = { task: WorkKind.Task, meet: WorkKind.Meeting }
 const kindOf = (id: string) => kinds[id as keyof typeof kinds]
 
 describe('unfinished tasks', () => {

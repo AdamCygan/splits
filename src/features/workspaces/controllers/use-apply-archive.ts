@@ -1,8 +1,9 @@
 import type { QueryKey } from '@tanstack/react-query'
 import { fmt } from '#/i18n/format'
-import type { ApplyTo, R } from '#/shared/data/http'
+import type { R } from '#/shared/data/http'
 import type { ApplyKind } from '../domain/workspaces'
 import { useApplyMutation } from './use-apply-mutation'
+import type { ApplyTo } from '#/shared/domain/apply'
 
 interface Named {
   id: string

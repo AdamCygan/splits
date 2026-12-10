@@ -6,7 +6,10 @@ export const CONSENT_COOKIE = 'app_consent'
 export const CONSENT_VERSION = 'v1'
 export const CONSENT_MAX_AGE = 60 * 60 * 24 * 365 // 12 miesięcy
 
-export type Consent = 'necessary' | 'analytics'
+export enum Consent {
+  Necessary = 'necessary',
+  Analytics = 'analytics',
+}
 
 export interface ParseConsentProps {
   raw: string | undefined
@@ -20,5 +23,7 @@ export const parseConsent = ({ raw }: ParseConsentProps): Consent | null => {
     return null
   }
 
-  return value === 'analytics' || value === 'necessary' ? value : null
+  return value === Consent.Analytics || value === Consent.Necessary
+    ? value
+    : null
 }

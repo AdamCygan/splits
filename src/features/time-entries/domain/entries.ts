@@ -1,4 +1,4 @@
-import type { FieldRequirement, TaskType } from '#/features/task-types/data/dto'
+import type { TaskType } from '#/features/task-types/data/dto'
 import type {
   TimeEntry,
   TimeEntryInput,
@@ -6,6 +6,7 @@ import type {
 import { isValidDate } from '#/shared/domain/dates'
 import { TIME_RE } from '#/features/task-types/domain/rules'
 import { fromMinutes, toMinutes } from '#/shared/domain/minutes'
+import { FieldRequirement } from '#/features/task-types/domain/work-types'
 
 /** Limity jak w bazie (tasks.title, tasks.external_url, time_entries.note). */
 export const ENTRY_LIMITS = {
@@ -35,28 +36,30 @@ export interface SafeUrlProps {
 export const safeUrl = ({ value }: SafeUrlProps) =>
   value && isUrl({ value }) ? value.trim() : undefined
 
-export type EntryField =
-  | 'title'
-  | 'link'
-  | 'time'
-  | 'storyPoints'
-  | 'note'
-  | 'workDate'
-  | 'overtime'
-  | 'overtimeNote'
-  | 'estimate'
-  | 'extension'
-  | 'extensionNote'
-export type EntryIssueCode =
-  | 'required'
-  | 'too_long'
-  | 'invalid_url'
-  | 'time_order'
-  | 'duration_range'
-  | 'future'
-  | 'over_duration'
-  | 'running'
-  | 'invalid'
+export enum EntryField {
+  Title = 'title',
+  Link = 'link',
+  Time = 'time',
+  StoryPoints = 'storyPoints',
+  Note = 'note',
+  WorkDate = 'workDate',
+  Overtime = 'overtime',
+  OvertimeNote = 'overtimeNote',
+  Estimate = 'estimate',
+  Extension = 'extension',
+  ExtensionNote = 'extensionNote',
+}
+export enum EntryIssueCode {
+  Required = 'required',
+  TooLong = 'too_long',
+  InvalidUrl = 'invalid_url',
+  TimeOrder = 'time_order',
+  DurationRange = 'duration_range',
+  Future = 'future',
+  OverDuration = 'over_duration',
+  Running = 'running',
+  Invalid = 'invalid',
+}
 export interface EntryIssue {
   field: EntryField
   code: EntryIssueCode
@@ -127,7 +130,7 @@ interface NeedsProps {
 }
 
 const needs = ({ requirement, value }: NeedsProps) =>
-  requirement === 'required' && !value?.trim()
+  requirement === FieldRequirement.Required && !value?.trim()
 
 type EntryTypeRules = Pick<
   TaskType,
@@ -168,12 +171,14 @@ interface TitleIssueProps {
 function titleIssue({ input }: TitleIssueProps): EntryIssue | null {
   const title = input.title.trim()
   if (!title) {
-    return { field: 'title', code: 'required' }
+    return { field: EntryField.Title, code: EntryIssueCode.Required }
   }
 
   const isTitleTooLong = title.length > ENTRY_LIMITS.title
 
-  return isTitleTooLong ? { field: 'title', code: 'too_long' } : null
+  return isTitleTooLong
+    ? { field: EntryField.Title, code: EntryIssueCode.TooLong }
+    : null
 }
 
 interface LinkIssueProps {
@@ -187,7 +192,7 @@ function linkIssue({ input, type }: LinkIssueProps): EntryIssue | null {
     value: input.link,
   })
   if (isMissingLink) {
-    return { field: 'link', code: 'required' }
+    return { field: EntryField.Link, code: EntryIssueCode.Required }
   }
 
   const link = input.link?.trim() ?? ''
@@ -197,12 +202,14 @@ function linkIssue({ input, type }: LinkIssueProps): EntryIssue | null {
 
   const isLinkTooLong = (input.link?.length ?? 0) > ENTRY_LIMITS.link
   if (isLinkTooLong) {
-    return { field: 'link', code: 'too_long' }
+    return { field: EntryField.Link, code: EntryIssueCode.TooLong }
   }
 
   const isInvalidLink = !URL_RE.test(link)
 
-  return isInvalidLink ? { field: 'link', code: 'invalid_url' } : null
+  return isInvalidLink
+    ? { field: EntryField.Link, code: EntryIssueCode.InvalidUrl }
+    : null
 }
 
 interface NoteIssueProps {
@@ -216,12 +223,14 @@ function noteIssue({ input, type }: NoteIssueProps): EntryIssue | null {
     value: input.note,
   })
   if (isMissingNote) {
-    return { field: 'note', code: 'required' }
+    return { field: EntryField.Note, code: EntryIssueCode.Required }
   }
 
   const isNoteTooLong = (input.note?.length ?? 0) > ENTRY_LIMITS.note
 
-  return isNoteTooLong ? { field: 'note', code: 'too_long' } : null
+  return isNoteTooLong
+    ? { field: EntryField.Note, code: EntryIssueCode.TooLong }
+    : null
 }
 
 interface TimeIssueProps {
@@ -235,7 +244,9 @@ function timeIssue({ input }: TimeIssueProps): EntryIssue | null {
     const isInvalidTimer =
       !startTime || !TIME_RE.test(startTime) || endTime !== null
 
-    return isInvalidTimer ? { field: 'time', code: 'invalid' } : null
+    return isInvalidTimer
+      ? { field: EntryField.Time, code: EntryIssueCode.Invalid }
+      : null
   }
 
   const hasTimeRange = startTime !== null || endTime !== null
@@ -246,12 +257,14 @@ function timeIssue({ input }: TimeIssueProps): EntryIssue | null {
         : null
     const isInvalidRange = span === null
     if (isInvalidRange) {
-      return { field: 'time', code: 'time_order' }
+      return { field: EntryField.Time, code: EntryIssueCode.TimeOrder }
     }
 
     const isDurationMismatch = span !== durationMinutes
 
-    return isDurationMismatch ? { field: 'time', code: 'invalid' } : null
+    return isDurationMismatch
+      ? { field: EntryField.Time, code: EntryIssueCode.Invalid }
+      : null
   }
 
   const isInvalidDuration =
@@ -259,7 +272,9 @@ function timeIssue({ input }: TimeIssueProps): EntryIssue | null {
     durationMinutes < 1 ||
     durationMinutes > ENTRY_LIMITS.maxMinutes
 
-  return isInvalidDuration ? { field: 'time', code: 'duration_range' } : null
+  return isInvalidDuration
+    ? { field: EntryField.Time, code: EntryIssueCode.DurationRange }
+    : null
 }
 
 interface StoryPointsIssueProps {
@@ -272,25 +287,31 @@ function storyPointsIssue({
   type,
 }: StoryPointsIssueProps): EntryIssue | null {
   const { storyPoints } = input
-  const hidesStoryPoints = type.storyPointsRequirement === 'hidden'
+  const hidesStoryPoints =
+    type.storyPointsRequirement === FieldRequirement.Hidden
   if (hidesStoryPoints) {
     const hasStoryPoints = storyPoints !== null
 
-    return hasStoryPoints ? { field: 'storyPoints', code: 'invalid' } : null
+    return hasStoryPoints
+      ? { field: EntryField.StoryPoints, code: EntryIssueCode.Invalid }
+      : null
   }
 
   const isUnestimated = storyPoints === null
   if (isUnestimated) {
-    const requiresStoryPoints = type.storyPointsRequirement === 'required'
+    const requiresStoryPoints =
+      type.storyPointsRequirement === FieldRequirement.Required
 
     return requiresStoryPoints
-      ? { field: 'storyPoints', code: 'required' }
+      ? { field: EntryField.StoryPoints, code: EntryIssueCode.Required }
       : null
   }
 
   const isOutOfRange = !(storyPoints > 0 && storyPoints <= 100)
 
-  return isOutOfRange ? { field: 'storyPoints', code: 'invalid' } : null
+  return isOutOfRange
+    ? { field: EntryField.StoryPoints, code: EntryIssueCode.Invalid }
+    : null
 }
 
 interface WorkDateIssueProps {
@@ -300,7 +321,9 @@ interface WorkDateIssueProps {
 function workDateIssue({ input }: WorkDateIssueProps): EntryIssue | null {
   const isInvalidDate = !isValidDate({ value: input.workDate })
 
-  return isInvalidDate ? { field: 'workDate', code: 'invalid' } : null
+  return isInvalidDate
+    ? { field: EntryField.WorkDate, code: EntryIssueCode.Invalid }
+    : null
 }
 
 interface OvertimeIssuesProps {
@@ -315,13 +338,17 @@ function overtimeIssues({
   const note = input.overtimeNote?.trim() ?? ''
   const hasNoOvertime = overtime === null
   if (hasNoOvertime) {
-    return [note ? { field: 'overtime', code: 'required' } : null]
+    return [
+      note
+        ? { field: EntryField.Overtime, code: EntryIssueCode.Required }
+        : null,
+    ]
   }
 
   return [
-    partIssue({ field: 'overtime', minutes: overtime, input }),
+    partIssue({ field: EntryField.Overtime, minutes: overtime, input }),
     noteForPartIssue({
-      field: 'overtimeNote',
+      field: EntryField.OvertimeNote,
       note,
       limit: ENTRY_LIMITS.overtimeNote,
     }),
@@ -344,7 +371,9 @@ function estimateIssue({ input }: EstimateIssueProps): EntryIssue | null {
     estimate < 1 ||
     estimate > ENTRY_LIMITS.maxEstimate
 
-  return isInvalidEstimate ? { field: 'estimate', code: 'invalid' } : null
+  return isInvalidEstimate
+    ? { field: EntryField.Estimate, code: EntryIssueCode.Invalid }
+    : null
 }
 
 interface ExtensionIssuesProps {
@@ -359,13 +388,17 @@ function extensionIssues({
   const note = input.extensionNote?.trim() ?? ''
   const hasNoExtension = extension === null
   if (hasNoExtension) {
-    return [note ? { field: 'extension', code: 'required' } : null]
+    return [
+      note
+        ? { field: EntryField.Extension, code: EntryIssueCode.Required }
+        : null,
+    ]
   }
 
   return [
-    partIssue({ field: 'extension', minutes: extension, input }),
+    partIssue({ field: EntryField.Extension, minutes: extension, input }),
     noteForPartIssue({
-      field: 'extensionNote',
+      field: EntryField.ExtensionNote,
       note,
       limit: ENTRY_LIMITS.extensionNote,
     }),
@@ -373,7 +406,7 @@ function extensionIssues({
 }
 
 interface PartIssueProps {
-  field: 'overtime' | 'extension'
+  field: EntryField.Overtime | EntryField.Extension
   minutes: number
   input: TimeEntryInput
 }
@@ -385,21 +418,21 @@ function partIssue({
   input,
 }: PartIssueProps): EntryIssue | null {
   if (input.running) {
-    return { field, code: 'running' }
+    return { field, code: EntryIssueCode.Running }
   }
 
   const isInvalidMinutes = !Number.isInteger(minutes) || minutes < 1
   if (isInvalidMinutes) {
-    return { field, code: 'invalid' }
+    return { field, code: EntryIssueCode.Invalid }
   }
 
   const isLongerThanEntry = minutes > input.durationMinutes
 
-  return isLongerThanEntry ? { field, code: 'over_duration' } : null
+  return isLongerThanEntry ? { field, code: EntryIssueCode.OverDuration } : null
 }
 
 interface NoteForPartIssueProps {
-  field: 'overtimeNote' | 'extensionNote'
+  field: EntryField.OvertimeNote | EntryField.ExtensionNote
   note: string
   limit: number
 }
@@ -410,12 +443,12 @@ function noteForPartIssue({
   limit,
 }: NoteForPartIssueProps): EntryIssue | null {
   if (!note) {
-    return { field, code: 'required' }
+    return { field, code: EntryIssueCode.Required }
   }
 
   const isNoteTooLong = note.length > limit
 
-  return isNoteTooLong ? { field, code: 'too_long' } : null
+  return isNoteTooLong ? { field, code: EntryIssueCode.TooLong } : null
 }
 
 export interface IsFutureStartProps {

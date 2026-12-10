@@ -1,6 +1,9 @@
 import { inScope, owner } from '#/server/db/scope'
 import type { Scope } from '#/server/db/scope'
-import { assertFreeSlot } from '#/features/billing/data/limits.server'
+import {
+  assertFreeSlot,
+  FreeLimitCode,
+} from '#/features/billing/data/limits.server'
 import { FREE_LIMITS } from '#/features/billing/domain/plans'
 import { database } from '#/server/db/client'
 import type { Tx } from '#/server/db/client'
@@ -101,7 +104,7 @@ const freeProjectSlot = ({ transaction, scope }: FreeProjectSlotProps) =>
     userId: scope.userId,
     count: () => activeProjects({ transaction, scope }),
     limit: FREE_LIMITS.projects,
-    code: 'plan.limit_projects',
+    code: FreeLimitCode.Projects,
   })
 
 export interface ListProjectsProps {

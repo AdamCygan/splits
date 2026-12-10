@@ -4,6 +4,8 @@ import {
   inspectScreenshot,
   screenshotProblem,
   stripScreenshotMetadata,
+  ScreenshotType,
+  ScreenshotProblem,
 } from '../../src/features/feedback/domain/screenshot'
 
 interface AsciiProps {
@@ -130,14 +132,14 @@ describe('screenshots in bug reports', () => {
     expect(
       inspectScreenshot({ bytes: png({ width: 1280, height: 800 }) }),
     ).toEqual({
-      type: 'image/png',
+      type: ScreenshotType.ImagePng,
       width: 1280,
       height: 800,
     })
     expect(
       inspectScreenshot({ bytes: jpeg({ width: 390, height: 844 }) }),
     ).toEqual({
-      type: 'image/jpeg',
+      type: ScreenshotType.ImageJpeg,
       width: 390,
       height: 844,
     })
@@ -157,25 +159,27 @@ describe('screenshots in bug reports', () => {
       Uint8Array.from(ascii({ text: '<svg onload="alert(1)"/>' })),
     ],
   ])('Should refuse %s', (_name, bytes) => {
-    expect(screenshotProblem({ bytes })).toEqual({ problem: 'type' })
+    expect(screenshotProblem({ bytes })).toEqual({
+      problem: ScreenshotProblem.Type,
+    })
   })
 
   it('Should refuse an image bomb and an empty or too big file', () => {
     expect(
       screenshotProblem({ bytes: png({ width: 9000, height: 100 }) }),
-    ).toEqual({ problem: 'dimensions' })
+    ).toEqual({ problem: ScreenshotProblem.Dimensions })
     expect(
       screenshotProblem({ bytes: png({ width: 7000, height: 7000 }) }),
     ).toEqual({
-      problem: 'dimensions',
+      problem: ScreenshotProblem.Dimensions,
     })
     expect(screenshotProblem({ bytes: new Uint8Array() })).toEqual({
-      problem: 'size',
+      problem: ScreenshotProblem.Size,
     })
     expect(
       screenshotProblem({ bytes: new Uint8Array(1024 * 1024 + 1) }),
     ).toEqual({
-      problem: 'size',
+      problem: ScreenshotProblem.Size,
     })
   })
 
@@ -183,7 +187,7 @@ describe('screenshots in bug reports', () => {
     const original = jpeg({ width: 390, height: 844 })
     const stripped = stripScreenshotMetadata({
       bytes: original,
-      type: 'image/jpeg',
+      type: ScreenshotType.ImageJpeg,
     })
     const text = String.fromCharCode(...stripped)
 
@@ -211,7 +215,7 @@ describe('screenshots in bug reports', () => {
     })
     const stripped = stripScreenshotMetadata({
       bytes: original,
-      type: 'image/png',
+      type: ScreenshotType.ImagePng,
     })
     const text = String.fromCharCode(...stripped)
 

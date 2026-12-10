@@ -4,6 +4,7 @@ import {
   groupDaysOff,
   sprintAvailability,
 } from '../../src/features/days-off/domain/days-off'
+import { DayOffKind } from '../../src/features/days-off/data/dto'
 
 interface OffProps {
   date: string
@@ -11,7 +12,11 @@ interface OffProps {
   note?: string | null
 }
 
-const off = ({ date, kind = 'vacation', note = null }: OffProps): DayOff => ({
+const off = ({
+  date,
+  kind = DayOffKind.Vacation,
+  note = null,
+}: OffProps): DayOff => ({
   date,
   kind,
   note,
@@ -26,7 +31,7 @@ describe('days off', () => {
         off({ date: '2026-11-16' }),
         off({ date: '2026-11-13' }),
         off({ date: '2026-11-17' }),
-        off({ date: '2026-11-18', kind: 'sick' }),
+        off({ date: '2026-11-18', kind: DayOffKind.Sick }),
       ],
       workingDays: WEEK,
     })
@@ -35,7 +40,7 @@ describe('days off', () => {
       {
         from: '2026-11-13',
         to: '2026-11-17',
-        kind: 'vacation',
+        kind: DayOffKind.Vacation,
         note: null,
         date: '2026-11-13',
         days: 3,
@@ -43,7 +48,7 @@ describe('days off', () => {
       {
         from: '2026-11-18',
         to: '2026-11-18',
-        kind: 'sick',
+        kind: DayOffKind.Sick,
         note: null,
         date: '2026-11-18',
         days: 1,
@@ -73,7 +78,7 @@ describe('days off', () => {
         sprint,
         workingDays: WEEK,
         daysOff: [
-          off({ date: '2026-11-11', kind: 'holiday' }),
+          off({ date: '2026-11-11', kind: DayOffKind.Holiday }),
           off({ date: '2026-11-16' }),
           off({ date: '2026-11-17' }),
           off({ date: '2026-11-14' }), // sobota: nie zmniejsza dni roboczych

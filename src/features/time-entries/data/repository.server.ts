@@ -26,6 +26,7 @@ import {
   stoppedValues,
   trimNeighbours,
   validateEntry,
+  EntryField,
 } from '#/features/time-entries/domain/entries'
 import type { TrimmedNeighbour } from '#/features/time-entries/domain/entries'
 
@@ -69,6 +70,7 @@ import { toEntry } from './mappers.server'
 
 import type { z } from 'zod'
 import { ErrorCode } from '#/shared/domain/error-code'
+import { FieldRequirement } from '#/features/task-types/domain/work-types'
 
 export type Row = typeof schema.timeEntries.$inferSelect
 
@@ -149,7 +151,7 @@ export async function check({
   // Wpisy dopisuje się za dziś i za dni, które minęły; przyszłość nie ma jeszcze przepracowanego czasu.
   const isFutureDate = input.workDate > todayIn({ timeZone: timezone })
   if (isFutureDate) {
-    throw invalid({ field: 'workDate' })
+    throw invalid({ field: EntryField.WorkDate })
   }
 
   const startsInFuture =
@@ -160,7 +162,7 @@ export async function check({
       nowTime: nowTimeIn({ timeZone: timezone }),
     })
   if (startsInFuture) {
-    throw invalid({ field: 'time' })
+    throw invalid({ field: EntryField.Time })
   }
 }
 
@@ -191,7 +193,7 @@ export async function checkNewEntryDate({
   const today = todayIn({ timeZone: timezone })
   const runsOnOtherDay = input.running && input.workDate !== today
   if (runsOnOtherDay) {
-    throw invalid({ field: 'workDate' })
+    throw invalid({ field: EntryField.WorkDate })
   }
 
   const oldest = addDays({ value: today, days: -(FREE_LIMITS.historyDays - 1) })
@@ -1143,9 +1145,9 @@ export async function updateNote({ scope, id, note }: UpdateNoteProps) {
         .select({ req: schema.taskTypes.descriptionRequirement })
         .from(schema.taskTypes)
         .where(eq(schema.taskTypes.id, entry.taskTypeId))
-      const requiresStoryPoints = type?.req === 'required'
+      const requiresStoryPoints = type?.req === FieldRequirement.Required
       if (requiresStoryPoints) {
-        throw invalid({ field: 'note' })
+        throw invalid({ field: EntryField.Note })
       }
     }
 

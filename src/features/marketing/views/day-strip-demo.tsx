@@ -4,8 +4,8 @@ import { TickingTime } from '#/components/brand/ticking-time'
 import {
   workKindColors,
   workKindOrder,
+  WorkKind,
 } from '#/features/task-types/domain/work-types'
-import type { WorkKind } from '#/features/task-types/domain/work-types'
 import { useFormat, useI18n, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { commonMessages } from '#/i18n/messages/common'
@@ -36,7 +36,7 @@ interface DemoEntry {
 const initialEntries: Array<DemoEntry> = [
   {
     id: 'e1',
-    kind: 'meeting',
+    kind: WorkKind.Meeting,
     title: 'standup',
     start: 0,
     duration: 15,
@@ -44,7 +44,7 @@ const initialEntries: Array<DemoEntry> = [
   },
   {
     id: 'e2',
-    kind: 'task',
+    kind: WorkKind.Task,
     title: 'payment',
     start: 15,
     duration: 130,
@@ -53,7 +53,7 @@ const initialEntries: Array<DemoEntry> = [
   },
   {
     id: 'e3',
-    kind: 'code_review',
+    kind: WorkKind.CodeReview,
     title: 'cr481',
     start: 145,
     duration: 25,
@@ -61,7 +61,7 @@ const initialEntries: Array<DemoEntry> = [
   },
   {
     id: 'e4',
-    kind: 'pair_programming',
+    kind: WorkKind.PairProgramming,
     title: 'pair',
     start: 210,
     duration: 60,
@@ -69,7 +69,7 @@ const initialEntries: Array<DemoEntry> = [
   },
   {
     id: 'e5',
-    kind: 'additional_work',
+    kind: WorkKind.AdditionalWork,
     title: 'hotfix',
     start: 270,
     duration: 40,
@@ -83,9 +83,19 @@ const templates: Array<{
   duration: number
   storyPoints: number
 }> = [
-  { kind: 'code_review', title: 'cr486', duration: 25, storyPoints: 0.5 },
-  { kind: 'meeting', title: 'refinement', duration: 30, storyPoints: 0.5 },
-  { kind: 'pair_programming', title: 'e2e', duration: 60, storyPoints: 1 },
+  { kind: WorkKind.CodeReview, title: 'cr486', duration: 25, storyPoints: 0.5 },
+  {
+    kind: WorkKind.Meeting,
+    title: 'refinement',
+    duration: 30,
+    storyPoints: 0.5,
+  },
+  {
+    kind: WorkKind.PairProgramming,
+    title: 'e2e',
+    duration: 60,
+    storyPoints: 1,
+  },
 ]
 
 const TIMER_TASK = {
@@ -165,7 +175,10 @@ export function DayStripDemo() {
     }
 
     if (timerRunning) {
-      byKind.set('task', (byKind.get('task') ?? 0) + runningMinutes)
+      byKind.set(
+        WorkKind.Task,
+        (byKind.get(WorkKind.Task) ?? 0) + runningMinutes,
+      )
       const isTimerNotCounted = !counted.has(TIMER_TASK.taskKey)
       if (isTimerNotCounted) {
         points += TIMER_TASK.storyPoints
@@ -211,7 +224,7 @@ export function DayStripDemo() {
         ...previous,
         {
           id: newId(),
-          kind: 'task',
+          kind: WorkKind.Task,
           title: TIMER_TASK.title,
           start: cursor,
           duration: Math.min(minutes, DAY_LENGTH - cursor),

@@ -2,10 +2,12 @@ import { useCallback } from 'react'
 import type { QueryKey } from '@tanstack/react-query'
 import { useMessages } from '#/i18n/context'
 import { workspacesMessages } from '#/i18n/messages/workspaces'
-import type { ApplyTo, R } from '#/shared/data/http'
+import type { R } from '#/shared/data/http'
 import { useDataMutation } from '#/shared/data/mutations'
 import type { ApplyKind } from '../domain/workspaces'
 import { useApplyTarget } from './apply-scope'
+import { ApplyPreference } from '#/shared/domain/apply'
+import type { ApplyTo } from '#/shared/domain/apply'
 
 interface Applied<TVars> {
   variables: TVars
@@ -56,7 +58,9 @@ export function useApplyMutation<TVars, TData>({
                 ? success(data, applied.variables)
                 : success
 
-            return applied.apply === 'all' ? `${text} ${messages.suffix}` : text
+            return applied.apply === ApplyPreference.All
+              ? `${text} ${messages.suffix}`
+              : text
           }
         : undefined,
       onSuccess: onSuccess
@@ -67,7 +71,7 @@ export function useApplyMutation<TVars, TData>({
   const { mutate: run, mutateAsync: runAsync } = inner
   const resolve = useCallback(
     async (variables: TVars) =>
-      asks && !asks(variables) ? ('this' as const) : target(kind),
+      asks && !asks(variables) ? ApplyPreference.This : target(kind),
     [asks, target, kind],
   )
   const mutate = useCallback(

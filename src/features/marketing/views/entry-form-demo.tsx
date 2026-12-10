@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import type { ComponentType, KeyboardEvent } from 'react'
 import { Check } from 'lucide-react'
-import { workKindColors } from '#/features/task-types/domain/work-types'
-import type { WorkKind } from '#/features/task-types/domain/work-types'
+import {
+  workKindColors,
+  WorkKind,
+} from '#/features/task-types/domain/work-types'
 import { useMessages } from '#/i18n/context'
 import { commonMessages } from '#/i18n/messages/common'
 import { marketingMessages } from '#/i18n/messages/marketing'
@@ -70,7 +72,7 @@ function buildForms({ copy, tabLabel }: BuildFormsProps) {
   return (
     [
       [
-        'task',
+        WorkKind.Task,
         [
           {
             kind: DemoField.Text,
@@ -93,7 +95,7 @@ function buildForms({ copy, tabLabel }: BuildFormsProps) {
         ],
       ],
       [
-        'code_review',
+        WorkKind.CodeReview,
         [
           {
             kind: DemoField.Text,
@@ -106,7 +108,7 @@ function buildForms({ copy, tabLabel }: BuildFormsProps) {
         ],
       ],
       [
-        'pair_programming',
+        WorkKind.PairProgramming,
         [
           {
             kind: DemoField.Text,
@@ -119,7 +121,7 @@ function buildForms({ copy, tabLabel }: BuildFormsProps) {
         ],
       ],
       [
-        'additional_work',
+        WorkKind.AdditionalWork,
         [
           {
             kind: DemoField.Text,
@@ -132,7 +134,7 @@ function buildForms({ copy, tabLabel }: BuildFormsProps) {
         ],
       ],
       [
-        'custom',
+        WorkKind.Custom,
         [
           {
             kind: DemoField.Text,
@@ -289,7 +291,7 @@ export function EntryFormDemo() {
   const forms = buildForms({
     copy: messages,
     tabLabel: (kind) =>
-      kind === 'custom' ? messages.customTab : workTypes[kind],
+      kind === WorkKind.Custom ? messages.customTab : workTypes[kind],
   })
   const [active, setActive] = useState(0)
   const form = forms[active] ?? forms[0]!

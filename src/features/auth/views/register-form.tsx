@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { useRegister } from '../controllers/use-register'
+import { useRegister, RegisterNext } from '../controllers/use-register'
 import {
   FormAlert,
   TextField,
@@ -8,18 +8,18 @@ import {
 import { Button } from '#/components/ui/button'
 import { useMessages } from '#/i18n/context'
 import { authMessages } from '#/i18n/messages/auth'
-import type { BillingInterval } from '#/features/billing/domain/plans'
+import { BillingInterval } from '#/features/billing/domain/plans'
 
 export interface RegisterFormProps {
-  next?: 'setup' | 'checkout'
+  next?: RegisterNext
   /** Płatność wybrana na cenniku (dla next=checkout). */
   interval?: BillingInterval
 }
 
 /** next: dokąd po założeniu konta — konfiguracja (domyślnie) albo koszyk planu Pro. */
 export function RegisterForm({
-  next = 'setup',
-  interval = 'year',
+  next = RegisterNext.Setup,
+  interval = BillingInterval.Year,
 }: RegisterFormProps) {
   const messages = useMessages({ dictionary: authMessages })
   const { form, formError, serverErrors, clearServerError } = useRegister({

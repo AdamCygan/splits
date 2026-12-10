@@ -26,10 +26,10 @@ import {
   useWorkspaceActions,
   useWorkspaces,
 } from '../controllers/use-workspaces'
-import { APPLY_PREFERENCES } from '../domain/workspaces'
-import type { ApplyPreference } from '../domain/workspaces'
 import { CopyDialog, WorkspaceDialog } from './workspace-dialog'
 import { WorkspaceMark } from './workspace-switcher'
+import type { ApplyPreference } from '#/shared/domain/apply'
+import { APPLY_PREFERENCES } from '#/shared/domain/apply'
 
 /** Ustawienia → Przestrzenie: lista, kolejność, kopiowanie, usuwanie i wybory „gdzie zastosować”. */
 export function WorkspacesSettings() {

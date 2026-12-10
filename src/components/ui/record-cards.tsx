@@ -4,6 +4,7 @@ import { useMessages } from '#/i18n/context'
 import { commonMessages } from '#/i18n/messages/common'
 import { cn } from '#/lib/utils'
 import { Select } from './controls'
+import { SortDir } from '#/shared/domain/sort'
 
 /**
  * Telefon: rekordy jako karty zamiast tabeli. Tabela zostaje od `sm` w górę
@@ -73,7 +74,7 @@ export interface SortOption<TColumn extends string> {
 export interface SortPickerProps<TColumn extends string> {
   options: ReadonlyArray<SortOption<TColumn>>
   column: TColumn
-  direction: 'asc' | 'desc'
+  direction: SortDir
   /** Ta sama kolumna odwraca kolejność, inna sortuje po niej (jak klik w nagłówek tabeli). */
   onSort: (column: TColumn) => void
   className?: string
@@ -88,7 +89,7 @@ export function SortPicker<TColumn extends string>({
   className,
 }: SortPickerProps<TColumn>) {
   const messages = useMessages({ dictionary: commonMessages }).sort
-  const isAscending = direction === 'asc'
+  const isAscending = direction === SortDir.Asc
   const Icon = isAscending ? ArrowUp : ArrowDown
 
   interface FindOptionProps {

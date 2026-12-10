@@ -6,6 +6,7 @@ import { useI18n, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { adminMessages } from '#/i18n/messages/admin'
 import type { SectionProps } from './account-section'
+import { UserDialog } from '#/features/admin/domain/admin'
 
 /**
  * Bezpieczeństwo konta: potwierdzenie i oczekująca zmiana e-maila, sposoby logowania,
@@ -93,7 +94,7 @@ export function SecuritySection({ viewModel }: SectionProps) {
                 size="sm"
                 variant="outline"
                 disabled={viewModel.busy}
-                onClick={() => viewModel.openDialog('twoFactor')}
+                onClick={() => viewModel.openDialog(UserDialog.TwoFactor)}
               >
                 {messages.disable2fa}
               </Button>

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { resolveApply } from '../domain/workspaces'
 import type { ApplyKind, ApplyTarget } from '../domain/workspaces'
 import { workspacesQuery } from '../data/queries'
+import { ApplyPreference } from '#/shared/domain/apply'
 
 const ASK_EVENT = 'ph:apply-ask'
 
@@ -30,7 +31,7 @@ export function askApply({ kind }: AskApplyProps) {
     window.dispatchEvent(new CustomEvent(ASK_EVENT, { detail }))
 
     if (!detail.handled) {
-      resolve('this')
+      resolve(ApplyPreference.This)
     }
   })
 }
@@ -65,7 +66,7 @@ export function useApplyTarget() {
   return useCallback(
     async (kind: ApplyKind): Promise<ApplyTarget | null> => {
       if (!data) {
-        return 'this'
+        return ApplyPreference.This
       }
 
       return (

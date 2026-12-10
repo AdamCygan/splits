@@ -8,6 +8,7 @@ import {
   isServerSide,
 } from '#/shared/domain/error-code'
 import type { ServerErrorCode } from '#/shared/domain/error-code'
+import { HttpMethod } from '../../src/lib/api-client'
 
 const serverCodes = Object.values(ErrorCode).filter(
   (code): code is ServerErrorCode =>
@@ -72,7 +73,7 @@ describe('api client failures', () => {
     const result = await apiRequest({
       path: '/api/v1/x',
       options: {
-        method: 'POST',
+        method: HttpMethod.POST,
         schema: z.undefined(),
         retryOnUnauthorized: false,
       },

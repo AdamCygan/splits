@@ -6,7 +6,7 @@ import { log } from '#/features/admin/data/shared.server'
 import type { UserRow } from '#/features/admin/data/shared.server'
 import { database } from '#/server/db/client'
 import { feedback, users } from '#/server/db/schema'
-import { accountEmail, sendEmail } from '#/server/email'
+import { accountEmail, sendEmail, EmailKind } from '#/server/email'
 import { serverEnv } from '#/server/env'
 import { notFound } from '#/server/http/errors'
 import { feedbackPage, feedbackUserAgent } from '../domain/feedback'
@@ -17,6 +17,12 @@ import type {
 } from './inputs.server'
 import { toAdminFeedback, toFeedback } from './mappers.server'
 import { screenshotsOf } from './screenshots.server'
+import { AdminActionKind } from '#/features/admin/domain/admin'
+import { Locale } from '#/i18n/config'
+import {
+  FeedbackInboxFilter,
+  FeedbackStatus,
+} from '#/features/feedback/domain/feedback'
 
 export type FeedbackBody = z.infer<typeof feedbackInput>
 export type AdminFeedbackFilterBody = z.infer<typeof adminFeedbackFilterInput>
@@ -83,11 +89,11 @@ async function notifyOwners({ userId, row }: NotifyOwnersProps) {
       const owner = ownerLocales.find(
         (candidate) => candidate.email.toLowerCase() === to,
       )
-      const locale = owner ? await localeOf({ userId: owner.id }) : 'en'
+      const locale = owner ? await localeOf({ userId: owner.id }) : Locale.En
 
       await sendEmail({
         email: accountEmail({
-          kind: 'feedbackNew',
+          kind: EmailKind.FeedbackNew,
           locale,
           to,
           variables: {
@@ -131,8 +137,11 @@ interface FilterWhereProps {
 
 const filterWhere = ({ filter }: FilterWhereProps): SQL | undefined =>
   and(
-    filter.status === 'open'
-      ? inArray(feedback.status, ['new', 'in_progress'])
+    filter.status === FeedbackInboxFilter.Open
+      ? inArray(feedback.status, [
+          FeedbackStatus.New,
+          FeedbackStatus.InProgress,
+        ])
       : filter.status
         ? eq(feedback.status, filter.status)
         : undefined,
@@ -229,7 +238,7 @@ export async function updateFeedback({
           transaction,
           admin,
           target: found.user,
-          action: 'feedback.updated',
+          action: AdminActionKind.FeedbackUpdated,
           detail: change.status,
         })
       }
@@ -240,7 +249,7 @@ export async function updateFeedback({
           transaction,
           admin,
           target: found.user,
-          action: 'feedback.replied',
+          action: AdminActionKind.FeedbackReplied,
         })
       }
 
@@ -256,7 +265,7 @@ export async function updateFeedback({
   if (replied) {
     await notify({
       user,
-      kind: 'feedbackReply',
+      kind: EmailKind.FeedbackReply,
       variables: {
         message: row.message.slice(0, 500),
         reply: row.reply ?? '',

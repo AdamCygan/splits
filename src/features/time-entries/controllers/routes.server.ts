@@ -23,7 +23,10 @@ import {
 } from '../data/repository.server'
 import { Hono } from 'hono'
 import type { TimeEntryInput } from '#/features/time-entries/data/dto'
-import { ENTRY_LIMITS } from '#/features/time-entries/domain/entries'
+import {
+  ENTRY_LIMITS,
+  EntryField,
+} from '#/features/time-entries/domain/entries'
 import { likePattern } from '#/features/tasks/domain/task-search'
 import type { AppEnv } from '#/server/http/context'
 import { invalid } from '#/server/http/errors'
@@ -210,7 +213,7 @@ export const entryRoutes = new Hono<AppEnv>()
     const note = input.note?.trim() ? input.note : null
     const isNoteTooLong = (note?.length ?? 0) > ENTRY_LIMITS.note
     if (isNoteTooLong) {
-      throw invalid({ field: 'note' })
+      throw invalid({ field: EntryField.Note })
     }
 
     return context.json(

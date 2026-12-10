@@ -19,11 +19,19 @@ import {
 import { workspaceShortcut } from '../domain/workspaces'
 import { WorkspaceDialog } from './workspace-dialog'
 import { WorkspaceMark } from './workspace-switcher'
+import { ApplyPreference } from '#/shared/domain/apply'
+import type { ApplyTo } from '#/shared/domain/apply'
 
 /**
  * Wszystko, co przestrzenie robią w tle panelu: skróty Alt+Shift+1…9, zgodność kart,
  * okno na start dnia, pytanie „gdzie zastosować” i okno nowej przestrzeni.
  */
+interface ApplyOption {
+  value: ApplyTo
+  label: string
+  hint: string | null
+}
+
 export function WorkspaceHosts() {
   useWorkspaceShortcuts()
   useWorkspaceTabsSync()
@@ -128,9 +136,9 @@ function ApplyDialog() {
   }
 
   const thing = messages.kinds[kind]
-  const options = [
+  const options: ReadonlyArray<ApplyOption> = [
     {
-      value: 'this' as const,
+      value: ApplyPreference.This,
       label: fmt({
         template: messages.apply.onlyHere,
         variables: { name: dialog.currentName },
@@ -138,7 +146,7 @@ function ApplyDialog() {
       hint: null,
     },
     {
-      value: 'all' as const,
+      value: ApplyPreference.All,
       label: messages.apply.everywhere,
       hint: messages.apply.everywhereHint,
     },

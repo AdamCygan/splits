@@ -6,13 +6,17 @@ import { createLocalStore } from './local-store'
  * (to wygoda jednej przeglądarki, nie ustawienie konta). Ciemny motyw dotyczy
  * tylko panelu /app: strona marketingowa jest projektowana na jasnym papierze.
  */
-export type Theme = 'system' | 'light' | 'dark'
-export const themes: readonly Theme[] = ['system', 'light', 'dark']
+export enum Theme {
+  System = 'system',
+  Light = 'light',
+  Dark = 'dark',
+}
+export const themes: readonly Theme[] = [Theme.System, Theme.Light, Theme.Dark]
 
 const store = createLocalStore<Theme>({
   key: 'ph-theme',
   values: themes,
-  fallback: 'system',
+  fallback: Theme.System,
 })
 
 export const readTheme = store.read
@@ -29,7 +33,7 @@ export interface ResolvedDarkProps {
 }
 
 export function resolvedDark({ theme = readTheme() }: ResolvedDarkProps = {}) {
-  return theme === 'dark' || (theme === 'system' && systemDark())
+  return theme === Theme.Dark || (theme === Theme.System && systemDark())
 }
 
 export interface ApplyThemeProps {
@@ -60,7 +64,7 @@ function subscribe(listener: () => void) {
   const media = window.matchMedia('(prefers-color-scheme: dark)')
 
   const onSystem = () => {
-    const followsSystem = readTheme() === 'system'
+    const followsSystem = readTheme() === Theme.System
     if (followsSystem) {
       applyTheme()
     }
@@ -77,7 +81,7 @@ function subscribe(listener: () => void) {
 }
 
 export function useTheme(): Theme {
-  return useSyncExternalStore(subscribe, readTheme, () => 'system')
+  return useSyncExternalStore(subscribe, readTheme, () => Theme.System)
 }
 
 /**

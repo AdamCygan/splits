@@ -3,8 +3,11 @@ import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { adminApi } from '../data/api'
 import type { AdminUserFilter } from '#/features/admin/data/dto'
-import { adminUsersCsv, nextAdminSort } from '#/features/admin/domain/admin'
-import type { AdminUserSort } from '#/features/admin/domain/admin'
+import {
+  adminUsersCsv,
+  nextAdminSort,
+  AdminUserSort,
+} from '#/features/admin/domain/admin'
 import { useCurrentUser } from '#/features/auth/data/session'
 import { useFormat, useMessages } from '#/i18n/context'
 import { adminMessages } from '#/i18n/messages/admin'
@@ -13,6 +16,7 @@ import { useErrorText } from '#/lib/use-error-text'
 import { activeUserFilters, pageCount, withoutEmpty } from '../domain/filters'
 import { adminStatsQuery, adminUsersQuery } from '../data/queries'
 import { useDebouncedFilter } from '#/shared/controllers/use-debounced-filter'
+import { SortDir } from '#/shared/domain/sort'
 
 export interface UsersPageOptions {
   /** Filtry z adresu strony (link do listy można komuś wysłać). */
@@ -49,7 +53,10 @@ export function useUsersPageViewModel({ filter, onFilter }: UsersPageOptions) {
     dependencies: [search, filter.q],
   })
 
-  const sort = { sort: filter.sort ?? 'created', dir: filter.dir ?? 'desc' }
+  const sort = {
+    sort: filter.sort ?? AdminUserSort.Created,
+    dir: filter.dir ?? SortDir.Desc,
+  }
 
   const usersValue = users.data?.items ?? []
   const total = users.data?.total ?? 0

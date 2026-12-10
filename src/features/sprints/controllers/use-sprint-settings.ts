@@ -2,10 +2,14 @@ import { useApplyMutation } from '#/features/workspaces/controllers/use-apply-mu
 import { useMessages } from '#/i18n/context'
 import { appMessages } from '#/i18n/messages/app'
 import { settingsMessages } from '#/i18n/messages/settings'
-import { markSetupStep } from '#/features/settings/controllers/setup-progress'
+import {
+  markSetupStep,
+  SetupStep,
+} from '#/features/settings/controllers/setup-progress'
 import { keys } from '#/shared/data/query-keys'
 import { sprintsApi } from '../data/api'
 import type { Sprint, SprintInput } from '../data/dto'
+import { ApplyKind } from '#/features/workspaces/domain/workspaces'
 
 /** Zapis kadencji sprintów (albo jej wyłączenie, gdy null). */
 export function useSaveCadence() {
@@ -13,12 +17,12 @@ export function useSaveCadence() {
   const app = useMessages({ dictionary: appMessages })
 
   return useApplyMutation({
-    kind: 'sprints',
+    kind: ApplyKind.Sprints,
     callback: sprintsApi.setCadence,
     options: {
       invalidate: [keys.cadence, keys.sprints],
       success: (result) => (result ? messages.scheduleSaved : app.status.saved),
-      onSuccess: () => markSetupStep({ step: 'sprints' }),
+      onSuccess: () => markSetupStep({ step: SetupStep.Sprints }),
     },
   })
 }
@@ -32,7 +36,7 @@ export function useRemoveSprint({ onRemoved }: RemoveSprintProps) {
   const messages = useMessages({ dictionary: settingsMessages }).sprints
 
   return useApplyMutation({
-    kind: 'sprints',
+    kind: ApplyKind.Sprints,
     callback: (id: string, apply) => sprintsApi.remove(id, apply),
     options: {
       invalidate: [keys.sprints],
@@ -54,7 +58,7 @@ export function useSaveSprint({ sprint, onSaved }: SaveSprintOptions) {
   const app = useMessages({ dictionary: appMessages })
 
   return useApplyMutation({
-    kind: 'sprints',
+    kind: ApplyKind.Sprints,
     callback: (input: SprintInput, apply) =>
       sprint
         ? sprintsApi.update(sprint.id, input, apply)

@@ -2,7 +2,11 @@ import { useId, useState } from 'react'
 import type { MouseEvent } from 'react'
 import { Panel } from '#/components/ui/panel'
 import { stackOrder } from '#/features/reports/domain/analytics'
-import { blockIndexAt, timelineAxis } from '#/features/day/domain/day-summary'
+import {
+  blockIndexAt,
+  timelineAxis,
+  DayBlockKind,
+} from '#/features/day/domain/day-summary'
 import type { DayBlock } from '#/features/day/domain/day-summary'
 import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
@@ -44,7 +48,7 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
                 type="button"
                 onClick={() =>
                   viewModel.openBlock({
-                    kind: 'work',
+                    kind: DayBlockKind.Work,
                     taskKey: untimedEntry.taskKey,
                   })
                 }
@@ -96,7 +100,7 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
       template: messages.block,
       variables: {
         name:
-          dayBlock.kind === 'break'
+          dayBlock.kind === DayBlockKind.Break
             ? messages.break
             : `${viewModel.typeOf(dayBlock.taskTypeId)?.name ?? ''}: ${dayBlock.title}`,
         from: format.time(dayBlock.start),
@@ -130,7 +134,7 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
             {workType.name}
           </li>
         ))}
-        {blocks.some((dayBlock) => dayBlock.kind === 'break') && (
+        {blocks.some((dayBlock) => dayBlock.kind === DayBlockKind.Break) && (
           <li className="flex items-center gap-1.5">
             <span
               aria-hidden
@@ -206,7 +210,7 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
               aria-hidden
               className={cn(
                 'pointer-events-none absolute border-x border-surface',
-                dayBlock.kind === 'break'
+                dayBlock.kind === DayBlockKind.Break
                   ? 'inset-y-3 rounded-sm'
                   : 'inset-y-0',
                 active === index && 'z-10 ring-2 ring-ink ring-offset-1',
@@ -215,7 +219,7 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
                 left: `${axis.x(dayBlock.start)}%`,
                 width: `max(3px, ${axis.x(dayBlock.end) - axis.x(dayBlock.start)}%)`,
                 background:
-                  dayBlock.kind === 'break'
+                  dayBlock.kind === DayBlockKind.Break
                     ? BREAK_FILL
                     : viewModel.colorOf(dayBlock.taskTypeId),
               }}
@@ -235,13 +239,15 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
             }}
           >
             <p className="font-semibold">
-              {current.kind === 'break' ? messages.break : current.title}
+              {current.kind === DayBlockKind.Break
+                ? messages.break
+                : current.title}
             </p>
             <p className="mt-0.5 text-ink-soft tabular-nums">
               {format.timeRange(current.start, current.end)},{' '}
               {format.minutes(current.minutes)}
             </p>
-            {current.kind === 'work' && (
+            {current.kind === DayBlockKind.Work && (
               <p className="mt-0.5 text-ink-soft">{messages.open}</p>
             )}
           </div>

@@ -32,7 +32,13 @@ const problemDetailsSchema = z.object({
   traceId: z.string().optional(),
 })
 
-type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+export enum HttpMethod {
+  GET = 'GET',
+  POST = 'POST',
+  PUT = 'PUT',
+  PATCH = 'PATCH',
+  DELETE = 'DELETE',
+}
 
 interface RequestOptions<T> {
   method?: HttpMethod
@@ -78,7 +84,7 @@ export async function apiRequest<T>({
   options,
 }: ApiRequestProps<T>): Promise<Result<ApiFailure, T>> {
   const {
-    method = 'GET',
+    method = HttpMethod.GET,
     body,
     schema,
     signal,

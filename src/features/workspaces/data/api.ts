@@ -7,7 +7,7 @@ import type {
   WorkspacePrefs,
   WorkspaceState,
 } from './dto'
-import { emptyResponse } from '#/lib/api-client'
+import { emptyResponse, HttpMethod } from '#/lib/api-client'
 import { z } from '#/lib/zod'
 import { get, send } from '#/shared/data/http'
 import type { R } from '#/shared/data/http'
@@ -29,48 +29,48 @@ export const workspacesApi: WorkspacesApi = {
   state: () => get({ path: '/workspaces', schema: workspaceStateSchema }),
   create: (input) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/workspaces',
       schema: workspaceSchema,
       body: input,
     }),
   update: (id, input) =>
     send({
-      method: 'PUT',
+      method: HttpMethod.PUT,
       path: `/workspaces/${id}`,
       schema: workspaceSchema,
       body: input,
     }),
   remove: (id) =>
     send({
-      method: 'DELETE',
+      method: HttpMethod.DELETE,
       path: `/workspaces/${id}`,
       schema: emptyResponse,
     }),
   reorder: (ids) =>
     send({
-      method: 'PUT',
+      method: HttpMethod.PUT,
       path: '/workspaces/order',
       schema: z.array(workspaceSchema),
       body: { ids },
     }),
   setCurrent: (id) =>
     send({
-      method: 'PUT',
+      method: HttpMethod.PUT,
       path: '/workspaces/current',
       schema: workspaceStateSchema,
       body: { id },
     }),
   copy: (id, input) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: `/workspaces/${id}/copy`,
       schema: emptyResponse,
       body: input,
     }),
   prefs: (input) =>
     send({
-      method: 'PUT',
+      method: HttpMethod.PUT,
       path: '/workspaces/prefs',
       schema: workspaceStateSchema,
       body: input,

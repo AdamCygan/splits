@@ -3,7 +3,11 @@ import { idSchema } from '#/shared/data/dto'
 
 /** Kontrakt API (task-statuses): typy DTO i schematy Zod sprawdzające odpowiedzi serwera. */
 
-export type StatusCategory = 'todo' | 'in_progress' | 'done'
+export enum StatusCategory {
+  Todo = 'todo',
+  InProgress = 'in_progress',
+  Done = 'done',
+}
 
 export interface TaskStatus {
   id: string
@@ -21,7 +25,7 @@ export type TaskStatusInput = Pick<TaskStatus, 'name' | 'category' | 'color'>
 export const statusSchema = z.object({
   id: idSchema,
   name: z.string(),
-  category: z.enum(['todo', 'in_progress', 'done']),
+  category: z.enum(StatusCategory),
   color: z.string(),
   isSystem: z.boolean(),
   isDefault: z.boolean(),

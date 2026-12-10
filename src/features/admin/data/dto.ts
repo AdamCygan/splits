@@ -1,16 +1,15 @@
 import type {
   AdminActionKind,
   AdminUserSort,
-  SortDir,
 } from '#/features/admin/domain/admin'
 import {
   activeSessionSchema,
   securityStatusSchema,
 } from '#/features/account/data/dto'
-import { planSchema } from '#/features/auth/data/dto'
-import type { PlanCode } from '#/features/auth/data/dto'
+import { planSchema, PlanCode } from '#/features/auth/data/dto'
 import { z } from '#/lib/zod'
 import { dateSchema, idSchema } from '#/shared/data/dto'
+import type { SortDir } from '#/shared/domain/sort'
 
 /** Kontrakt API (admin): typy DTO i schematy Zod sprawdzające odpowiedzi serwera. */
 
@@ -28,14 +27,27 @@ export type AdminAction = z.infer<typeof adminActionSchema>
 
 export type AdminActionPage = z.infer<typeof adminActionPageSchema>
 
+/** Stan konta w filtrze listy: aktywne, zablokowane albo demo. */
+export enum AccountStatusFilter {
+  Active = 'active',
+  Blocked = 'blocked',
+  Demo = 'demo',
+}
+
+/** Filtr 2FA: włączone albo wyłączone. */
+export enum TwoFactorFilter {
+  On = 'on',
+  Off = 'off',
+}
+
 /** Filtry listy kont (te same w adresie strony, w API i w eksporcie CSV). */
 export interface AdminUserFilter {
   q?: string
   plan?: PlanCode
-  status?: 'active' | 'blocked' | 'demo'
+  status?: AccountStatusFilter
   payment?: 'problem'
   email?: 'unverified'
-  twoFactor?: 'on' | 'off'
+  twoFactor?: TwoFactorFilter
   inactiveDays?: number
   sort?: AdminUserSort
   dir?: SortDir
@@ -79,7 +91,7 @@ export const adminUserSchema = z.object({
   subscription: z
     .object({
       status: z.string(),
-      plan: planSchema.default('pro'),
+      plan: planSchema.default(PlanCode.Pro),
       active: z.boolean(),
       currentPeriodEnd: z.string().nullable(),
       cancelAtPeriodEnd: z.boolean(),

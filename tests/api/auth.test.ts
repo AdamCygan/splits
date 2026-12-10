@@ -4,6 +4,7 @@ import { sha256 } from '../../src/features/auth/data/tokens.server'
 import { database } from '#/server/db/client'
 import { refreshTokens } from '#/server/db/schema'
 import { client, inSequence, numbered, registered, sample } from './helpers'
+import { Locale } from '../../src/i18n/config'
 
 interface Session {
   user: { id: string }
@@ -50,7 +51,7 @@ describe('auth', () => {
         username: `cookie${Date.now().toString(36)}`,
         email: `cookie${Date.now().toString(36)}@example.com`,
         password: 'correct horse 42',
-        locale: 'en',
+        locale: Locale.En,
       },
     )
     const [access, refresh] = ['access_token', 'refresh_token'].map((name) =>
@@ -184,7 +185,7 @@ describe('auth', () => {
       errors: Record<string, unknown>
     }>(
       '/auth/register',
-      { username: 'x', email: 'nope', password: 'short', locale: 'pl' },
+      { username: 'x', email: 'nope', password: 'short', locale: Locale.Pl },
       { 'Accept-Language': 'pl-PL,pl;q=0.9' },
     )
 

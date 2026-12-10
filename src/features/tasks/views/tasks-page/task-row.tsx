@@ -24,6 +24,7 @@ import { EstimateCell } from './estimate-cell'
 import { StatusIcon } from './status-icon'
 import type { TaskListItem, TasksViewModel } from '../../controllers/use-tasks'
 import { safeUrl } from '#/features/time-entries/domain/entries'
+import { TaskGrouping, TaskStatus } from '#/features/tasks/domain/task-list'
 
 export interface TaskRowViewProps {
   item: TaskListItem
@@ -53,7 +54,7 @@ export function TaskRowView({
             task={row}
             className={cn(
               'mr-2 font-semibold',
-              state === 'done' && 'text-ink-soft',
+              state === TaskStatus.Done && 'text-ink-soft',
             )}
           >
             {row.title}
@@ -81,14 +82,14 @@ export function TaskRowView({
               <span aria-hidden> · </span>
             </>
           )}
-          {viewModel.grouping !== 'kind' && (
+          {viewModel.grouping !== TaskGrouping.Kind && (
             <span className="mr-1.5 inline-flex items-center gap-1.5 align-middle">
               <ColorDot color={type?.color ?? 'var(--wt-custom)'} />
               {type?.name}
               <span aria-hidden>·</span>
             </span>
           )}
-          {viewModel.grouping !== 'day' && (
+          {viewModel.grouping !== TaskGrouping.Day && (
             <>
               {fmt({
                 template: messages.lastShort,
@@ -148,7 +149,7 @@ export function TaskRowView({
         <EstimateCell row={row} estimate={estimate} />
         {entry && (
           <div className="flex items-center gap-1 max-lg:ml-auto lg:justify-end">
-            {state !== 'done' && (
+            {state !== TaskStatus.Done && (
               <Button
                 size="sm"
                 variant="outline"
@@ -178,7 +179,7 @@ export function TaskRowView({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
-                {state === 'done' && (
+                {state === TaskStatus.Done && (
                   <DropdownMenuItem
                     disabled={viewModel.resumeBusy}
                     onSelect={() => viewModel.resume(entry)}

@@ -5,6 +5,7 @@ import type { GoalProgress } from '#/features/sprints/domain/sprint-stats'
 import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { panelMessages } from '#/i18n/messages/panel'
+import { GoalPace } from '#/features/sprints/domain/sprint-stats'
 
 export interface TimeGoalsProps {
   progress: ReadonlyArray<GoalProgress>
@@ -70,7 +71,7 @@ export function TimeGoals({ progress, types }: TimeGoalsProps) {
                   }}
                 />
                 {/* Gdzie powinno być przy równym tempie. */}
-                {goalProgress.status !== 'done' && (
+                {goalProgress.status !== GoalPace.Done && (
                   <span
                     aria-hidden
                     className="absolute inset-y-0 w-0.5 bg-ink"
@@ -81,7 +82,7 @@ export function TimeGoals({ progress, types }: TimeGoalsProps) {
                 )}
               </div>
               <p className="mt-1 text-sm text-ink-soft">
-                {goalProgress.status === 'done'
+                {goalProgress.status === GoalPace.Done
                   ? goalProgress.minutes > goalProgress.goal
                     ? fmt({
                         template: messages.over,
@@ -93,7 +94,7 @@ export function TimeGoals({ progress, types }: TimeGoalsProps) {
                       })
                     : messages.done
                   : `${fmt({ template: messages.left, variables: { time: format.minutes(goalProgress.left) } })}; ${
-                      goalProgress.status === 'onTrack'
+                      goalProgress.status === GoalPace.OnTrack
                         ? messages.onTrack
                         : fmt({
                             template: messages.behind,

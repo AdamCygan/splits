@@ -16,6 +16,7 @@ import type {
 import { z } from '#/lib/zod'
 import { get, queryString, send } from '#/shared/data/http'
 import type { R } from '#/shared/data/http'
+import { HttpMethod } from '#/lib/api-client'
 
 /** Zgłoszenia „Zgłoś problem / pomysł” i skrzynka zgłoszeń w panelu admina. */
 export interface FeedbackApi {
@@ -34,14 +35,14 @@ export interface FeedbackApi {
 export const feedbackApi: FeedbackApi = {
   send: (input) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/feedback',
       schema: feedbackSchema,
       body: input,
     }),
   attach: (id, image) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: `/feedback/${id}/screenshots`,
       schema: feedbackScreenshotSchema,
       body: image,
@@ -55,7 +56,7 @@ export const feedbackApi: FeedbackApi = {
       }),
     update: (id, change) =>
       send({
-        method: 'PATCH',
+        method: HttpMethod.PATCH,
         path: `/admin/feedback/${id}`,
         schema: adminFeedbackSchema,
         body: change,

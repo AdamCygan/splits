@@ -9,7 +9,11 @@ import {
   matchesTaskQuery,
   taskPeriodRange,
   taskStatus,
+  TaskStatusFilter,
+  TaskStatus,
+  TaskGrouping,
 } from '../../src/features/tasks/domain/task-list'
+import { EstimateStatus } from '../../src/features/sprints/domain/sprint-stats'
 
 interface RowProps {
   over: Partial<TaskRow>
@@ -69,7 +73,7 @@ describe('task list', () => {
 
   it('Should group by kind of work, most time first, keeping the order inside', () => {
     expect(
-      groupTaskList({ items, by: 'kind' }).map((taskGroup) => [
+      groupTaskList({ items, by: TaskGrouping.Kind }).map((taskGroup) => [
         taskGroup.key,
         taskGroup.minutes,
         taskGroup.items.map((item) => item.row.title),
@@ -82,9 +86,11 @@ describe('task list', () => {
 
   it('Should group by the day of last work, newest first, or not at all', () => {
     expect(
-      groupTaskList({ items, by: 'day' }).map((taskGroup) => taskGroup.key),
+      groupTaskList({ items, by: TaskGrouping.Day }).map(
+        (taskGroup) => taskGroup.key,
+      ),
     ).toEqual(['2026-11-25', '2026-11-20'])
-    expect(groupTaskList({ items, by: 'none' })).toEqual([
+    expect(groupTaskList({ items, by: TaskGrouping.None })).toEqual([
       { key: 'all', items, minutes: 375 },
     ])
   })
@@ -97,10 +103,21 @@ describe('task list', () => {
       'running',
     )
     expect(taskStatus({ row: items[1]!.row, finished })).toBe('open')
-    expect(matchesStatus({ status: 'running', filter: 'open' })).toBe(true)
-    expect(matchesStatus({ status: 'done', filter: 'open' })).toBe(false)
-    expect(matchesStatus({ status: 'done', filter: 'done' })).toBe(true)
-    expect(matchesStatus({ status: 'open', filter: 'all' })).toBe(true)
+    expect(
+      matchesStatus({
+        status: TaskStatus.Running,
+        filter: TaskStatusFilter.Open,
+      }),
+    ).toBe(true)
+    expect(
+      matchesStatus({ status: TaskStatus.Done, filter: TaskStatusFilter.Open }),
+    ).toBe(false)
+    expect(
+      matchesStatus({ status: TaskStatus.Done, filter: TaskStatusFilter.Done }),
+    ).toBe(true)
+    expect(
+      matchesStatus({ status: TaskStatus.Open, filter: TaskStatusFilter.All }),
+    ).toBe(true)
   })
 })
 
@@ -126,7 +143,7 @@ describe('task list filters and period', () => {
     running: false,
   }
   const rows = [
-    { row: base, estimate: { status: 'over' as const } },
+    { row: base, estimate: { status: EstimateStatus.Over } },
     {
       row: {
         ...base,
@@ -162,14 +179,14 @@ describe('task list filters and period', () => {
     expect(
       filterTaskRows({
         rows,
-        filters: { ...NO_TASK_FILTERS, estimate: 'over' },
+        filters: { ...NO_TASK_FILTERS, estimate: EstimateStatus.Over },
         finished: new Set(),
       })[0]?.row.key,
     ).toBe('a')
     expect(
       filterTaskRows({
         rows,
-        filters: { ...NO_TASK_FILTERS, status: 'done' },
+        filters: { ...NO_TASK_FILTERS, status: TaskStatusFilter.Done },
         finished: new Set(['b']),
       })[0]?.row.key,
     ).toBe('b')
@@ -181,7 +198,11 @@ describe('task list filters and period', () => {
     )
     expect(
       activeFilterCount({
-        filters: { ...NO_TASK_FILTERS, typeId: 'x', status: 'open' },
+        filters: {
+          ...NO_TASK_FILTERS,
+          typeId: 'x',
+          status: TaskStatusFilter.Open,
+        },
         choice: 'd90',
       }),
     ).toBe(3)

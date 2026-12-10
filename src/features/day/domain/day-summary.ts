@@ -4,6 +4,7 @@ import type { WorkBreak } from '#/features/breaks/data/dto'
 import { toMinutes } from '#/features/time-entries/domain/entries'
 import { groupTasks, taskGroupKey } from '#/features/reports/domain/report'
 import type { TaskRow } from '#/features/reports/domain/report'
+import { WorkKind } from '#/features/task-types/domain/work-types'
 
 /** Przedział w minutach od północy. */
 export interface MinuteRange {
@@ -11,10 +12,16 @@ export interface MinuteRange {
   end: number
 }
 
+/** Rodzaj odcinka na osi dnia. */
+export enum DayBlockKind {
+  Work = 'work',
+  Break = 'break',
+}
+
 /** Odcinek na osi dnia: sesja pracy albo przerwa, w minutach od północy. */
 export interface DayBlock {
   id: string
-  kind: 'work' | 'break'
+  kind: DayBlockKind
   start: number
   end: number
   minutes: number
@@ -75,7 +82,7 @@ export function daySummary({
 }: DaySummaryProps): DaySummary {
   const kind = new Map(types.map((type) => [type.id, type.kind]))
   const isMeeting = (timeEntry: TimeEntry) =>
-    kind.get(timeEntry.taskTypeId) === 'meeting'
+    kind.get(timeEntry.taskTypeId) === WorkKind.Meeting
   const tasks = groupTasks({ entries, types }).sort(
     (left, right) =>
       right.minutes - left.minutes || left.title.localeCompare(right.title),
@@ -94,7 +101,7 @@ export function daySummary({
   const blocks: Array<DayBlock> = [
     ...entries.filter(timed).map((timeEntry) => ({
       id: timeEntry.id,
-      kind: 'work' as const,
+      kind: DayBlockKind.Work,
       start: toMinutes({ time: timeEntry.startTime! }),
       end: Math.max(
         toMinutes({ time: timeEntry.endTime! }),
@@ -107,7 +114,7 @@ export function daySummary({
     })),
     ...breaks.filter(timed).map((workBreak) => ({
       id: workBreak.id,
-      kind: 'break' as const,
+      kind: DayBlockKind.Break,
       start: toMinutes({ time: workBreak.startTime! }),
       end: Math.max(
         toMinutes({ time: workBreak.endTime! }),
@@ -128,8 +135,8 @@ export function daySummary({
 
   for (const dayBlock of blocks) {
     const focus =
-      dayBlock.kind === 'work' &&
-      kind.get(dayBlock.taskTypeId ?? '') !== 'meeting'
+      dayBlock.kind === DayBlockKind.Work &&
+      kind.get(dayBlock.taskTypeId ?? '') !== WorkKind.Meeting
     if (focus) {
       run =
         run && dayBlock.start - run.end <= 5
@@ -140,7 +147,7 @@ export function daySummary({
       run = null
     }
 
-    const isWorkBlock = dayBlock.kind === 'work'
+    const isWorkBlock = dayBlock.kind === DayBlockKind.Work
     if (isWorkBlock) {
       const isTaskSwitch =
         previousTask !== null && dayBlock.taskKey !== previousTask

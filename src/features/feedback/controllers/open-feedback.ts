@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import type { FeedbackKind } from '../domain/feedback'
+import { FeedbackKind } from '../domain/feedback'
 
 const OPEN_EVENT = 'ph:feedback'
 
@@ -8,7 +8,9 @@ export interface OpenFeedbackProps {
 }
 
 /** Otwiera okno „Zgłoś problem / pomysł” z dowolnego miejsca (menu, paleta, strona Pomoc). */
-export function openFeedback({ kind = 'bug' }: OpenFeedbackProps = {}) {
+export function openFeedback({
+  kind = FeedbackKind.Bug,
+}: OpenFeedbackProps = {}) {
   window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: kind }))
 }
 

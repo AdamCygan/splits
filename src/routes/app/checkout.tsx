@@ -1,7 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { CheckoutPage } from '#/features/billing/views/checkout-page'
-import { isBillingInterval } from '#/features/billing/domain/plans'
-import type { BillingInterval } from '#/features/billing/domain/plans'
+import {
+  isBillingInterval,
+  BillingInterval,
+} from '#/features/billing/domain/plans'
 import { getLocale } from '#/i18n/locale'
 import { billingMessages } from '#/i18n/messages/billing'
 import { site } from '#/config/site'
@@ -14,7 +16,9 @@ interface CheckoutSearch {
 
 export const Route = createFileRoute('/app/checkout')({
   validateSearch: (search: Record<string, unknown>): CheckoutSearch => ({
-    interval: isBillingInterval(search.interval) ? search.interval : 'year',
+    interval: isBillingInterval(search.interval)
+      ? search.interval
+      : BillingInterval.Year,
     ...(search.canceled === true ||
     search.canceled === '1' ||
     search.canceled === 1

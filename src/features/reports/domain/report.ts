@@ -1,4 +1,4 @@
-import type { FieldRequirement, TaskType } from '#/features/task-types/data/dto'
+import type { TaskType } from '#/features/task-types/data/dto'
 import type { TimeEntry } from '#/features/time-entries/data/dto'
 import {
   addDays,
@@ -10,6 +10,8 @@ import { toCsv } from '#/shared/domain/csv'
 import { elapsedSeconds } from '#/features/time-entries/domain/entries'
 import { extractTaskKey } from '#/features/task-types/domain/rules'
 import { maxEstimate, maxPoints } from '#/features/tasks/domain/summary'
+import { SortDir } from '#/shared/domain/sort'
+import { FieldRequirement } from '#/features/task-types/domain/work-types'
 
 /** Jeden wiersz raportu: zadanie (wszystkie jego wpisy w okresie) z SP i czasem. */
 export interface TaskRow {
@@ -80,7 +82,7 @@ export interface CountsSpProps {
 
 /** SP liczą się w raporcie tylko dla typów, które mają SP (ukryte = zawsze bez SP). */
 export function countsSp({ requirement }: CountsSpProps) {
-  return requirement !== 'hidden'
+  return requirement !== FieldRequirement.Hidden
 }
 
 export interface SpForTypeProps {
@@ -91,7 +93,8 @@ export interface SpForTypeProps {
 
 /** Wartość SP do zapisania dla typu: typ bez SP zawsze dostaje null. */
 export function spForType({ type, value }: SpForTypeProps): number | null {
-  const ignoresStoryPoints = !type || type.storyPointsRequirement === 'hidden'
+  const ignoresStoryPoints =
+    !type || type.storyPointsRequirement === FieldRequirement.Hidden
   if (ignoresStoryPoints) {
     return null
   }
@@ -102,7 +105,7 @@ export function spForType({ type, value }: SpForTypeProps): number | null {
     return points
   }
 
-  return type.storyPointsRequirement === 'required' ? 1 : null
+  return type.storyPointsRequirement === FieldRequirement.Required ? 1 : null
 }
 
 export interface GroupTasksProps {
@@ -280,12 +283,17 @@ export function byType({ rows, typeOrder }: ByTypeProps): Array<TypeRow> {
   )
 }
 
-export type TaskSort = 'minutes' | 'storyPoints' | 'title' | 'last'
+export enum TaskSort {
+  Minutes = 'minutes',
+  StoryPoints = 'storyPoints',
+  Title = 'title',
+  Last = 'last',
+}
 
 export interface SortRowsProps {
   rows: ReadonlyArray<TaskRow>
   by: TaskSort
-  direction: 'asc' | 'desc'
+  direction: SortDir
 }
 
 export function sortRows({
@@ -293,24 +301,24 @@ export function sortRows({
   by,
   direction,
 }: SortRowsProps): Array<TaskRow> {
-  const sign = direction === 'asc' ? 1 : -1
+  const sign = direction === SortDir.Asc ? 1 : -1
 
   interface ValueProps {
     taskRow: TaskRow
   }
 
   const value = ({ taskRow }: ValueProps) =>
-    by === 'storyPoints'
+    by === TaskSort.StoryPoints
       ? (taskRow.storyPoints ?? -1)
-      : by === 'minutes'
+      : by === TaskSort.Minutes
         ? taskRow.minutes
         : 0
 
   return [...rows].sort((left, right) => {
     const diff =
-      by === 'title'
+      by === TaskSort.Title
         ? left.title.localeCompare(right.title)
-        : by === 'last'
+        : by === TaskSort.Last
           ? left.last.localeCompare(right.last)
           : value({ taskRow: left }) - value({ taskRow: right })
 
@@ -324,7 +332,7 @@ export function sortRows({
 
 export interface SortState {
   by: TaskSort
-  dir: 'asc' | 'desc'
+  dir: SortDir
 }
 
 export interface NextSortProps {
@@ -335,8 +343,8 @@ export interface NextSortProps {
 /** Klik w nagłówek: ta sama kolumna odwraca kierunek, nowa startuje od naturalnego (tytuł A→Z, liczby malejąco). */
 export const nextSort = ({ sort, by }: NextSortProps): SortState =>
   sort.by === by
-    ? { by, dir: sort.dir === 'asc' ? 'desc' : 'asc' }
-    : { by, dir: by === 'title' ? 'asc' : 'desc' }
+    ? { by, dir: sort.dir === SortDir.Asc ? SortDir.Desc : SortDir.Asc }
+    : { by, dir: by === TaskSort.Title ? SortDir.Asc : SortDir.Desc }
 
 export interface WithElapsedProps {
   entries: ReadonlyArray<TimeEntry>
@@ -457,8 +465,13 @@ export const REPORT_PRESETS: ReadonlyArray<PeriodPreset> = [
   PeriodPreset.Last30,
 ]
 
+/** Własny zakres dat wybrany w kalendarzu (poza gotowymi okresami). */
+export enum CustomPeriod {
+  Custom = 'custom',
+}
+
 /** Okres raportu: sprint, gotowy zakres kalendarza albo własne daty. */
-export type ReportPeriod = `sprint:${string}` | PeriodPreset | 'custom'
+export type ReportPeriod = `sprint:${string}` | PeriodPreset | CustomPeriod
 
 export interface ReportRangeOptions {
   period: ReportPeriod
@@ -484,7 +497,7 @@ export function reportRange({ options }: ReportRangeProps): {
   const { period, sprint, oldest } = options
   const requested: ReportRange = sprint
     ? { from: sprint.startsOn, to: sprint.endsOn }
-    : period === 'custom'
+    : period === CustomPeriod.Custom
       ? options.custom
       : presetRange({
           preset: period as PeriodPreset,

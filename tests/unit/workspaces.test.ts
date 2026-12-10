@@ -7,6 +7,11 @@ import {
   workspaceForDigit,
   workspaceShortcut,
 } from '#/features/workspaces/domain/workspaces'
+import {
+  CopyKind,
+  ApplyKind,
+} from '../../src/features/workspaces/domain/workspaces'
+import { ApplyPreference } from '../../src/shared/domain/apply'
 
 describe('shouldAskToday', () => {
   const base = {
@@ -35,26 +40,38 @@ describe('shouldAskToday', () => {
 describe('resolveApply', () => {
   it('Should change only the current workspace when there is just one', () => {
     expect(
-      resolveApply({ prefs: { tags: 'all' }, kind: 'tags', workspaceCount: 1 }),
+      resolveApply({
+        prefs: { [ApplyKind.Tags]: ApplyPreference.All },
+        kind: ApplyKind.Tags,
+        workspaceCount: 1,
+      }),
     ).toBe('this')
   })
 
   it('Should follow the saved choice and return null when it has to ask', () => {
     expect(
-      resolveApply({ prefs: { tags: 'all' }, kind: 'tags', workspaceCount: 2 }),
+      resolveApply({
+        prefs: { [ApplyKind.Tags]: ApplyPreference.All },
+        kind: ApplyKind.Tags,
+        workspaceCount: 2,
+      }),
     ).toBe('all')
     expect(
       resolveApply({
-        prefs: { tags: 'this' },
-        kind: 'tags',
+        prefs: { [ApplyKind.Tags]: ApplyPreference.This },
+        kind: ApplyKind.Tags,
         workspaceCount: 3,
       }),
     ).toBe('this')
     expect(
-      resolveApply({ prefs: {}, kind: 'tags', workspaceCount: 2 }),
+      resolveApply({ prefs: {}, kind: ApplyKind.Tags, workspaceCount: 2 }),
     ).toBeNull()
     expect(
-      resolveApply({ prefs: { tags: 'ask' }, kind: 'tags', workspaceCount: 2 }),
+      resolveApply({
+        prefs: { [ApplyKind.Tags]: ApplyPreference.Ask },
+        kind: ApplyKind.Tags,
+        workspaceCount: 2,
+      }),
     ).toBeNull()
   })
 })
@@ -78,15 +95,14 @@ describe('workspace shortcuts', () => {
 
 describe('copying between workspaces', () => {
   it('Should bring work types along with templates', () => {
-    expect(copyNeeds({ kinds: ['templates'] })).toEqual([
+    expect(copyNeeds({ kinds: [CopyKind.Templates] })).toEqual([
       'templates',
       'workTypes',
     ])
-    expect(copyNeeds({ kinds: ['templates', 'workTypes'] })).toEqual([
-      'templates',
-      'workTypes',
-    ])
-    expect(copyNeeds({ kinds: ['tags'] })).toEqual(['tags'])
+    expect(
+      copyNeeds({ kinds: [CopyKind.Templates, CopyKind.WorkTypes] }),
+    ).toEqual(['templates', 'workTypes'])
+    expect(copyNeeds({ kinds: [CopyKind.Tags] })).toEqual(['tags'])
   })
 
   it('Should name a copy uniquely within the 40-character limit', () => {

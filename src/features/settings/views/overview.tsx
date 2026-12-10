@@ -9,16 +9,15 @@ import { scaleQuery } from '#/features/story-points/data/queries'
 import { settingsQuery } from '../data/queries'
 import { taskTypesQuery } from '#/features/task-types/data/queries'
 import { templatesQuery } from '#/features/templates/data/queries'
-import { useSetupSteps } from '../controllers/setup-progress'
-import type { SetupStep } from '../controllers/setup-progress'
+import { useSetupSteps, SetupStep } from '../controllers/setup-progress'
 import { SectionHeader } from './ui'
 
 const stepRoutes: Record<SetupStep, string> = {
-  workday: '/app/settings/workday',
-  sprints: '/app/settings/sprints',
-  storyPoints: '/app/settings/story-points',
-  workTypes: '/app/settings/work-types',
-  templates: '/app/settings/templates',
+  [SetupStep.Workday]: '/app/settings/workday',
+  [SetupStep.Sprints]: '/app/settings/sprints',
+  [SetupStep.StoryPoints]: '/app/settings/story-points',
+  [SetupStep.WorkTypes]: '/app/settings/work-types',
+  [SetupStep.Templates]: '/app/settings/templates',
 }
 
 /** Przegląd: lista kroków na start z podsumowaniem tego, co już ustawione. */
@@ -47,8 +46,8 @@ export function SettingsOverview() {
   const steps: Array<{ id: SetupStep; done: boolean; summary: string | null }> =
     [
       {
-        id: 'workday',
-        done: marked.includes('workday'),
+        id: SetupStep.Workday,
+        done: marked.includes(SetupStep.Workday),
         summary: settings
           ? fmt({
               template: messages.overview.steps.workday.done,
@@ -62,8 +61,8 @@ export function SettingsOverview() {
           : null,
       },
       {
-        id: 'sprints',
-        done: marked.includes('sprints') || Boolean(cadence),
+        id: SetupStep.Sprints,
+        done: marked.includes(SetupStep.Sprints) || Boolean(cadence),
         summary: cadence
           ? fmt({
               template: messages.overview.steps.sprints.done,
@@ -75,15 +74,15 @@ export function SettingsOverview() {
           : null,
       },
       {
-        id: 'storyPoints',
-        done: marked.includes('storyPoints'),
+        id: SetupStep.StoryPoints,
+        done: marked.includes(SetupStep.StoryPoints),
         summary: scale
           ? format.plural(messages.counts.scaleValues, scale.length)
           : null,
       },
       {
-        id: 'workTypes',
-        done: marked.includes('workTypes'),
+        id: SetupStep.WorkTypes,
+        done: marked.includes(SetupStep.WorkTypes),
         summary: types
           ? format.plural(
               messages.counts.workTypes,
@@ -92,8 +91,9 @@ export function SettingsOverview() {
           : null,
       },
       {
-        id: 'templates',
-        done: marked.includes('templates') || (templates?.length ?? 0) > 0,
+        id: SetupStep.Templates,
+        done:
+          marked.includes(SetupStep.Templates) || (templates?.length ?? 0) > 0,
         summary: templates?.length
           ? format.plural(messages.counts.templates, templates.length)
           : null,

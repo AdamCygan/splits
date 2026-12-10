@@ -3,6 +3,7 @@ import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { commonMessages } from '#/i18n/messages/common'
 import { marketingMessages } from '#/i18n/messages/marketing'
+import { WorkKind } from '#/features/task-types/domain/work-types'
 
 const chips = [
   ['task', 'var(--wt-task)'],
@@ -51,7 +52,7 @@ export function HeroVisual() {
             <span
               key={kind}
               className={
-                kind === 'code_review'
+                kind === WorkKind.CodeReview
                   ? 'inline-flex items-center gap-2 rounded-full bg-[var(--ink-fixed)] px-3 py-1.5 text-sm font-medium text-white ring-[3px] ring-wt-review/40'
                   : 'inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm font-medium text-ink-soft'
               }

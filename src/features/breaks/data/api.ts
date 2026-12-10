@@ -2,7 +2,7 @@ import { workBreakSchema } from './dto'
 import type { WorkBreak, WorkBreakInput } from './dto'
 import { timeEntrySchema } from '#/features/time-entries/data/dto'
 import type { TimeEntry } from '#/features/time-entries/data/dto'
-import { emptyResponse } from '#/lib/api-client'
+import { emptyResponse, HttpMethod } from '#/lib/api-client'
 import { z } from '#/lib/zod'
 import { get, send } from '#/shared/data/http'
 import type { R } from '#/shared/data/http'
@@ -35,7 +35,7 @@ export const breaksApi: BreaksApi = {
     get({ path: '/breaks/running', schema: workBreakSchema.nullable() }),
   start: () =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/breaks/start',
       schema: z.object({
         break: workBreakSchema,
@@ -44,7 +44,7 @@ export const breaksApi: BreaksApi = {
     }),
   end: (id, resume) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: `/breaks/${id}/end`,
       schema: z.object({
         break: workBreakSchema,
@@ -54,18 +54,22 @@ export const breaksApi: BreaksApi = {
     }),
   add: (input) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/breaks',
       schema: workBreakSchema,
       body: input,
     }),
   update: (id, input) =>
     send({
-      method: 'PATCH',
+      method: HttpMethod.PATCH,
       path: `/breaks/${id}`,
       schema: workBreakSchema,
       body: input,
     }),
   remove: (id) =>
-    send({ method: 'DELETE', path: `/breaks/${id}`, schema: emptyResponse }),
+    send({
+      method: HttpMethod.DELETE,
+      path: `/breaks/${id}`,
+      schema: emptyResponse,
+    }),
 }

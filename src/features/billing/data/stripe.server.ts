@@ -1,8 +1,11 @@
+import { PlanCode } from '#/features/auth/data/dto'
 import Stripe from 'stripe'
 import { serverEnv } from '#/server/env'
 import { ApiError } from '#/server/http/errors'
-import { isBillingInterval } from '#/features/billing/domain/plans'
-import type { BillingInterval } from '#/features/billing/domain/plans'
+import {
+  isBillingInterval,
+  BillingInterval,
+} from '#/features/billing/domain/plans'
 import { ErrorCode } from '#/shared/domain/error-code'
 
 /**
@@ -42,8 +45,8 @@ export const billingEnabled = () => serverEnv.stripe !== null || client !== null
 
 /** Ceny w Stripe mają stałe lookup key, więc w kodzie nie trzeba trzymać id cen (price_…). */
 export const PRICE_LOOKUP_KEYS: Readonly<Record<BillingInterval, string>> = {
-  month: 'timeblame_pro_monthly',
-  year: 'timeblame_pro_yearly',
+  [BillingInterval.Month]: 'timeblame_pro_monthly',
+  [BillingInterval.Year]: 'timeblame_pro_yearly',
 }
 /** Dawna cena roczna (24 USD): obecni subskrybenci zostają na niej z pełnym Pro. */
 const LEGACY_PRO_KEYS = ['splits_pro_yearly']
@@ -55,7 +58,7 @@ interface PriceOverrideProps {
 }
 
 const priceOverride = ({ interval }: PriceOverrideProps) =>
-  interval === 'month'
+  interval === BillingInterval.Month
     ? serverEnv.stripe?.priceProMonthly
     : serverEnv.stripe?.priceProYearly
 
@@ -112,12 +115,12 @@ export function planForPrice({ price }: PlanForPriceProps) {
   const keys = [...Object.values(PRICE_LOOKUP_KEYS), ...LEGACY_PRO_KEYS]
   const isKnownKey = price.lookup_key && keys.includes(price.lookup_key)
   if (isKnownKey) {
-    return 'pro' as const
+    return PlanCode.Pro
   }
 
-  const isProPrice = price.metadata?.plan === 'pro'
+  const isProPrice = price.metadata?.plan === PlanCode.Pro
   if (isProPrice) {
-    return 'pro' as const
+    return PlanCode.Pro
   }
 
   const overrides = [
@@ -126,7 +129,7 @@ export function planForPrice({ price }: PlanForPriceProps) {
   ]
   const isOverride = overrides.includes(price.id)
   if (isOverride) {
-    return 'pro' as const
+    return PlanCode.Pro
   }
 
   return null
@@ -147,16 +150,17 @@ export function intervalOfPrice({
   }
 
   // Bez danych o okresie: rozpoznaj po lookup key (stare ceny były tylko roczne).
-  const isMonthlyKey = price.lookup_key === PRICE_LOOKUP_KEYS.month
+  const isMonthlyKey =
+    price.lookup_key === PRICE_LOOKUP_KEYS[BillingInterval.Month]
   if (isMonthlyKey) {
-    return 'month'
+    return BillingInterval.Month
   }
 
   const isYearlyKey =
-    price.lookup_key === PRICE_LOOKUP_KEYS.year ||
+    price.lookup_key === PRICE_LOOKUP_KEYS[BillingInterval.Year] ||
     LEGACY_PRO_KEYS.includes(price.lookup_key ?? '')
   if (isYearlyKey) {
-    return 'year'
+    return BillingInterval.Year
   }
 
   return null

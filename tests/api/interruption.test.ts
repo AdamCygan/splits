@@ -5,6 +5,7 @@ import {
   toMinutes,
 } from '../../src/features/time-entries/domain/entries'
 import { registered } from './helpers'
+import { WorkKind } from '../../src/features/task-types/domain/work-types'
 
 interface Entry {
   id: string
@@ -53,7 +54,7 @@ async function withTaskTimer() {
     '/time-entries/timer',
     {
       ...base,
-      taskTypeId: typeId({ kind: 'task' }),
+      taskTypeId: typeId({ kind: WorkKind.Task }),
       title: 'PAY-7 Checkout',
       storyPoints: 2,
       startTime: ago({ minutes: 60 }),
@@ -67,7 +68,7 @@ async function withTaskTimer() {
   const meeting = (startTime: string, endTime: string) =>
     account.apiClient.post<Entry>('/time-entries', {
       ...base,
-      taskTypeId: typeId({ kind: 'meeting' }),
+      taskTypeId: typeId({ kind: WorkKind.Meeting }),
       title: 'Stand-up',
       storyPoints: null,
       startTime,

@@ -1,26 +1,27 @@
-import { PRO_PRICES } from '#/features/billing/domain/plans'
+import { PRO_PRICES, BillingInterval } from '#/features/billing/domain/plans'
 import { toCsv } from '#/shared/domain/csv'
 import { rolesLabel } from '#/shared/domain/roles'
+import { SortDir } from '#/shared/domain/sort'
 
 /** Rodzaje wpisów w dzienniku zmian panelu admina (filtr i opisy w panelu). */
-export const ADMIN_ACTION_KINDS = [
-  'plan.changed',
-  'role.changed',
-  'user.blocked',
-  'user.unblocked',
-  'sessions.revoked',
-  'session.revoked',
-  'email.verification_sent',
-  'email.change_canceled',
-  'two_factor.disabled',
-  'invoices.viewed',
-  'users.exported',
-  'user.deleted',
-  'feedback.updated',
-  'feedback.replied',
-] as const
+export enum AdminActionKind {
+  PlanChanged = 'plan.changed',
+  RoleChanged = 'role.changed',
+  UserBlocked = 'user.blocked',
+  UserUnblocked = 'user.unblocked',
+  SessionsRevoked = 'sessions.revoked',
+  SessionRevoked = 'session.revoked',
+  EmailVerificationSent = 'email.verification_sent',
+  EmailChangeCanceled = 'email.change_canceled',
+  TwoFactorDisabled = 'two_factor.disabled',
+  InvoicesViewed = 'invoices.viewed',
+  UsersExported = 'users.exported',
+  UserDeleted = 'user.deleted',
+  FeedbackUpdated = 'feedback.updated',
+  FeedbackReplied = 'feedback.replied',
+}
 
-export type AdminActionKind = (typeof ADMIN_ACTION_KINDS)[number]
+export const ADMIN_ACTION_KINDS = Object.values(AdminActionKind)
 
 export interface MonthlyRecurringProps {
   monthly: number
@@ -33,7 +34,8 @@ export interface MonthlyRecurringProps {
  */
 export const monthlyRecurring = ({ monthly, yearly }: MonthlyRecurringProps) =>
   Math.round(
-    monthly * PRO_PRICES.month * 100 + (yearly * PRO_PRICES.year * 100) / 12,
+    monthly * PRO_PRICES[BillingInterval.Month] * 100 +
+      (yearly * PRO_PRICES[BillingInterval.Year] * 100) / 12,
   )
 
 export interface ConversionRateProps {
@@ -56,18 +58,17 @@ export const isPaymentProblem = ({ status }: IsPaymentProblemProps) =>
   (PAYMENT_PROBLEM_STATUSES as ReadonlyArray<string>).includes(status ?? '')
 
 /** Kolumny, po których da się sortować listę kont. */
-export const ADMIN_USER_SORTS = [
-  'created',
-  'name',
-  'email',
-  'plan',
-  'lastLogin',
-  'lastActive',
-  'entries',
-] as const
+export enum AdminUserSort {
+  Created = 'created',
+  Name = 'name',
+  Email = 'email',
+  Plan = 'plan',
+  LastLogin = 'lastLogin',
+  LastActive = 'lastActive',
+  Entries = 'entries',
+}
 
-export type AdminUserSort = (typeof ADMIN_USER_SORTS)[number]
-export type SortDir = 'asc' | 'desc'
+export const ADMIN_USER_SORTS = Object.values(AdminUserSort)
 
 export interface AdminSortState {
   sort: AdminUserSort
@@ -86,12 +87,15 @@ export function nextAdminSort({
 }: NextAdminSortProps): AdminSortState {
   const isSameSort = current.sort === sort
   if (isSameSort) {
-    const dir = current.dir === 'asc' ? 'desc' : 'asc'
+    const dir = current.dir === SortDir.Asc ? SortDir.Desc : SortDir.Asc
 
     return { sort, dir }
   }
 
-  const dir = sort === 'name' || sort === 'email' ? 'asc' : 'desc'
+  const dir =
+    sort === AdminUserSort.Name || sort === AdminUserSort.Email
+      ? SortDir.Asc
+      : SortDir.Desc
 
   return { sort, dir }
 }
@@ -167,4 +171,11 @@ export function adminUsersCsv({ rows }: AdminUsersCsvProps) {
       ]),
     ],
   })
+}
+
+/** Okno potwierdzenia na stronie konta w panelu admina. */
+export enum UserDialog {
+  Block = 'block',
+  Delete = 'delete',
+  TwoFactor = 'twoFactor',
 }

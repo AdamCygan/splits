@@ -3,7 +3,10 @@ import type { Scope } from '#/server/db/scope'
 import type { TaskStatusInput } from './dto'
 import { toStatus } from './mappers.server'
 import { FREE_LIMITS } from '#/features/billing/domain/plans'
-import { assertFreeSlot } from '#/features/billing/data/limits.server'
+import {
+  assertFreeSlot,
+  FreeLimitCode,
+} from '#/features/billing/data/limits.server'
 import { database } from '#/server/db/client'
 import type { Tx } from '#/server/db/client'
 import { countRows, lowerName, reorder } from '#/server/db/helpers'
@@ -101,7 +104,7 @@ const freeStatusSlot = ({ transaction, scope }: FreeStatusSlotProps) =>
     userId: scope.userId,
     count: () => activeStatuses({ transaction, scope }),
     limit: FREE_LIMITS.statuses,
-    code: 'plan.limit_statuses',
+    code: FreeLimitCode.Statuses,
   })
 
 export interface GetStatusesProps {

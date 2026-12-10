@@ -11,6 +11,10 @@ import { ApiError, conflict, invalid, notFound } from '#/server/http/errors'
 import { toTaskType } from './mappers.server'
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm'
 import { ErrorCode } from '#/shared/domain/error-code'
+import {
+  WorkKind,
+  FieldRequirement,
+} from '#/features/task-types/domain/work-types'
 
 export interface OwnTaskTypeProps {
   transaction: Tx
@@ -85,13 +89,14 @@ export interface CleanTypeProps {
 
 /** Typ bez SP nie ma wartości domyślnej, a typ z wymaganymi SP musi ją mieć. */
 export function cleanType({ input }: CleanTypeProps): TaskTypeInput {
-  const hidesStoryPoints = input.storyPointsRequirement === 'hidden'
+  const hidesStoryPoints =
+    input.storyPointsRequirement === FieldRequirement.Hidden
   if (hidesStoryPoints) {
     return { ...input, defaultStoryPoints: null }
   }
 
   const lacksRequiredDefault =
-    input.storyPointsRequirement === 'required' &&
+    input.storyPointsRequirement === FieldRequirement.Required &&
     input.defaultStoryPoints === null
   if (lacksRequiredDefault) {
     throw invalid({ field: 'defaultStoryPoints' })
@@ -167,7 +172,7 @@ export async function createTaskType({ scope, input }: CreateTaskTypeProps) {
       .values({
         ...input,
         ...owner({ scope }),
-        kind: 'custom',
+        kind: WorkKind.Custom,
         isSystem: false,
         sortOrder: count,
       })

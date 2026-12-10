@@ -1,5 +1,6 @@
 import type { Dictionary } from '#/i18n/context'
 import type { LegalDoc } from './types'
+import { Locale } from '#/i18n/config'
 
 /** Polityka prywatności (art. 13 i 14 RODO). */
 const polish: LegalDoc = {
@@ -282,4 +283,7 @@ const english: LegalDoc = {
   ],
 }
 
-export const privacyDoc: Dictionary<LegalDoc> = { en: english, pl: polish }
+export const privacyDoc: Dictionary<LegalDoc> = {
+  [Locale.En]: english,
+  [Locale.Pl]: polish,
+}

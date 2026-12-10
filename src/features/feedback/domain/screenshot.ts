@@ -1,3 +1,8 @@
+export enum ScreenshotType {
+  ImagePng = 'image/png',
+  ImageJpeg = 'image/jpeg',
+}
+
 /**
  * Zrzuty ekranu w zgłoszeniach. Serwer nie wierzy nagłówkowi Content-Type ani nazwie pliku:
  * typ rozpoznaje po pierwszych bajtach (magic bytes), wymiary czyta z nagłówka obrazu, a przed
@@ -5,8 +10,7 @@
  * Wszystko tu jest czyste: same bajty na wejściu i na wyjściu, bez dekodowania pikseli.
  */
 
-export const SCREENSHOT_TYPES = ['image/png', 'image/jpeg'] as const
-export type ScreenshotType = (typeof SCREENSHOT_TYPES)[number]
+export const SCREENSHOT_TYPES = Object.values(ScreenshotType)
 
 export const SCREENSHOT_LIMITS = {
   /** Na zgłoszenie. */
@@ -169,7 +173,7 @@ function inspectJpeg({ bytes }: InspectJpegProps): ScreenshotInfo | null {
   const width = uint16({ bytes, at: frame.start + 7 })
 
   return {
-    type: 'image/jpeg',
+    type: ScreenshotType.ImageJpeg,
     height,
     width,
   }
@@ -189,7 +193,7 @@ function inspectPng({ bytes }: InspectPngProps): ScreenshotInfo | null {
   const height = uint32({ bytes, at: 20 })
 
   return {
-    type: 'image/png',
+    type: ScreenshotType.ImagePng,
     width,
     height,
   }
@@ -216,7 +220,11 @@ export function inspectScreenshot({
   return null
 }
 
-export type ScreenshotProblem = 'type' | 'size' | 'dimensions'
+export enum ScreenshotProblem {
+  Type = 'type',
+  Size = 'size',
+  Dimensions = 'dimensions',
+}
 
 export interface ScreenshotProblemProps {
   bytes: Uint8Array
@@ -230,12 +238,12 @@ export function screenshotProblem({
   const isWrongSize =
     bytes.length === 0 || bytes.length > SCREENSHOT_LIMITS.maxBytes
   if (isWrongSize) {
-    return { problem: 'size' }
+    return { problem: ScreenshotProblem.Size }
   }
 
   const info = inspectScreenshot({ bytes })
   if (!info) {
-    return { problem: 'type' }
+    return { problem: ScreenshotProblem.Type }
   }
 
   const { width, height } = info
@@ -246,7 +254,7 @@ export function screenshotProblem({
     height > SCREENSHOT_LIMITS.maxSide ||
     width * height > SCREENSHOT_LIMITS.maxPixels
   if (isWrongDimensions) {
-    return { problem: 'dimensions' }
+    return { problem: ScreenshotProblem.Dimensions }
   }
 
   return { info }
@@ -329,7 +337,9 @@ export function stripScreenshotMetadata({
   bytes,
   type,
 }: StripScreenshotMetadataProps) {
-  return type === 'image/png' ? stripPng({ bytes }) : stripJpeg({ bytes })
+  return type === ScreenshotType.ImagePng
+    ? stripPng({ bytes })
+    : stripJpeg({ bytes })
 }
 
 export interface FittedSizeProps {

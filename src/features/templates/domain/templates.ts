@@ -12,6 +12,7 @@ import {
 } from '#/features/time-entries/domain/entries'
 import { spForType } from '#/features/reports/domain/report'
 import type { ScheduledMeeting } from './schedule'
+import { FieldRequirement } from '#/features/task-types/domain/work-types'
 
 /** Co użytkownik dopowiada w oknie przed zapisem szablonu. */
 export interface TemplateChoice {
@@ -38,8 +39,8 @@ export function templateNeeds({
 }: TemplateNeedsProps) {
   const project = template.askProject && projects.length > 0
   const durationValue = !isToday && template.defaultDurationMinutes === null
-  const link = type?.linkRequirement === 'required'
-  const note = type?.descriptionRequirement === 'required'
+  const link = type?.linkRequirement === FieldRequirement.Required
+  const note = type?.descriptionRequirement === FieldRequirement.Required
 
   return {
     project,

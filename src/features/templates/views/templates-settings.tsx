@@ -38,6 +38,7 @@ import { Kbd } from '#/components/ui/kbd'
 import { PlanLimit } from '#/features/billing/views/plan-limit'
 import { billingMessages } from '#/i18n/messages/billing'
 import { useSaveTemplate, useTemplates } from '../controllers/use-templates'
+import { FieldRequirement } from '#/features/task-types/domain/work-types'
 
 /** Wartość pola „Projekt” dla szablonu, w którym projekt wybiera się przy użyciu. */
 const ANY = '__any'
@@ -339,7 +340,7 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
       defaultDurationMinutes: duration,
       storyPoints:
         draft.storyPoints === '' ||
-        selectedType?.storyPointsRequirement === 'hidden'
+        selectedType?.storyPointsRequirement === FieldRequirement.Hidden
           ? null
           : Number(draft.storyPoints),
       projectId: draft.projectId === ANY ? null : draft.projectId || null,
@@ -460,7 +461,8 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
                 />
               )}
             </Field>
-            {selectedType?.storyPointsRequirement !== 'hidden' && (
+            {selectedType?.storyPointsRequirement !==
+              FieldRequirement.Hidden && (
               <Field label={messages.fields.sp}>
                 {(fieldProps) => (
                   <Select

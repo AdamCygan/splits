@@ -9,6 +9,8 @@ import { keys } from '#/shared/data/query-keys'
 import { settingsApi } from '../data/api'
 import type { UserSettings } from '../data/dto'
 import { markSetupStep } from './setup-progress'
+import { SetupStep } from '#/features/settings/controllers/setup-progress'
+import { ApplyKind } from '#/features/workspaces/domain/workspaces'
 
 /** Zapis dnia pracy (cel, dni, zaokrąglanie, przypomnienia); sprinty liczą się od nowa. */
 export function useSaveWorkday() {
@@ -16,12 +18,12 @@ export function useSaveWorkday() {
   const { data: current } = useQuery(settingsQuery)
 
   return useApplyMutation({
-    kind: 'workday',
+    kind: ApplyKind.Workday,
     callback: settingsApi.update,
     options: {
       invalidate: [keys.settings, keys.sprints],
       success: app.status.saved,
-      onSuccess: () => markSetupStep({ step: 'workday' }),
+      onSuccess: () => markSetupStep({ step: SetupStep.Workday }),
       // Sama strefa, początek tygodnia czy przypomnienie należą do konta: wtedy nie pytamy.
       asks: (next) =>
         !current || workdayChanged({ before: current, after: next }),
@@ -38,7 +40,7 @@ export function useSaveSummaryTemplate({ settings }: SaveSummaryTemplateProps) {
   const messages = useMessages({ dictionary: settingsMessages }).summaries
 
   return useApplyMutation({
-    kind: 'workday',
+    kind: ApplyKind.Workday,
     callback: (template: string | null, apply) =>
       settingsApi.update({ ...settings, summaryTemplate: template }, apply),
     options: { invalidate: [keys.settings], success: messages.saved },

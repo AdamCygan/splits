@@ -25,6 +25,15 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { StatusCategory } from '#/features/task-statuses/data/dto'
+import {
+  WorkKind,
+  FieldRequirement,
+} from '#/features/task-types/domain/work-types'
+import { TimeInputMode } from '#/features/settings/data/dto'
+import { PlanCode } from '#/features/auth/data/dto'
+import { BillingInterval } from '#/features/billing/domain/plans'
+import type { ApplyPreference } from '#/shared/domain/apply'
 
 const id = () => uuid('id').primaryKey().defaultRandom()
 const userId = () =>
@@ -54,32 +63,20 @@ interface PointsProps {
 const points = ({ name }: PointsProps) =>
   numeric(name, { precision: 4, scale: 1, mode: 'number' })
 
-export const planCode = pgEnum('plan_code', ['free', 'pro', 'lifetime'])
-export const authTokenPurpose = pgEnum('auth_token_purpose', [
-  'email_verification',
-  'password_reset',
-  'email_change',
-  'account_deletion',
-])
-export const taskKind = pgEnum('task_kind', [
-  'task',
-  'code_review',
-  'pair_programming',
-  'additional_work',
-  'meeting',
-  'custom',
-])
-export const fieldRequirement = pgEnum('field_requirement', [
-  'hidden',
-  'optional',
-  'required',
-])
-export const timeInputMode = pgEnum('time_input_mode', ['range', 'duration'])
-export const statusCategory = pgEnum('status_category', [
-  'todo',
-  'in_progress',
-  'done',
-])
+export const planCode = pgEnum('plan_code', PlanCode)
+/** Do czego służy jednorazowy token z e-maila. */
+export enum AuthTokenPurpose {
+  EmailVerification = 'email_verification',
+  PasswordReset = 'password_reset',
+  EmailChange = 'email_change',
+  AccountDeletion = 'account_deletion',
+}
+
+export const authTokenPurpose = pgEnum('auth_token_purpose', AuthTokenPurpose)
+export const taskKind = pgEnum('task_kind', WorkKind)
+export const fieldRequirement = pgEnum('field_requirement', FieldRequirement)
+export const timeInputMode = pgEnum('time_input_mode', TimeInputMode)
+export const statusCategory = pgEnum('status_category', StatusCategory)
 
 // ---------------------------------------------------------------------------
 // Użytkownicy i logowanie
@@ -95,7 +92,7 @@ export const users = pgTable(
     passwordHash: text('password_hash'),
     /** Role jako flagi bitowe (src/shared/domain/roles.ts): 1 klient, 2 manager, 4 administrator. */
     roles: integer('roles').notNull().default(1),
-    plan: planCode('plan').notNull().default('free'),
+    plan: planCode('plan').notNull().default(PlanCode.Free),
     displayName: text('display_name').notNull(),
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
     failedLoginCount: smallint('failed_login_count').notNull().default(0),
@@ -204,7 +201,7 @@ export const userSettings = pgTable(
      * 'this' = tylko bieżąca, 'all' = wszystkie. Brak klucza = pytaj.
      */
     workspaceApply: jsonb('workspace_apply')
-      .$type<Partial<Record<string, 'ask' | 'this' | 'all'>>>()
+      .$type<Partial<Record<string, ApplyPreference>>>()
       .notNull()
       .default(sql`'{}'::jsonb`),
     /** Ekran „W czym dziś pracujesz?” przy pierwszym wejściu danego dnia (gdy jest kilka przestrzeni). */
@@ -324,18 +321,18 @@ export const taskTypes = pgTable(
     defaultTitle: text('default_title').notNull().default(''),
     linkRequirement: fieldRequirement('link_requirement')
       .notNull()
-      .default('optional'),
+      .default(FieldRequirement.Optional),
     linkLabel: text('link_label').notNull().default('Link'),
     descriptionRequirement: fieldRequirement('description_requirement')
       .notNull()
-      .default('optional'),
+      .default(FieldRequirement.Optional),
     storyPointsRequirement: fieldRequirement('story_points_requirement')
       .notNull()
-      .default('optional'),
+      .default(FieldRequirement.Optional),
     defaultStoryPoints: points({ name: 'default_story_points' }),
     defaultTimeInput: timeInputMode('default_time_input')
       .notNull()
-      .default('duration'),
+      .default(TimeInputMode.Duration),
     countsAsFocusWork: boolean('counts_as_focus_work').notNull().default(true),
     sortOrder: integer('sort_order').notNull().default(0),
     archivedAt: timestamp('archived_at', { withTimezone: true }),
@@ -682,7 +679,9 @@ export const subscriptions = pgTable(
     plan: planCode('plan').notNull(),
     priceId: text('price_id').notNull(),
     /** Płatność co miesiąc albo co rok (z ceny); null dla subskrypcji sprzed tej kolumny. */
-    interval: text('billing_interval', { enum: ['month', 'year'] }),
+    interval: text('billing_interval', {
+      enum: [BillingInterval.Month, BillingInterval.Year],
+    }),
     quantity: integer('quantity').notNull().default(1),
     currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
     cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),

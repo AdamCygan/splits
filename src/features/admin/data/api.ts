@@ -17,7 +17,7 @@ import type {
 } from './dto'
 import { invoiceSchema } from '#/features/billing/data/dto'
 import type { Invoice } from '#/features/billing/data/dto'
-import { emptyResponse } from '#/lib/api-client'
+import { emptyResponse, HttpMethod } from '#/lib/api-client'
 import { z } from '#/lib/zod'
 import { get, send, queryString } from '#/shared/data/http'
 import type { R } from '#/shared/data/http'
@@ -59,38 +59,38 @@ export const adminApi: AdminApi = {
     get({ path: `/admin/users/${id}`, schema: adminUserDetailSchema }),
   updateUser: (id, change) =>
     send({
-      method: 'PATCH',
+      method: HttpMethod.PATCH,
       path: `/admin/users/${id}`,
       schema: adminUserSchema,
       body: change,
     }),
   revokeSessions: (id) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: `/admin/users/${id}/revoke-sessions`,
       schema: emptyResponse,
     }),
   revokeSession: (id, sessionId) =>
     send({
-      method: 'DELETE',
+      method: HttpMethod.DELETE,
       path: `/admin/users/${id}/sessions/${sessionId}`,
       schema: emptyResponse,
     }),
   resendVerification: (id) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: `/admin/users/${id}/email/verify`,
       schema: emptyResponse,
     }),
   cancelEmailChange: (id) =>
     send({
-      method: 'DELETE',
+      method: HttpMethod.DELETE,
       path: `/admin/users/${id}/email/pending`,
       schema: emptyResponse,
     }),
   disableTwoFactor: (id, reason) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: `/admin/users/${id}/2fa/disable`,
       schema: emptyResponse,
       body: { reason },
@@ -102,7 +102,7 @@ export const adminApi: AdminApi = {
     }),
   deleteUser: (id, confirmEmail) =>
     send({
-      method: 'DELETE',
+      method: HttpMethod.DELETE,
       path: `/admin/users/${id}`,
       schema: emptyResponse,
       body: { confirmEmail },

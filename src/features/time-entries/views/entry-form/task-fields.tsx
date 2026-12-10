@@ -1,9 +1,13 @@
 import { Link2 } from 'lucide-react'
 import { Input } from '#/components/ui/input'
-import { ENTRY_LIMITS } from '#/features/time-entries/domain/entries'
+import {
+  ENTRY_LIMITS,
+  EntryField,
+} from '#/features/time-entries/domain/entries'
 import { fmt } from '#/i18n/format'
 import { FieldError, FieldLabel, fieldA11y } from './fields'
 import type { EntryFormViewModel } from '../../controllers/use-entry-form'
+import { FieldRequirement } from '#/features/task-types/domain/work-types'
 
 export interface TaskFieldsProps {
   viewModel: EntryFormViewModel
@@ -16,7 +20,8 @@ export function TaskFields({ viewModel }: TaskFieldsProps) {
     return null
   }
 
-  const linkHint = Boolean(viewModel.taskKey) && !viewModel.issueText('link')
+  const linkHint =
+    Boolean(viewModel.taskKey) && !viewModel.issueText(EntryField.Link)
 
   return (
     <>
@@ -29,22 +34,22 @@ export function TaskFields({ viewModel }: TaskFieldsProps) {
         </FieldLabel>
         <Input
           ref={viewModel.titleRef}
-          {...fieldA11y({ viewModel, field: 'title' })}
+          {...fieldA11y({ viewModel, field: EntryField.Title })}
           className="mt-2"
           autoComplete="off"
           maxLength={ENTRY_LIMITS.title}
           value={draft.title}
           onChange={(event) => viewModel.update({ title: event.target.value })}
         />
-        <FieldError viewModel={viewModel} field="title" />
+        <FieldError viewModel={viewModel} field={EntryField.Title} />
       </div>
 
-      {type.linkRequirement !== 'hidden' && (
+      {type.linkRequirement !== FieldRequirement.Hidden && (
         <div className="sm:col-span-2">
           <FieldLabel
             htmlFor={viewModel.fieldId('link')}
             note={
-              type.linkRequirement === 'required'
+              type.linkRequirement === FieldRequirement.Required
                 ? messages.form.required
                 : messages.form.optional
             }
@@ -59,7 +64,7 @@ export function TaskFields({ viewModel }: TaskFieldsProps) {
             <Input
               {...fieldA11y({
                 viewModel,
-                field: 'link',
+                field: EntryField.Link,
                 hint: Boolean(viewModel.taskKey),
               })}
               type="url"
@@ -84,7 +89,7 @@ export function TaskFields({ viewModel }: TaskFieldsProps) {
               })}
             </p>
           )}
-          <FieldError viewModel={viewModel} field="link" />
+          <FieldError viewModel={viewModel} field={EntryField.Link} />
         </div>
       )}
     </>

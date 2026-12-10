@@ -9,15 +9,16 @@ import { feedbackMessages } from '#/i18n/messages/feedback'
 import { openFeedback } from '../controllers/open-feedback'
 import { useMyFeedback } from '../controllers/use-feedback'
 import type { Feedback } from '../data/dto'
-import type { FeedbackStatus } from '../domain/feedback'
+import { FeedbackStatus } from '../domain/feedback'
+import { FeedbackKind } from '#/features/feedback/domain/feedback'
 
 const KIND_ICONS = { bug: Bug, idea: Lightbulb, question: HelpCircle } as const
 
 export const STATUS_TONES = {
-  new: 'info',
-  in_progress: 'warning',
-  done: 'success',
-  dismissed: 'muted',
+  [FeedbackStatus.New]: 'info',
+  [FeedbackStatus.InProgress]: 'warning',
+  [FeedbackStatus.Done]: 'success',
+  [FeedbackStatus.Dismissed]: 'muted',
 } as const satisfies Record<FeedbackStatus, string>
 
 /** Ustawienia → Pomoc: zgłoszenie problemu albo pomysłu i odpowiedzi na wcześniejsze. */
@@ -32,7 +33,7 @@ export function HelpSettings() {
         <SettingsCard
           title={messages.help.reportsTitle}
           actions={
-            <Button onClick={() => openFeedback({ kind: 'bug' })}>
+            <Button onClick={() => openFeedback({ kind: FeedbackKind.Bug })}>
               <MessageSquarePlus aria-hidden className="size-4" />
               {messages.open}
             </Button>

@@ -10,6 +10,7 @@ import { useDataMutation } from '#/shared/data/mutations'
 import { keys } from '#/shared/data/query-keys'
 import { statusesApi } from '../data/api'
 import type { TaskStatus, TaskStatusInput } from '../data/dto'
+import { ApplyKind } from '#/features/workspaces/domain/workspaces'
 
 interface NamedItem {
   id: string
@@ -28,7 +29,7 @@ export function useStatuses({ activeCount }: StatusesProps) {
     options: { invalidate: [keys.statuses] },
   })
   const makeDefault = useApplyMutation({
-    kind: 'statuses',
+    kind: ApplyKind.Statuses,
     callback: ({ id }: NamedItem, apply) => statusesApi.setDefault(id, apply),
     options: {
       invalidate: [keys.statuses],
@@ -40,7 +41,7 @@ export function useStatuses({ activeCount }: StatusesProps) {
     },
   })
   const archive = useApplyArchive({
-    kind: 'statuses',
+    kind: ApplyKind.Statuses,
     setArchived: statusesApi.setArchived,
     options: {
       invalidate: keys.statuses,
@@ -64,7 +65,7 @@ export function useSaveStatus({ status, onSaved }: SaveStatusOptions) {
   const app = useMessages({ dictionary: appMessages })
 
   return useApplyMutation({
-    kind: 'statuses',
+    kind: ApplyKind.Statuses,
     callback: (input: TaskStatusInput, apply) =>
       status
         ? statusesApi.update(status.id, input, apply)

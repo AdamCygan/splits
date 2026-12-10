@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { TimeEntry } from '../../src/features/time-entries/data/dto'
 import { taskStats } from '../../src/features/tasks/domain/summary'
 import { summaryValues } from '../../src/features/time-entries/domain/summary'
+import { Locale } from '../../src/i18n/config'
 
 let count = 0
 
@@ -57,7 +58,7 @@ describe('summary notes', () => {
       ],
     })
     const { notes } = summaryValues({
-      locale: 'en',
+      locale: Locale.En,
       stats,
       entry: makeTimeEntry({ over: {} }),
       type: {

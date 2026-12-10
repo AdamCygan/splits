@@ -20,6 +20,8 @@ import {
 } from '#/features/account/data/notifications.server'
 
 import { log, revokeAllSessions } from './shared.server'
+import { AdminActionKind } from '#/features/admin/domain/admin'
+import { EmailKind } from '#/server/email'
 
 /** Powód wyłączenia 2FA trafia do dziennika: jak potwierdzono, że prosi właściciel konta. */
 export const twoFactorInput = z.object({
@@ -41,7 +43,7 @@ export async function resendUserVerification({
       transaction,
       admin,
       target: user,
-      action: 'email.verification_sent',
+      action: AdminActionKind.EmailVerificationSent,
     })
   })
 
@@ -67,7 +69,7 @@ export async function cancelUserEmailChange({
       transaction,
       admin,
       target: user,
-      action: 'email.change_canceled',
+      action: AdminActionKind.EmailChangeCanceled,
       detail: pending,
     })
   })
@@ -102,7 +104,7 @@ export async function revokeUserSession({
       transaction,
       admin,
       target: user,
-      action: 'session.revoked',
+      action: AdminActionKind.SessionRevoked,
       detail:
         [
           device ? `${device.browser}, ${device.operatingSystem}` : null,
@@ -138,11 +140,11 @@ export async function disableUserTwoFactor({
       transaction,
       admin,
       target: user,
-      action: 'two_factor.disabled',
+      action: AdminActionKind.TwoFactorDisabled,
       detail: input.reason,
     })
   })
-  await notify({ user, kind: 'twoFactorOff' })
+  await notify({ user, kind: EmailKind.TwoFactorOff })
 
   return
 }
@@ -157,7 +159,12 @@ export async function listUserInvoices({ admin, user }: ListUserInvoicesProps) {
   const invoices = await listInvoices({ customerId: user.stripeCustomerId })
   if (user.stripeCustomerId) {
     await database.transaction((transaction) =>
-      log({ transaction, admin, target: user, action: 'invoices.viewed' }),
+      log({
+        transaction,
+        admin,
+        target: user,
+        action: AdminActionKind.InvoicesViewed,
+      }),
     )
   }
 

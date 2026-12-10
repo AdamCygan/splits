@@ -7,6 +7,13 @@ import { api } from '#/server/app'
 import { database } from '#/server/db/client'
 import { users } from '#/server/db/schema'
 import { inSequence, lastDeleteCode, numbered, otherCode } from './helpers'
+import { StatusCategory } from '../../src/features/task-statuses/data/dto'
+import { PlanCode } from '../../src/features/auth/data/dto'
+import { Locale } from '../../src/i18n/config'
+import {
+  WorkKind,
+  FieldRequirement,
+} from '../../src/features/task-types/domain/work-types'
 
 /**
  * Prawdziwy adapter frontendu (httpSource + api-client + schematy Zod) na prawdziwym API i bazie.
@@ -137,7 +144,7 @@ const overtimeEntry = ({ taskTypeId }: OvertimeEntryProps): TimeEntryInput => ({
 
 const extraWorkTypeId = async () =>
   (await value({ promise: data.taskTypes.list() })).find(
-    (taskType) => taskType.kind === 'additional_work',
+    (taskType) => taskType.kind === WorkKind.AdditionalWork,
   )!.id
 
 let count = 0
@@ -154,7 +161,7 @@ beforeEach(async () => {
       username: `tester${stamp}${count}`,
       email: `tester${stamp}${count}@example.com`,
       password: 'correct horse 1',
-      locale: 'en',
+      locale: Locale.En,
     }),
   })
 
@@ -165,11 +172,11 @@ beforeEach(async () => {
     'user',
   ])
   // Kontrakt sprawdzamy na koncie Pro; limity planu Free mają osobny test.
-  await setPlan({ plan: 'pro' })
+  await setPlan({ plan: PlanCode.Pro })
 })
 
 interface SetPlanProps {
-  plan: 'free' | 'pro'
+  plan: PlanCode.Free | PlanCode.Pro
 }
 
 const setPlan = ({ plan }: SetPlanProps) =>
@@ -186,7 +193,7 @@ describe('API contract (frontend adapter against the real server)', () => {
           username: `TESTER${stamp}${count}`,
           email: 'x@example.com',
           password: 'abcdefghij1',
-          locale: 'en',
+          locale: Locale.En,
         }),
       }),
     ).toBe('auth.username_taken')
@@ -255,7 +262,7 @@ describe('API contract (frontend adapter against the real server)', () => {
       await errorCode({
         promise: data.taskTypes.update(base.id, {
           ...base,
-          storyPointsRequirement: 'required',
+          storyPointsRequirement: FieldRequirement.Required,
           defaultStoryPoints: null,
         }),
       }),
@@ -263,7 +270,7 @@ describe('API contract (frontend adapter against the real server)', () => {
   })
 
   it('Should hold a Free account to its limits', async () => {
-    await setPlan({ plan: 'free' })
+    await setPlan({ plan: PlanCode.Free })
     const base = (await value({ promise: data.taskTypes.list() }))[1]!
 
     expect(
@@ -315,7 +322,7 @@ describe('API contract (frontend adapter against the real server)', () => {
       await errorCode({
         promise: data.statuses.create({
           name: 'Blocked',
-          category: 'in_progress',
+          category: StatusCategory.InProgress,
           color: '#E5603B',
         }),
       }),
@@ -345,7 +352,7 @@ describe('API contract (frontend adapter against the real server)', () => {
     const created = await value({
       promise: data.statuses.create({
         name: 'Blocked',
-        category: 'in_progress',
+        category: StatusCategory.InProgress,
         color: '#E5603B',
       }),
     })
@@ -650,8 +657,12 @@ describe('API contract (frontend adapter against the real server)', () => {
 
   it('Should store entries with notes, SP rules per work type and ranges', async () => {
     const types = await value({ promise: data.taskTypes.list() })
-    const review = types.find((taskType) => taskType.kind === 'code_review')!
-    const meeting = types.find((taskType) => taskType.kind === 'meeting')!
+    const review = types.find(
+      (taskType) => taskType.kind === WorkKind.CodeReview,
+    )!
+    const meeting = types.find(
+      (taskType) => taskType.kind === WorkKind.Meeting,
+    )!
     const input = {
       taskTypeId: review.id,
       projectId: null,
@@ -859,7 +870,7 @@ describe('API contract (frontend adapter against the real server)', () => {
         username: `other${stamp}${count}`,
         email: `other${stamp}${count}@example.com`,
         password: 'correct horse 1',
-        locale: 'pl',
+        locale: Locale.Pl,
       }),
     })
     expect(

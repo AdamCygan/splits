@@ -5,6 +5,10 @@ import {
   blockIndexAt,
   daySummary,
 } from '../../src/features/day/domain/day-summary'
+import {
+  WorkKind,
+  FieldRequirement,
+} from '../../src/features/task-types/domain/work-types'
 
 let count = 0
 
@@ -58,8 +62,16 @@ const breakEntry = ({
   resumeEntryId: null,
 })
 const types = [
-  { id: 'task', kind: 'task', storyPointsRequirement: 'required' },
-  { id: 'meet', kind: 'meeting', storyPointsRequirement: 'hidden' },
+  {
+    id: 'task',
+    kind: WorkKind.Task,
+    storyPointsRequirement: FieldRequirement.Required,
+  },
+  {
+    id: 'meet',
+    kind: WorkKind.Meeting,
+    storyPointsRequirement: FieldRequirement.Hidden,
+  },
 ] as const
 
 describe('day summary', () => {

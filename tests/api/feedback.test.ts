@@ -2,6 +2,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { outbox } from '#/server/email'
 import { serverEnv } from '#/server/env'
 import { client, registered, registeredAdmin } from './helpers'
+import { PlanCode } from '../../src/features/auth/data/dto'
+import {
+  FeedbackStatus,
+  FeedbackKind,
+} from '../../src/features/feedback/domain/feedback'
 
 interface Report {
   id: string
@@ -25,7 +30,7 @@ interface Inbox {
 }
 
 const report = {
-  kind: 'bug',
+  kind: FeedbackKind.Bug,
   message: 'The timer stops when I switch tabs.',
   page: '/app/tasks?token=secret#top',
   userAgent: 'Mozilla/5.0 (X11; Linux x86_64)',
@@ -40,9 +45,9 @@ describe('feedback from the app', () => {
 
     expect(sent.status).toBe(201)
     expect(sent.body).toMatchObject({
-      kind: 'bug',
+      kind: FeedbackKind.Bug,
       page: '/app/tasks',
-      status: 'new',
+      status: FeedbackStatus.New,
       reply: null,
     })
 
@@ -101,7 +106,7 @@ describe('feedback inbox (admin)', () => {
     )
 
     expect(row).toMatchObject({
-      user: { email, plan: 'free' },
+      user: { email, plan: PlanCode.Free },
       userAgent: report.userAgent,
     })
     expect(inbox.body.open.new).toBeGreaterThan(0)

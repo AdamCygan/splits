@@ -3,8 +3,12 @@ import { Button } from '#/components/ui/button'
 import { Field, Select } from '#/components/ui/controls'
 import { Input } from '#/components/ui/input'
 import { Segmented } from '#/components/ui/segmented'
-import type { TaskSort } from '#/features/reports/domain/report'
-import { TASK_PERIODS } from '#/features/tasks/domain/task-list'
+import { TaskSort } from '#/features/reports/domain/report'
+import {
+  TASK_PERIODS,
+  TaskGrouping,
+  TaskStatusFilter,
+} from '#/features/tasks/domain/task-list'
 import type {
   TaskPeriodChoice,
   TaskPeriodId,
@@ -158,17 +162,23 @@ export function TaskFilters({ viewModel }: TaskFiltersProps) {
           size="sm"
           value={viewModel.grouping}
           onChange={viewModel.setGrouping}
-          options={(['kind', 'day', 'none'] as const).map((value) => ({
-            value,
-            label: messages.view.groups[value],
-          }))}
+          options={[TaskGrouping.Kind, TaskGrouping.Day, TaskGrouping.None].map(
+            (value) => ({
+              value,
+              label: messages.view.groups[value],
+            }),
+          )}
         />
         <Segmented
           label={messages.view.status}
           size="sm"
           value={viewModel.filters.status}
           onChange={(status) => viewModel.setFilter('status', status)}
-          options={(['all', 'open', 'done'] as const).map((value) => ({
+          options={[
+            TaskStatusFilter.All,
+            TaskStatusFilter.Open,
+            TaskStatusFilter.Done,
+          ].map((value) => ({
             value,
             label: messages.view.statuses[value],
           }))}
@@ -185,13 +195,16 @@ export function TaskFilters({ viewModel }: TaskFiltersProps) {
                 viewModel.setSort(event.target.value as TaskSort)
               }
             >
-              {(['last', 'minutes', 'storyPoints', 'title'] as const).map(
-                (id) => (
-                  <option key={id} value={id}>
-                    {messages.view.sorts[id]}
-                  </option>
-                ),
-              )}
+              {[
+                TaskSort.Last,
+                TaskSort.Minutes,
+                TaskSort.StoryPoints,
+                TaskSort.Title,
+              ].map((id) => (
+                <option key={id} value={id}>
+                  {messages.view.sorts[id]}
+                </option>
+              ))}
             </Select>
           )}
         </Field>

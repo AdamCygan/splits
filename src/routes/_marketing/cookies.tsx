@@ -4,6 +4,7 @@ import { LegalPage } from '#/features/legal/views/legal-page'
 import { getLocale } from '#/i18n/locale'
 import { seo } from '#/lib/seo'
 import { site } from '#/config/site'
+import { LegalDocId } from '#/features/legal/domain/types'
 
 export const Route = createFileRoute('/_marketing/cookies')({
   head: () => {
@@ -15,5 +16,5 @@ export const Route = createFileRoute('/_marketing/cookies')({
       path: '/cookies',
     })
   },
-  component: () => <LegalPage id="cookies" />,
+  component: () => <LegalPage id={LegalDocId.Cookies} />,
 })

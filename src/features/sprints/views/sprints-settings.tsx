@@ -4,8 +4,7 @@ import {
   useSaveSprint,
 } from '../controllers/use-sprint-settings'
 import { cadenceQuery, sprintsQuery } from '../data/queries'
-import { PRESETS, toDraft } from '../domain/cadence-draft'
-import type { LengthChoice } from '../domain/cadence-draft'
+import { PRESETS, toDraft, LengthChoice } from '../domain/cadence-draft'
 import { goalDrafts, goalsFromDrafts } from '../domain/time-goals'
 import { TimeGoalsField } from './sprint-time-goals'
 import { useQuery } from '@tanstack/react-query'
@@ -26,6 +25,7 @@ import {
   previewCadence,
   sprintPhase,
   sprintWorkingDays,
+  SprintPhase,
 } from '#/features/sprints/domain/sprints'
 import { taskTypesQuery } from '#/features/task-types/data/queries'
 import { LIMITS } from '#/features/task-types/domain/rules'
@@ -81,7 +81,9 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
   const save = useSaveCadence()
 
   const lengthDays =
-    draft.length === 'custom' ? Number(draft.customDays) : Number(draft.length)
+    draft.length === LengthChoice.Custom
+      ? Number(draft.customDays)
+      : Number(draft.length)
   const errors = {
     length:
       Number.isInteger(lengthDays) &&
@@ -176,10 +178,13 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
                   value: String(preset) as LengthChoice,
                   label: messages.lengths[preset],
                 })),
-                { value: 'custom' as const, label: messages.lengths.custom },
+                {
+                  value: LengthChoice.Custom,
+                  label: messages.lengths.custom,
+                },
               ]}
             />
-            {draft.length === 'custom' && (
+            {draft.length === LengthChoice.Custom && (
               <Field
                 label={messages.customDays}
                 error={show({ error: errors.length })}
@@ -346,12 +351,12 @@ function SprintList() {
       <QueryView query={sprintsQuery}>
         {(sprints) => {
           const past = sprints.filter(
-            (sprint) => sprintPhase({ sprint, today }) === 'past',
+            (sprint) => sprintPhase({ sprint, today }) === SprintPhase.Past,
           )
           const visible = showPast
             ? sprints
             : sprints.filter(
-                (sprint) => sprintPhase({ sprint, today }) !== 'past',
+                (sprint) => sprintPhase({ sprint, today }) !== SprintPhase.Past,
               )
           const hasNoSprints = sprints.length === 0
           if (hasNoSprints) {
@@ -374,9 +379,9 @@ function SprintList() {
                           <h3 className="font-semibold">{sprint.name}</h3>
                           <Badge
                             tone={
-                              phase === 'current'
+                              phase === SprintPhase.Current
                                 ? 'success'
-                                : phase === 'upcoming'
+                                : phase === SprintPhase.Upcoming
                                   ? 'info'
                                   : 'muted'
                             }

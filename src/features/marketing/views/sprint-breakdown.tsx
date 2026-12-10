@@ -1,8 +1,8 @@
 import {
   defaultSpScale,
   workKindColors,
+  WorkKind,
 } from '#/features/task-types/domain/work-types'
-import type { WorkKind } from '#/features/task-types/domain/work-types'
 import { useFormat, useI18n, useMessages } from '#/i18n/context'
 import { fmt, formatDateRange } from '#/i18n/format'
 import { commonMessages } from '#/i18n/messages/common'
@@ -15,11 +15,11 @@ const sprint: Array<{
   minutes: number
   items: number
 }> = [
-  { kind: 'task', sp: 21, minutes: 2280, items: 7 },
-  { kind: 'code_review', sp: 6.5, minutes: 610, items: 13 },
-  { kind: 'pair_programming', sp: 4, minutes: 420, items: 4 },
-  { kind: 'additional_work', sp: 2.5, minutes: 330, items: 5 },
-  { kind: 'meeting', sp: 3, minutes: 540, items: 12 },
+  { kind: WorkKind.Task, sp: 21, minutes: 2280, items: 7 },
+  { kind: WorkKind.CodeReview, sp: 6.5, minutes: 610, items: 13 },
+  { kind: WorkKind.PairProgramming, sp: 4, minutes: 420, items: 4 },
+  { kind: WorkKind.AdditionalWork, sp: 2.5, minutes: 330, items: 5 },
+  { kind: WorkKind.Meeting, sp: 3, minutes: 540, items: 12 },
 ]
 
 const totalMinutes = sprint.reduce((total, row) => total + row.minutes, 0)

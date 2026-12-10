@@ -1,5 +1,5 @@
 import { absoluteUrl, site } from '#/config/site'
-import { localeTags } from '#/i18n/config'
+import { localeTags, Locale } from '#/i18n/config'
 import { getLocale } from '#/i18n/locale'
 import { commonMessages } from '#/i18n/messages/common'
 
@@ -9,7 +9,7 @@ interface SeoInput {
   /** Ścieżka strony, np. "/pricing" — z niej powstaje canonical i og:url. */
   path: string
   image?: string
-  type?: 'website' | 'article'
+  type?: OgType
   /** Strony, które nie powinny trafiać do Google (logowanie, panel). */
   noindex?: boolean
   /** Dane strukturalne schema.org (JSON-LD). */
@@ -25,13 +25,13 @@ export function seo({
   description,
   path,
   image,
-  type = 'website',
+  type = OgType.Website,
   noindex = false,
   jsonLd = [],
 }: SeoInput) {
   const locale = getLocale()
 
-  image ??= locale === 'pl' ? site.ogImagePl : site.ogImage
+  image ??= locale === Locale.Pl ? site.ogImagePl : site.ogImage
   const common = commonMessages[locale]
   const pageDescription = description ?? common.seo.description
   const url = absoluteUrl({ path })
@@ -71,4 +71,10 @@ export function seo({
     links,
     scripts,
   }
+}
+
+/** og:type strony. */
+export enum OgType {
+  Website = 'website',
+  Article = 'article',
 }

@@ -2,13 +2,12 @@ import { and, count, desc, eq, ilike, or } from 'drizzle-orm'
 
 import { z } from 'zod'
 
-import { ADMIN_ACTION_KINDS } from '#/features/admin/domain/admin'
-
 import { database } from '#/server/db/client'
 
 import { adminActions } from '#/server/db/schema'
 
 import { PAGE_SIZE } from './shared.server'
+import { AdminActionKind } from '#/features/admin/domain/admin'
 
 export const actionsInput = z.object({
   /** Fragment adresu admina. */
@@ -17,7 +16,7 @@ export const actionsInput = z.object({
   target: z.string().trim().max(320).optional(),
   /** Dokładnie to konto (historia na stronie użytkownika). */
   targetId: z.uuid().optional(),
-  action: z.enum(ADMIN_ACTION_KINDS).optional(),
+  action: z.enum(AdminActionKind).optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
 })
 

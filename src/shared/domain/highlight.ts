@@ -4,7 +4,13 @@
  * połączony tekst jest identyczny z wejściem (warstwa pod polem tekstowym musi się pokrywać).
  */
 
-export type CodeKind = 'keyword' | 'string' | 'comment' | 'number' | 'type'
+export enum CodeKind {
+  Keyword = 'keyword',
+  String = 'string',
+  Comment = 'comment',
+  Number = 'number',
+  Type = 'type',
+}
 export interface Part {
   text: string
   kind?: CodeKind | InlineKind
@@ -90,7 +96,7 @@ export function highlightCodeLine({
 
       push({
         text: close === -1 ? rest : rest.slice(0, close + 2),
-        kind: 'comment',
+        kind: CodeKind.Comment,
       })
       continue
     }
@@ -102,7 +108,7 @@ export function highlightCodeLine({
         rest.startsWith('#') &&
         line.slice(0, index).trim() === '')
     if (isLineComment) {
-      push({ text: rest, kind: 'comment' })
+      push({ text: rest, kind: CodeKind.Comment })
       continue
     }
 
@@ -117,7 +123,7 @@ export function highlightCodeLine({
 
       push({
         text: rest.slice(0, Math.min(position + 1, rest.length)),
-        kind: 'string',
+        kind: CodeKind.String,
       })
       continue
     }
@@ -125,7 +131,7 @@ export function highlightCodeLine({
     const number = /^(?:0x[\da-f]+|\d[\d_]*(?:\.\d+)?)/i.exec(rest)
     const isNumber = number && !/[\w$]/.test(previous)
     if (isNumber) {
-      push({ text: number[0], kind: 'number' })
+      push({ text: number[0], kind: CodeKind.Number })
       continue
     }
 
@@ -138,9 +144,9 @@ export function highlightCodeLine({
         (lang === 'sql' && KEYWORDS.has(firstCharacter.toLowerCase()))
       const isTypeName = /^[A-Z][a-z0-9]+[A-Za-z0-9]*$/.test(firstCharacter)
       if (isKeyword) {
-        push({ text: firstCharacter, kind: 'keyword' })
+        push({ text: firstCharacter, kind: CodeKind.Keyword })
       } else if (isTypeName) {
-        push({ text: firstCharacter, kind: 'type' })
+        push({ text: firstCharacter, kind: CodeKind.Type })
       } else {
         plain += firstCharacter
         index += firstCharacter.length
@@ -158,20 +164,27 @@ export function highlightCodeLine({
   return parts
 }
 
-export type InlineKind =
-  | 'marker'
-  | 'bold'
-  | 'italic'
-  | 'code'
-  | 'link'
-  | 'heading'
-  | 'done'
-  | 'checkbox'
-  | 'quote'
+export enum InlineKind {
+  Marker = 'marker',
+  Bold = 'bold',
+  Italic = 'italic',
+  Code = 'code',
+  Link = 'link',
+  Heading = 'heading',
+  Done = 'done',
+  Checkbox = 'checkbox',
+  Quote = 'quote',
+}
+
+/** text: zwykła linia; fence: ``` otwierające/zamykające; code: linia w bloku kodu. */
+export enum MarkdownLineKind {
+  Text = 'text',
+  Fence = 'fence',
+  Code = 'code',
+}
 
 export interface MarkdownLine {
-  /** text: zwykła linia; fence: ``` otwierające/zamykające; code: linia w bloku kodu. */
-  kind: 'text' | 'fence' | 'code'
+  kind: MarkdownLineKind
   parts: Array<Part>
 }
 
@@ -208,31 +221,31 @@ function inline({ text, base }: InlineProps): Array<Part> {
     const linkTarget = match[8]
     const isLink = linkLabel !== undefined
     if (backticks) {
-      add({ fragment: backticks, kind: 'marker' })
+      add({ fragment: backticks, kind: InlineKind.Marker })
       add({
         fragment: whole.slice(
           backticks.length,
           whole.length - backticks.length,
         ),
-        kind: 'code',
+        kind: InlineKind.Code,
       })
-      add({ fragment: backticks, kind: 'marker' })
+      add({ fragment: backticks, kind: InlineKind.Marker })
     } else if (isBold) {
       const mark = whole.slice(0, 2)
 
-      add({ fragment: mark, kind: 'marker' })
-      add({ fragment: whole.slice(2, -2), kind: 'bold' })
-      add({ fragment: mark, kind: 'marker' })
+      add({ fragment: mark, kind: InlineKind.Marker })
+      add({ fragment: whole.slice(2, -2), kind: InlineKind.Bold })
+      add({ fragment: mark, kind: InlineKind.Marker })
     } else if (isItalic) {
-      add({ fragment: whole[0]!, kind: 'marker' })
-      add({ fragment: whole.slice(1, -1), kind: 'italic' })
-      add({ fragment: whole.at(-1)!, kind: 'marker' })
+      add({ fragment: whole[0]!, kind: InlineKind.Marker })
+      add({ fragment: whole.slice(1, -1), kind: InlineKind.Italic })
+      add({ fragment: whole.at(-1)!, kind: InlineKind.Marker })
     } else if (isLink) {
-      add({ fragment: '[', kind: 'marker' })
-      add({ fragment: linkLabel, kind: 'link' })
-      add({ fragment: `](${linkTarget})`, kind: 'marker' })
+      add({ fragment: '[', kind: InlineKind.Marker })
+      add({ fragment: linkLabel, kind: InlineKind.Link })
+      add({ fragment: `](${linkTarget})`, kind: InlineKind.Marker })
     } else {
-      add({ fragment: whole, kind: 'link' })
+      add({ fragment: whole, kind: InlineKind.Link })
     }
 
     last = match.index + whole.length
@@ -263,11 +276,14 @@ export function markdownLines({
       const closesFence =
         open && open[2]!.startsWith(fence.marker) && line.trim() === open[2]
       if (closesFence) {
-        out.push({ kind: 'fence', parts: [{ text: line, kind: 'marker' }] })
+        out.push({
+          kind: MarkdownLineKind.Fence,
+          parts: [{ text: line, kind: InlineKind.Marker }],
+        })
         fence = null
       } else {
         out.push({
-          kind: 'code',
+          kind: MarkdownLineKind.Code,
           parts: highlightCodeLine({ line, language: fence.language }),
         })
       }
@@ -277,17 +293,20 @@ export function markdownLines({
 
     if (open) {
       fence = { marker: open[2]!, language: open[3] ?? '' }
-      out.push({ kind: 'fence', parts: [{ text: line, kind: 'marker' }] })
+      out.push({
+        kind: MarkdownLineKind.Fence,
+        parts: [{ text: line, kind: InlineKind.Marker }],
+      })
       continue
     }
 
     const heading = /^(\s{0,3}#{1,6}\s+)(.*)$/.exec(line)
     if (heading) {
       out.push({
-        kind: 'text',
+        kind: MarkdownLineKind.Text,
         parts: [
-          { text: heading[1]!, kind: 'marker' },
-          ...inline({ text: heading[2]!, base: 'heading' }),
+          { text: heading[1]!, kind: InlineKind.Marker },
+          ...inline({ text: heading[2]!, base: InlineKind.Heading }),
         ],
       })
       continue
@@ -299,12 +318,12 @@ export function markdownLines({
       const done = box !== undefined && /x/i.test(box)
 
       out.push({
-        kind: 'text',
+        kind: MarkdownLineKind.Text,
         parts: [
           ...(indent ? [{ text: indent }] : []),
-          { text: marker! + gap!, kind: 'marker' as const },
-          ...(box ? [{ text: box, kind: 'checkbox' as const }] : []),
-          ...inline({ text: rest!, base: done ? 'done' : undefined }),
+          { text: marker! + gap!, kind: InlineKind.Marker },
+          ...(box ? [{ text: box, kind: InlineKind.Checkbox }] : []),
+          ...inline({ text: rest!, base: done ? InlineKind.Done : undefined }),
         ],
       })
       continue
@@ -313,16 +332,16 @@ export function markdownLines({
     const quote = /^(\s*>\s?)(.*)$/.exec(line)
     if (quote) {
       out.push({
-        kind: 'text',
+        kind: MarkdownLineKind.Text,
         parts: [
-          { text: quote[1]!, kind: 'marker' },
-          ...inline({ text: quote[2]!, base: 'quote' }),
+          { text: quote[1]!, kind: InlineKind.Marker },
+          ...inline({ text: quote[2]!, base: InlineKind.Quote }),
         ],
       })
       continue
     }
 
-    out.push({ kind: 'text', parts: inline({ text: line }) })
+    out.push({ kind: MarkdownLineKind.Text, parts: inline({ text: line }) })
   }
 
   return out

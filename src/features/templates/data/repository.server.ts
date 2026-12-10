@@ -2,7 +2,10 @@ import { inScope, owner } from '#/server/db/scope'
 import type { Scope } from '#/server/db/scope'
 import { ownProject } from '#/features/projects/data/repository.server'
 import { ownTaskType } from '#/features/task-types/data/repository.server'
-import { assertFreeSlot } from '#/features/billing/data/limits.server'
+import {
+  assertFreeSlot,
+  FreeLimitCode,
+} from '#/features/billing/data/limits.server'
 import { FREE_LIMITS } from '#/features/billing/domain/plans'
 import { database } from '#/server/db/client'
 import type { Tx } from '#/server/db/client'
@@ -122,7 +125,7 @@ export async function createTemplate({ scope, input }: CreateTemplateProps) {
       userId: scope.userId,
       count: () => templateCount({ transaction, scope }),
       limit: FREE_LIMITS.quickTemplates,
-      code: 'plan.limit_templates',
+      code: FreeLimitCode.Templates,
     })
     await checkTemplate({ transaction, scope, input })
     const all = await listTemplates({ transaction, scope })

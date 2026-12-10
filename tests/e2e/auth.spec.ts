@@ -4,6 +4,7 @@ import {
   expectNoA11yViolations,
   signInWithSamples,
 } from './helpers'
+import { Locale } from '../../src/i18n/config'
 
 const unique = () =>
   `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -51,7 +52,7 @@ test.describe('accounts on the real server', () => {
         username: name,
         email: `${name}@example.com`,
         password: 'correct horse 42',
-        locale: 'en',
+        locale: Locale.En,
       },
     })
     await page.goto('/register')

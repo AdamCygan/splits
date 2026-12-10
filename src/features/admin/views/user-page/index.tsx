@@ -13,6 +13,7 @@ import { HistorySection } from './history-section'
 import { SecuritySection } from './security-section'
 import { useUserPageViewModel } from '../../controllers/use-user-page'
 import { isAdmin } from '#/shared/domain/roles'
+import { UserDialog } from '#/features/admin/domain/admin'
 
 export interface AdminUserPageProps {
   id: string
@@ -99,7 +100,7 @@ export function AdminUserPage({ id }: AdminUserPageProps) {
                 <Button
                   variant="destructive"
                   disabled={viewModel.busy}
-                  onClick={() => viewModel.openDialog('delete')}
+                  onClick={() => viewModel.openDialog(UserDialog.Delete)}
                 >
                   {messages.user.danger.button}
                 </Button>

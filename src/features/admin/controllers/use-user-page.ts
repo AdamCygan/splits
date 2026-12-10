@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { adminApi } from '../data/api'
 import type { AdminUserChange } from '#/features/admin/data/dto'
-import type { PlanCode } from '#/features/auth/data/dto'
+import { PlanCode } from '#/features/auth/data/dto'
 import { useCurrentUser } from '#/features/auth/data/session'
 import { mutationFieldError, useDataMutation } from '#/shared/data/mutations'
 import { useMessages } from '#/i18n/context'
@@ -19,10 +19,9 @@ import {
   adminUserQuery,
 } from '../data/queries'
 import { Role, isAdmin, withRole } from '#/shared/domain/roles'
+import type { UserDialog } from '#/features/admin/domain/admin'
 
 /** Okno potwierdzenia na stronie konta (jedno naraz). */
-export type UserDialog = 'block' | 'delete' | 'twoFactor' | null
-
 /** Najmniejsza długość powodu wyłączenia 2FA (jak na serwerze). */
 const REASON_MIN = 10
 
@@ -49,7 +48,7 @@ export function useUserPageViewModel({ id }: UserPageViewModelProps) {
     enabled: showInvoices,
   })
   const [plan, setPlan] = useState<PlanCode | null>(null)
-  const [dialog, setDialog] = useState<UserDialog>(null)
+  const [dialog, setDialog] = useState<UserDialog | null>(null)
   const [reason, setReason] = useState('')
   const [confirmEmail, setConfirmEmail] = useState('')
   const [submitted, setSubmitted] = useState(false)
@@ -164,7 +163,7 @@ export function useUserPageViewModel({ id }: UserPageViewModelProps) {
     disable2fa.isPending
 
   const locked = self || Boolean(data?.isOwner)
-  const planValue = plan ?? data?.plan ?? 'free'
+  const planValue = plan ?? data?.plan ?? PlanCode.Free
   const planChanged = plan !== null && plan !== data?.plan
   const reasonError =
     submitted && !reasonValid ? messages.user.security.reasonError : null

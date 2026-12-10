@@ -1,7 +1,9 @@
 import type { z } from '#/lib/zod'
-import { apiRequest } from '#/lib/api-client'
+import { apiRequest, HttpMethod } from '#/lib/api-client'
 import type { ApiFailure } from '#/lib/api-client'
 import type { Result } from '#/lib/result'
+import { ApplyPreference } from '#/shared/domain/apply'
+import type { ApplyTo } from '#/shared/domain/apply'
 
 /** Wynik wywołania API: wartość albo opis błędu (bez wyjątków). */
 export type R<T> = Promise<Result<ApiFailure, T>>
@@ -18,7 +20,8 @@ export const get = <T>({ path, schema }: GetProps<T>) =>
   apiRequest({ path: `${base}${path}`, options: { schema } })
 
 export interface SendProps<T> {
-  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  method:
+    HttpMethod.POST | HttpMethod.PUT | HttpMethod.PATCH | HttpMethod.DELETE
   path: string
   schema: z.ZodType<T>
   body?: unknown
@@ -64,7 +67,7 @@ export const archive = <T>({
   apply,
 }: ArchiveProps<T>) =>
   send({
-    method: 'POST',
+    method: HttpMethod.POST,
     path: withApply({
       path: `/${resource}/${id}/${archived ? 'archive' : 'restore'}`,
       apply,
@@ -72,14 +75,16 @@ export const archive = <T>({
     schema,
   })
 
-/** Gdzie trafia zmiana: tylko bieżąca przestrzeń albo wszystkie przestrzenie konta. */
-export type ApplyTo = 'this' | 'all'
-
 export interface WithApplyProps {
   path: string
   apply?: ApplyTo
 }
 
 /** Adres z ?apply=all, gdy zmiana ma trafić do wszystkich przestrzeni. */
-export const withApply = ({ path, apply = 'this' }: WithApplyProps) =>
-  apply === 'all' ? `${path}${path.includes('?') ? '&' : '?'}apply=all` : path
+export const withApply = ({
+  path,
+  apply = ApplyPreference.This,
+}: WithApplyProps) =>
+  apply === ApplyPreference.All
+    ? `${path}${path.includes('?') ? '&' : '?'}apply=all`
+    : path

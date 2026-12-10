@@ -4,6 +4,7 @@ import { daysOffMessages } from '#/i18n/messages/days-off'
 import { keys } from '#/shared/data/query-keys'
 import { daysOffApi } from '../data/api'
 import type { DayOff, DayOffInput } from '../data/dto'
+import { ApplyKind } from '#/features/workspaces/domain/workspaces'
 
 export interface DateRange {
   from: string
@@ -22,7 +23,7 @@ export function useSaveDaysOff({ replacing, onSaved }: SaveDaysOffOptions) {
   const format = useFormat()
 
   return useApplyMutation({
-    kind: 'daysOff',
+    kind: ApplyKind.DaysOff,
     callback: async (input: DayOffInput, apply) => {
       if (replacing) {
         const removed = await daysOffApi.remove(
@@ -56,7 +57,7 @@ export interface RemoveDaysOffOptions {
 /** Usunięcie dni wolnych z zakresu (jeden dzień albo cały urlop). */
 export function useRemoveDaysOff({ success, onRemoved }: RemoveDaysOffOptions) {
   return useApplyMutation({
-    kind: 'daysOff',
+    kind: ApplyKind.DaysOff,
     callback: (range: DateRange, apply) =>
       daysOffApi.remove(range.from, range.to, apply),
     options: { invalidate: [keys.daysOff], success, onSuccess: onRemoved },

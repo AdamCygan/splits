@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { PlanCode } from '#/features/auth/data/dto'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Check, ExternalLink } from 'lucide-react'
 import { Button, buttonVariants } from '#/components/ui/button'
@@ -9,6 +10,7 @@ import {
   PRO_PRICES,
   formatPrice,
   planById,
+  BillingInterval,
 } from '#/features/billing/domain/plans'
 import { ProgressBar } from '#/components/ui/progress-bar'
 import { useFreeUsage } from '../controllers/use-free-usage'
@@ -48,7 +50,9 @@ export function PlanSettings({ checkoutSession }: PlanSettingsProps) {
           <>
             {user.isDemo && <DemoNotice />}
             <PlanDetails
-              planId={isAdmin({ roles: user.roles }) ? 'lifetime' : user.plan}
+              planId={
+                isAdmin({ roles: user.roles }) ? PlanCode.Lifetime : user.plan
+              }
               admin={isAdmin({ roles: user.roles })}
             />
             <InvoicesCard isDemo={user.isDemo} />
@@ -96,8 +100,6 @@ function CheckoutReturn({ sessionId }: CheckoutReturnProps) {
   )
 }
 
-type PlanCode = 'free' | 'pro' | 'lifetime'
-
 interface PlanDetailsProps {
   planId: PlanCode
   admin?: boolean
@@ -110,13 +112,14 @@ function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
   const { tag, locale } = useI18n()
   const billing = useQuery(billingQuery).data
   const portal = useBillingPortal()
-  const isFree = planId === 'free'
+  const isFree = planId === PlanCode.Free
   const name = admin
     ? 'Admin'
-    : planId === 'lifetime'
+    : planId === PlanCode.Lifetime
       ? 'Lifetime'
       : planById({ id: planId }).name
-  const featureList = pricing.features[planId === 'free' ? 'free' : 'pro']
+  const featureList =
+    pricing.features[planId === PlanCode.Free ? 'free' : 'pro']
   const subscription = billing?.subscription
 
   interface DayProps {
@@ -140,7 +143,7 @@ function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
         title={messages.current}
         actions={<Badge tone={isFree ? 'muted' : 'success'}>{name}</Badge>}
       >
-        {subscription && planId === 'pro' && (
+        {subscription && planId === PlanCode.Pro && (
           <p
             className={cn(
               'mb-4 text-sm font-medium',
@@ -149,7 +152,7 @@ function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
           >
             {subscription.interval && subscription.status !== 'past_due' && (
               <span className="block text-ink-soft">
-                {subscription.interval === 'month'
+                {subscription.interval === BillingInterval.Month
                   ? copy.billedMonthly
                   : copy.billedYearly}
               </span>
@@ -179,7 +182,7 @@ function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
             </li>
           ))}
         </ul>
-        {planId === 'lifetime' && (
+        {planId === PlanCode.Lifetime && (
           <p className="mt-6 border-t border-line pt-5 text-ink-soft">
             {admin ? copy.adminNote : copy.lifetimeNote}
           </p>
@@ -193,25 +196,31 @@ function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
           <div className="flex flex-wrap gap-3">
             <Link
               to="/app/checkout"
-              search={{ interval: 'year' }}
+              search={{ interval: BillingInterval.Year }}
               className={buttonVariants()}
             >
               {fmt({
                 template: copy.buyPro.year,
                 variables: {
-                  price: formatPrice({ amount: PRO_PRICES.year, tag }),
+                  price: formatPrice({
+                    amount: PRO_PRICES[BillingInterval.Year],
+                    tag,
+                  }),
                 },
               })}
             </Link>
             <Link
               to="/app/checkout"
-              search={{ interval: 'month' }}
+              search={{ interval: BillingInterval.Month }}
               className={buttonVariants({ variant: 'outline' })}
             >
               {fmt({
                 template: copy.buyPro.month,
                 variables: {
-                  price: formatPrice({ amount: PRO_PRICES.month, tag }),
+                  price: formatPrice({
+                    amount: PRO_PRICES[BillingInterval.Month],
+                    tag,
+                  }),
                 },
               })}
             </Link>

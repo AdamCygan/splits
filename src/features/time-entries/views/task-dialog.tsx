@@ -15,6 +15,7 @@ import {
   ENTRY_LIMITS,
   isUrl,
   parseDuration,
+  EntryField,
 } from '#/features/time-entries/domain/entries'
 import { maxEstimate, maxPoints } from '#/features/tasks/domain/summary'
 import { mutationFieldError } from '#/shared/data/mutations'
@@ -31,6 +32,10 @@ import {
   useRemoveSession,
   useUpdateTask,
 } from '../controllers/use-task-editing'
+import {
+  WorkKind,
+  FieldRequirement,
+} from '#/features/task-types/domain/work-types'
 
 export interface TaskDialogProps {
   task: TaskRef
@@ -144,8 +149,8 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
     },
   })
 
-  const spMode = type?.storyPointsRequirement ?? 'optional'
-  const linkMode = type?.linkRequirement ?? 'optional'
+  const spMode = type?.storyPointsRequirement ?? FieldRequirement.Optional
+  const linkMode = type?.linkRequirement ?? FieldRequirement.Optional
   const errors = {
     title: !draft.title.trim()
       ? messages.issues.title.required
@@ -153,13 +158,13 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
         ? messages.issues.title.too_long
         : null,
     link:
-      linkMode === 'required' && !draft.link.trim()
+      linkMode === FieldRequirement.Required && !draft.link.trim()
         ? messages.issues.link.required
         : draft.link.trim() && !isUrl({ value: draft.link })
           ? messages.issues.link.invalid_url
           : null,
     storyPoints:
-      spMode === 'required' && draft.storyPoints === ''
+      spMode === FieldRequirement.Required && draft.storyPoints === ''
         ? messages.issues.storyPoints.required
         : null,
     estimate:
@@ -204,7 +209,7 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
       link: draft.link.trim() || null,
       projectId: draft.projectId || null,
       storyPoints:
-        spMode === 'hidden' || draft.storyPoints === ''
+        spMode === FieldRequirement.Hidden || draft.storyPoints === ''
           ? null
           : Number(draft.storyPoints),
       estimateMinutes,
@@ -222,7 +227,7 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
       <form noValidate onSubmit={submit} className="mt-4 space-y-5">
         <Field
           label={type?.titleLabel || messages.task.titleField}
-          error={show({ field: 'title' })}
+          error={show({ field: EntryField.Title })}
         >
           {(fieldProps) => (
             <Input
@@ -235,10 +240,10 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
             />
           )}
         </Field>
-        {linkMode !== 'hidden' && (
+        {linkMode !== FieldRequirement.Hidden && (
           <Field
             label={type?.linkLabel || messages.form.link}
-            error={show({ field: 'link' })}
+            error={show({ field: EntryField.Link })}
           >
             {(fieldProps) => (
               <Input
@@ -274,10 +279,10 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
               </Select>
             )}
           </Field>
-          {spMode !== 'hidden' && (
+          {spMode !== FieldRequirement.Hidden && (
             <Field
               label={messages.task.sp}
-              error={show({ field: 'storyPoints' })}
+              error={show({ field: EntryField.StoryPoints })}
             >
               {(fieldProps) => (
                 <Select
@@ -287,7 +292,7 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
                     setDraft({ ...draft, storyPoints: event.target.value })
                   }
                 >
-                  {spMode !== 'required' && (
+                  {spMode !== FieldRequirement.Required && (
                     <option value="">{messages.form.spNone}</option>
                   )}
                   {points.map((point) => (
@@ -299,7 +304,7 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
               )}
             </Field>
           )}
-          {type?.kind !== 'meeting' && (
+          {type?.kind !== WorkKind.Meeting && (
             <Field
               label={messages.form.estimate}
               hint={
@@ -313,7 +318,7 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
                     })
                   : messages.form.estimateHint
               }
-              error={show({ field: 'estimate' })}
+              error={show({ field: EntryField.Estimate })}
             >
               {(fieldProps) => (
                 <Input

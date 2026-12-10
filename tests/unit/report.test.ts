@@ -8,8 +8,14 @@ import {
   reportCsv,
   sortRows,
   spForType,
-  totalsOf, PeriodPreset
+  totalsOf,
+  PeriodPreset,
+  TaskSort,
 } from '../../src/features/reports/domain/report'
+import { Locale } from '../../src/i18n/config'
+import { SortDir } from '../../src/shared/domain/sort'
+import { FieldRequirement } from '../../src/features/task-types/domain/work-types'
+import { SummaryPlaceholder } from '../../src/features/tasks/domain/summary'
 
 let count = 0
 
@@ -43,9 +49,9 @@ const entry = ({ patch }: EntryProps): TimeEntry => ({
 })
 
 const types = [
-  { id: 'task', storyPointsRequirement: 'required' },
-  { id: 'cr', storyPointsRequirement: 'optional' },
-  { id: 'meeting', storyPointsRequirement: 'hidden' },
+  { id: 'task', storyPointsRequirement: FieldRequirement.Required },
+  { id: 'cr', storyPointsRequirement: FieldRequirement.Optional },
+  { id: 'meeting', storyPointsRequirement: FieldRequirement.Hidden },
 ] as const
 
 describe('report', () => {
@@ -145,8 +151,8 @@ describe('report', () => {
   it('Should sort tasks without SP below the ones with SP', () => {
     const rows = sortRows({
       rows: groupTasks({ entries, types }),
-      by: 'storyPoints',
-      direction: 'desc',
+      by: TaskSort.StoryPoints,
+      direction: SortDir.Desc,
     })
 
     expect(rows.map((taskRow) => taskRow.storyPoints)).toEqual([
@@ -159,7 +165,7 @@ describe('report', () => {
 
   it('Should pick SP for a work type', () => {
     const review = {
-      storyPointsRequirement: 'optional',
+      storyPointsRequirement: FieldRequirement.Optional,
       defaultStoryPoints: null,
     } as const
 
@@ -167,13 +173,19 @@ describe('report', () => {
     expect(spForType({ type: review, value: 2 })).toBe(2)
     expect(
       spForType({
-        type: { storyPointsRequirement: 'hidden', defaultStoryPoints: null },
+        type: {
+          storyPointsRequirement: FieldRequirement.Hidden,
+          defaultStoryPoints: null,
+        },
         value: 3,
       }),
     ).toBeNull()
     expect(
       spForType({
-        type: { storyPointsRequirement: 'required', defaultStoryPoints: 2 },
+        type: {
+          storyPointsRequirement: FieldRequirement.Required,
+          defaultStoryPoints: 2,
+        },
         value: null,
       }),
     ).toBe(2)
@@ -260,13 +272,15 @@ describe('task summary intervals', () => {
   it('Should list time ranges per day for {intervals}', async () => {
     const { sampleValues } =
       await import('../../src/features/time-entries/domain/summary')
-    const english = sampleValues({ locale: 'en' }).intervals
+    const english = sampleValues({ locale: Locale.En })[
+      SummaryPlaceholder.Intervals
+    ]
 
     expect(english).toContain('9:15 AM–11:25 AM (2h 10m)')
     expect(english).toContain('6:40 AM–7:20 AM (40m)')
     expect(english.split('\n')).toHaveLength(3)
-    expect(sampleValues({ locale: 'pl' }).intervals).toContain(
-      '6:40–7:20 (40 min)',
-    )
+    expect(
+      sampleValues({ locale: Locale.Pl })[SummaryPlaceholder.Intervals],
+    ).toContain('6:40–7:20 (40 min)')
   })
 })

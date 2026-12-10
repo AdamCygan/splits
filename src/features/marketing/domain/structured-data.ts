@@ -1,21 +1,24 @@
 import { absoluteUrl, site } from '#/config/site'
-import { BILLING_INTERVALS, PRO_PRICES } from '#/features/billing/domain/plans'
-import type { BillingInterval } from '#/features/billing/domain/plans'
+import {
+  BILLING_INTERVALS,
+  PRO_PRICES,
+  BillingInterval,
+} from '#/features/billing/domain/plans'
 import type { Locale } from '#/i18n/config'
 import { commonMessages } from '#/i18n/messages/common'
 import { marketingMessages } from '#/i18n/messages/marketing'
 import { promoVideoFiles, promoVideoMeta } from './video'
 
 const BILLING_DURATION: Readonly<Record<BillingInterval, string>> = {
-  month: 'P1M',
-  year: 'P1Y',
+  [BillingInterval.Month]: 'P1M',
+  [BillingInterval.Year]: 'P1Y',
 }
 
 /** Trzy oferty z cennika: Free, Pro miesięczne i Pro roczne. */
 function pricingOffers(): Array<Record<string, unknown>> {
   const pro = BILLING_INTERVALS.map((interval) => ({
     '@type': 'Offer',
-    name: interval === 'month' ? 'Pro (monthly)' : 'Pro (yearly)',
+    name: interval === BillingInterval.Month ? 'Pro (monthly)' : 'Pro (yearly)',
     price: PRO_PRICES[interval],
     priceCurrency: 'USD',
     priceSpecification: {

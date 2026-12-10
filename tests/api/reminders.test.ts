@@ -6,6 +6,8 @@ import { outbox } from '#/server/email'
 import { runReminders } from '#/server/reminders'
 import { registered } from './helpers'
 import type { ApiClient } from './helpers'
+import { PlanCode } from '../../src/features/auth/data/dto'
+import { Locale } from '../../src/i18n/config'
 
 interface RemindersProps {
   to: string
@@ -39,7 +41,10 @@ async function remindAt({ apiClient, time }: RemindAtProps) {
 
 describe('daily reminder email', () => {
   it('Should come once a day after the set time when the day is not full', async () => {
-    const { apiClient, email } = await registered({ locale: 'en', pro: true })
+    const { apiClient, email } = await registered({
+      locale: Locale.En,
+      pro: true,
+    })
 
     await remindAt({ apiClient, time: '17:00' })
 
@@ -64,7 +69,10 @@ describe('daily reminder email', () => {
     await runReminders({ now: new Date('2031-03-05T17:05:00Z') })
     expect(reminders({ to: email })).toHaveLength(0)
 
-    await database.update(users).set({ plan: 'pro' }).where(eq(users.id, id))
+    await database
+      .update(users)
+      .set({ plan: PlanCode.Pro })
+      .where(eq(users.id, id))
     await runReminders({ now: new Date('2031-03-05T17:06:00Z') })
     expect(reminders({ to: email })).toHaveLength(1)
   })

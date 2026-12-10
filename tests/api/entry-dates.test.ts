@@ -5,6 +5,7 @@ import { FREE_LIMITS } from '../../src/features/billing/domain/plans'
 import { database } from '#/server/db/client'
 import { users } from '#/server/db/schema'
 import { registered } from './helpers'
+import { PlanCode } from '../../src/features/auth/data/dto'
 
 interface Problem {
   code: string
@@ -95,7 +96,7 @@ describe('entry dates', () => {
 
     await database
       .update(users)
-      .set({ plan: 'pro' })
+      .set({ plan: PlanCode.Pro })
       .where(sql`lower(${users.email}) = ${email}`)
     expect((await apiClient.post('/time-entries', entry(older))).status).toBe(
       201,

@@ -1,4 +1,5 @@
 import { isAdmin } from '#/shared/domain/roles'
+import { PlanCode } from '#/features/auth/data/dto'
 
 /**
  * Plany: jedno źródło dla landing page, cennika, koszyka i strony planu.
@@ -6,23 +7,31 @@ import { isAdmin } from '#/shared/domain/roles'
  * (taniej). Kwoty zawierają VAT, jeśli dotyczy (ceny w Stripe mają tax_behavior=inclusive).
  * Ceny w Stripe tworzy `pnpm stripe:setup`.
  */
-export type PlanId = 'free' | 'pro'
+export type PlanId = PlanCode.Free | PlanCode.Pro
 
-export const BILLING_INTERVALS = ['month', 'year'] as const
-export type BillingInterval = (typeof BILLING_INTERVALS)[number]
+export enum BillingInterval {
+  Month = 'month',
+  Year = 'year',
+}
+
+export const BILLING_INTERVALS = Object.values(BillingInterval)
 
 /** Ceny Pro w USD (z VAT). Roczna = 10 miesięcy, czyli 2 miesiące gratis. */
 export const PRO_PRICES: Readonly<Record<BillingInterval, number>> = {
-  month: 6,
-  year: 60,
+  [BillingInterval.Month]: 6,
+  [BillingInterval.Year]: 60,
 }
 
 /** Ile miesięcy gratis daje płatność roczna względem miesięcznej. */
 export const yearlyFreeMonths = () =>
-  Math.round((PRO_PRICES.month * 12 - PRO_PRICES.year) / PRO_PRICES.month)
+  Math.round(
+    (PRO_PRICES[BillingInterval.Month] * 12 -
+      PRO_PRICES[BillingInterval.Year]) /
+      PRO_PRICES[BillingInterval.Month],
+  )
 
 export const isBillingInterval = (value: unknown): value is BillingInterval =>
-  value === 'month' || value === 'year'
+  value === BillingInterval.Month || value === BillingInterval.Year
 
 export interface Plan {
   id: PlanId
@@ -30,8 +39,8 @@ export interface Plan {
 }
 
 export const plans: ReadonlyArray<Plan> = [
-  { id: 'free', name: 'Free' },
-  { id: 'pro', name: 'Pro' },
+  { id: PlanCode.Free, name: 'Free' },
+  { id: PlanCode.Pro, name: 'Pro' },
 ]
 
 export interface PlanByIdProps {
@@ -42,7 +51,7 @@ export const planById = ({ id }: PlanByIdProps) =>
   plans.find((plan) => plan.id === id)!
 
 export interface HasProAccessProps {
-  user: { plan: string; roles: number } | null | undefined
+  user: { plan: PlanCode; roles: number } | null | undefined
 }
 
 /**
@@ -50,7 +59,7 @@ export interface HasProAccessProps {
  * Administrator nie płaci za własną aplikację, a jego plan w bazie zostaje bez zmian.
  */
 export const hasProAccess = ({ user }: HasProAccessProps) =>
-  !!user && (user.plan !== 'free' || isAdmin({ roles: user.roles }))
+  !!user && (user.plan !== PlanCode.Free || isAdmin({ roles: user.roles }))
 
 /**
  * Limity planu Free (egzekwowane też przez API). Free pokazuje wszystkie ekrany, ale na krótkim
@@ -76,7 +85,7 @@ export interface RenewalDateProps {
 
 /** Dzień, w którym kończy się okres opłacony dziś. */
 export function renewalDate({ interval, from = new Date() }: RenewalDateProps) {
-  const months = interval === 'year' ? 12 : 1
+  const months = interval === BillingInterval.Year ? 12 : 1
   const date = new Date(from)
   const day = date.getDate()
 

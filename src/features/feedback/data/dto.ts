@@ -1,14 +1,14 @@
 import { planSchema } from '#/features/auth/data/dto'
 import { z } from '#/lib/zod'
 import { idSchema } from '#/shared/data/dto'
-import { FEEDBACK_KINDS, FEEDBACK_STATUSES } from '../domain/feedback'
-import { SCREENSHOT_TYPES } from '../domain/screenshot'
-import type { FeedbackKind, FeedbackStatus } from '../domain/feedback'
+import { FeedbackStatus, FeedbackKind } from '../domain/feedback'
+import { ScreenshotType } from '#/features/feedback/domain/screenshot'
+import type { FeedbackInboxFilter } from '../domain/feedback'
 
 /** Zrzut ekranu dołączony do zgłoszenia (bez bajtów; obraz pobiera się osobnym adresem). */
 export const feedbackScreenshotSchema = z.object({
   id: idSchema,
-  contentType: z.enum(SCREENSHOT_TYPES),
+  contentType: z.enum(ScreenshotType),
   width: z.number().int(),
   height: z.number().int(),
   byteSize: z.number().int(),
@@ -19,10 +19,10 @@ export type FeedbackScreenshot = z.infer<typeof feedbackScreenshotSchema>
 /** Kontrakt API (feedback): zgłoszenia z aplikacji i skrzynka administratora. */
 export const feedbackSchema = z.object({
   id: idSchema,
-  kind: z.enum(FEEDBACK_KINDS),
+  kind: z.enum(FeedbackKind),
   message: z.string(),
   page: z.string().nullable(),
-  status: z.enum(FEEDBACK_STATUSES),
+  status: z.enum(FeedbackStatus),
   reply: z.string().nullable(),
   repliedAt: z.string().nullable(),
   createdAt: z.string(),
@@ -66,7 +66,7 @@ export interface FeedbackInput {
 
 /** Filtry skrzynki zgłoszeń (w adresie strony i w API). */
 export interface AdminFeedbackFilter {
-  status?: FeedbackStatus | 'open'
+  status?: FeedbackStatus | FeedbackInboxFilter.Open
   kind?: FeedbackKind
   page?: number
 }

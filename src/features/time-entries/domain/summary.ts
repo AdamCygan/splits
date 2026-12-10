@@ -1,7 +1,11 @@
 import type { TaskType } from '#/features/task-types/data/dto'
 import type { TimeEntry } from '#/features/time-entries/data/dto'
 import { hourOptions } from '#/lib/clock'
-import { taskKeyOf, taskStats } from '#/features/tasks/domain/summary'
+import {
+  taskKeyOf,
+  taskStats,
+  SummaryPlaceholder,
+} from '#/features/tasks/domain/summary'
 import type { SummaryValues, TaskStats } from '#/features/tasks/domain/summary'
 import type { Locale } from '#/i18n/config'
 import { formatMinutes, formatNumber, plural } from '#/i18n/format'
@@ -115,12 +119,12 @@ export function summaryValues({
     .join('\n')
 
   return {
-    task: entry.title,
+    [SummaryPlaceholder.Task]: entry.title,
     total,
     sessions,
     days,
-    sp: storyPointsText,
-    type: typeValue,
+    [SummaryPlaceholder.Sp]: storyPointsText,
+    [SummaryPlaceholder.Type]: typeValue,
     key,
     link,
     first,

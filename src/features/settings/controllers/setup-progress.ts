@@ -5,8 +5,13 @@ import { getCurrentUser } from '#/features/auth/data/session'
  * Lista kroków "na start": krok, który nie wynika z danych (np. przejrzana skala SP),
  * odhaczamy po pierwszym zapisie w danej sekcji. To wygoda per przeglądarka, więc localStorage.
  */
-export type SetupStep =
-  'workday' | 'sprints' | 'storyPoints' | 'workTypes' | 'templates'
+export enum SetupStep {
+  Workday = 'workday',
+  Sprints = 'sprints',
+  StoryPoints = 'storyPoints',
+  WorkTypes = 'workTypes',
+  Templates = 'templates',
+}
 
 const listeners = new Set<() => void>()
 const key = () => `setup:${getCurrentUser()?.id ?? 'anon'}`

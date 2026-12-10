@@ -7,7 +7,10 @@ import {
   parseDuration,
   stoppedValues,
   validateEntry,
+  EntryIssueCode,
+  EntryField,
 } from '../../src/features/time-entries/domain/entries'
+import { FieldRequirement } from '../../src/features/task-types/domain/work-types'
 
 const base: TimeEntryInput = {
   taskTypeId: 't',
@@ -28,9 +31,9 @@ const base: TimeEntryInput = {
   running: false,
 }
 const optional = {
-  linkRequirement: 'optional',
-  descriptionRequirement: 'optional',
-  storyPointsRequirement: 'required',
+  linkRequirement: FieldRequirement.Optional,
+  descriptionRequirement: FieldRequirement.Optional,
+  storyPointsRequirement: FieldRequirement.Required,
 } as const
 
 describe('entries', () => {
@@ -51,14 +54,14 @@ describe('entries', () => {
   })
   it('Should require notes and links when the work type says so', () => {
     const strict = {
-      linkRequirement: 'required',
-      descriptionRequirement: 'required',
-      storyPointsRequirement: 'required',
+      linkRequirement: FieldRequirement.Required,
+      descriptionRequirement: FieldRequirement.Required,
+      storyPointsRequirement: FieldRequirement.Required,
     } as const
 
     expect(validateEntry({ input: base, type: strict })).toEqual([
-      { field: 'link', code: 'required' },
-      { field: 'note', code: 'required' },
+      { field: EntryField.Link, code: EntryIssueCode.Required },
+      { field: EntryField.Note, code: EntryIssueCode.Required },
     ])
     expect(
       validateEntry({
@@ -77,52 +80,67 @@ describe('entries', () => {
         input: { ...base, note: 'x'.repeat(20_000) },
         type: optional,
       }),
-    ).not.toContainEqual({ field: 'note', code: 'too_long' })
+    ).not.toContainEqual({
+      field: EntryField.Note,
+      code: EntryIssueCode.TooLong,
+    })
     expect(
       validateEntry({
         input: { ...base, note: 'x'.repeat(20_001) },
         type: optional,
       }),
-    ).toContainEqual({ field: 'note', code: 'too_long' })
+    ).toContainEqual({ field: EntryField.Note, code: EntryIssueCode.TooLong })
     expect(
       validateEntry({
         input: { ...base, link: 'gitlab.com/x' },
         type: optional,
       }),
-    ).toContainEqual({ field: 'link', code: 'invalid_url' })
+    ).toContainEqual({
+      field: EntryField.Link,
+      code: EntryIssueCode.InvalidUrl,
+    })
     expect(
       validateEntry({ input: { ...base, endTime: '09:00' }, type: optional }),
-    ).toContainEqual({ field: 'time', code: 'time_order' })
+    ).toContainEqual({ field: EntryField.Time, code: EntryIssueCode.TimeOrder })
     expect(
       validateEntry({
         input: { ...base, startTime: null, endTime: null, durationMinutes: 0 },
         type: optional,
       }),
-    ).toContainEqual({ field: 'time', code: 'duration_range' })
+    ).toContainEqual({
+      field: EntryField.Time,
+      code: EntryIssueCode.DurationRange,
+    })
   })
 
   it('Should follow the story point setting of the work type', () => {
     const noSp = { ...base, storyPoints: null }
 
     expect(validateEntry({ input: noSp, type: optional })).toEqual([
-      { field: 'storyPoints', code: 'required' },
+      { field: EntryField.StoryPoints, code: EntryIssueCode.Required },
     ])
-    const review = { ...optional, storyPointsRequirement: 'optional' } as const
+    const review = {
+      ...optional,
+      storyPointsRequirement: FieldRequirement.Optional,
+    } as const
 
     expect(validateEntry({ input: noSp, type: review })).toEqual([])
     expect(validateEntry({ input: base, type: review })).toEqual([])
     expect(
       validateEntry({ input: { ...base, storyPoints: 0 }, type: review }),
     ).toContainEqual({
-      field: 'storyPoints',
-      code: 'invalid',
+      field: EntryField.StoryPoints,
+      code: EntryIssueCode.Invalid,
     })
-    const meeting = { ...optional, storyPointsRequirement: 'hidden' } as const
+    const meeting = {
+      ...optional,
+      storyPointsRequirement: FieldRequirement.Hidden,
+    } as const
 
     expect(validateEntry({ input: noSp, type: meeting })).toEqual([])
     expect(validateEntry({ input: base, type: meeting })).toContainEqual({
-      field: 'storyPoints',
-      code: 'invalid',
+      field: EntryField.StoryPoints,
+      code: EntryIssueCode.Invalid,
     })
   })
 
@@ -132,7 +150,7 @@ describe('entries', () => {
     expect(validateEntry({ input: timer, type: optional })).toEqual([])
     expect(
       validateEntry({ input: { ...timer, startTime: null }, type: optional }),
-    ).toContainEqual({ field: 'time', code: 'invalid' })
+    ).toContainEqual({ field: EntryField.Time, code: EntryIssueCode.Invalid })
     expect(isFutureStart({ startTime: '12:00', nowTime: '11:59' })).toBe(true)
     expect(isFutureStart({ startTime: '11:59', nowTime: '11:59' })).toBe(false)
   })

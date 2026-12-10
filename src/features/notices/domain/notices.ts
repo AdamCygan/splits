@@ -1,7 +1,10 @@
 import type { User } from '#/features/auth/data/dto'
 import { isPaymentProblem } from '#/features/admin/domain/admin'
 
-export type AccountNotice = 'unverified' | 'pastDue'
+export enum AccountNotice {
+  Unverified = 'unverified',
+  PastDue = 'pastDue',
+}
 
 export interface AccountNoticesInput {
   user: Pick<User, 'emailVerified' | 'isDemo'>
@@ -23,8 +26,8 @@ export function accountNotices({
 
   return [
     ...(isPaymentProblem({ status: subscriptionStatus })
-      ? (['pastDue'] as const)
+      ? [AccountNotice.PastDue]
       : []),
-    ...(user.emailVerified ? [] : (['unverified'] as const)),
+    ...(user.emailVerified ? [] : [AccountNotice.Unverified]),
   ]
 }

@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { todayIn } from '../../src/shared/domain/dates'
 import { registered } from './helpers'
 import type { ApiClient } from './helpers'
+import { Locale } from '../../src/i18n/config'
+import { DayOffKind } from '../../src/features/days-off/data/dto'
+import { TimeInputMode } from '../../src/features/settings/data/dto'
+import { FieldRequirement } from '../../src/features/task-types/domain/work-types'
 
 interface Workspace {
   id: string
@@ -32,12 +36,12 @@ const customType = {
   color: '#E5603B',
   titleLabel: 'What broke',
   defaultTitle: '',
-  linkRequirement: 'optional',
+  linkRequirement: FieldRequirement.Optional,
   linkLabel: 'Link',
-  descriptionRequirement: 'optional',
-  storyPointsRequirement: 'hidden',
+  descriptionRequirement: FieldRequirement.Optional,
+  storyPointsRequirement: FieldRequirement.Hidden,
   defaultStoryPoints: null,
-  defaultTimeInput: 'duration',
+  defaultTimeInput: TimeInputMode.Duration,
   countsAsFocusWork: true,
 }
 
@@ -47,7 +51,7 @@ interface TwoWorkspacesProps {
 
 /** Konto Pro z drugą przestrzenią „Globex”; bieżąca zostaje pierwsza. */
 async function twoWorkspaces({ copy = [] }: TwoWorkspacesProps = {}) {
-  const account = await registered({ locale: 'en', pro: true })
+  const account = await registered({ locale: Locale.En, pro: true })
   const { apiClient } = account
   const first = (await apiClient.get<WorkspaceState>('/workspaces')).body
     .items[0]!
@@ -99,8 +103,8 @@ async function startTimer({ apiClient, title }: StartTimerProps) {
 
 describe('workspaces', () => {
   it('Should give a new account one workspace named in its language', async () => {
-    const english = await registered({ locale: 'en' })
-    const polish = await registered({ locale: 'pl' })
+    const english = await registered({ locale: Locale.En })
+    const polish = await registered({ locale: Locale.Pl })
     const state = (await english.apiClient.get<WorkspaceState>('/workspaces'))
       .body
 
@@ -130,7 +134,10 @@ describe('workspaces', () => {
     expect(extra.status).toBe(403)
     expect(extra.body.code).toBe('plan.limit_workspaces')
 
-    const { apiClient: pro } = await registered({ locale: 'en', pro: true })
+    const { apiClient: pro } = await registered({
+      locale: Locale.En,
+      pro: true,
+    })
 
     expect(
       (await pro.post('/workspaces', { name: 'Side gig', color: '#3D3BF3' }))
@@ -227,7 +234,7 @@ describe('workspaces', () => {
   })
 
   it('Should copy the chosen setup into a new workspace', async () => {
-    const account = await registered({ locale: 'en', pro: true })
+    const account = await registered({ locale: Locale.En, pro: true })
     const { apiClient } = account
 
     expect((await apiClient.post('/task-types', customType)).status).toBe(201)
@@ -271,7 +278,7 @@ describe('workspaces', () => {
     const off = await apiClient.put(`/days-off?apply=all`, {
       from: day,
       to: day,
-      kind: 'vacation',
+      kind: DayOffKind.Vacation,
       note: null,
     })
 
@@ -322,7 +329,7 @@ describe('workspaces', () => {
     await apiClient.put('/days-off', {
       from: '2031-01-02',
       to: '2031-01-02',
-      kind: 'sick',
+      kind: DayOffKind.Sick,
       note: null,
     })
     await use({ apiClient, id: first.id })

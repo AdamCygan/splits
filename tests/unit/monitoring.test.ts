@@ -5,6 +5,7 @@ import {
   setMonitoringForTests,
   stackFrames,
 } from '#/server/monitoring'
+import { HttpMethod } from '../../src/lib/api-client'
 
 const DSN = 'https://abc123@o42.ingest.de.sentry.io/7'
 
@@ -95,7 +96,7 @@ describe('monitoring (Sentry envelope)', () => {
       error: new TypeError('price missing'),
       context: {
         traceId: 't-1',
-        method: 'POST',
+        method: HttpMethod.POST,
         path: '/api/v1/stripe/webhook',
         userId: 'user-1',
         tags: { area: 'stripe-webhook' },
@@ -120,7 +121,7 @@ describe('monitoring (Sentry envelope)', () => {
       value: 'price missing',
     })
     expect(event.request).toEqual({
-      method: 'POST',
+      method: HttpMethod.POST,
       url: '/api/v1/stripe/webhook',
     })
     expect(event.user).toEqual({ id: 'user-1' })

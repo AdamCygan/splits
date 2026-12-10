@@ -3,6 +3,8 @@ import { Button } from '#/components/ui/button'
 import { fmt } from '#/i18n/format'
 import { FieldError } from './fields'
 import type { EntryFormViewModel } from '../../controllers/use-entry-form'
+import { EntryField } from '#/features/time-entries/domain/entries'
+import { FieldRequirement } from '#/features/task-types/domain/work-types'
 
 const optionClass =
   'grid h-10 cursor-pointer place-items-center rounded-lg border border-line text-sm hover:border-ink/40 has-checked:border-transparent has-checked:bg-[var(--selected)] has-checked:text-[var(--on-selected)] has-focus-visible:ring-[3px] has-focus-visible:ring-ring/40'
@@ -15,19 +17,21 @@ export interface StoryPointsFieldProps {
 export function StoryPointsField({ viewModel }: StoryPointsFieldProps) {
   const { messages, format, userId, type, chosenSp, suggestedSp } = viewModel
   const requirement = type?.storyPointsRequirement
-  const isHidden = !requirement || requirement === 'hidden'
+  const isHidden = !requirement || requirement === FieldRequirement.Hidden
   if (isHidden) {
     return null
   }
 
-  const optional = requirement === 'optional'
+  const optional = requirement === FieldRequirement.Optional
   const fieldId = viewModel.fieldId('storyPoints')
 
   return (
     <fieldset
       className="sm:col-span-2"
       aria-describedby={
-        viewModel.issueText('storyPoints') ? `${fieldId}-error` : undefined
+        viewModel.issueText(EntryField.StoryPoints)
+          ? `${fieldId}-error`
+          : undefined
       }
     >
       <legend className="mb-2 text-sm font-medium">
@@ -86,7 +90,7 @@ export function StoryPointsField({ viewModel }: StoryPointsFieldProps) {
           </Button>
         )}
       </div>
-      <FieldError viewModel={viewModel} field="storyPoints" />
+      <FieldError viewModel={viewModel} field={EntryField.StoryPoints} />
     </fieldset>
   )
 }

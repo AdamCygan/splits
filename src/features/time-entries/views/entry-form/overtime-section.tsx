@@ -3,9 +3,11 @@ import { Input } from '#/components/ui/input'
 import {
   ENTRY_LIMITS,
   parseDuration,
+  EntryField,
 } from '#/features/time-entries/domain/entries'
 import { fmt } from '#/i18n/format'
 import { FieldError, FieldLabel, chipClass, fieldA11y } from './fields'
+import { TimerMode } from '../../domain/entry-form'
 import type { EntryFormViewModel } from '../../controllers/use-entry-form'
 
 export interface OvertimeSectionProps {
@@ -15,7 +17,7 @@ export interface OvertimeSectionProps {
 /** Nadgodziny: ile z czasu wpisu było po godzinach i co wtedy zostało zrobione. */
 export function OvertimeSection({ viewModel }: OvertimeSectionProps) {
   const { messages, format, draft, minutes, overtimeMinutes } = viewModel
-  const timer = draft.mode === 'timer'
+  const timer = draft.mode === TimerMode.Timer
   const open = draft.overtime && !timer
   const hintId = `${viewModel.fieldId('overtime')}-hint`
 
@@ -38,7 +40,11 @@ export function OvertimeSection({ viewModel }: OvertimeSectionProps) {
             </FieldLabel>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Input
-                {...fieldA11y({ viewModel, field: 'overtime', hint: true })}
+                {...fieldA11y({
+                  viewModel,
+                  field: EntryField.Overtime,
+                  hint: true,
+                })}
                 inputMode="text"
                 autoComplete="off"
                 className="w-36"
@@ -87,7 +93,7 @@ export function OvertimeSection({ viewModel }: OvertimeSectionProps) {
               ) : null}
               {messages.form.overtime.timeHint}
             </p>
-            <FieldError viewModel={viewModel} field="overtime" />
+            <FieldError viewModel={viewModel} field={EntryField.Overtime} />
           </div>
           <div>
             <FieldLabel
@@ -97,7 +103,7 @@ export function OvertimeSection({ viewModel }: OvertimeSectionProps) {
               {messages.form.overtime.note}
             </FieldLabel>
             <Textarea
-              {...fieldA11y({ viewModel, field: 'overtimeNote' })}
+              {...fieldA11y({ viewModel, field: EntryField.OvertimeNote })}
               rows={3}
               maxLength={ENTRY_LIMITS.overtimeNote}
               placeholder={messages.form.overtime.notePlaceholder}
@@ -107,7 +113,7 @@ export function OvertimeSection({ viewModel }: OvertimeSectionProps) {
                 viewModel.update({ overtimeNote: event.target.value })
               }
             />
-            <FieldError viewModel={viewModel} field="overtimeNote" />
+            <FieldError viewModel={viewModel} field={EntryField.OvertimeNote} />
           </div>
         </div>
       )}

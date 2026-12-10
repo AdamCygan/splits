@@ -46,6 +46,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { jwtVerify } from 'jose'
 import { createHash } from 'node:crypto'
 import { ErrorCode } from '#/shared/domain/error-code'
+import { HttpMethod } from '#/lib/api-client'
 
 export const authRoutes = new Hono<AppEnv>()
   .get('/providers', (context) =>
@@ -258,7 +259,7 @@ export const authRoutes = new Hono<AppEnv>()
     }
 
     const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
-      method: 'POST',
+      method: HttpMethod.POST,
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         code,

@@ -56,9 +56,10 @@ import {
   externalLogins,
   refreshTokens,
   users,
+  AuthTokenPurpose,
 } from '#/server/db/schema'
 
-import { passwordResetEmail, sendEmail } from '#/server/email'
+import { passwordResetEmail, sendEmail, EmailKind } from '#/server/email'
 
 import { serverEnv } from '#/server/env'
 
@@ -77,6 +78,7 @@ import { randomUUID } from 'node:crypto'
 import type { z } from 'zod'
 import { ErrorCode } from '#/shared/domain/error-code'
 import { Role, isAdmin, withRole } from '#/shared/domain/roles'
+import { PlanCode } from '#/features/auth/data/dto'
 
 export const MAX_FAILED_LOGINS = 10
 
@@ -270,7 +272,7 @@ export async function createAccount({
       emailVerifiedAt: input.emailVerified ? new Date() : null,
       passwordChangedAt: input.passwordHash ? new Date() : null,
       lastLoginAt: new Date(),
-      ...(input.demo ? { isDemo: true, plan: 'pro' as const } : {}),
+      ...(input.demo ? { isDemo: true, plan: PlanCode.Pro } : {}),
     })
     .returning()
 
@@ -719,7 +721,10 @@ export async function confirmEmail({ token }: ConfirmEmailProps) {
       .where(
         and(
           eq(authTokens.tokenHash, sha256({ value: token })),
-          inArray(authTokens.purpose, ['email_verification', 'email_change']),
+          inArray(authTokens.purpose, [
+            AuthTokenPurpose.EmailVerification,
+            AuthTokenPurpose.EmailChange,
+          ]),
           isNull(authTokens.usedAt),
           gt(authTokens.expiresAt, new Date()),
         ),
@@ -737,7 +742,8 @@ export async function confirmEmail({ token }: ConfirmEmailProps) {
       return null
     }
 
-    const isEmailVerification = row.purpose === 'email_verification'
+    const isEmailVerification =
+      row.purpose === AuthTokenPurpose.EmailVerification
     if (isEmailVerification) {
       // Link do starego adresu po zmianie e-maila nie potwierdza nowego.
       await transaction
@@ -780,7 +786,7 @@ export async function confirmEmail({ token }: ConfirmEmailProps) {
 
     await notify({
       user: result.user,
-      kind: 'emailChanged',
+      kind: EmailKind.EmailChanged,
       variables: { email },
       to: result.oldEmail,
     })
@@ -791,7 +797,7 @@ export async function confirmEmail({ token }: ConfirmEmailProps) {
 
 export interface RequestPasswordResetProps {
   email: z.infer<typeof emailInput>['email']
-  locale: 'en' | 'pl'
+  locale: Locale
 }
 
 export async function requestPasswordReset({
@@ -807,7 +813,7 @@ export async function requestPasswordReset({
 
     await database.insert(authTokens).values({
       userId: user.id,
-      purpose: 'password_reset',
+      purpose: AuthTokenPurpose.PasswordReset,
       tokenHash: sha256({ value: token }),
       expiresAt: new Date(Date.now() + RESET_TOKEN_MINUTES * 60_000),
     })
@@ -837,7 +843,7 @@ export async function resetPassword({ input }: ResetPasswordProps) {
       .where(
         and(
           eq(authTokens.tokenHash, sha256({ value: input.token })),
-          eq(authTokens.purpose, 'password_reset'),
+          eq(authTokens.purpose, AuthTokenPurpose.PasswordReset),
           isNull(authTokens.usedAt),
           gt(authTokens.expiresAt, new Date()),
         ),
@@ -879,7 +885,7 @@ export async function resetPassword({ input }: ResetPasswordProps) {
 
   const hasUserToNotify = typeof done === 'object'
   if (hasUserToNotify) {
-    await notify({ user: done, kind: 'passwordChanged' })
+    await notify({ user: done, kind: EmailKind.PasswordChanged })
   }
 
   return

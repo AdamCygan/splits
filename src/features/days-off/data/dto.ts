@@ -3,13 +3,18 @@ import { z } from '#/lib/zod'
 /** Kontrakt API (days-off): typy DTO i schematy Zod sprawdzające odpowiedzi serwera. */
 
 /** Rodzaj dnia wolnego: urlop, zwolnienie lekarskie (L4), święto, inne wolne. */
-export type DayOffKind = 'vacation' | 'sick' | 'holiday' | 'other'
+export enum DayOffKind {
+  Vacation = 'vacation',
+  Sick = 'sick',
+  Holiday = 'holiday',
+  Other = 'other',
+}
 
 export const DAY_OFF_KINDS: ReadonlyArray<DayOffKind> = [
-  'vacation',
-  'sick',
-  'holiday',
-  'other',
+  DayOffKind.Vacation,
+  DayOffKind.Sick,
+  DayOffKind.Holiday,
+  DayOffKind.Other,
 ]
 
 export interface DayOff {
@@ -28,6 +33,6 @@ export interface DayOffInput {
 
 export const dayOffSchema = z.object({
   date: z.string(),
-  kind: z.enum(['vacation', 'sick', 'holiday', 'other']),
+  kind: z.enum(DayOffKind),
   note: z.string().nullable(),
 })

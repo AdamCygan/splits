@@ -7,6 +7,7 @@ import { useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { commonMessages } from '#/i18n/messages/common'
 import { useConsent } from './consent-context'
+import { Consent } from '#/features/legal/domain/consent'
 
 /**
  * Baner zgody na cookies. Nie blokuje strony (to nie okno modalne), oba wybory mają ten sam
@@ -17,7 +18,7 @@ export function CookieBanner() {
   const messages = useMessages({ dictionary: commonMessages }).legal
   const { consent, settingsOpen, save, closeSettings } = useConsent()
   const [customize, setCustomize] = useState(false)
-  const [analytics, setAnalytics] = useState(consent === 'analytics')
+  const [analytics, setAnalytics] = useState(consent === Consent.Analytics)
   const ref = useRef<HTMLElement>(null)
   const visible = consent === null || settingsOpen
 
@@ -25,7 +26,7 @@ export function CookieBanner() {
   useEffect(() => {
     if (settingsOpen) {
       setCustomize(true)
-      setAnalytics(consent === 'analytics')
+      setAnalytics(consent === Consent.Analytics)
       ref.current?.focus()
     }
   }, [settingsOpen, consent])
@@ -87,7 +88,11 @@ export function CookieBanner() {
 
       <div className="mt-4 flex flex-wrap gap-2">
         {customize ? (
-          <Button onClick={() => save(analytics ? 'analytics' : 'necessary')}>
+          <Button
+            onClick={() =>
+              save(analytics ? Consent.Analytics : Consent.Necessary)
+            }
+          >
             {messages.banner.save}
           </Button>
         ) : (
@@ -95,14 +100,14 @@ export function CookieBanner() {
             <Button
               variant="outline"
               className="flex-1"
-              onClick={() => save('necessary')}
+              onClick={() => save(Consent.Necessary)}
             >
               {messages.banner.reject}
             </Button>
             <Button
               variant="outline"
               className="flex-1"
-              onClick={() => save('analytics')}
+              onClick={() => save(Consent.Analytics)}
             >
               {messages.banner.accept}
             </Button>

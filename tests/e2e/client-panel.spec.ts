@@ -6,6 +6,8 @@ import {
   lastLink,
   signInWithSamples,
 } from './helpers'
+import { PlanCode } from '../../src/features/auth/data/dto'
+import { AccountStatusFilter } from '../../src/features/admin/data/dto'
 
 interface NoticesProps {
   page: Page
@@ -222,10 +224,10 @@ test.describe('invoices', () => {
       route.fulfill({
         json: {
           enabled: true,
-          plan: 'pro',
+          plan: PlanCode.Pro,
           subscription: {
-            status: 'active',
-            plan: 'pro',
+            status: AccountStatusFilter.Active,
+            plan: PlanCode.Pro,
             active: true,
             currentPeriodEnd: '2027-11-20T10:00:00.000Z',
             cancelAtPeriodEnd: false,

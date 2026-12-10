@@ -7,10 +7,10 @@ import { Dialog, DialogContent } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { splitArchived } from '#/shared/domain/archive'
 import type {
-  StatusCategory,
   TaskStatus,
   TaskStatusInput,
 } from '#/features/task-statuses/data/dto'
+import { StatusCategory } from '#/features/task-statuses/data/dto'
 import { LIMITS } from '#/features/task-types/domain/rules'
 import { useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
@@ -242,7 +242,7 @@ function StatusDialog({ status, onClose }: StatusDialogProps) {
   const [draft, setDraft] = useState<TaskStatusInput>(() =>
     status
       ? { name: status.name, category: status.category, color: status.color }
-      : { name: '', category: 'in_progress', color: '#E5603B' },
+      : { name: '', category: StatusCategory.InProgress, color: '#E5603B' },
   )
   const [submitted, setSubmitted] = useState(false)
 
@@ -323,30 +323,34 @@ function StatusDialog({ status, onClose }: StatusDialogProps) {
               {messages.fields.group}
             </legend>
             <div className="space-y-2">
-              {(['todo', 'in_progress', 'done'] as Array<StatusCategory>).map(
-                (category) => (
-                  <label
-                    key={category}
-                    className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3 has-checked:border-ink has-checked:bg-muted/50"
-                  >
-                    <input
-                      type="radio"
-                      name="status-category"
-                      className="mt-1 accent-[var(--ink)]"
-                      checked={draft.category === category}
-                      onChange={() => setDraft({ ...draft, category })}
-                    />
-                    <span>
-                      <span className="block font-medium">
-                        {messages.category[category]}
-                      </span>
-                      <span className="block text-sm text-ink-soft">
-                        {messages.categoryHint[category]}
-                      </span>
+              {(
+                [
+                  StatusCategory.Todo,
+                  StatusCategory.InProgress,
+                  StatusCategory.Done,
+                ] as Array<StatusCategory>
+              ).map((category) => (
+                <label
+                  key={category}
+                  className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3 has-checked:border-ink has-checked:bg-muted/50"
+                >
+                  <input
+                    type="radio"
+                    name="status-category"
+                    className="mt-1 accent-[var(--ink)]"
+                    checked={draft.category === category}
+                    onChange={() => setDraft({ ...draft, category })}
+                  />
+                  <span>
+                    <span className="block font-medium">
+                      {messages.category[category]}
                     </span>
-                  </label>
-                ),
-              )}
+                    <span className="block text-sm text-ink-soft">
+                      {messages.categoryHint[category]}
+                    </span>
+                  </span>
+                </label>
+              ))}
             </div>
           </fieldset>
           <ColorPicker

@@ -16,6 +16,7 @@ import { reportsMessages } from '#/i18n/messages/reports'
 import { cn } from '#/lib/utils'
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
+import { ChartUnit } from '#/features/reports/domain/charts'
 
 export interface ChartCardProps {
   title: string
@@ -169,7 +170,7 @@ export function TimeChart({
   }
 
   const label = ({ timeBucket }: LabelProps) =>
-    unit === 'day'
+    unit === ChartUnit.Day
       ? format.day(timeBucket.from)
       : fmt({
           template: messages.week,
@@ -203,7 +204,7 @@ export function TimeChart({
       date: timeBucket.from,
       options: {
         day: 'numeric',
-        month: unit === 'day' ? undefined : 'short',
+        month: unit === ChartUnit.Day ? undefined : 'short',
       },
     })
   const every = Math.ceil(buckets.length / 10)
@@ -244,7 +245,11 @@ export function TimeChart({
   return (
     <ChartCard
       className={className}
-      title={unit === 'day' ? messages.daily.title : messages.daily.titleWeekly}
+      title={
+        unit === ChartUnit.Day
+          ? messages.daily.title
+          : messages.daily.titleWeekly
+      }
       lead={messages.daily.lead}
       legend={
         <Legend
@@ -437,7 +442,7 @@ export function TimeChart({
                 rows={breakdown({ timeBucket: buckets[active]! })}
                 hint={
                   onOpen
-                    ? unit === 'day'
+                    ? unit === ChartUnit.Day
                       ? messages.daily.openDay
                       : messages.daily.openWeek
                     : undefined

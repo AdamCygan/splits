@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { client, registered } from './helpers'
+import { DayOffKind } from '../../src/features/days-off/data/dto'
 
 interface DayOff {
   date: string
@@ -14,7 +15,7 @@ describe('days off', () => {
     const set = await apiClient.put<Array<DayOff>>('/days-off', {
       from: '2026-11-13',
       to: '2026-11-18',
-      kind: 'vacation',
+      kind: DayOffKind.Vacation,
       note: '  Long weekend  ',
     })
 
@@ -26,7 +27,7 @@ describe('days off', () => {
       '2026-11-18',
     ])
     expect(set.body[0]).toMatchObject({
-      kind: 'vacation',
+      kind: DayOffKind.Vacation,
       note: 'Long weekend',
     })
 
@@ -34,7 +35,7 @@ describe('days off', () => {
     await apiClient.put('/days-off', {
       from: '2026-11-18',
       to: '2026-11-18',
-      kind: 'sick',
+      kind: DayOffKind.Sick,
       note: null,
     })
     const list = await apiClient.get<Array<DayOff>>(
@@ -52,7 +53,7 @@ describe('days off', () => {
     const saturday = await apiClient.put<Array<DayOff>>('/days-off', {
       from: '2026-11-14',
       to: '2026-11-14',
-      kind: 'other',
+      kind: DayOffKind.Other,
       note: null,
     })
 
@@ -76,7 +77,7 @@ describe('days off', () => {
     const backwards = await apiClient.put('/days-off', {
       from: '2026-11-18',
       to: '2026-11-13',
-      kind: 'vacation',
+      kind: DayOffKind.Vacation,
       note: null,
     })
 
@@ -84,7 +85,7 @@ describe('days off', () => {
     const tooLong = await apiClient.put('/days-off', {
       from: '2026-01-01',
       to: '2027-06-01',
-      kind: 'vacation',
+      kind: DayOffKind.Vacation,
       note: null,
     })
 
@@ -101,7 +102,7 @@ describe('days off', () => {
     await apiClient.put('/days-off', {
       from: '2026-12-24',
       to: '2026-12-24',
-      kind: 'holiday',
+      kind: DayOffKind.Holiday,
       note: null,
     })
     const { apiClient: other } = await registered()

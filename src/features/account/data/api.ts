@@ -8,7 +8,7 @@ import type {
 } from './dto'
 import { userSchema } from '#/features/auth/data/dto'
 import type { User } from '#/features/auth/data/dto'
-import { emptyResponse } from '#/lib/api-client'
+import { emptyResponse, HttpMethod } from '#/lib/api-client'
 import { z } from '#/lib/zod'
 import { get, send } from '#/shared/data/http'
 import type { R } from '#/shared/data/http'
@@ -47,27 +47,27 @@ export const accountApi: AccountApi = {
   me: () => get({ path: '/account', schema: userSchema }),
   updateProfile: (input) =>
     send({
-      method: 'PUT',
+      method: HttpMethod.PUT,
       path: '/account/profile',
       schema: userSchema,
       body: input,
     }),
   changePassword: (input) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/account/password',
       schema: emptyResponse,
       body: input,
     }),
   sendDeleteCode: () =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/account/delete-code',
       schema: emptyResponse,
     }),
   deleteAccount: (code) =>
     send({
-      method: 'DELETE',
+      method: HttpMethod.DELETE,
       path: '/account',
       schema: emptyResponse,
       body: { code },
@@ -76,46 +76,46 @@ export const accountApi: AccountApi = {
     get({ path: '/account/security', schema: securityStatusSchema }),
   changeEmail: (input) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/account/email',
       schema: emptyResponse,
       body: input,
     }),
   cancelEmailChange: () =>
     send({
-      method: 'DELETE',
+      method: HttpMethod.DELETE,
       path: '/account/email/pending',
       schema: emptyResponse,
     }),
   resendVerification: () =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/account/email/verify',
       schema: emptyResponse,
     }),
   twoFactorSetup: () =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/account/2fa/setup',
       schema: z.object({ secret: z.string(), otpauthUrl: z.string() }),
     }),
   twoFactorEnable: (input) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/account/2fa/enable',
       schema: z.object({ recoveryCodes: z.array(z.string()) }),
       body: input,
     }),
   twoFactorDisable: (input) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/account/2fa/disable',
       schema: emptyResponse,
       body: input,
     }),
   newRecoveryCodes: (input) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/account/2fa/recovery-codes',
       schema: z.object({ recoveryCodes: z.array(z.string()) }),
       body: input,
@@ -124,13 +124,13 @@ export const accountApi: AccountApi = {
     get({ path: '/account/sessions', schema: z.array(activeSessionSchema) }),
   revokeSession: (id) =>
     send({
-      method: 'DELETE',
+      method: HttpMethod.DELETE,
       path: `/account/sessions/${id}`,
       schema: emptyResponse,
     }),
   revokeOtherSessions: () =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/account/sessions/revoke-others',
       schema: emptyResponse,
     }),

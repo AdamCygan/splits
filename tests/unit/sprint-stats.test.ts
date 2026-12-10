@@ -7,11 +7,15 @@ import {
   sprintDay,
   sprintStats,
   timeGoalProgress,
+  EstimateStatus,
+  GoalPace,
 } from '../../src/features/sprints/domain/sprint-stats'
+import { FieldRequirement } from '../../src/features/task-types/domain/work-types'
+import { TaskSort } from '../../src/features/reports/domain/report'
 
 const types = [
-  { id: 'task', storyPointsRequirement: 'required' as const },
-  { id: 'meeting', storyPointsRequirement: 'hidden' as const },
+  { id: 'task', storyPointsRequirement: FieldRequirement.Required },
+  { id: 'meeting', storyPointsRequirement: FieldRequirement.Hidden },
 ]
 const sprint: Sprint = {
   id: 's1',
@@ -153,35 +157,56 @@ describe('estimateOf', () => {
 
   it('Should compare time with the range for the task’s story points', () => {
     expect(
-      estimateOf({ row: { storyPoints: 3, minutes: 300 }, scale }),
+      estimateOf({
+        row: { [TaskSort.StoryPoints]: 3, [TaskSort.Minutes]: 300 },
+        scale,
+      }),
     ).toMatchObject({
-      status: 'within',
+      status: EstimateStatus.Within,
       min: 120,
       max: 480,
       overBy: 0,
     })
     expect(
-      estimateOf({ row: { storyPoints: 3, minutes: 480 }, scale })?.status,
+      estimateOf({
+        row: { [TaskSort.StoryPoints]: 3, [TaskSort.Minutes]: 480 },
+        scale,
+      })?.status,
     ).toBe('within')
     expect(
-      estimateOf({ row: { storyPoints: 3, minutes: 600 }, scale }),
+      estimateOf({
+        row: { [TaskSort.StoryPoints]: 3, [TaskSort.Minutes]: 600 },
+        scale,
+      }),
     ).toMatchObject({
-      status: 'over',
+      status: EstimateStatus.Over,
       overBy: 120,
     })
     expect(
-      estimateOf({ row: { storyPoints: 3, minutes: 120 }, scale })?.status,
+      estimateOf({
+        row: { [TaskSort.StoryPoints]: 3, [TaskSort.Minutes]: 120 },
+        scale,
+      })?.status,
     ).toBe('under')
     expect(
-      estimateOf({ row: { storyPoints: 1, minutes: 30 }, scale })?.status,
+      estimateOf({
+        row: { [TaskSort.StoryPoints]: 1, [TaskSort.Minutes]: 30 },
+        scale,
+      })?.status,
     ).toBe('within')
   })
   it('Should have no verdict without story points or outside the scale', () => {
     expect(
-      estimateOf({ row: { storyPoints: null, minutes: 300 }, scale }),
+      estimateOf({
+        row: { [TaskSort.StoryPoints]: null, [TaskSort.Minutes]: 300 },
+        scale,
+      }),
     ).toBeNull()
     expect(
-      estimateOf({ row: { storyPoints: 8, minutes: 300 }, scale }),
+      estimateOf({
+        row: { [TaskSort.StoryPoints]: 8, [TaskSort.Minutes]: 300 },
+        scale,
+      }),
     ).toBeNull()
   })
 })
@@ -211,7 +236,7 @@ describe('sprint time goals', () => {
         minutes: 150,
         left: 210,
         expected: 180,
-        status: 'behind',
+        status: GoalPace.Behind,
       },
       {
         taskTypeId: 'meeting',
@@ -219,7 +244,7 @@ describe('sprint time goals', () => {
         minutes: 60,
         left: 240,
         expected: 150,
-        status: 'behind',
+        status: GoalPace.Behind,
       },
       {
         taskTypeId: 'pair',
@@ -237,7 +262,7 @@ describe('sprint time goals', () => {
         day: 1,
         total: 10,
       })[0],
-    ).toMatchObject({ minutes: 0, expected: 36, status: 'behind' })
+    ).toMatchObject({ minutes: 0, expected: 36, status: GoalPace.Behind })
     expect(
       timeGoalProgress({
         goals: [{ taskTypeId: 'review', minutes: 360 }],

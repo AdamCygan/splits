@@ -6,9 +6,13 @@ import {
   groupTasks,
   sortRows,
   totalsOf,
+  TaskSort,
 } from '#/features/reports/domain/report'
-import type { TaskRow, TaskSort } from '#/features/reports/domain/report'
-import { estimateOf } from '#/features/sprints/domain/sprint-stats'
+import type { TaskRow } from '#/features/reports/domain/report'
+import {
+  estimateOf,
+  EstimateStatus,
+} from '#/features/sprints/domain/sprint-stats'
 import { startedSprints } from '#/features/sprints/domain/sprints'
 import { aggregateTasks } from '#/features/tasks/domain/task-groups'
 import {
@@ -18,10 +22,12 @@ import {
   groupTaskList,
   taskPeriodRange,
   taskStatus,
+  TaskGrouping,
+  TaskStatus,
+  TaskStatusFilter,
 } from '#/features/tasks/domain/task-list'
 import type {
   TaskFilters,
-  TaskGrouping,
   TaskPeriodChoice,
 } from '#/features/tasks/domain/task-list'
 import { historyStart } from '#/features/settings/domain/workday'
@@ -33,6 +39,7 @@ import { sprintsQuery } from '#/features/sprints/data/queries'
 import { taskTypesQuery } from '#/features/task-types/data/queries'
 import { useResumeTask } from '#/features/time-entries/controllers/use-timer'
 import { rangeEntriesQuery } from '#/features/time-entries/data/queries'
+import { SortDir } from '#/shared/domain/sort'
 
 /** Ile zadań pokazujemy naraz (dalej „Pokaż więcej”). */
 export const PAGE = 30
@@ -70,8 +77,8 @@ export function useTasksViewModel({
   const [search, setSearch] = useState('')
   const [filters, setFilters] =
     useState<Omit<TaskFilters, 'query'>>(NO_TASK_FILTERS)
-  const [grouping, setGrouping] = useState<TaskGrouping>('kind')
-  const [sort, setSort] = useState<TaskSort>('last')
+  const [grouping, setGrouping] = useState<TaskGrouping>(TaskGrouping.Kind)
+  const [sort, setSort] = useState<TaskSort>(TaskSort.Last)
   const [limit, setLimit] = useState(PAGE)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [summarizing, setSummarizing] = useState<TimeEntry | null>(null)
@@ -107,7 +114,7 @@ export function useTasksViewModel({
     const sortedRows = sortRows({
       rows: groupTasks({ entries: list, types }),
       by: sort,
-      direction: sort === 'title' ? 'asc' : 'desc',
+      direction: sort === TaskSort.Title ? SortDir.Asc : SortDir.Desc,
     }).map((row) => ({ row, estimate: estimateOf({ row, scale }) }))
     const latestByKey = new Map(
       tasks.map((taskAggregate) => [taskAggregate.key, taskAggregate.latest]),
@@ -148,7 +155,7 @@ export function useTasksViewModel({
     query ||
     filters.typeId ||
     filters.estimate !== 'all' ||
-    filters.status !== 'all',
+    filters.status !== TaskStatusFilter.All,
   )
   const usedTypes = types.filter((type) =>
     rows.some((row) => row.row.taskTypeId === type.id),
@@ -166,10 +173,11 @@ export function useTasksViewModel({
     0,
   )
   const doneCount = filtered.filter(
-    (listedTask) => taskStatus({ row: listedTask.row, finished }) === 'done',
+    (listedTask) =>
+      taskStatus({ row: listedTask.row, finished }) === TaskStatus.Done,
   ).length
   const overCount = estimated.filter(
-    (listedTask) => listedTask.estimate?.status === 'over',
+    (listedTask) => listedTask.estimate?.status === EstimateStatus.Over,
   ).length
   const hasMore = filtered.length > limit
   const moreCount = Math.min(PAGE, filtered.length - limit)

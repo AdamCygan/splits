@@ -2,7 +2,7 @@ import { accessibilityDoc } from './accessibility'
 import { cookiesDoc } from './cookies'
 import { privacyDoc } from './privacy'
 import { termsDoc } from './terms'
-import type { LegalDocId } from './types'
+import { LegalDocId } from './types'
 import { LEGAL_PLACEHOLDERS } from '#/config/legal'
 
 export const legalDocs = {
@@ -16,10 +16,10 @@ export const legalPaths: Record<
   LegalDocId,
   '/terms' | '/privacy' | '/cookies' | '/accessibility'
 > = {
-  terms: '/terms',
-  privacy: '/privacy',
-  cookies: '/cookies',
-  accessibility: '/accessibility',
+  [LegalDocId.Terms]: '/terms',
+  [LegalDocId.Privacy]: '/privacy',
+  [LegalDocId.Cookies]: '/cookies',
+  [LegalDocId.Accessibility]: '/accessibility',
 }
 
 export interface FillLegalProps {

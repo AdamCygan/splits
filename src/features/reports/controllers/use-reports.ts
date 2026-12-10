@@ -17,12 +17,13 @@ import {
   sortRows,
   totalsOf,
   withElapsed,
+  TaskSort,
+  CustomPeriod,
 } from '#/features/reports/domain/report'
 import type {
   ReportPeriod,
   ReportRange,
   SortState,
-  TaskSort,
 } from '#/features/reports/domain/report'
 import {
   currentSprint,
@@ -41,6 +42,8 @@ import { formatDateRange } from '#/i18n/format'
 import { reportsMessages } from '#/i18n/messages/reports'
 import { downloadFile } from '#/lib/download'
 import type { ChartBucket } from '../domain/charts'
+import { ChartUnit } from '#/features/reports/domain/charts'
+import { SortDir } from '#/shared/domain/sort'
 
 /** Ile ostatnich sprintów pokazujemy w wyborze okresu. */
 const RECENT_SPRINTS = 8
@@ -80,7 +83,10 @@ export function useReportsViewModel({
     to: today,
   }))
   const [typeId, setTypeId] = useState('')
-  const [sort, setSort] = useState<SortState>({ by: 'minutes', dir: 'desc' })
+  const [sort, setSort] = useState<SortState>({
+    by: TaskSort.Minutes,
+    dir: SortDir.Desc,
+  })
 
   const started = startedSprints({ sprints, today }).slice(0, RECENT_SPRINTS)
   // Sprint z linku (strona Sprinty) może być starszy niż ostatnie: dokładamy go do listy.
@@ -161,12 +167,12 @@ export function useReportsViewModel({
   const closeEdit = () => setEditing(null)
 
   const openBucket = (chartBucket: ChartBucket) => {
-    const isDayBucket = chartBucket.unit === 'day'
+    const isDayBucket = chartBucket.unit === ChartUnit.Day
     if (isDayBucket) {
       void navigate({ to: '/app/day', search: { date: chartBucket.from } })
     } else {
       setCustom({ from: chartBucket.from, to: chartBucket.to })
-      setChosen('custom')
+      setChosen(CustomPeriod.Custom)
     }
   }
 

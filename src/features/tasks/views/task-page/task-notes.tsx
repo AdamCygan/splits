@@ -1,7 +1,7 @@
 import { CheckableNote } from '#/components/note/note-markdown'
 import { Badge } from '#/components/ui/controls'
 import { Panel } from '#/components/ui/panel'
-import { taskNotes } from '#/features/tasks/domain/task-insights'
+import { taskNotes, TaskNoteKind } from '#/features/tasks/domain/task-insights'
 import { useFormat, useMessages } from '#/i18n/context'
 import { taskViewMessages } from '#/i18n/messages/task-view'
 import type { TaskViewModel } from '../../controllers/use-task'
@@ -34,11 +34,11 @@ export function TaskNotes({ viewModel }: TaskNotesProps) {
                     taskNote.minutes,
                   )}
                 </span>
-                {taskNote.kind !== 'note' && (
+                {taskNote.kind !== TaskNoteKind.Note && (
                   <Badge tone="muted">{messages[taskNote.kind]}</Badge>
                 )}
               </p>
-              {taskNote.kind === 'note' ? (
+              {taskNote.kind === TaskNoteKind.Note ? (
                 <CheckableNote
                   className="mt-0.5"
                   text={taskNote.text}

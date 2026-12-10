@@ -6,6 +6,9 @@ import { runMaintenance } from '#/server/maintenance'
 import { client, registered, registeredAdmin as admin, sample } from './helpers'
 import type { ApiClient, ApiResponse } from './helpers'
 import { Role, withRole } from '../../src/shared/domain/roles'
+import { AdminActionKind } from '../../src/features/admin/domain/admin'
+import { PlanCode } from '../../src/features/auth/data/dto'
+import { Locale } from '../../src/i18n/config'
 
 interface Session {
   user: { id: string; isDemo: boolean; plan: string; roles: number }
@@ -45,14 +48,14 @@ describe('demo account', () => {
   it('Should open a ready workspace without signing up', async () => {
     const apiClient = client()
     const response = await apiClient.post<Session>('/auth/demo', {
-      locale: 'pl',
+      locale: Locale.Pl,
       timezone: 'Europe/Warsaw',
     })
 
     expect(response.status).toBe(201)
     expect(response.body.user).toMatchObject({
       isDemo: true,
-      plan: 'pro',
+      plan: PlanCode.Pro,
       roles: Role.Client,
     })
 
@@ -66,7 +69,7 @@ describe('demo account', () => {
 
     expect(boot.status).toBe(200)
     expect(boot.body.settings).toMatchObject({
-      locale: 'pl',
+      locale: Locale.Pl,
       timezone: 'Europe/Warsaw',
     })
     expect(boot.body.taskTypes.length).toBeGreaterThan(3)
@@ -86,7 +89,9 @@ describe('demo account', () => {
     [
       'buy Pro',
       (apiClient) =>
-        apiClient.post<{ code: string }>('/billing/checkout', { plan: 'pro' }),
+        apiClient.post<{ code: string }>('/billing/checkout', {
+          plan: PlanCode.Pro,
+        }),
     ],
     [
       'open the billing portal',
@@ -263,7 +268,7 @@ describe('admin panel API', () => {
       other.email,
     ])
     expect(found.body.items[0]).toMatchObject({
-      plan: 'free',
+      plan: PlanCode.Free,
       roles: Role.Client,
       entries: 0,
       disabledAt: null,
@@ -306,7 +311,7 @@ describe('admin panel API', () => {
     const response = await boss.apiClient.patch<AdminUser>(
       `/admin/users/${id}`,
       {
-        plan: 'lifetime',
+        plan: PlanCode.Lifetime,
       },
     )
 
@@ -326,7 +331,7 @@ describe('admin panel API', () => {
     }>(`/admin/actions?targetId=${id}`)
 
     expect(log.body.items[0]).toMatchObject({
-      action: 'plan.changed',
+      action: AdminActionKind.PlanChanged,
       detail: 'free → lifetime',
       targetEmail: other.email,
       adminEmail: boss.email,
@@ -339,8 +344,11 @@ describe('admin panel API', () => {
       400,
     )
     expect(
-      (await boss.apiClient.patch('/admin/users/not-a-uuid', { plan: 'pro' }))
-        .status,
+      (
+        await boss.apiClient.patch('/admin/users/not-a-uuid', {
+          plan: PlanCode.Pro,
+        })
+      ).status,
     ).toBe(404)
   })
 

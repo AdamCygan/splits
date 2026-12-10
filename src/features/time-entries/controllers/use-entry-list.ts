@@ -13,6 +13,10 @@ import { entriesMessages } from '#/i18n/messages/entries'
 import { entryKeys } from '../data/queries'
 import { useUpdateNote } from './use-update-note'
 import { usePauseTimer, useResumeTask, useStopTimer } from './use-timer'
+import {
+  WorkKind,
+  FieldRequirement,
+} from '#/features/task-types/domain/work-types'
 
 /** Okno otwarte z listy dnia (jedno naraz). */
 export type EntryListDialog =
@@ -62,8 +66,8 @@ export function useEntryListViewModel({ entries }: EntryListViewModelProps) {
     const taskKey = group.latest.link
       ? extractTaskKey({ url: group.latest.link })
       : null
-    const isMeeting = type?.kind === 'meeting'
-    const canNote = type?.descriptionRequirement !== 'hidden'
+    const isMeeting = type?.kind === WorkKind.Meeting
+    const canNote = type?.descriptionRequirement !== FieldRequirement.Hidden
 
     return {
       ...group,

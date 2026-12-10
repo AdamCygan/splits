@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm'
 import { syncCadenceSprints } from '#/features/sprints/data/repository.server'
-import type { CopyKind } from '#/features/workspaces/domain/workspaces'
+import { CopyKind } from '#/features/workspaces/domain/workspaces'
 import type { Tx } from '#/server/db/client'
 import { lowerName } from '#/server/db/helpers'
 import * as schema from '#/server/db/schema'
@@ -31,42 +31,42 @@ export async function copyInto({
   }
 
   const has = ({ copyKind }: HasProps) => kinds.includes(copyKind)
-  const copiesWorkTypes = has({ copyKind: 'workTypes' })
+  const copiesWorkTypes = has({ copyKind: CopyKind.WorkTypes })
   if (copiesWorkTypes) {
     await copyTaskTypes({ transaction, from, to })
   }
 
-  const copiesStatuses = has({ copyKind: 'statuses' })
+  const copiesStatuses = has({ copyKind: CopyKind.Statuses })
   if (copiesStatuses) {
     await copyStatuses({ transaction, from, to })
   }
 
-  const copiesTags = has({ copyKind: 'tags' })
+  const copiesTags = has({ copyKind: CopyKind.Tags })
   if (copiesTags) {
     await copyTags({ transaction, from, to })
   }
 
-  const copiesStoryPoints = has({ copyKind: 'storyPoints' })
+  const copiesStoryPoints = has({ copyKind: CopyKind.StoryPoints })
   if (copiesStoryPoints) {
     await copyScale({ transaction, from, to })
   }
 
-  const copiesWorkday = has({ copyKind: 'workday' })
+  const copiesWorkday = has({ copyKind: CopyKind.Workday })
   if (copiesWorkday) {
     await copyWorkday({ transaction, from, to })
   }
 
-  const copiesTemplates = has({ copyKind: 'templates' })
+  const copiesTemplates = has({ copyKind: CopyKind.Templates })
   if (copiesTemplates) {
     await copyTemplates({ transaction, from, to })
   }
 
-  const copiesDaysOff = has({ copyKind: 'daysOff' })
+  const copiesDaysOff = has({ copyKind: CopyKind.DaysOff })
   if (copiesDaysOff) {
     await copyDaysOff({ transaction, from, to })
   }
 
-  const copiesSprints = has({ copyKind: 'sprints' })
+  const copiesSprints = has({ copyKind: CopyKind.Sprints })
   if (copiesSprints) {
     await copySprints({ transaction, from, to })
   }

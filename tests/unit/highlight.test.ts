@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   highlightCodeLine,
   markdownLines,
+  InlineKind,
+  CodeKind,
 } from '../../src/shared/domain/highlight'
 
 interface JoinedProps {
@@ -21,20 +23,20 @@ describe('code highlighting', () => {
     })
 
     expect(parts).toEqual([
-      { text: 'const', kind: 'keyword' },
+      { text: 'const', kind: CodeKind.Keyword },
       { text: ' retries = ' },
-      { text: '3', kind: 'number' },
+      { text: '3', kind: CodeKind.Number },
       { text: ' ' },
-      { text: '// max', kind: 'comment' },
+      { text: '// max', kind: CodeKind.Comment },
     ])
     expect(
       highlightCodeLine({ line: 'new Retry("a\\"b")', language: 'ts' }),
     ).toEqual([
-      { text: 'new', kind: 'keyword' },
+      { text: 'new', kind: CodeKind.Keyword },
       { text: ' ' },
-      { text: 'Retry', kind: 'type' },
+      { text: 'Retry', kind: CodeKind.Type },
       { text: '(' },
-      { text: '"a\\"b"', kind: 'string' },
+      { text: '"a\\"b"', kind: CodeKind.String },
       { text: ')' },
     ])
   })
@@ -44,13 +46,13 @@ describe('code highlighting', () => {
       highlightCodeLine({ line: 'x = 1  # note', language: 'py' }).at(-1),
     ).toEqual({
       text: '# note',
-      kind: 'comment',
+      kind: CodeKind.Comment,
     })
     expect(
       highlightCodeLine({ line: 'SELECT id FROM t', language: 'sql' })[0],
     ).toEqual({
       text: 'SELECT',
-      kind: 'keyword',
+      kind: CodeKind.Keyword,
     })
     // Liczba w nazwie to nie liczba.
     expect(highlightCodeLine({ line: 'v2', language: 'ts' })).toEqual([
@@ -79,8 +81,8 @@ describe('markdown in the editor', () => {
 
   it('Should style headings, list markers, checked items, code blocks and links', () => {
     expect(lines[0]!.parts).toEqual([
-      { text: '## ', kind: 'marker' },
-      { text: 'Plan', kind: 'heading' },
+      { text: '## ', kind: InlineKind.Marker },
+      { text: 'Plan', kind: InlineKind.Heading },
     ])
     expect(lines[1]!.parts.map((part) => part.kind)).toEqual([
       'marker',
@@ -98,10 +100,13 @@ describe('markdown in the editor', () => {
       'code',
       'fence',
     ])
-    expect(lines[4]!.parts[0]).toEqual({ text: 'const', kind: 'keyword' })
+    expect(lines[4]!.parts[0]).toEqual({
+      text: 'const',
+      kind: CodeKind.Keyword,
+    })
     expect(lines[6]!.parts.at(-1)).toEqual({
       text: 'https://timeblame.com',
-      kind: 'link',
+      kind: InlineKind.Link,
     })
   })
 

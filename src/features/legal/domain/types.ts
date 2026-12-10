@@ -20,4 +20,9 @@ export interface LegalDoc {
   sections: Array<LegalSection>
 }
 
-export type LegalDocId = 'terms' | 'privacy' | 'cookies' | 'accessibility'
+export enum LegalDocId {
+  Terms = 'terms',
+  Privacy = 'privacy',
+  Cookies = 'cookies',
+  Accessibility = 'accessibility',
+}

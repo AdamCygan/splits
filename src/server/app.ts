@@ -4,8 +4,7 @@ import type { Context, MiddlewareHandler } from 'hono'
 import { getCookie } from 'hono/cookie'
 import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
-import { LOCALE_COOKIE, isLocale } from '#/i18n/config'
-import type { Locale } from '#/i18n/config'
+import { LOCALE_COOKIE, isLocale, Locale } from '#/i18n/config'
 import { site } from '#/config/site'
 import { isCutOff } from '#/features/auth/data/access.server'
 import {
@@ -50,6 +49,7 @@ import { feedbackRoutes } from '#/features/feedback/controllers/routes.server'
 import { workspaceRoutes } from '#/features/workspaces/controllers/routes.server'
 import { resolveWorkspace } from '#/features/workspaces/data/repository.server'
 import { WORKSPACE_COOKIE } from '#/features/workspaces/domain/workspaces'
+import { MonitoringLevel } from '#/server/monitoring'
 
 const VERSION = '1.0.0'
 
@@ -64,7 +64,7 @@ function detectLocale({ cookie, header }: DetectLocaleProps): Locale {
     return cookie
   }
 
-  return header?.toLowerCase().startsWith('pl') ? 'pl' : 'en'
+  return header?.toLowerCase().startsWith('pl') ? Locale.Pl : Locale.En
 }
 
 /**
@@ -89,7 +89,7 @@ if (serverEnv.isProduction) {
     void reportError({
       error: new Error(`Launch check: ${problems.join('; ')}`),
       context: {
-        level: 'warning',
+        level: MonitoringLevel.Warning,
         tags: { area: 'launch-check' },
       },
     })
@@ -238,7 +238,7 @@ interface LocaleOfProps {
 
 /** Locale z middleware; przy błędzie przed middleware (np. zły nagłówek) — angielski. */
 const localeOf = ({ localeContext }: LocaleOfProps) =>
-  localeContext.get('locale') ?? 'en'
+  localeContext.get('locale') ?? Locale.En
 
 interface RespondProps {
   context: Context<AppEnv>
@@ -296,7 +296,7 @@ api.onError(async (error, context) => {
         error,
         context: {
           ...where,
-          level: 'warning',
+          level: MonitoringLevel.Warning,
           tags: { ...where.tags, code: known.reason },
         },
       })

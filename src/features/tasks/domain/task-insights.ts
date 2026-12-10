@@ -294,7 +294,11 @@ export function taskDayTimeline<
   }
 }
 
-export type TaskNoteKind = 'note' | 'overtime' | 'extension'
+export enum TaskNoteKind {
+  Note = 'note',
+  Overtime = 'overtime',
+  Extension = 'extension',
+}
 
 export interface TaskNotesProps {
   sessions: ReadonlyArray<

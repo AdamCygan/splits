@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, todayIn } from '../../src/shared/domain/dates'
 import { registered } from './helpers'
+import { Locale } from '../../src/i18n/config'
 
 interface Result {
   entry: { id: string; title: string }
@@ -12,7 +13,7 @@ interface Result {
 
 describe('task search', () => {
   it('Should find tasks by title or link, finished ones too, and only your own', async () => {
-    const { apiClient } = await registered({ locale: 'en', pro: true })
+    const { apiClient } = await registered({ locale: Locale.En, pro: true })
     const types =
       await apiClient.get<
         Array<{ id: string; kind: string; storyPointsRequirement: string }>
@@ -89,7 +90,7 @@ describe('task search', () => {
   })
 
   it('Should search notes and every word, ranking title matches first', async () => {
-    const { apiClient } = await registered({ locale: 'en', pro: true })
+    const { apiClient } = await registered({ locale: Locale.En, pro: true })
     const types =
       await apiClient.get<
         Array<{ id: string; kind: string; storyPointsRequirement: string }>

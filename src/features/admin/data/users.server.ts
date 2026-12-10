@@ -24,6 +24,8 @@ import type { UserRow, findUser } from './shared.server'
 
 import { describeOne, findUsers, userFilterInput } from './users-query.server'
 import { isValidRoles, rolesLabel } from '#/shared/domain/roles'
+import { PlanCode } from '#/features/auth/data/dto'
+import { AdminActionKind } from '#/features/admin/domain/admin'
 
 export const listInput = userFilterInput.extend({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
@@ -31,7 +33,7 @@ export const listInput = userFilterInput.extend({
 
 export const patchInput = z
   .object({
-    plan: z.enum(['free', 'pro', 'lifetime']),
+    plan: z.enum(PlanCode),
     roles: z
       .number()
       .int()
@@ -85,7 +87,7 @@ export async function exportUsers({ admin, filter }: ExportUsersProps) {
       transaction,
       admin,
       target: null,
-      action: 'users.exported',
+      action: AdminActionKind.UsersExported,
       detail: `${result.items.length}; ${describeFilter({ filter })}`,
     }),
   )
@@ -134,7 +136,7 @@ export async function changeUser({ admin, user, input }: ChangeUserProps) {
         transaction,
         admin,
         target: user,
-        action: 'plan.changed',
+        action: AdminActionKind.PlanChanged,
         detail: `${user.plan} → ${input.plan}`,
       })
     }
@@ -146,7 +148,7 @@ export async function changeUser({ admin, user, input }: ChangeUserProps) {
         transaction,
         admin,
         target: user,
-        action: 'role.changed',
+        action: AdminActionKind.RoleChanged,
         detail: `${rolesLabel({ roles: user.roles })} → ${rolesLabel({ roles: input.roles! })}`,
       })
     }
@@ -164,7 +166,9 @@ export async function changeUser({ admin, user, input }: ChangeUserProps) {
         transaction,
         admin,
         target: user,
-        action: input.disabled ? 'user.blocked' : 'user.unblocked',
+        action: input.disabled
+          ? AdminActionKind.UserBlocked
+          : AdminActionKind.UserUnblocked,
       })
     }
 
@@ -206,7 +210,12 @@ export async function revokeUserSessions({
 }: RevokeUserSessionsProps) {
   await database.transaction(async (transaction) => {
     await revokeAllSessions({ transaction, userId: user.id })
-    await log({ transaction, admin, target: user, action: 'sessions.revoked' })
+    await log({
+      transaction,
+      admin,
+      target: user,
+      action: AdminActionKind.SessionsRevoked,
+    })
   })
 
   return
@@ -232,7 +241,7 @@ export async function deleteUser({ admin, user }: DeleteUserProps) {
       transaction,
       admin,
       target: user,
-      action: 'user.deleted',
+      action: AdminActionKind.UserDeleted,
       detail: `plan ${user.plan}`,
     })
     await transaction.delete(users).where(eq(users.id, user.id))

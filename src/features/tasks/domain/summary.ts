@@ -3,23 +3,24 @@ import type { TimeEntry } from '#/features/time-entries/data/dto'
 import { extractTaskKey } from '#/features/task-types/domain/rules'
 
 /** Pola dostępne w szablonie podsumowania zadania. Kolejność = kolejność przycisków w edytorze. */
-export const SUMMARY_PLACEHOLDERS = [
-  'task',
-  'total',
-  'sessions',
-  'days',
-  'sp',
-  'type',
-  'key',
-  'link',
-  'first',
-  'last',
-  'notes',
-  'breakdown',
-  'intervals',
-  'overtime',
-] as const
-export type SummaryPlaceholder = (typeof SUMMARY_PLACEHOLDERS)[number]
+export enum SummaryPlaceholder {
+  Task = 'task',
+  Total = 'total',
+  Sessions = 'sessions',
+  Days = 'days',
+  Sp = 'sp',
+  Type = 'type',
+  Key = 'key',
+  Link = 'link',
+  First = 'first',
+  Last = 'last',
+  Notes = 'notes',
+  Breakdown = 'breakdown',
+  Intervals = 'intervals',
+  Overtime = 'overtime',
+}
+
+export const SUMMARY_PLACEHOLDERS = Object.values(SummaryPlaceholder)
 export type SummaryValues = Record<SummaryPlaceholder, string>
 
 export const SUMMARY_TEMPLATE_MAX = 2000

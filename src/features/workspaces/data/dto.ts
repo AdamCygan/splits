@@ -1,14 +1,12 @@
 import { z } from '#/lib/zod'
 import { idSchema } from '#/shared/data/dto'
-import {
-  APPLY_KINDS,
-  APPLY_PREFERENCES,
-} from '#/features/workspaces/domain/workspaces'
 import type {
   ApplyPreferences,
   ApplyTarget,
   CopyKind,
 } from '#/features/workspaces/domain/workspaces'
+import { ApplyKind } from '#/features/workspaces/domain/workspaces'
+import { ApplyPreference } from '#/shared/domain/apply'
 
 /** Kontrakt API (workspaces): typy DTO i schematy Zod sprawdzające odpowiedzi serwera. */
 
@@ -57,10 +55,10 @@ export const workspaceSchema = z.object({
   color: z.string(),
 })
 
-const preferenceSchema = z.enum(APPLY_PREFERENCES)
+const preferenceSchema = z.enum(ApplyPreference)
 
 export const workspacePrefsSchema = z.object({
-  apply: z.partialRecord(z.enum(APPLY_KINDS), preferenceSchema),
+  apply: z.partialRecord(z.enum(ApplyKind), preferenceSchema),
   askDaily: z.boolean(),
 })
 

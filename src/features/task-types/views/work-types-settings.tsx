@@ -15,7 +15,7 @@ import { Dialog, DialogContent } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { Segmented } from '#/components/ui/segmented'
 import { PlanLimit } from '#/features/billing/views/plan-limit'
-import type { TimeInputMode } from '#/features/settings/data/dto'
+import { TimeInputMode } from '#/features/settings/data/dto'
 import { usePalette, withCurrent } from '#/features/settings/domain/palette'
 import {
   QueryView,
@@ -23,11 +23,7 @@ import {
   SettingsCard,
 } from '#/features/settings/views/ui'
 import { scaleQuery } from '#/features/story-points/data/queries'
-import type {
-  FieldRequirement,
-  TaskType,
-  TaskTypeInput,
-} from '#/features/task-types/data/dto'
+import type { TaskType, TaskTypeInput } from '#/features/task-types/data/dto'
 import { LIMITS } from '#/features/task-types/domain/rules'
 import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
@@ -40,6 +36,7 @@ import { splitArchived } from '#/shared/domain/archive'
 import { Archive, ArchiveRestore, Check, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { FieldRequirement } from '#/features/task-types/domain/work-types'
 
 export function WorkTypeSettings() {
   const messages = useMessages({ dictionary: settingsMessages }).workTypes
@@ -100,7 +97,8 @@ export function WorkTypeSettings() {
                         <p className="text-sm text-ink-soft">
                           {messages.summary.link[type.linkRequirement]},{' '}
                           {messages.summary.time[type.defaultTimeInput]},{' '}
-                          {type.storyPointsRequirement === 'hidden'
+                          {type.storyPointsRequirement ===
+                          FieldRequirement.Hidden
                             ? messages.summary.spHidden
                             : fmt({
                                 template:
@@ -218,7 +216,7 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
         ? null
         : messages.labelError,
     linkLabel:
-      draft.linkRequirement === 'hidden' ||
+      draft.linkRequirement === FieldRequirement.Hidden ||
       (draft.linkLabel.trim() && draft.linkLabel.length <= LIMITS.linkLabel)
         ? null
         : messages.labelError,
@@ -234,9 +232,11 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
   }
 
   const show = ({ error }: ShowProps) => (submitted ? error : null)
-  const requirementOptions = (['hidden', 'optional', 'required'] as const).map(
-    (value) => ({ value, label: messages.requirement[value] }),
-  )
+  const requirementOptions = [
+    FieldRequirement.Hidden,
+    FieldRequirement.Optional,
+    FieldRequirement.Required,
+  ].map((value) => ({ value, label: messages.requirement[value] }))
   const spOptions =
     draft.defaultStoryPoints === null ||
     scale.some((step) => step.points === draft.defaultStoryPoints)
@@ -251,9 +251,9 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
       storyPointsRequirement,
       // Wymagane SP potrzebują wartości domyślnej, a typ bez SP nie ma żadnej.
       defaultStoryPoints:
-        storyPointsRequirement === 'hidden'
+        storyPointsRequirement === FieldRequirement.Hidden
           ? null
-          : storyPointsRequirement === 'required'
+          : storyPointsRequirement === FieldRequirement.Required
             ? (draft.defaultStoryPoints ?? scale[0]?.points ?? 1)
             : draft.defaultStoryPoints,
     })
@@ -379,7 +379,7 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
               options={requirementOptions}
               size="sm"
             />
-            {draft.linkRequirement !== 'hidden' && (
+            {draft.linkRequirement !== FieldRequirement.Hidden && (
               <Field
                 label={messages.fields.linkLabel}
                 hint={messages.fields.linkLabelHint}
@@ -412,10 +412,12 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
               onChange={(defaultTimeInput) =>
                 setDraft({ ...draft, defaultTimeInput })
               }
-              options={(['range', 'duration'] as const).map((value) => ({
-                value,
-                label: messages.timeInput[value],
-              }))}
+              options={[TimeInputMode.Range, TimeInputMode.Duration].map(
+                (value) => ({
+                  value,
+                  label: messages.timeInput[value],
+                }),
+              )}
               size="sm"
             />
             <div>
@@ -423,16 +425,21 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
                 label={messages.fields.sp}
                 value={draft.storyPointsRequirement}
                 onChange={setSpRequirement}
-                options={(['hidden', 'optional', 'required'] as const).map(
-                  (value) => ({ value, label: messages.spRequirement[value] }),
-                )}
+                options={[
+                  FieldRequirement.Hidden,
+                  FieldRequirement.Optional,
+                  FieldRequirement.Required,
+                ].map((value) => ({
+                  value,
+                  label: messages.spRequirement[value],
+                }))}
                 size="sm"
               />
               <p className="mt-1.5 text-sm text-ink-soft">
                 {messages.spRequirementHint[draft.storyPointsRequirement]}
               </p>
             </div>
-            {draft.storyPointsRequirement !== 'hidden' && (
+            {draft.storyPointsRequirement !== FieldRequirement.Hidden && (
               <Field
                 label={messages.fields.defaultSp}
                 hint={messages.fields.defaultSpHint}
@@ -451,7 +458,8 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
                       })
                     }
                   >
-                    {draft.storyPointsRequirement === 'optional' && (
+                    {draft.storyPointsRequirement ===
+                      FieldRequirement.Optional && (
                       <option value="">{messages.noSpOption}</option>
                     )}
                     {spOptions.map((spOption) => (
@@ -501,10 +509,10 @@ function EntryPreview({ draft, scale }: EntryPreviewProps) {
   const label = ({ text, requirement }: LabelProps) => (
     <p className="mb-1 text-xs font-medium">
       {text}
-      {requirement === 'required' && (
+      {requirement === FieldRequirement.Required && (
         <span className="text-ink-soft"> {app.status.required}</span>
       )}
-      {requirement === 'optional' && (
+      {requirement === FieldRequirement.Optional && (
         <span className="text-ink-soft"> {app.status.optional}</span>
       )}
     </p>
@@ -524,11 +532,11 @@ function EntryPreview({ draft, scale }: EntryPreviewProps) {
         <div>
           {label({
             text: draft.titleLabel || messages.previewTitle,
-            requirement: 'required',
+            requirement: FieldRequirement.Required,
           })}
           {box}
         </div>
-        {draft.linkRequirement !== 'hidden' && (
+        {draft.linkRequirement !== FieldRequirement.Hidden && (
           <div>
             {label({
               text: draft.linkLabel || 'Link',
@@ -537,28 +545,37 @@ function EntryPreview({ draft, scale }: EntryPreviewProps) {
             {box}
           </div>
         )}
-        {draft.defaultTimeInput === 'range' ? (
+        {draft.defaultTimeInput === TimeInputMode.Range ? (
           <div className="grid grid-cols-2 gap-2">
             <div>
-              {label({ text: messages.previewStart, requirement: 'required' })}
+              {label({
+                text: messages.previewStart,
+                requirement: FieldRequirement.Required,
+              })}
               {box}
             </div>
             <div>
-              {label({ text: messages.previewEnd, requirement: 'required' })}
+              {label({
+                text: messages.previewEnd,
+                requirement: FieldRequirement.Required,
+              })}
               {box}
             </div>
           </div>
         ) : (
           <div>
-            {label({ text: messages.previewDuration, requirement: 'required' })}
+            {label({
+              text: messages.previewDuration,
+              requirement: FieldRequirement.Required,
+            })}
             {box}
           </div>
         )}
-        {draft.storyPointsRequirement !== 'hidden' && (
+        {draft.storyPointsRequirement !== FieldRequirement.Hidden && (
           <div>
             {label({ text: 'SP', requirement: draft.storyPointsRequirement })}
             <div className="flex flex-wrap gap-1">
-              {draft.storyPointsRequirement === 'optional' && (
+              {draft.storyPointsRequirement === FieldRequirement.Optional && (
                 <span
                   className={cn(
                     'rounded border px-1.5 py-0.5 text-xs',
@@ -586,7 +603,7 @@ function EntryPreview({ draft, scale }: EntryPreviewProps) {
             </div>
           </div>
         )}
-        {draft.descriptionRequirement !== 'hidden' && (
+        {draft.descriptionRequirement !== FieldRequirement.Hidden && (
           <div>
             {label({
               text: messages.previewDescription,

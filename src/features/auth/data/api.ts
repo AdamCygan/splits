@@ -1,7 +1,7 @@
 import { sessionSchema, loginResultSchema } from './dto'
 import type { AuthSession, LoginInput, LoginResult, RegisterInput } from './dto'
 import type { Locale } from '#/i18n/config'
-import { apiRequest, emptyResponse } from '#/lib/api-client'
+import { apiRequest, emptyResponse, HttpMethod } from '#/lib/api-client'
 import { z } from '#/lib/zod'
 import { base } from '#/shared/data/http'
 import type { R } from '#/shared/data/http'
@@ -17,7 +17,7 @@ const auth = <T>({ path, schema, body }: AuthProps<T>) =>
   apiRequest({
     path: `${base}/auth${path}`,
     options: {
-      method: 'POST',
+      method: HttpMethod.POST,
       schema,
       body,
       retryOnUnauthorized: false,

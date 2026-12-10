@@ -1,4 +1,5 @@
 import type { Dictionary } from '../context'
+import { WorkKind } from '#/features/task-types/domain/work-types'
 
 /** Teksty strony głównej (hero, kroki, końcowe wezwanie). Cennik, film i FAQ są w marketing.ts. */
 const english = {
@@ -22,11 +23,11 @@ const english = {
     perSp: '2.4 h',
     perSpLabel: 'per story point',
     rows: [
-      { kind: 'task', hours: '38 h', share: '48%' },
-      { kind: 'code_review', hours: '17 h', share: '21%' },
-      { kind: 'pair_programming', hours: '11 h', share: '14%' },
-      { kind: 'meeting', hours: '9 h', share: '11%' },
-      { kind: 'additional_work', hours: '5 h', share: '6%' },
+      { kind: WorkKind.Task, hours: '38 h', share: '48%' },
+      { kind: WorkKind.CodeReview, hours: '17 h', share: '21%' },
+      { kind: WorkKind.PairProgramming, hours: '11 h', share: '14%' },
+      { kind: WorkKind.Meeting, hours: '9 h', share: '11%' },
+      { kind: WorkKind.AdditionalWork, hours: '5 h', share: '6%' },
     ],
   },
   how: {
@@ -126,11 +127,11 @@ const polish: HomeMessages = {
     perSp: '2,4 h',
     perSpLabel: 'na story point',
     rows: [
-      { kind: 'task', hours: '38 h', share: '48%' },
-      { kind: 'code_review', hours: '17 h', share: '21%' },
-      { kind: 'pair_programming', hours: '11 h', share: '14%' },
-      { kind: 'meeting', hours: '9 h', share: '11%' },
-      { kind: 'additional_work', hours: '5 h', share: '6%' },
+      { kind: WorkKind.Task, hours: '38 h', share: '48%' },
+      { kind: WorkKind.CodeReview, hours: '17 h', share: '21%' },
+      { kind: WorkKind.PairProgramming, hours: '11 h', share: '14%' },
+      { kind: WorkKind.Meeting, hours: '9 h', share: '11%' },
+      { kind: WorkKind.AdditionalWork, hours: '5 h', share: '6%' },
     ],
   },
   how: {

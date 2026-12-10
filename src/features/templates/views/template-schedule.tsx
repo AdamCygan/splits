@@ -6,6 +6,7 @@ import { fmt, weekdayNames } from '#/i18n/format'
 import { settingsMessages } from '#/i18n/messages/settings'
 import { cn } from '#/lib/utils'
 import { useId } from 'react'
+import { ScheduleMode } from '#/features/templates/domain/schedule-draft'
 
 export interface ScheduleFieldsProps {
   value: ScheduleDraft
@@ -66,7 +67,7 @@ export function ScheduleFields({
               {messages.legend}
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
-              {(['same', 'each'] as const).map((mode) => (
+              {[ScheduleMode.Same, ScheduleMode.Each].map((mode) => (
                 <label
                   key={mode}
                   className={cn(
@@ -87,7 +88,7 @@ export function ScheduleFields({
                         mode,
                         // Przy przejściu na osobne godziny każdy dzień startuje od wspólnej.
                         times:
-                          mode === 'each'
+                          mode === ScheduleMode.Each
                             ? Object.fromEntries(
                                 value.days.map((day) => [
                                   day,
@@ -99,12 +100,12 @@ export function ScheduleFields({
                     }
                     className="size-4 accent-ink"
                   />
-                  {mode === 'same' ? messages.same : messages.each}
+                  {mode === ScheduleMode.Same ? messages.same : messages.each}
                 </label>
               ))}
             </div>
           </div>
-          {value.mode === 'same' ? (
+          {value.mode === ScheduleMode.Same ? (
             <TimeField
               id={`${id}-time`}
               label={messages.time}

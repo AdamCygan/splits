@@ -17,9 +17,11 @@ import {
   openSession,
 } from '#/features/auth/data/repository.server'
 import { Role, withRole } from '#/shared/domain/roles'
+import { PlanCode } from '#/features/auth/data/dto'
+import { Locale } from '#/i18n/config'
 
 const sampleInput = z.object({
-  locale: z.enum(['en', 'pl']).default('en'),
+  locale: z.enum(Locale).default(Locale.En),
   timezone: timezone.optional(),
   /** Domyślnie potwierdzony adres, jak u większości użytkowników. */
   emailVerified: z.boolean().default(true),
@@ -54,7 +56,7 @@ export const testRoutes = new Hono<AppEnv>()
           username: `sample-${id}`,
           email: `sample-${id}@example.com`,
           displayName:
-            input.locale === 'pl' ? 'Konto testowe' : 'Sample account',
+            input.locale === Locale.Pl ? 'Konto testowe' : 'Sample account',
           passwordHash: null,
           emailVerified: input.emailVerified,
           locale: input.locale,
@@ -82,14 +84,14 @@ export const testRoutes = new Hono<AppEnv>()
       if (input.subscription) {
         await transaction
           .update(users)
-          .set({ plan: 'pro' })
+          .set({ plan: PlanCode.Pro })
           .where(eq(users.id, user.id))
         await transaction.insert(subscriptions).values({
           id: `sub_test_${id}`,
           userId: user.id,
           stripeCustomerId: `cus_test_${id}`,
           status: input.subscription,
-          plan: 'pro',
+          plan: PlanCode.Pro,
           priceId: 'price_test',
           currentPeriodEnd: new Date(Date.now() + 30 * 86_400_000),
         })
@@ -100,7 +102,7 @@ export const testRoutes = new Hono<AppEnv>()
         account: {
           ...user,
           roles: rolesFor({ role: input.role }),
-          plan: input.subscription ? 'pro' : user.plan,
+          plan: input.subscription ? PlanCode.Pro : user.plan,
         },
         meta: requestMeta({ context }),
       })

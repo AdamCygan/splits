@@ -1,9 +1,12 @@
-import type { Locale } from '#/i18n/config'
+import { Locale } from '#/i18n/config'
 import { z } from '#/lib/zod'
 
 /** Kontrakt API (settings): typy DTO i schematy Zod sprawdzające odpowiedzi serwera. */
 
-export type TimeInputMode = 'range' | 'duration'
+export enum TimeInputMode {
+  Range = 'range',
+  Duration = 'duration',
+}
 
 export type RoundingMinutes = 0 | 1 | 5 | 10 | 15 | 30
 
@@ -38,6 +41,6 @@ export const settingsSchema = z.object({
   timezone: z.string(),
   summaryTemplate: z.string().nullable().default(null),
   breakMinutes: z.number().int().default(30),
-  locale: z.enum(['en', 'pl']),
+  locale: z.enum(Locale),
   dailyReminderAt: z.string().nullable(),
 })

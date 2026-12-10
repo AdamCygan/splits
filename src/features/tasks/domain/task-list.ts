@@ -2,9 +2,21 @@ import { addDays } from '#/shared/domain/dates'
 import type { TaskRow } from '#/features/reports/domain/report'
 import type { EstimateStatus } from '#/features/sprints/domain/sprint-stats'
 
-export type TaskGrouping = 'kind' | 'day' | 'none'
-export type TaskStatus = 'open' | 'running' | 'done'
-export type TaskStatusFilter = 'all' | 'open' | 'done'
+export enum TaskGrouping {
+  Kind = 'kind',
+  Day = 'day',
+  None = 'none',
+}
+export enum TaskStatus {
+  Open = 'open',
+  Running = 'running',
+  Done = 'done',
+}
+export enum TaskStatusFilter {
+  All = 'all',
+  Open = 'open',
+  Done = 'done',
+}
 
 export interface TaskStatusProps {
   row: Pick<TaskRow, 'key' | 'running'>
@@ -13,7 +25,11 @@ export interface TaskStatusProps {
 
 /** Stan zadania na liście: trwa (timer), zakończone (oznaczone) albo w toku. */
 export const taskStatus = ({ row, finished }: TaskStatusProps): TaskStatus =>
-  row.running ? 'running' : finished.has(row.key) ? 'done' : 'open'
+  row.running
+    ? TaskStatus.Running
+    : finished.has(row.key)
+      ? TaskStatus.Done
+      : TaskStatus.Open
 
 export interface MatchesStatusProps {
   status: TaskStatus
@@ -21,8 +37,10 @@ export interface MatchesStatusProps {
 }
 
 export const matchesStatus = ({ status, filter }: MatchesStatusProps) =>
-  filter === 'all' ||
-  (filter === 'done' ? status === 'done' : status !== 'done')
+  filter === TaskStatusFilter.All ||
+  (filter === TaskStatusFilter.Done
+    ? status === TaskStatus.Done
+    : status !== TaskStatus.Done)
 
 export interface TaskGroup<T> {
   /** id rodzaju pracy, data (YYYY-MM-DD) albo 'all'. */
@@ -44,7 +62,7 @@ export function groupTaskList<T extends { row: TaskRow }>({
   items,
   by,
 }: GroupTaskListProps<T>): Array<TaskGroup<T>> {
-  const isUngrouped = by === 'none'
+  const isUngrouped = by === TaskGrouping.None
   if (isUngrouped) {
     return [
       {
@@ -61,7 +79,7 @@ export function groupTaskList<T extends { row: TaskRow }>({
   const groups = new Map<string, TaskGroup<T>>()
 
   for (const item of items) {
-    const key = by === 'kind' ? item.row.taskTypeId : item.row.last
+    const key = by === TaskGrouping.Kind ? item.row.taskTypeId : item.row.last
     const group = groups.get(key) ?? { key, items: [], minutes: 0 }
 
     group.items.push(item)
@@ -70,7 +88,7 @@ export function groupTaskList<T extends { row: TaskRow }>({
   }
 
   return [...groups.values()].sort((left, right) =>
-    by === 'kind'
+    by === TaskGrouping.Kind
       ? right.minutes - left.minutes || left.key.localeCompare(right.key)
       : right.key.localeCompare(left.key),
   )
@@ -133,7 +151,7 @@ export const NO_TASK_FILTERS: TaskFilters = {
   query: '',
   typeId: '',
   estimate: 'all',
-  status: 'all',
+  status: TaskStatusFilter.All,
 }
 
 export interface MatchesTaskQueryProps {
@@ -185,6 +203,6 @@ export const activeFilterCount = ({
   [
     filters.typeId !== '',
     filters.estimate !== 'all',
-    filters.status !== 'all',
+    filters.status !== TaskStatusFilter.All,
     choice !== 'd30',
   ].filter(Boolean).length

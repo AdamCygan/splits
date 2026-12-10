@@ -13,6 +13,7 @@ import { ApiError } from '#/server/http/errors'
 import { isServerSide } from '#/shared/domain/error-code'
 import { taskTypeMap } from './copy.server'
 import { applyTargets } from './repository.server'
+import { ApplyPreference } from '#/shared/domain/apply'
 
 export interface ApplyOfProps {
   context: Context<AppEnv>
@@ -228,7 +229,7 @@ export async function mirrored<T>({
   operation,
   idOf = () => id!,
 }: MirroredProps<T>) {
-  const isSingleWorkspace = apply !== 'all'
+  const isSingleWorkspace = apply !== ApplyPreference.All
   if (isSingleWorkspace) {
     return operation()
   }
@@ -236,7 +237,11 @@ export async function mirrored<T>({
   const before = id ? await snapshot({ kind, scope, id }) : null
   const result = await operation()
   const targets = (
-    await applyTargets({ transaction: database, scope, applyTo: 'all' })
+    await applyTargets({
+      transaction: database,
+      scope,
+      applyTo: ApplyPreference.All,
+    })
   ).slice(1)
 
   for (const target of targets) {
@@ -274,7 +279,7 @@ export async function removedEverywhere({
   id,
   operation,
 }: RemovedEverywhereProps): Promise<void> {
-  const isSingleWorkspace = apply !== 'all'
+  const isSingleWorkspace = apply !== ApplyPreference.All
   if (isSingleWorkspace) {
     await operation(scope, id)
 
@@ -290,7 +295,11 @@ export async function removedEverywhere({
   }
 
   const targets = (
-    await applyTargets({ transaction: database, scope, applyTo: 'all' })
+    await applyTargets({
+      transaction: database,
+      scope,
+      applyTo: ApplyPreference.All,
+    })
   ).slice(1)
 
   for (const target of targets) {

@@ -3,20 +3,22 @@ import type { TimeEntry } from '#/features/time-entries/data/dto'
 import { addDays, diffDays, weekday } from '#/shared/domain/dates'
 import { toMinutes } from '#/features/time-entries/domain/entries'
 import type { TaskRow } from './report'
+import { WorkKind } from '#/features/task-types/domain/work-types'
+import { ChartUnit } from '#/features/reports/domain/charts'
 
 /**
  * Kolejność warstw w wykresach wg rodzaju pracy: dobrana walidatorem palety tak, żeby
  * sąsiednie kolory były jak najłatwiejsze do odróżnienia (także przy daltonizmie).
  * Spotkania (szary) idą na górę, gdzie mają tylko jednego sąsiada.
  */
-const KIND_ORDER = [
-  'task',
-  'pair_programming',
-  'custom',
-  'additional_work',
-  'code_review',
-  'meeting',
-] as const
+const KIND_ORDER: ReadonlyArray<WorkKind> = [
+  WorkKind.Task,
+  WorkKind.PairProgramming,
+  WorkKind.Custom,
+  WorkKind.AdditionalWork,
+  WorkKind.CodeReview,
+  WorkKind.Meeting,
+]
 
 export interface StackOrderProps<
   T extends Pick<TaskType, 'kind' | 'sortOrder'>,
@@ -34,7 +36,7 @@ export function stackOrder<T extends Pick<TaskType, 'kind' | 'sortOrder'>>({
   const rank = ({ key }: RankProps) => {
     const index = KIND_ORDER.indexOf(key as (typeof KIND_ORDER)[number])
 
-    return index === -1 ? KIND_ORDER.indexOf('custom') : index
+    return index === -1 ? KIND_ORDER.indexOf(WorkKind.Custom) : index
   }
 
   return [...types].sort(
@@ -73,20 +75,21 @@ export interface TimeBucketsProps {
  * z rozbiciem na typy pracy. Puste dni też są kubełkami, żeby oś czasu była ciągła.
  */
 export function timeBuckets({ entries, from, to }: TimeBucketsProps): {
-  unit: 'day' | 'week'
+  unit: ChartUnit
   buckets: Array<TimeBucket>
 } {
   const days = diffDays({ from, to }) + 1
-  const unit = days > 31 ? 'week' : 'day'
+  const unit = days > 31 ? ChartUnit.Week : ChartUnit.Day
   const buckets: Array<TimeBucket> = []
-  const start = unit === 'week' ? mondayOf({ date: from }) : from
+  const start = unit === ChartUnit.Week ? mondayOf({ date: from }) : from
 
   for (
     let index = start;
     index <= to;
-    index = addDays({ value: index, days: unit === 'week' ? 7 : 1 })
+    index = addDays({ value: index, days: unit === ChartUnit.Week ? 7 : 1 })
   ) {
-    const end = unit === 'week' ? addDays({ value: index, days: 6 }) : index
+    const end =
+      unit === ChartUnit.Week ? addDays({ value: index, days: 6 }) : index
 
     buckets.push({
       from: index,
@@ -98,7 +101,9 @@ export function timeBuckets({ entries, from, to }: TimeBucketsProps): {
 
   for (const part of entries) {
     const key =
-      unit === 'week' ? mondayOf({ date: part.workDate }) : part.workDate
+      unit === ChartUnit.Week
+        ? mondayOf({ date: part.workDate })
+        : part.workDate
     const bucket = buckets.find((timeBucket) => timeBucket.from === key)
     if (!bucket) {
       continue

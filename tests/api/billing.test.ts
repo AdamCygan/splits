@@ -8,6 +8,9 @@ import {
 import { database } from '#/server/db/client'
 import { payments, users } from '#/server/db/schema'
 import { client, lastDeleteCode, registered } from './helpers'
+import { PlanCode } from '../../src/features/auth/data/dto'
+import { BillingInterval } from '../../src/features/billing/domain/plans'
+import { AccountStatusFilter } from '../../src/features/admin/data/dto'
 
 /**
  * Płatności na prawdziwym API i bazie, z fałszywym klientem Stripe (bez sieci).
@@ -94,12 +97,12 @@ const PRICES = {
   month: {
     id: 'price_pro_monthly',
     lookup_key: 'timeblame_pro_monthly',
-    recurring: { interval: 'month' },
+    recurring: { interval: BillingInterval.Month },
   },
   year: {
     id: 'price_pro_yearly',
     lookup_key: 'timeblame_pro_yearly',
-    recurring: { interval: 'year' },
+    recurring: { interval: BillingInterval.Year },
   },
   legacy: { id: 'price_legacy_yearly', lookup_key: 'splits_pro_yearly' },
 }
@@ -248,8 +251,8 @@ function makeSub({ userId, customer, patch = {} }: MakeSubProps): Sub {
   return {
     id: idValue,
     customer,
-    status: 'active',
-    metadata: { userId, plan: 'pro' },
+    status: AccountStatusFilter.Active,
+    metadata: { userId, plan: PlanCode.Pro },
     cancel_at_period_end: false,
     cancel_at: null,
     items: {
@@ -286,7 +289,7 @@ async function buyPro({ price = PRICES.year }: BuyProProps = {}) {
   const { apiClient } = await registered()
   const me = await apiClient.get<{ id: string }>('/account')
   const checkout = await apiClient.post<{ url: string }>('/billing/checkout', {
-    plan: 'pro',
+    plan: PlanCode.Pro,
   })
   const sessionId = /cs_test_\d+/.exec(checkout.body.url)![0]
   const customer = state.customers.at(-1)!.id
@@ -346,14 +349,14 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
 
     expect(status.body).toEqual({
       enabled: true,
-      plan: 'free',
+      plan: PlanCode.Free,
       subscription: null,
     })
 
     const response = await apiClient.post<{ url: string }>(
       '/billing/checkout',
       {
-        plan: 'pro',
+        plan: PlanCode.Pro,
       },
     )
 
@@ -367,7 +370,9 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
       line_items: [{ price: 'price_pro_yearly', quantity: 1 }],
       billing_address_collection: 'required',
       tax_id_collection: { enabled: true },
-      subscription_data: { metadata: { userId: me.body.id, plan: 'pro' } },
+      subscription_data: {
+        metadata: { userId: me.body.id, plan: PlanCode.Pro },
+      },
     })
     expect(params.success_url).toContain(
       '/app/settings/plan?checkout=success&session_id={CHECKOUT_SESSION_ID}',
@@ -379,7 +384,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
     // Drugie podejście używa tego samego klienta Stripe.
     const customers = state.customers.length
 
-    await apiClient.post('/billing/checkout', { plan: 'pro' })
+    await apiClient.post('/billing/checkout', { plan: PlanCode.Pro })
     expect(state.customers.length).toBe(customers)
     expect(state.checkoutParams[1]!.customer).toBe(params.customer)
     expect(state.customers.at(-1)!.email).toBe(me.body.email)
@@ -397,7 +402,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
     const response = await apiClient.post<{ url: string }>(
       '/billing/checkout',
       {
-        plan: 'pro',
+        plan: PlanCode.Pro,
       },
     )
 
@@ -422,8 +427,8 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
     const response = await apiClient.post<{ url: string }>(
       '/billing/checkout',
       {
-        plan: 'pro',
-        interval: 'month',
+        plan: PlanCode.Pro,
+        interval: BillingInterval.Month,
       },
     )
 
@@ -432,7 +437,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
 
     expect(params).toMatchObject({
       line_items: [{ price: 'price_pro_monthly', quantity: 1 }],
-      metadata: expect.objectContaining({ interval: 'month' }),
+      metadata: expect.objectContaining({ interval: BillingInterval.Month }),
     })
     expect(params.cancel_url).toContain(
       '/app/checkout?interval=month&canceled=1',
@@ -440,9 +445,9 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
   })
 
   it.each<[string, Record<string, unknown>]>([
-    ['lifetime', { plan: 'lifetime' }],
+    ['lifetime', { plan: PlanCode.Lifetime }],
     ['team', { plan: 'team' }],
-    ['weekly Pro', { plan: 'pro', interval: 'week' }],
+    ['weekly Pro', { plan: PlanCode.Pro, interval: 'week' }],
   ])('Should reject %s at checkout', async (_unused, body) => {
     const { apiClient } = await registered()
 
@@ -458,8 +463,8 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
     const status = await apiClient.get<Billing>('/billing')
 
     expect(status.body.subscription).toMatchObject({
-      status: 'active',
-      interval: 'year',
+      status: AccountStatusFilter.Active,
+      interval: BillingInterval.Year,
       active: true,
       cancelAtPeriodEnd: false,
     })
@@ -469,7 +474,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
     expect(
       (
         await apiClient.post<{ code: string }>('/billing/checkout', {
-          plan: 'pro',
+          plan: PlanCode.Pro,
         })
       ).body.code,
     ).toBe('billing.already_subscribed')
@@ -495,9 +500,13 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
     ).toBe(true)
   })
 
-  it.each<[string, Sub['items']['data'][number]['price'], 'month' | 'year']>([
-    ['the monthly price', PRICES.month, 'month'],
-    ['the old yearly price from before the new pricing', PRICES.legacy, 'year'],
+  it.each<[string, Sub['items']['data'][number]['price'], BillingInterval]>([
+    ['the monthly price', PRICES.month, BillingInterval.Month],
+    [
+      'the old yearly price from before the new pricing',
+      PRICES.legacy,
+      BillingInterval.Year,
+    ],
   ])('Should turn Pro on for %s', async (_unused, price, interval) => {
     const { apiClient } = await buyPro({ price })
 
@@ -575,7 +584,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
     const checkout = await apiClient.post<{ url: string }>(
       '/billing/checkout',
       {
-        plan: 'pro',
+        plan: PlanCode.Pro,
       },
     )
     const sessionId = /cs_test_\d+/.exec(checkout.body.url)![0]
@@ -599,7 +608,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
       { sessionId },
     )
 
-    expect(synced.body).toEqual({ plan: 'pro', paid: true })
+    expect(synced.body).toEqual({ plan: PlanCode.Pro, paid: true })
   })
 
   it('Should open the customer portal and cancel billing when the account is deleted', async () => {
@@ -743,12 +752,12 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
     ).toBe(403)
     await database
       .update(users)
-      .set({ plan: 'pro' })
+      .set({ plan: PlanCode.Pro })
       .where(sql`lower(${users.email}) = ${email}`)
     await apiClient.post('/time-entries', entry({ workDate: old }))
     await database
       .update(users)
-      .set({ plan: 'free' })
+      .set({ plan: PlanCode.Free })
       .where(sql`lower(${users.email}) = ${email}`)
     await apiClient.post('/time-entries', entry({ workDate: today }))
     const range = await apiClient.get<Array<{ workDate: string }>>(
@@ -768,7 +777,7 @@ describe('planForPrice', () => {
         price: {
           id: 'price_old',
           lookup_key: null,
-          metadata: { plan: 'pro' },
+          metadata: { plan: PlanCode.Pro },
         },
       }),
     ).toBe('pro')

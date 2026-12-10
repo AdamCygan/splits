@@ -14,11 +14,10 @@ import { nowTimeIn, todayIn } from '#/shared/domain/dates'
 import {
   isFutureStart,
   validateEntry,
-} from '#/features/time-entries/domain/entries'
-import type {
   EntryField,
-  EntryIssue,
+  EntryIssueCode,
 } from '#/features/time-entries/domain/entries'
+import type { EntryIssue } from '#/features/time-entries/domain/entries'
 import { extractTaskKey } from '#/features/task-types/domain/rules'
 import { suggestPoints } from '#/features/story-points/domain/sp-scale'
 import { mutationFieldError, useDataMutation } from '#/shared/data/mutations'
@@ -39,6 +38,7 @@ import {
   draftMinutes,
   initialDraft,
   scaleWithValue,
+  TimerMode,
   timeModesFor,
   toInput,
   toTimerInput,
@@ -48,6 +48,7 @@ import {
   withType,
 } from '../domain/entry-form'
 import type { Draft, DraftMode, EntryPrefill } from '../domain/entry-form'
+import { TimeInputMode } from '#/features/settings/data/dto'
 
 export interface EntryFormProps {
   workDate: string
@@ -118,9 +119,12 @@ export function useEntryFormViewModel({
   // Zmiana dnia na przeszły w trakcie wypełniania: timer przechodzi na „czas trwania”.
   useEffect(() => {
     const isTimerNotAllowed =
-      !timerAllowed && !editing && draft.mode === 'timer'
+      !timerAllowed && !editing && draft.mode === TimerMode.Timer
     if (isTimerNotAllowed) {
-      setDraft((currentDraft) => ({ ...currentDraft, mode: 'duration' }))
+      setDraft((currentDraft) => ({
+        ...currentDraft,
+        mode: TimeInputMode.Duration,
+      }))
     }
   }, [timerAllowed, editing, draft.mode])
 
@@ -247,16 +251,16 @@ export function useEntryFormViewModel({
   const issues: Array<EntryIssue> =
     type && input ? validateEntry({ input, type }) : []
   const startsInFuture =
-    draft.mode === 'timer' &&
-    !issues.some((entryIssue) => entryIssue.field === 'time') &&
+    draft.mode === TimerMode.Timer &&
+    !issues.some((entryIssue) => entryIssue.field === EntryField.Time) &&
     isFutureStart({ startTime: draft.start, nowTime: nowTime() })
   if (startsInFuture) {
-    issues.push({ field: 'time', code: 'future' })
+    issues.push({ field: EntryField.Time, code: EntryIssueCode.Future })
   }
 
   const minutes = draftMinutes({ draft })
   const chosenSp = draft.storyPoints === '' ? null : Number(draft.storyPoints)
-  const startsTimer = draft.mode === 'timer' && !editing
+  const startsTimer = draft.mode === TimerMode.Timer && !editing
 
   interface MessageForProps {
     issue: EntryIssue
@@ -304,7 +308,7 @@ export function useEntryFormViewModel({
   const typeOf = ({ currentDraft }: TypeOfProps) =>
     types.find((candidate) => candidate.id === currentDraft.taskTypeId)
 
-  const quickLog = (next: TaskType, value: number | 'timer') => {
+  const quickLog = (next: TaskType, value: number | TimerMode.Timer) => {
     setDraft((currentDraft) =>
       withQuickLog({
         draft: currentDraft,

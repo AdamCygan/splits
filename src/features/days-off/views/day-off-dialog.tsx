@@ -7,8 +7,7 @@ import { Field } from '#/components/ui/controls'
 import { Dialog, DialogContent } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { useSaveDaysOff } from '../controllers/use-days-off'
-import { DAY_OFF_KINDS } from '#/features/days-off/data/dto'
-import type { DayOffKind } from '#/features/days-off/data/dto'
+import { DAY_OFF_KINDS, DayOffKind } from '#/features/days-off/data/dto'
 import { diffDays } from '#/shared/domain/dates'
 import { useMessages } from '#/i18n/context'
 import { appMessages } from '#/i18n/messages/app'
@@ -16,18 +15,18 @@ import { daysOffMessages } from '#/i18n/messages/days-off'
 import { cn } from '#/lib/utils'
 
 export const DAY_OFF_ICONS: Record<DayOffKind, LucideIcon> = {
-  vacation: Palmtree,
-  sick: Stethoscope,
-  holiday: PartyPopper,
-  other: CalendarOff,
+  [DayOffKind.Vacation]: Palmtree,
+  [DayOffKind.Sick]: Stethoscope,
+  [DayOffKind.Holiday]: PartyPopper,
+  [DayOffKind.Other]: CalendarOff,
 }
 
 /** Kolor rodzaju (kropki, ramki banerów); stałe tokeny typów pracy, czytelne w obu motywach. */
 export const DAY_OFF_COLORS: Record<DayOffKind, string> = {
-  vacation: 'var(--wt-pair)',
-  sick: 'var(--wt-extra)',
-  holiday: 'var(--wt-review)',
-  other: 'var(--wt-meeting)',
+  [DayOffKind.Vacation]: 'var(--wt-pair)',
+  [DayOffKind.Sick]: 'var(--wt-extra)',
+  [DayOffKind.Holiday]: 'var(--wt-review)',
+  [DayOffKind.Other]: 'var(--wt-meeting)',
 }
 
 export interface DayOffDraft {

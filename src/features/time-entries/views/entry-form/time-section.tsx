@@ -5,9 +5,11 @@ import { Segmented } from '#/components/ui/segmented'
 import { TimeInput } from '#/components/ui/time-input'
 import { fmt } from '#/i18n/format'
 import { FieldError, chipClass, fieldA11y } from './fields'
-import { QUICK_DURATIONS } from '../../domain/entry-form'
+import { QUICK_DURATIONS, TimerMode } from '../../domain/entry-form'
 import type { DraftMode } from '../../domain/entry-form'
 import type { EntryFormViewModel } from '../../controllers/use-entry-form'
+import { TimeInputMode } from '#/features/settings/data/dto'
+import { EntryField } from '#/features/time-entries/domain/entries'
 
 export interface TimeSectionProps {
   viewModel: EntryFormViewModel
@@ -28,14 +30,18 @@ export function TimeSection({ viewModel }: TimeSectionProps) {
         options={viewModel.timeOptions}
       />
       <div className="mt-3">
-        {draft.mode === 'timer' ? (
+        {draft.mode === TimerMode.Timer ? (
           <div>
             <label htmlFor={timeId} className="block text-sm text-ink-soft">
               {messages.form.startedAt}
             </label>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <TimeInput
-                {...fieldA11y({ viewModel, field: 'time', hint: true })}
+                {...fieldA11y({
+                  viewModel,
+                  field: EntryField.Time,
+                  hint: true,
+                })}
                 className="w-40"
                 value={draft.start}
                 onChange={(start) => viewModel.update({ start })}
@@ -53,14 +59,14 @@ export function TimeSection({ viewModel }: TimeSectionProps) {
               {messages.form.timerHint}
             </p>
           </div>
-        ) : draft.mode === 'range' ? (
+        ) : draft.mode === TimeInputMode.Range ? (
           <div className="flex flex-wrap items-end gap-3">
             <div>
               <label htmlFor={timeId} className="block text-sm text-ink-soft">
                 {messages.form.start}
               </label>
               <TimeInput
-                {...fieldA11y({ viewModel, field: 'time' })}
+                {...fieldA11y({ viewModel, field: EntryField.Time })}
                 className="mt-1 w-40"
                 value={draft.start}
                 onChange={(start) => viewModel.update({ start })}
@@ -74,7 +80,7 @@ export function TimeSection({ viewModel }: TimeSectionProps) {
                 {messages.form.end}
               </label>
               <TimeInput
-                {...fieldA11y({ viewModel, field: 'time' })}
+                {...fieldA11y({ viewModel, field: EntryField.Time })}
                 id={viewModel.fieldId('end')}
                 className="mt-1 w-40"
                 value={draft.end}
@@ -95,7 +101,11 @@ export function TimeSection({ viewModel }: TimeSectionProps) {
             </label>
             <div className="flex flex-wrap items-center gap-2">
               <Input
-                {...fieldA11y({ viewModel, field: 'time', hint: true })}
+                {...fieldA11y({
+                  viewModel,
+                  field: EntryField.Time,
+                  hint: true,
+                })}
                 inputMode="text"
                 autoComplete="off"
                 className="w-36"
@@ -135,10 +145,10 @@ export function TimeSection({ viewModel }: TimeSectionProps) {
             </p>
           </div>
         )}
-        <FieldError viewModel={viewModel} field="time" />
-        <FieldError viewModel={viewModel} field="extension" />
+        <FieldError viewModel={viewModel} field={EntryField.Time} />
+        <FieldError viewModel={viewModel} field={EntryField.Extension} />
         {draft.extensionMinutes !== null &&
-          !viewModel.issueText('extension') && (
+          !viewModel.issueText(EntryField.Extension) && (
             <p className="mt-1.5 text-sm text-ink-soft">
               {fmt({
                 template: messages.extension.inForm,

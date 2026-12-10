@@ -1,7 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { addDays, todayIn } from '#/shared/domain/dates'
-import { daySummary, sessionsOfTask } from '#/features/day/domain/day-summary'
+import {
+  daySummary,
+  sessionsOfTask,
+  DayBlockKind,
+} from '#/features/day/domain/day-summary'
 import type { DayBlock } from '#/features/day/domain/day-summary'
 import { daysOffQuery } from '#/features/days-off/data/queries'
 import { projectsQuery } from '#/features/projects/data/queries'
@@ -50,7 +54,7 @@ export function useDayViewModel({ date }: DayViewModelProps) {
 
   const openBlock = (block: Pick<DayBlock, 'kind' | 'taskKey'> | undefined) => {
     const row = summary.tasks.find((taskRow) => taskRow.key === block?.taskKey)
-    const isNotWorkBlock = !block || block.kind !== 'work' || !row
+    const isNotWorkBlock = !block || block.kind !== DayBlockKind.Work || !row
     if (isNotWorkBlock) {
       return
     }

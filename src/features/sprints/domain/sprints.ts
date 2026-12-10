@@ -1,7 +1,11 @@
 import type { Sprint, SprintCadence } from '#/features/sprints/data/dto'
 import { addDays, diffDays } from '#/shared/domain/dates'
 
-export type SprintPhase = 'past' | 'current' | 'upcoming'
+export enum SprintPhase {
+  Past = 'past',
+  Current = 'current',
+  Upcoming = 'upcoming',
+}
 
 export interface SprintPhaseProps {
   sprint: Pick<Sprint, 'startsOn' | 'endsOn'>
@@ -11,15 +15,15 @@ export interface SprintPhaseProps {
 export function sprintPhase({ sprint, today }: SprintPhaseProps): SprintPhase {
   const isUpcoming = today < sprint.startsOn
   if (isUpcoming) {
-    return 'upcoming'
+    return SprintPhase.Upcoming
   }
 
   const isPast = today > sprint.endsOn
   if (isPast) {
-    return 'past'
+    return SprintPhase.Past
   }
 
-  return 'current'
+  return SprintPhase.Current
 }
 
 /** Przedział dat włącznie (sprint, okres raportu). */
@@ -60,7 +64,9 @@ export const currentSprint = <TSprint extends Dated>({
   sprints,
   today,
 }: CurrentSprintProps<TSprint>) =>
-  sprints.find((sprint) => sprintPhase({ sprint, today }) === 'current')
+  sprints.find(
+    (sprint) => sprintPhase({ sprint, today }) === SprintPhase.Current,
+  )
 
 export interface UpcomingSprintProps<TSprint extends Dated> {
   sprints: ReadonlyArray<TSprint>

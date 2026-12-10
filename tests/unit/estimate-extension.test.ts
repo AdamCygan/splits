@@ -11,8 +11,13 @@ import {
   groupTasks,
   reportCsv,
   totalsOf,
+  TaskSort,
 } from '../../src/features/reports/domain/report'
-import { estimateOf } from '../../src/features/sprints/domain/sprint-stats'
+import {
+  estimateOf,
+  EstimateStatus,
+} from '../../src/features/sprints/domain/sprint-stats'
+import { FieldRequirement } from '../../src/features/task-types/domain/work-types'
 
 const meeting: TimeEntryInput = {
   taskTypeId: 'm',
@@ -33,9 +38,9 @@ const meeting: TimeEntryInput = {
   running: false,
 }
 const type = {
-  linkRequirement: 'optional',
-  descriptionRequirement: 'optional',
-  storyPointsRequirement: 'optional',
+  linkRequirement: FieldRequirement.Optional,
+  descriptionRequirement: FieldRequirement.Optional,
+  storyPointsRequirement: FieldRequirement.Optional,
 } as const
 
 interface FieldsProps {
@@ -181,21 +186,23 @@ describe('task estimate', () => {
           },
         }),
       ],
-      types: [{ id: 'm', storyPointsRequirement: 'optional' }],
+      types: [{ id: 'm', storyPointsRequirement: FieldRequirement.Optional }],
     })
     const pay = rows.find((taskRow) => taskRow.title === 'PAY-1')!
 
     expect(pay).toMatchObject({ minutes: 290, estimateMinutes: 240 })
     expect(estimateOf({ row: pay, scale: [] })).toMatchObject({
-      status: 'over',
+      status: EstimateStatus.Over,
       overBy: 50,
       source: 'estimate',
     })
     expect(
-      estimateOf({ row: { ...pay, minutes: 200 }, scale: [] })!.status,
+      estimateOf({ row: { ...pay, [TaskSort.Minutes]: 200 }, scale: [] })!
+        .status,
     ).toBe('within')
     expect(
-      estimateOf({ row: { ...pay, minutes: 100 }, scale: [] })!.status,
+      estimateOf({ row: { ...pay, [TaskSort.Minutes]: 100 }, scale: [] })!
+        .status,
     ).toBe('under')
 
     expect(totalsOf({ rows })).toMatchObject({

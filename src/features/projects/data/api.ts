@@ -3,6 +3,7 @@ import type { Project, ProjectInput } from './dto'
 import { z } from '#/lib/zod'
 import { get, send, archive } from '#/shared/data/http'
 import type { R } from '#/shared/data/http'
+import { HttpMethod } from '#/lib/api-client'
 
 export interface ProjectsApi {
   list: () => R<Array<Project>>
@@ -16,14 +17,14 @@ export const projectsApi: ProjectsApi = {
   list: () => get({ path: '/projects', schema: z.array(projectSchema) }),
   create: (input) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/projects',
       schema: projectSchema,
       body: input,
     }),
   update: (id, input) =>
     send({
-      method: 'PUT',
+      method: HttpMethod.PUT,
       path: `/projects/${id}`,
       schema: projectSchema,
       body: input,

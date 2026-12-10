@@ -13,6 +13,10 @@ import { outbox } from '#/server/email'
 import { serverEnv } from '#/server/env'
 import { client, registered, registeredAdmin } from './helpers'
 import type { ApiClient } from './helpers'
+import { Locale } from '../../src/i18n/config'
+import { PlanCode } from '../../src/features/auth/data/dto'
+import { AdminActionKind } from '../../src/features/admin/domain/admin'
+import { AccountStatusFilter } from '../../src/features/admin/data/dto'
 
 interface Row {
   id: string
@@ -82,7 +86,7 @@ const subscribe = ({ userId, status }: SubscribeProps) =>
     userId,
     stripeCustomerId: `cus_admin_${userId}`,
     status,
-    plan: 'pro',
+    plan: PlanCode.Pro,
     priceId: 'price_test',
   })
 
@@ -165,7 +169,7 @@ describe('admin user list', () => {
           })
           await subscribe({
             userId: await idOf({ apiClient: other }),
-            status: 'active',
+            status: AccountStatusFilter.Active,
           })
         },
       },
@@ -184,7 +188,7 @@ describe('admin user list', () => {
   ])('Should find accounts with %s (%s)', async (_case, query, setup) => {
     const boss = await registeredAdmin()
     const match = await registered({
-      locale: 'en',
+      locale: Locale.En,
       verify: setup.verifyMatch ?? true,
     })
     const other = await registered()
@@ -248,7 +252,7 @@ describe('admin user list', () => {
     )
 
     expect(log.body.items[0]).toMatchObject({
-      action: 'users.exported',
+      action: AdminActionKind.UsersExported,
       targetEmail: null,
       detail: `1; q=${other.email}, sort=created`,
     })
@@ -258,7 +262,7 @@ describe('admin user list', () => {
 describe('admin account page', () => {
   it('Should show security, signed-in devices and payments of the account', async () => {
     const boss = await registeredAdmin()
-    const other = await registered({ locale: 'en', verify: false })
+    const other = await registered({ locale: Locale.En, verify: false })
     const response = await boss.apiClient.get<Detail>(
       `/admin/users/${await idOf({ apiClient: other.apiClient })}`,
     )
@@ -275,7 +279,7 @@ describe('admin account page', () => {
 
   it('Should send a new confirmation link only to an unconfirmed address', async () => {
     const boss = await registeredAdmin()
-    const other = await registered({ locale: 'en', verify: false })
+    const other = await registered({ locale: Locale.En, verify: false })
     const id = await idOf({ apiClient: other.apiClient })
     const before = outbox.filter((email) => email.to === other.email).length
 
@@ -325,7 +329,7 @@ describe('admin account page', () => {
     )
 
     expect(log.body.items[0]).toMatchObject({
-      action: 'email.change_canceled',
+      action: AdminActionKind.EmailChangeCanceled,
       detail: next,
     })
   })
@@ -389,7 +393,7 @@ describe('admin account page', () => {
     )
 
     expect(log.body.items[0]).toMatchObject({
-      action: 'two_factor.disabled',
+      action: AdminActionKind.TwoFactorDisabled,
       detail: reason,
     })
   })
@@ -441,7 +445,9 @@ describe('admin activity log', () => {
     const other = await registered()
     const id = await idOf({ apiClient: other.apiClient })
 
-    await boss.apiClient.patch(`/admin/users/${id}`, { plan: 'lifetime' })
+    await boss.apiClient.patch(`/admin/users/${id}`, {
+      plan: PlanCode.Lifetime,
+    })
     await boss.apiClient.patch(`/admin/users/${id}`, { disabled: true })
     const response = await boss.apiClient.get<ActionPage>(
       `/admin/actions?action=user.blocked&target=${encodeURIComponent(other.email)}`,
@@ -449,7 +455,7 @@ describe('admin activity log', () => {
 
     expect(response.body).toMatchObject({ total: 1, pageSize: 25 })
     expect(response.body.items[0]).toMatchObject({
-      action: 'user.blocked',
+      action: AdminActionKind.UserBlocked,
       targetEmail: other.email,
       adminEmail: boss.email,
     })

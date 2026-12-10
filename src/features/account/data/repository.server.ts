@@ -56,6 +56,7 @@ import type { z } from 'zod'
 
 import * as schema from '#/server/db/schema'
 import { ErrorCode } from '#/shared/domain/error-code'
+import { EmailKind } from '#/server/email'
 
 export interface CurrentUserProps {
   userId: string
@@ -414,7 +415,7 @@ export async function disableTwoFactorRequest({
     return account
   })
 
-  await notify({ user, kind: 'twoFactorOff' })
+  await notify({ user, kind: EmailKind.TwoFactorOff })
 
   return
 }
@@ -508,7 +509,7 @@ export async function enableTwoFactorRequest({
     return account
   })
 
-  await notify({ user, kind: 'twoFactorOn' })
+  await notify({ user, kind: EmailKind.TwoFactorOn })
 
   return { recoveryCodes: codes }
 }
@@ -572,7 +573,7 @@ export async function changePasswordRequest({
       keepFamily: currentSession,
     })
   })
-  await notify({ user, kind: 'passwordChanged' })
+  await notify({ user, kind: EmailKind.PasswordChanged })
 
   return
 }
@@ -598,7 +599,7 @@ export async function deleteAccountRequest({
   }
 
   await database.delete(users).where(eq(users.id, userId))
-  await notify({ user, kind: 'accountDeleted' })
+  await notify({ user, kind: EmailKind.AccountDeleted })
   cutAccess({ userId })
 
   return

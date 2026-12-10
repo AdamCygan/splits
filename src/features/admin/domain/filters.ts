@@ -5,15 +5,20 @@ import {
 import type {
   AdminActionKind,
   AdminUserSort,
-  SortDir,
 } from '#/features/admin/domain/admin'
 import type {
   AdminActionFilter,
   AdminUserFilter,
 } from '#/features/admin/data/dto'
-import type { PlanCode } from '#/features/auth/data/dto'
+import { PlanCode } from '#/features/auth/data/dto'
+import { TwoFactorFilter, AccountStatusFilter } from '#/features/admin/data/dto'
+import { SortDir } from '#/shared/domain/sort'
 
-export const PLANS: ReadonlyArray<PlanCode> = ['free', 'pro', 'lifetime']
+export const PLANS: ReadonlyArray<PlanCode> = [
+  PlanCode.Free,
+  PlanCode.Pro,
+  PlanCode.Lifetime,
+]
 
 interface OneOfProps<TValue extends string> {
   values: ReadonlyArray<TValue>
@@ -61,20 +66,33 @@ export function parseUserSearch({
 }: ParseUserSearchProps): AdminUserFilter {
   const filter: AdminUserFilter = {
     q: text({ value: search.q }),
-    plan: oneOf({ values: ['free', 'pro', 'lifetime'], value: search.plan }),
+    plan: oneOf({
+      values: [PlanCode.Free, PlanCode.Pro, PlanCode.Lifetime],
+      value: search.plan,
+    }),
     status: oneOf({
-      values: ['active', 'blocked', 'demo'],
+      values: [
+        AccountStatusFilter.Active,
+        AccountStatusFilter.Blocked,
+        AccountStatusFilter.Demo,
+      ],
       value: search.status,
     }),
     payment: oneOf({ values: ['problem'], value: search.payment }),
     email: oneOf({ values: ['unverified'], value: search.email }),
-    twoFactor: oneOf({ values: ['on', 'off'], value: search.twoFactor }),
+    twoFactor: oneOf({
+      values: [TwoFactorFilter.On, TwoFactorFilter.Off],
+      value: search.twoFactor,
+    }),
     inactiveDays: positive({ value: search.inactiveDays, max: 3650 }),
     sort: oneOf<AdminUserSort>({
       values: ADMIN_USER_SORTS,
       value: search.sort,
     }),
-    dir: oneOf<SortDir>({ values: ['asc', 'desc'], value: search.dir }),
+    dir: oneOf<SortDir>({
+      values: [SortDir.Asc, SortDir.Desc],
+      value: search.dir,
+    }),
     page: positive({ value: search.page, max: 10_000 }),
   }
 

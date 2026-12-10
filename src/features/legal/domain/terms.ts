@@ -1,5 +1,6 @@
 import type { Dictionary } from '#/i18n/context'
 import type { LegalDoc } from './types'
+import { Locale } from '#/i18n/config'
 
 /**
  * Regulamin świadczenia usług drogą elektroniczną (art. 8 ustawy z 18 lipca 2002 r.
@@ -440,4 +441,7 @@ const english: LegalDoc = {
   ],
 }
 
-export const termsDoc: Dictionary<LegalDoc> = { en: english, pl: polish }
+export const termsDoc: Dictionary<LegalDoc> = {
+  [Locale.En]: english,
+  [Locale.Pl]: polish,
+}

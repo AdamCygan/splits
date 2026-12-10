@@ -10,6 +10,7 @@ import { authApi } from '../data/api'
 import { startSession } from '../data/session'
 import { registerSchema } from '../domain/validation'
 import type { RegisterForm as RegisterValues } from '../domain/validation'
+import { PlanCode } from '#/features/auth/data/dto'
 
 export type RegisterServerErrors = Partial<
   Record<keyof RegisterValues, Array<string>>
@@ -22,9 +23,15 @@ const defaultValues: RegisterValues = {
   acceptTerms: false,
 }
 
+/** Dokąd po założeniu konta: konfiguracja albo koszyk planu Pro. */
+export enum RegisterNext {
+  Setup = 'setup',
+  Checkout = 'checkout',
+}
+
 export interface RegisterOptions {
   /** Dokąd po założeniu konta: konfiguracja albo koszyk planu Pro. */
-  next: 'setup' | 'checkout'
+  next: RegisterNext
   interval: BillingInterval
 }
 
@@ -68,12 +75,13 @@ export function useRegister({ next, interval }: RegisterOptions) {
       track({
         event: 'signup_completed',
         properties: {
-          plan: next === 'checkout' ? `pro_${interval}` : 'free',
+          plan:
+            next === RegisterNext.Checkout ? `pro_${interval}` : PlanCode.Free,
           locale,
         },
       })
       // Wybrany na cenniku Pro: po założeniu konta od razu koszyk.
-      await (next === 'checkout'
+      await (next === RegisterNext.Checkout
         ? navigate({ to: '/app/checkout', search: { interval } })
         : navigate({ to: '/app/settings' }))
     },

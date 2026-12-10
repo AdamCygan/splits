@@ -5,10 +5,11 @@ import {
   LIMITS,
   TIME_RE,
 } from '#/features/task-types/domain/rules'
-import { locales } from '#/i18n/config'
 import { isValidDate } from '#/shared/domain/dates'
 import type { Context } from 'hono'
 import { z } from 'zod'
+import { Locale } from '#/i18n/config'
+import { FieldRequirement } from '#/features/task-types/domain/work-types'
 
 export interface TrimmedProps {
   min: number
@@ -30,11 +31,11 @@ export const day = z.string().refine((value) => isValidDate({ value }))
 
 export const time = z.string().regex(TIME_RE)
 
-export const requirement = z.enum(['hidden', 'optional', 'required'])
+export const requirement = z.enum(FieldRequirement)
 
 export const storyPoints = z.number().positive().max(100)
 
-export const locale = z.enum(locales)
+export const locale = z.enum(Locale)
 
 export const timezone = z
   .string()

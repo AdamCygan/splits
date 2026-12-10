@@ -3,7 +3,13 @@ import { startOfWeek, todayIn } from '#/shared/domain/dates'
 
 export const PRESETS = [7, 14, 21, 28] as const
 
-export type LengthChoice = '7' | '14' | '21' | '28' | 'custom'
+export enum LengthChoice {
+  Days7 = '7',
+  Days14 = '14',
+  Days21 = '21',
+  Days28 = '28',
+  Custom = 'custom',
+}
 
 // ---------------------------------------------------------------- harmonogram
 
@@ -29,7 +35,7 @@ export function toDraft({
 
   const length = (PRESETS as ReadonlyArray<number>).includes(days)
     ? (String(days) as LengthChoice)
-    : 'custom'
+    : LengthChoice.Custom
   const customDays = String(days)
   const anchorDate =
     cadence?.anchorDate ?? startOfWeek({ value: today, weekStartsOn: 1 })

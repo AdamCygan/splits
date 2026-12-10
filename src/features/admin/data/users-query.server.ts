@@ -16,8 +16,8 @@ import {
 import type { SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import {
-  ADMIN_USER_SORTS,
   PAYMENT_PROBLEM_STATUSES,
+  AdminUserSort,
 } from '#/features/admin/domain/admin'
 import { database } from '#/server/db/client'
 import { subscriptions, timeEntries, users } from '#/server/db/schema'
@@ -25,18 +25,21 @@ import { isoDate } from '#/server/http/json'
 import { isOwner } from '#/features/auth/data/repository.server'
 import { ACTIVE_SUBSCRIPTION, DAY } from './shared.server'
 import type { UserRow } from './shared.server'
+import { PlanCode } from '#/features/auth/data/dto'
+import { TwoFactorFilter, AccountStatusFilter } from '#/features/admin/data/dto'
+import { SortDir } from '#/shared/domain/sort'
 
 /** Filtry i sortowanie listy kont (te same dla strony listy i eksportu CSV). */
 export const userFilterInput = z.object({
   q: z.string().trim().max(100).optional(),
-  plan: z.enum(['free', 'pro', 'lifetime']).optional(),
-  status: z.enum(['active', 'blocked', 'demo']).optional(),
+  plan: z.enum(PlanCode).optional(),
+  status: z.enum(AccountStatusFilter).optional(),
   payment: z.enum(['problem']).optional(),
   email: z.enum(['unverified']).optional(),
-  twoFactor: z.enum(['on', 'off']).optional(),
+  twoFactor: z.enum(TwoFactorFilter).optional(),
   inactiveDays: z.coerce.number().int().min(1).max(3650).optional(),
-  sort: z.enum(ADMIN_USER_SORTS).default('created'),
-  dir: z.enum(['asc', 'desc']).default('desc'),
+  sort: z.enum(AdminUserSort).default(AdminUserSort.Created),
+  dir: z.enum(SortDir).default(SortDir.Desc),
 })
 
 export type UserFilter = z.infer<typeof userFilterInput>
@@ -72,13 +75,21 @@ function whereOf({ filter }: WhereOfProps): SQL | undefined {
 
   return and(
     // Konta demo tylko po wybraniu filtra „demo”, żeby nie zaśmiecały listy klientów.
-    eq(users.isDemo, filter.status === 'demo'),
+    eq(users.isDemo, filter.status === AccountStatusFilter.Demo),
     filter.plan ? eq(users.plan, filter.plan) : undefined,
-    filter.status === 'blocked' ? isNotNull(users.disabledAt) : undefined,
-    filter.status === 'active' ? isNull(users.disabledAt) : undefined,
+    filter.status === AccountStatusFilter.Blocked
+      ? isNotNull(users.disabledAt)
+      : undefined,
+    filter.status === AccountStatusFilter.Active
+      ? isNull(users.disabledAt)
+      : undefined,
     filter.email === 'unverified' ? isNull(users.emailVerifiedAt) : undefined,
-    filter.twoFactor === 'on' ? isNotNull(users.totpEnabledAt) : undefined,
-    filter.twoFactor === 'off' ? isNull(users.totpEnabledAt) : undefined,
+    filter.twoFactor === TwoFactorFilter.On
+      ? isNotNull(users.totpEnabledAt)
+      : undefined,
+    filter.twoFactor === TwoFactorFilter.Off
+      ? isNull(users.totpEnabledAt)
+      : undefined,
     filter.payment === 'problem'
       ? inArray(
           users.id,
@@ -123,10 +134,10 @@ function orderOf({ sort, dir }: UserFilter): Array<SQL> {
 
   // Puste wartości (nigdy) zawsze na końcu; remis rozstrzyga data założenia.
   return [
-    dir === 'asc'
+    dir === SortDir.Asc
       ? sql`${column} asc nulls last`
       : sql`${column} desc nulls last`,
-    dir === 'asc' ? asc(users.createdAt) : desc(users.createdAt),
+    dir === SortDir.Asc ? asc(users.createdAt) : desc(users.createdAt),
   ]
 }
 

@@ -12,8 +12,11 @@ import {
 import {
   renderSummary,
   taskStats,
+  SummaryPlaceholder,
 } from '../../src/features/tasks/domain/summary'
 import { summaryValues } from '../../src/features/time-entries/domain/summary'
+import { Locale } from '../../src/i18n/config'
+import { FieldRequirement } from '../../src/features/task-types/domain/work-types'
 
 const base: TimeEntryInput = {
   taskTypeId: 't',
@@ -34,9 +37,9 @@ const base: TimeEntryInput = {
   running: false,
 }
 const type = {
-  linkRequirement: 'optional',
-  descriptionRequirement: 'optional',
-  storyPointsRequirement: 'optional',
+  linkRequirement: FieldRequirement.Optional,
+  descriptionRequirement: FieldRequirement.Optional,
+  storyPointsRequirement: FieldRequirement.Optional,
 } as const
 
 interface FieldsProps {
@@ -139,7 +142,7 @@ describe('overtime in reports and summaries', () => {
       },
     }),
   ]
-  const types = [{ id: 't', storyPointsRequirement: 'optional' as const }]
+  const types = [{ id: 't', storyPointsRequirement: FieldRequirement.Optional }]
 
   it('Should sum overtime per task and in totals, as part of the time', () => {
     const rows = groupTasks({ entries, types })
@@ -177,7 +180,7 @@ describe('overtime in reports and summaries', () => {
   it('Should fill {overtime} in the task summary', () => {
     const own = entries.slice(0, 2)
     const values = summaryValues({
-      locale: 'en',
+      locale: Locale.En,
       stats: taskStats({ entries: own }),
       entry: own[0]!,
       type: {
@@ -189,12 +192,12 @@ describe('overtime in reports and summaries', () => {
       /^Overtime: 1h 30m\n- .+, 1h 30m: Rolled back the cache change\.$/,
     )
     const none = summaryValues({
-      locale: 'pl',
+      locale: Locale.Pl,
       stats: taskStats({ entries: own.slice(0, 1) }),
       entry: own[0]!,
       type: undefined,
     })
 
-    expect(none.overtime).toBe('Bez nadgodzin')
+    expect(none[SummaryPlaceholder.Overtime]).toBe('Bez nadgodzin')
   })
 })

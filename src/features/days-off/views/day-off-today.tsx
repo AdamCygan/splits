@@ -8,6 +8,7 @@ import { useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { daysOffMessages } from '#/i18n/messages/days-off'
 import { DAY_OFF_COLORS, DAY_OFF_ICONS, DayOffDialog } from './day-off-dialog'
+import { DayOffKind } from '#/features/days-off/data/dto'
 
 export interface DayOffButtonProps {
   date: string
@@ -30,7 +31,12 @@ export function DayOffButton({ date }: DayOffButtonProps) {
       </Button>
       {open && (
         <DayOffDialog
-          initial={{ from: date, to: date, kind: 'vacation', note: null }}
+          initial={{
+            from: date,
+            to: date,
+            kind: DayOffKind.Vacation,
+            note: null,
+          }}
           onClose={() => setOpen(false)}
         />
       )}

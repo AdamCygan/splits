@@ -1,6 +1,6 @@
 import { templateSchema } from './dto'
 import type { QuickTemplate, QuickTemplateInput } from './dto'
-import { emptyResponse } from '#/lib/api-client'
+import { emptyResponse, HttpMethod } from '#/lib/api-client'
 import { z } from '#/lib/zod'
 import { get, send } from '#/shared/data/http'
 import type { R } from '#/shared/data/http'
@@ -19,28 +19,28 @@ export const templatesApi: TemplatesApi = {
     get({ path: '/quick-templates', schema: z.array(templateSchema) }),
   create: (input) =>
     send({
-      method: 'POST',
+      method: HttpMethod.POST,
       path: '/quick-templates',
       schema: templateSchema,
       body: input,
     }),
   update: (id, input) =>
     send({
-      method: 'PUT',
+      method: HttpMethod.PUT,
       path: `/quick-templates/${id}`,
       schema: templateSchema,
       body: input,
     }),
   reorder: (ids) =>
     send({
-      method: 'PUT',
+      method: HttpMethod.PUT,
       path: '/quick-templates/order',
       schema: z.array(templateSchema),
       body: { ids },
     }),
   remove: (id) =>
     send({
-      method: 'DELETE',
+      method: HttpMethod.DELETE,
       path: `/quick-templates/${id}`,
       schema: emptyResponse,
     }),

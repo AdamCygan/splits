@@ -6,6 +6,7 @@ import { fmt } from '#/i18n/format'
 import { panelMessages } from '#/i18n/messages/panel'
 import { cn } from '#/lib/utils'
 import { useAccountNoticesViewModel } from '../controllers/use-account-notices'
+import { AccountNotice } from '#/features/notices/domain/notices'
 
 export interface AccountNoticesProps {
   user: User
@@ -23,7 +24,7 @@ export function AccountNotices({ user }: AccountNoticesProps) {
   return (
     <section aria-label={messages.label}>
       {viewModel.notices.map((notice) =>
-        notice === 'pastDue' ? (
+        notice === AccountNotice.PastDue ? (
           <Notice
             key={notice}
             tone="danger"

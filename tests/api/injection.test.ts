@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { todayIn } from '../../src/shared/domain/dates'
 import { client, registered, registeredAdmin } from './helpers'
+import { FeedbackKind } from '../../src/features/feedback/domain/feedback'
 
 /**
  * Typowe ładunki ataków wpisywane w formularze. Zapytania idą przez Drizzle z parametrami,
@@ -114,7 +115,7 @@ describe('injection through forms', () => {
     const { apiClient } = await registered()
     const message = `<img src=x onerror=alert(1)> ${sqlPayloads.at(0)}`
     const sent = await apiClient.post<{ message: string }>('/feedback', {
-      kind: 'bug',
+      kind: FeedbackKind.Bug,
       message,
       page: 'javascript:alert(1)',
       userAgent: '<script>alert(1)</script>',

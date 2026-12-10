@@ -6,6 +6,7 @@ import {
   stackOrder,
   timeBuckets,
 } from '../../src/features/reports/domain/analytics'
+import { WorkKind } from '../../src/features/task-types/domain/work-types'
 
 interface MakeEntryProps {
   workDate: string
@@ -128,10 +129,10 @@ describe('analytics', () => {
   it('Should order stack layers so neighbours are easy to tell apart', () => {
     const order = stackOrder({
       types: [
-        { kind: 'meeting', sortOrder: 0 },
-        { kind: 'task', sortOrder: 1 },
-        { kind: 'code_review', sortOrder: 2 },
-        { kind: 'custom', sortOrder: 3 },
+        { kind: WorkKind.Meeting, sortOrder: 0 },
+        { kind: WorkKind.Task, sortOrder: 1 },
+        { kind: WorkKind.CodeReview, sortOrder: 2 },
+        { kind: WorkKind.Custom, sortOrder: 3 },
       ],
     })
 

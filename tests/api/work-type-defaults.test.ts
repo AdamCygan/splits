@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { registered } from './helpers'
+import { Locale } from '../../src/i18n/config'
 
 interface TaskType {
   id: string
@@ -20,7 +21,7 @@ const editable = ({
 
 describe('Work type default title', () => {
   it('Should save the default title of a built-in type and start empty', async () => {
-    const { apiClient } = await registered({ locale: 'en' })
+    const { apiClient } = await registered({ locale: Locale.En })
     const types = (await apiClient.get<Array<TaskType>>('/task-types')).body
     const review = types.find((type) => type.kind === 'code_review')!
 
@@ -42,7 +43,7 @@ describe('Work type default title', () => {
   })
 
   it('Should reject a default title longer than an entry title', async () => {
-    const { apiClient } = await registered({ locale: 'en' })
+    const { apiClient } = await registered({ locale: Locale.En })
     const types = (await apiClient.get<Array<TaskType>>('/task-types')).body
     const review = types.find((type) => type.kind === 'code_review')!
     const tooLong = await apiClient.put(`/task-types/${review.id}`, {

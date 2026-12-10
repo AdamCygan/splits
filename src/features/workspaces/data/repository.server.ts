@@ -23,6 +23,8 @@ import type {
 } from './dto'
 import type { prefsInput } from './inputs.server'
 import { ErrorCode } from '#/shared/domain/error-code'
+import { Locale } from '#/i18n/config'
+import { ApplyPreference } from '#/shared/domain/apply'
 
 const toWorkspace = (
   row: typeof schema.workspaces.$inferSelect,
@@ -114,8 +116,7 @@ async function accountLocale({ transaction, userId }: AccountLocaleProps) {
     .from(schema.userSettings)
     .where(eq(schema.userSettings.userId, userId))
 
-  const locale =
-    userSetting?.locale === 'pl' ? ('pl' as const) : ('en' as const)
+  const locale = userSetting?.locale === Locale.Pl ? Locale.Pl : Locale.En
   const timezone = userSetting?.timezone ?? 'UTC'
 
   return {
@@ -416,7 +417,7 @@ export async function applyTargets({
   scope,
   applyTo,
 }: ApplyTargetsProps): Promise<Array<Scope>> {
-  const isSingleWorkspace = applyTo !== 'all'
+  const isSingleWorkspace = applyTo !== ApplyPreference.All
   if (isSingleWorkspace) {
     return [scope]
   }

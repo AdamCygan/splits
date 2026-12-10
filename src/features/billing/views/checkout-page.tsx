@@ -15,9 +15,10 @@ import {
   formatPrice,
   planById,
   renewalDate,
+  BillingInterval,
 } from '../domain/plans'
-import type { BillingInterval } from '../domain/plans'
 import { useCheckout } from '../controllers/use-billing'
+import { PlanCode } from '#/features/auth/data/dto'
 
 export interface CheckoutPageProps {
   interval: BillingInterval
@@ -39,7 +40,7 @@ export function CheckoutPage({
     .features
   const { tag, locale } = useI18n()
   const { status, owned, pay, redirecting } = useCheckout()
-  const plan = planById({ id: 'pro' })
+  const plan = planById({ id: PlanCode.Pro })
   const price = formatPrice({ amount: PRO_PRICES[interval], tag })
   const [accepted, setAccepted] = useState(false)
   const consentId = useId()
@@ -48,9 +49,9 @@ export function CheckoutPage({
     value,
     label: messages.intervals[value],
     description:
-      value === 'year'
-        ? `${formatPrice({ amount: PRO_PRICES.year, tag })}, ${messages.saveBadge}`
-        : formatPrice({ amount: PRO_PRICES.month, tag }),
+      value === BillingInterval.Year
+        ? `${formatPrice({ amount: PRO_PRICES[BillingInterval.Year], tag })}, ${messages.saveBadge}`
+        : formatPrice({ amount: PRO_PRICES[BillingInterval.Month], tag }),
   }))
 
   const renewal = formatDate({

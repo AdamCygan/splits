@@ -8,7 +8,7 @@ import {
   ContextMenuTrigger,
 } from '#/components/ui/context-menu'
 import { fmt } from '#/i18n/format'
-import { QUICK_DURATIONS } from '../../domain/entry-form'
+import { QUICK_DURATIONS, TimerMode } from '../../domain/entry-form'
 import type { EntryFormViewModel } from '../../controllers/use-entry-form'
 
 export interface TypePickerProps {
@@ -92,7 +92,9 @@ export function TypePicker({ viewModel }: TypePickerProps) {
                 <>
                   <ContextMenuSeparator />
                   <ContextMenuItem
-                    onSelect={() => viewModel.quickLog(archivable, 'timer')}
+                    onSelect={() =>
+                      viewModel.quickLog(archivable, TimerMode.Timer)
+                    }
                   >
                     <Play aria-hidden />
                     {messages.form.quickMenu.timer}

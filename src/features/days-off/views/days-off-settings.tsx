@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { ConfirmDialog } from '#/components/ui/dialog'
 import { useRemoveDaysOff } from '../controllers/use-days-off'
-import { DAY_OFF_KINDS } from '#/features/days-off/data/dto'
+import { DAY_OFF_KINDS, DayOffKind } from '#/features/days-off/data/dto'
 import { todayIn } from '#/shared/domain/dates'
 import { groupDaysOff } from '#/features/days-off/domain/days-off'
 import type { DayOffRange } from '#/features/days-off/domain/days-off'
@@ -177,7 +177,7 @@ export function DaysOffSettings() {
                 initial: {
                   from: today,
                   to: today,
-                  kind: 'vacation',
+                  kind: DayOffKind.Vacation,
                   note: null,
                 },
               })

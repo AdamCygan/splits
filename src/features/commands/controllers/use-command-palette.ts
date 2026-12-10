@@ -52,6 +52,7 @@ import {
 import type { Command, PaletteContext } from './commands'
 import { OPEN_EVENT } from '../domain/open'
 import { feedbackMessages } from '#/i18n/messages/feedback'
+import { Group } from '#/features/commands/controllers/commands'
 
 /** Aktywna opcja zapamiętana razem z listą wyników, do której należy. */
 interface Selection {
@@ -222,7 +223,7 @@ export function useCommandPaletteViewModel() {
         taskCommand({
           context,
           entry: result.entry,
-          group: 'found',
+          group: Group.Found,
           meta: {
             minutes: result.workedMinutes,
             finished: result.finished,
@@ -234,7 +235,7 @@ export function useCommandPaletteViewModel() {
     : typed
       ? []
       : recentTasks.map((task) =>
-          taskCommand({ context, entry: task.latest, group: 'tasks' }),
+          taskCommand({ context, entry: task.latest, group: Group.Tasks }),
         )
   const results = orderResults({
     list: [

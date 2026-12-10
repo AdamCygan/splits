@@ -1,9 +1,10 @@
 import { dayOffSchema } from './dto'
 import type { DayOff, DayOffInput } from './dto'
-import { emptyResponse } from '#/lib/api-client'
+import { emptyResponse, HttpMethod } from '#/lib/api-client'
 import { z } from '#/lib/zod'
 import { get, send, withApply } from '#/shared/data/http'
-import type { ApplyTo, R } from '#/shared/data/http'
+import type { R } from '#/shared/data/http'
+import type { ApplyTo } from '#/shared/domain/apply'
 
 /** Dni wolne: urlop, L4, święta. */
 export interface DaysOffApi {
@@ -22,14 +23,14 @@ export const daysOffApi: DaysOffApi = {
     }),
   set: (input, apply) =>
     send({
-      method: 'PUT',
+      method: HttpMethod.PUT,
       path: withApply({ path: '/days-off', apply }),
       schema: z.array(dayOffSchema),
       body: input,
     }),
   remove: (from, to, apply) =>
     send({
-      method: 'DELETE',
+      method: HttpMethod.DELETE,
       path: withApply({
         path: `/days-off?${new URLSearchParams({ from, to })}`,
         apply,

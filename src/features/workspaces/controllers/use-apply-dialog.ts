@@ -3,6 +3,7 @@ import type { ApplyKind, ApplyTarget } from '../domain/workspaces'
 import { useApplyRequests } from './apply-scope'
 import type { ApplyRequest } from './apply-scope'
 import { useSavePrefs, useWorkspaces } from './use-workspaces'
+import { ApplyPreference } from '#/shared/domain/apply'
 
 /**
  * Okno „Zastosować we wszystkich przestrzeniach?”: wybór, zapamiętanie wyboru dla tego
@@ -12,12 +13,12 @@ export function useApplyDialog() {
   const { items, current } = useWorkspaces()
   const savePrefs = useSavePrefs()
   const [request, setRequest] = useState<ApplyRequest | null>(null)
-  const [choice, setChoice] = useState<ApplyTarget>('this')
+  const [choice, setChoice] = useState<ApplyTarget>(ApplyPreference.This)
   const [remember, setRemember] = useState(false)
 
   useApplyRequests({
     onAsk: useCallback((next: ApplyRequest) => {
-      setChoice('this')
+      setChoice(ApplyPreference.This)
       setRemember(false)
       setRequest(next)
     }, []),
