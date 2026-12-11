@@ -197,7 +197,9 @@ interface DeleteWorkspaceProps {
 }
 
 /** Usunięcie przestrzeni z całą zawartością: potwierdzenie wpisaniem nazwy. */
-function DeleteWorkspace({ workspace, onClose }: DeleteWorkspaceProps) {
+function DeleteWorkspace(props: DeleteWorkspaceProps) {
+  const { workspace, onClose } = props
+
   const messages = useMessages({ dictionary: workspacesMessages }).settings
   const app = useMessages({ dictionary: appMessages })
   const { remove } = useWorkspaceActions()

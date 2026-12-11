@@ -10,14 +10,18 @@ interface TaskType {
   [field: string]: unknown
 }
 
-const editable = ({
-  id: _id,
-  kind: _kind,
-  isSystem: _system,
-  sortOrder: _order,
-  archivedAt: _archived,
-  ...input
-}: TaskType) => input
+const editable = (props: TaskType) => {
+  const {
+    id: _id,
+    kind: _kind,
+    isSystem: _system,
+    sortOrder: _order,
+    archivedAt: _archived,
+    ...input
+  } = props
+
+  return input
+}
 
 describe('Work type default title', () => {
   it('Should save the default title of a built-in type and start empty', async () => {

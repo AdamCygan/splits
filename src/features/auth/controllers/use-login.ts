@@ -16,7 +16,9 @@ export interface LoginProps {
 }
 
 /** Logowanie: walidacja, wywołanie API, sesja i przejście do panelu (albo `redirectTo`). */
-export function useLogin({ redirectTo }: LoginProps = {}) {
+export function useLogin(props: LoginProps = {}) {
+  const { redirectTo } = props
+
   const navigate = useNavigate()
   const messages = useMessages({ dictionary: authMessages })
   const errorText = useErrorText()

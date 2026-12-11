@@ -28,7 +28,9 @@ export function useApplyDialog() {
     target: ApplyTarget | null
   }
 
-  const finish = ({ target }: FinishProps) => {
+  const finish = (props: FinishProps) => {
+    const { target } = props
+
     if (!request) {
       return
     }

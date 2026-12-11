@@ -64,19 +64,21 @@ interface DialogContentProps extends ComponentProps<
   footer?: ReactNode
 }
 
-export function DialogContent({
-  title,
-  description,
-  closeLabel,
-  size = 'md',
-  footer,
-  className,
-  children,
-  ...props
-}: DialogContentProps) {
+export function DialogContent(props: DialogContentProps) {
+  const {
+    title,
+    description,
+    closeLabel,
+    size = 'md',
+    footer,
+    className,
+    children,
+    ...rest
+  } = props
+
   const contentAriaDescribedby = description
     ? undefined
-    : props['aria-describedby']
+    : rest['aria-describedby']
   const isSm = size === 'sm'
   const isLg = size === 'lg'
 
@@ -91,7 +93,7 @@ export function DialogContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className={overlay} />
       <DialogPrimitive.Content
-        {...props}
+        {...rest}
         aria-describedby={contentAriaDescribedby}
         className={cn(panel, smClasses, className)}
       >
@@ -143,19 +145,21 @@ interface ConfirmProps {
 }
 
 /** Potwierdzenie akcji nieodwracalnej. Domyślny fokus na "Anuluj" — bezpieczniej dla klawiatury. */
-export function ConfirmDialog({
-  open,
-  onOpenChange,
-  title,
-  description,
-  confirmLabel,
-  cancelLabel,
-  onConfirm,
-  destructive,
-  busy,
-  disabled,
-  children,
-}: ConfirmProps) {
+export function ConfirmDialog(props: ConfirmProps) {
+  const {
+    open,
+    onOpenChange,
+    title,
+    description,
+    confirmLabel,
+    cancelLabel,
+    onConfirm,
+    destructive,
+    busy,
+    disabled,
+    children,
+  } = props
+
   const buttonVariant = destructive ? 'destructive' : 'default'
 
   return (

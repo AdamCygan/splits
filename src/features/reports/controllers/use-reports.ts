@@ -56,9 +56,9 @@ export interface ReportsViewModelOptions {
  * ViewModel Raportów: okres (sprint, kalendarz, własne daty) przycięty do planu, filtr
  * rodzaju, sortowanie tabeli, liczby, podział na rodzaje i eksport CSV.
  */
-export function useReportsViewModel({
-  initialSprintId,
-}: ReportsViewModelOptions) {
+export function useReportsViewModel(props: ReportsViewModelOptions) {
+  const { initialSprintId } = props
+
   const messages = useMessages({ dictionary: reportsMessages })
   const { locale } = useI18n()
   const navigate = useNavigate()

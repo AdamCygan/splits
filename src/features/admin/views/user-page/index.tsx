@@ -23,7 +23,9 @@ export interface AdminUserPageProps {
  * Strona jednego konta w panelu admina (MVVM; link można komuś wysłać): konto,
  * bezpieczeństwo, płatności, historia zmian i usunięcie.
  */
-export function AdminUserPage({ id }: AdminUserPageProps) {
+export function AdminUserPage(props: AdminUserPageProps) {
+  const { id } = props
+
   const messages = useMessages({ dictionary: adminMessages })
   const viewModel = useUserPageViewModel({ id })
   const user = viewModel.user

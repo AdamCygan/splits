@@ -26,10 +26,9 @@ export interface ToDraftProps {
   defaultPattern: string
 }
 
-export function toDraft({
-  cadence,
-  defaultPattern,
-}: ToDraftProps): ScheduleDraft {
+export function toDraft(props: ToDraftProps): ScheduleDraft {
+  const { cadence, defaultPattern } = props
+
   const today = todayIn()
   const days = cadence?.lengthDays ?? 14
 

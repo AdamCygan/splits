@@ -51,7 +51,9 @@ interface ScaleEditorProps {
   scale: Array<SpScaleStep>
 }
 
-function ScaleEditor({ scale }: ScaleEditorProps) {
+function ScaleEditor(props: ScaleEditorProps) {
+  const { scale } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).storyPoints
   const format = useFormat()
   const [rows, setRows] = useState(() => toRows({ steps: scale }))
@@ -69,12 +71,18 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
     index: number
   }
 
-  const issuesAt = ({ index }: IssuesAtProps) =>
-    issues.filter((issue): issue is Extract<ScaleIssue, IndexedScaleIssue> => {
-      const isAtRow = 'index' in issue && issue.index === index
+  const issuesAt = (props: IssuesAtProps) => {
+    const { index } = props
 
-      return isAtRow
-    })
+    return issues.filter(
+      (issue): issue is Extract<ScaleIssue, IndexedScaleIssue> => {
+        const isAtRow = 'index' in issue && issue.index === index
+
+        return isAtRow
+      },
+    )
+  }
+
   const globalIssue = issues.find((issue) => !('index' in issue))
   const dirty =
     JSON.stringify(parsed) !==
@@ -94,7 +102,9 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
     maxMinutes: number
   }
 
-  const rangeLabel = ({ points, maxMinutes }: RangeLabelProps) => {
+  const rangeLabel = (props: RangeLabelProps) => {
+    const { points, maxMinutes } = props
+
     const index = sortedLimits.findIndex(
       (sortedLimit) => sortedLimit.points === points,
     )
@@ -125,8 +135,10 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
     patch: Partial<Row>
   }
 
-  const update = ({ key, patch }: UpdateProps) =>
-    setRows(
+  const update = (props: UpdateProps) => {
+    const { key, patch } = props
+
+    return setRows(
       rows.map((row) => {
         const isEditedRow = row.key === key
 
@@ -135,6 +147,7 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
         return updatedRow
       }),
     )
+  }
 
   const onSubmit = (formEvent: FormEvent) => {
     formEvent.preventDefault()

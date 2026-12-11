@@ -12,11 +12,9 @@ export interface DebouncedFilterProps {
  * użytkownik przeszedł na inną stronę (np. kliknął konto na liście), zapis się nie wykona,
  * więc spóźniona zmiana adresu nie cofa go na listę.
  */
-export function useDebouncedFilter({
-  apply,
-  delay,
-  dependencies,
-}: DebouncedFilterProps) {
+export function useDebouncedFilter(props: DebouncedFilterProps) {
+  const { apply, delay, dependencies } = props
+
   const router = useRouter()
 
   useEffect(() => {

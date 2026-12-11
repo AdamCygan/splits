@@ -42,7 +42,9 @@ interface WorkdayFormProps {
   settings: UserSettings
 }
 
-function WorkdayForm({ settings }: WorkdayFormProps) {
+function WorkdayForm(props: WorkdayFormProps) {
+  const { settings } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).workday
   const limits = useMessages({ dictionary: billingMessages }).limits
   const isFree = useFreePlan()
@@ -139,7 +141,9 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
     error: string | null
   }
 
-  const show = ({ error }: ShowProps) => {
+  const show = (props: ShowProps) => {
+    const { error } = props
+
     const visibleError = submitted ? error : null
 
     return visibleError

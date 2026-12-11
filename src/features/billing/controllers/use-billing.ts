@@ -23,7 +23,9 @@ interface StripeRedirectProps<T> {
  * Przejście do Stripe (Checkout albo Customer Portal): pełne przekierowanie,
  * więc przycisk zostaje zablokowany aż do opuszczenia strony.
  */
-function useStripeRedirect<T>({ open }: StripeRedirectProps<T>) {
+function useStripeRedirect<T>(props: StripeRedirectProps<T>) {
+  const { open } = props
+
   const handleFailure = useFailureHandler()
 
   return useMutation({
@@ -44,12 +46,17 @@ export interface OwnsProProps {
 }
 
 /** Czy konto już ma Pro (albo więcej): wtedy koszyk odsyła do ustawień planu. */
-export const ownsPro = ({ status, isAdminAccount }: OwnsProProps) =>
-  isAdminAccount ||
-  status?.plan === PlanCode.Lifetime ||
-  status?.plan === PlanCode.Pro ||
-  (status?.subscription?.active === true &&
-    status.subscription.plan === PlanCode.Pro)
+export const ownsPro = (props: OwnsProProps) => {
+  const { status, isAdminAccount } = props
+
+  return (
+    isAdminAccount ||
+    status?.plan === PlanCode.Lifetime ||
+    status?.plan === PlanCode.Pro ||
+    (status?.subscription?.active === true &&
+      status.subscription.plan === PlanCode.Pro)
+  )
+}
 
 /** Koszyk: stan płatności, czy Pro już jest, i przejście do Stripe Checkout. */
 export function useCheckout() {
@@ -87,7 +94,9 @@ export interface CheckoutReturnProps {
  * Powrót z płatności: od razu pytamy serwer o sesję (webhook bywa wolniejszy),
  * odświeżamy plan i czyścimy adres, żeby odświeżenie strony nie powtarzało tego kroku.
  */
-export function useCheckoutReturn({ sessionId }: CheckoutReturnProps) {
+export function useCheckoutReturn(props: CheckoutReturnProps) {
+  const { sessionId } = props
+
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const sync = useQuery(checkoutSyncQuery({ sessionId }))

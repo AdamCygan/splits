@@ -41,21 +41,27 @@ interface LoginProps {
   username: string
 }
 
-const login = ({ apiClient, username }: LoginProps) =>
-  apiClient.post<Session>('/auth/login', {
+const login = (props: LoginProps) => {
+  const { apiClient, username } = props
+
+  return apiClient.post<Session>('/auth/login', {
     login: username,
     password: 'correct horse 42',
   })
+}
 
 interface VerifyProps {
   email: string
 }
 
-const verify = ({ email }: VerifyProps) =>
-  database
+const verify = (props: VerifyProps) => {
+  const { email } = props
+
+  return database
     .update(users)
     .set({ emailVerifiedAt: new Date() })
     .where(sql`lower(${users.email}) = ${email}`)
+}
 
 /** Konto z ADMIN_EMAILS z potwierdzonym adresem, zalogowane ponownie. */
 async function owner() {

@@ -42,7 +42,9 @@ export interface SetStripeClientProps {
 }
 
 /** Tylko testy: fałszywy klient (np. bez sieci). null przywraca prawdziwy. */
-export function setStripeClient({ fake }: SetStripeClientProps) {
+export function setStripeClient(props: SetStripeClientProps) {
+  const { fake } = props
+
   client = fake
 }
 
@@ -62,7 +64,9 @@ interface PriceOverrideProps {
   interval: BillingInterval
 }
 
-const priceOverride = ({ interval }: PriceOverrideProps) => {
+const priceOverride = (props: PriceOverrideProps) => {
+  const { interval } = props
+
   const isMonth = interval === BillingInterval.Month
 
   const priceId = isMonth
@@ -77,7 +81,9 @@ export interface PriceForProps {
 }
 
 /** Id aktualnej ceny Pro dla interwału (zmienna STRIPE_PRICE_PRO_* albo lookup key, cache 10 min). */
-export async function priceFor({ interval }: PriceForProps): Promise<string> {
+export async function priceFor(props: PriceForProps): Promise<string> {
+  const { interval } = props
+
   const override = priceOverride({ interval })
   if (override) {
     return override
@@ -121,7 +127,9 @@ export interface PlanForPriceProps {
  * Plan wynikający z ceny subskrypcji: lookup key (obecny albo dawny), metadata.plan (starsze ceny
  * po zmianie kwoty tracą lookup key, ale zachowują metadane) albo id z konfiguracji.
  */
-export function planForPrice({ price }: PlanForPriceProps) {
+export function planForPrice(props: PlanForPriceProps) {
+  const { price } = props
+
   const keys = [...Object.values(PRICE_LOOKUP_KEYS), ...LEGACY_PRO_KEYS]
   const isKnownKey = price.lookup_key && keys.includes(price.lookup_key)
   if (isKnownKey) {
@@ -150,9 +158,11 @@ export interface IntervalOfPriceProps {
 }
 
 /** Interwał płatności ceny (miesięczny albo roczny); inne interwały nie występują. */
-export function intervalOfPrice({
-  price,
-}: IntervalOfPriceProps): BillingInterval | null {
+export function intervalOfPrice(
+  props: IntervalOfPriceProps,
+): BillingInterval | null {
+  const { price } = props
+
   const interval = price.recurring?.interval
   const isKnownInterval = isBillingInterval(interval)
   if (isKnownInterval) {

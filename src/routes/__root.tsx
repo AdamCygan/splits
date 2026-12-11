@@ -106,7 +106,9 @@ interface RootDocumentProps {
   children: ReactNode
 }
 
-function RootDocument({ children }: RootDocumentProps) {
+function RootDocument(props: RootDocumentProps) {
+  const { children } = props
+
   const { locale, consent } = Route.useLoaderData()
   const nonce = useRouter().options.ssr?.nonce
 

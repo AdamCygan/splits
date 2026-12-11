@@ -36,6 +36,8 @@ export interface PersistLocaleProps {
   locale: Locale
 }
 
-export function persistLocale({ locale }: PersistLocaleProps) {
+export function persistLocale(props: PersistLocaleProps) {
+  const { locale } = props
+
   document.cookie = `${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=31536000; SameSite=Lax`
 }

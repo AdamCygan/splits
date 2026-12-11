@@ -18,7 +18,9 @@ export interface StatusesProps {
 }
 
 /** Kolejność, domyślny status, archiwizacja i limit planu Free dla listy statusów. */
-export function useStatuses({ activeCount }: StatusesProps) {
+export function useStatuses(props: StatusesProps) {
+  const { activeCount } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).statuses
   const reorder = useDataMutation({
     callback: (ids: Array<string>) => statusesApi.reorder(ids),
@@ -56,7 +58,9 @@ export interface SaveStatusOptions {
 }
 
 /** Zapis statusu: nowy albo zmiana istniejącego. */
-export function useSaveStatus({ status, onSaved }: SaveStatusOptions) {
+export function useSaveStatus(props: SaveStatusOptions) {
+  const { status, onSaved } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).statuses
   const app = useMessages({ dictionary: appMessages })
 

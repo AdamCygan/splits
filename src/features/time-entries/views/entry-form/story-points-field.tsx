@@ -14,7 +14,9 @@ export interface StoryPointsFieldProps {
 }
 
 /** Story pointy ze skali; typ pracy decyduje, czy są wymagane, opcjonalne, czy ukryte. */
-export function StoryPointsField({ viewModel }: StoryPointsFieldProps) {
+export function StoryPointsField(props: StoryPointsFieldProps) {
+  const { viewModel } = props
+
   const { messages, format, userId, type, chosenSp, suggestedSp } = viewModel
   const requirement = type?.storyPointsRequirement
   const isHidden = !requirement || requirement === FieldRequirement.Hidden

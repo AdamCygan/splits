@@ -40,7 +40,9 @@ interface TemplateEditorProps {
   settings: UserSettings
 }
 
-function TemplateEditor({ settings }: TemplateEditorProps) {
+function TemplateEditor(props: TemplateEditorProps) {
+  const { settings } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).summaries
   const { locale } = useI18n()
   const fallback = defaultSummaryTemplate({ locale })
@@ -68,7 +70,9 @@ function TemplateEditor({ settings }: TemplateEditorProps) {
   }
 
   /** Wstawia {pole} w miejscu kursora i zostawia kursor za nim. */
-  const insert = ({ name }: InsertProps) => {
+  const insert = (props: InsertProps) => {
+    const { name } = props
+
     const element = ref.current
     const token = `{${name}}`
     const start = element?.selectionStart ?? value.length

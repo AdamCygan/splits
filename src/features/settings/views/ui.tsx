@@ -20,14 +20,9 @@ export interface SettingsCardProps {
 }
 
 /** Karta sekcji ustawień: nagłówek h2, opis, opcjonalne akcje. */
-export function SettingsCard({
-  title,
-  lead,
-  actions,
-  children,
-  className,
-  tone,
-}: SettingsCardProps) {
+export function SettingsCard(props: SettingsCardProps) {
+  const { title, lead, actions, children, className, tone } = props
+
   const id = useId()
 
   const isDanger = tone === 'danger'
@@ -63,7 +58,9 @@ export interface SectionHeaderProps {
 }
 
 /** Nagłówek strony sekcji (h1). */
-export function SectionHeader({ title, lead }: SectionHeaderProps) {
+export function SectionHeader(props: SectionHeaderProps) {
+  const { title, lead } = props
+
   return (
     <div className="mb-6">
       <h1 className="type-display text-4xl sm:text-5xl">{title}</h1>
@@ -84,13 +81,9 @@ export interface SaveBarProps {
  * Pasek zapisu przy niezapisanych zmianach. Przyklejony do dołu ekranu,
  * ogłaszany czytnikom ekranu (aria-live), z przyciskiem "Odrzuć".
  */
-export function SaveBar({
-  dirty,
-  saving,
-  onDiscard,
-  onSave,
-  saveLabel,
-}: SaveBarProps) {
+export function SaveBar(props: SaveBarProps) {
+  const { dirty, saving, onDiscard, onSave, saveLabel } = props
+
   const messages = useMessages({ dictionary: appMessages })
 
   const dirtyText = dirty ? messages.status.unsaved : ''
@@ -155,11 +148,11 @@ export interface QueryViewProps<T, TKey extends QueryKey> {
 }
 
 /** Stan ładowania i błędu dla zapytania — dane trafiają do children dopiero, gdy są. */
-export function QueryView<T, TKey extends QueryKey>({
-  query,
-  children,
-  skeletonRows = 3,
-}: QueryViewProps<T, TKey>) {
+export function QueryView<T, TKey extends QueryKey>(
+  props: QueryViewProps<T, TKey>,
+) {
+  const { query, children, skeletonRows = 3 } = props
+
   const messages = useMessages({ dictionary: appMessages })
   const result = useQuery(query)
   if (result.isPending) {
@@ -207,12 +200,9 @@ export interface ReorderButtonsProps {
 }
 
 /** Przyciski zmiany kolejności — klawiaturowa alternatywa dla przeciągania. */
-export function ReorderButtons({
-  index,
-  total,
-  onMove,
-  itemName,
-}: ReorderButtonsProps) {
+export function ReorderButtons(props: ReorderButtonsProps) {
+  const { index, total, onMove, itemName } = props
+
   const messages = useMessages({ dictionary: appMessages })
 
   return (

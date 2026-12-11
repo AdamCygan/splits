@@ -33,15 +33,10 @@ export interface UseTemplateDialogProps {
  * Gdy typ pracy wymaga linku albo notatki (np. code review i link do MR) albo trzeba podać czas
  * (dzień z przeszłości, a szablon zwykle włącza timer): krótki formularz.
  */
-export function UseTemplateDialog({
-  template,
-  type,
-  projects,
-  isToday,
-  pending,
-  onSubmit,
-  onClose,
-}: UseTemplateDialogProps) {
+export function UseTemplateDialog(props: UseTemplateDialogProps) {
+  const { template, type, projects, isToday, pending, onSubmit, onClose } =
+    props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const app = useMessages({ dictionary: appMessages })
   const needs = templateNeeds({ template, type, projects, isToday })

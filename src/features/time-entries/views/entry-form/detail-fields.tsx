@@ -21,7 +21,9 @@ export interface DetailFieldsProps {
 }
 
 /** Projekt, estymata zadania (nie dla spotkań) i notatki. */
-export function DetailFields({ viewModel, focusNotes }: DetailFieldsProps) {
+export function DetailFields(props: DetailFieldsProps) {
+  const { viewModel, focusNotes } = props
+
   const { messages, format, type, draft } = viewModel
   if (!type) {
     return null

@@ -8,30 +8,36 @@ interface MakeTimeEntryProps {
   over: Partial<TimeEntry>
 }
 
-const makeTimeEntry = ({ over }: MakeTimeEntryProps): TimeEntry => ({
-  id: `e${++count}`,
-  finishedAt: null,
-  taskTypeId: 'task',
-  projectId: null,
-  title: 'PAY-142 Gateway',
-  link: null,
-  storyPoints: 5,
-  workDate: '2026-11-16',
-  startTime: null,
-  endTime: null,
-  durationMinutes: 0,
-  note: null,
-  overtimeMinutes: null,
-  overtimeNote: null,
-  estimateMinutes: null,
-  extensionMinutes: null,
-  extensionNote: null,
-  running: false,
-  paused: false,
-  startedAt: null,
-  createdAt: '2026-11-16T08:00:00Z',
-  ...over,
-})
+const makeTimeEntry = (props: MakeTimeEntryProps): TimeEntry => {
+  const { over } = props
+
+  const id = `e${++count}`
+
+  return {
+    id,
+    finishedAt: null,
+    taskTypeId: 'task',
+    projectId: null,
+    title: 'PAY-142 Gateway',
+    link: null,
+    storyPoints: 5,
+    workDate: '2026-11-16',
+    startTime: null,
+    endTime: null,
+    durationMinutes: 0,
+    note: null,
+    overtimeMinutes: null,
+    overtimeNote: null,
+    estimateMinutes: null,
+    extensionMinutes: null,
+    extensionNote: null,
+    running: false,
+    paused: false,
+    startedAt: null,
+    createdAt: '2026-11-16T08:00:00Z',
+    ...over,
+  }
+}
 
 describe('task insights', () => {
   it('Should count sessions, days and what interrupted the task', () => {

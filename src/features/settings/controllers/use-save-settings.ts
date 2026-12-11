@@ -36,7 +36,9 @@ export interface SaveSummaryTemplateProps {
 }
 
 /** Zapis szablonu podsumowania zadania (null = domyślny szablon dla języka). */
-export function useSaveSummaryTemplate({ settings }: SaveSummaryTemplateProps) {
+export function useSaveSummaryTemplate(props: SaveSummaryTemplateProps) {
+  const { settings } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).summaries
 
   return useApplyMutation({

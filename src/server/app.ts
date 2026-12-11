@@ -58,7 +58,9 @@ interface DetectLocaleProps {
   header: string | undefined
 }
 
-function detectLocale({ cookie, header }: DetectLocaleProps): Locale {
+function detectLocale(props: DetectLocaleProps): Locale {
+  const { cookie, header } = props
+
   const hasLocaleCookie = isLocale(cookie)
   if (hasLocaleCookie) {
     return cookie
@@ -243,8 +245,11 @@ interface LocaleOfProps {
 }
 
 /** Locale z middleware; przy błędzie przed middleware (np. zły nagłówek) — angielski. */
-const localeOf = ({ localeContext }: LocaleOfProps) =>
-  localeContext.get('locale') ?? Locale.En
+const localeOf = (props: LocaleOfProps) => {
+  const { localeContext } = props
+
+  return localeContext.get('locale') ?? Locale.En
+}
 
 interface RespondProps {
   context: Context<AppEnv>
@@ -257,8 +262,11 @@ interface RespondProps {
  * zwykły użytkownik pod /admin, patrz requireAdmin).
  */
 /** Jedyne miejsce, gdzie odpowiedź z błędem dostaje status HTTP (z Problem Details). */
-const respond = ({ context, body }: RespondProps) =>
-  context.json(body, body.status)
+const respond = (props: RespondProps) => {
+  const { context, body } = props
+
+  return context.json(body, body.status)
+}
 
 api.notFound(async (context) => {
   const token = getCookie(context, ACCESS_COOKIE)

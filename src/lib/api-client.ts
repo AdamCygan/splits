@@ -68,7 +68,9 @@ export interface SetSessionGuardProps {
   guard: SessionGuard
 }
 
-export function setSessionGuard({ guard }: SetSessionGuardProps) {
+export function setSessionGuard(props: SetSessionGuardProps) {
+  const { guard } = props
+
   sessionGuard = guard
 }
 
@@ -79,10 +81,11 @@ export interface ApiRequestProps<T> {
   options: RequestOptions<T>
 }
 
-export async function apiRequest<T>({
-  path,
-  options,
-}: ApiRequestProps<T>): Promise<Result<ApiFailure, T>> {
+export async function apiRequest<T>(
+  props: ApiRequestProps<T>,
+): Promise<Result<ApiFailure, T>> {
+  const { path, options } = props
+
   const {
     method = HttpMethod.GET,
     body,
@@ -195,7 +198,9 @@ export interface FailureOfProps {
 }
 
 /** Opis błędu API z dowolnego wyjątku (TanStack Query podaje `unknown`); null dla innych błędów. */
-export function failureOf({ error }: FailureOfProps): ApiFailure | null {
+export function failureOf(props: FailureOfProps): ApiFailure | null {
+  const { error } = props
+
   const isErrorApiError = error instanceof ApiError
 
   const apiFailure = isErrorApiError ? error.details : null
@@ -209,15 +214,20 @@ export interface HasErrorCodeProps {
 }
 
 /** Czy wyjątek to błąd API danego rodzaju, np. `hasErrorCode(error, ErrorCode.NotFound)`. */
-export const hasErrorCode = ({ error, code }: HasErrorCodeProps) =>
-  failureOf({ error })?.code === code
+export const hasErrorCode = (props: HasErrorCodeProps) => {
+  const { error, code } = props
+
+  return failureOf({ error })?.code === code
+}
 
 export interface UnwrapProps<T> {
   promise: Promise<Result<ApiFailure, T>>
 }
 
 /** Zamienia Result na wartość albo wyjątek — do użycia w queryFn. */
-export async function unwrap<T>({ promise }: UnwrapProps<T>): Promise<T> {
+export async function unwrap<T>(props: UnwrapProps<T>): Promise<T> {
+  const { promise } = props
+
   const result = await promise
   if (!result.ok) {
     throw new ApiError(result.error)

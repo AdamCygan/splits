@@ -14,19 +14,28 @@ export async function getStats() {
     days: number
   }
 
-  const since = ({ days }: SinceProps) => new Date(Date.now() - days * DAY)
+  const since = (props: SinceProps) => {
+    const { days } = props
+
+    return new Date(Date.now() - days * DAY)
+  }
+
   const real = eq(users.isDemo, false)
 
   interface ActiveSinceProps {
     days: number
   }
 
-  const activeSince = ({ days }: ActiveSinceProps) =>
-    database
+  const activeSince = (props: ActiveSinceProps) => {
+    const { days } = props
+
+    return database
       .select({ count: countDistinct(timeEntries.userId) })
       .from(timeEntries)
       .innerJoin(users, eq(users.id, timeEntries.userId))
       .where(and(real, gte(timeEntries.createdAt, since({ days }))))
+  }
+
   const net = sql`${payments.amount} - ${payments.amountRefunded}`
   const [
     [totals],

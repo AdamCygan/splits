@@ -11,10 +11,9 @@ export interface ParseDateQueryProps {
  * „przedwczoraj”, 2026-11-20, 20.11 albo 20.11.2026. Bez przyszłych dni (nie ma w nich
  * przepracowanego czasu); null, gdy tekst nie jest datą.
  */
-export function parseDateQuery({
-  raw,
-  today,
-}: ParseDateQueryProps): string | null {
+export function parseDateQuery(props: ParseDateQueryProps): string | null {
+  const { raw, today } = props
+
   const query = foldText({ text: raw.trim() })
   if (!query) {
     return null

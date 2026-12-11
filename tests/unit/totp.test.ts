@@ -85,7 +85,11 @@ describe('active sessions', () => {
     isoDate: string
   }
 
-  const at = ({ isoDate }: AtProps) => new Date(isoDate)
+  const at = (props: AtProps) => {
+    const { isoDate } = props
+
+    return new Date(isoDate)
+  }
 
   interface RowProps {
     familyId: string
@@ -93,15 +97,23 @@ describe('active sessions', () => {
     over?: Partial<RowDates>
   }
 
-  const row = ({ familyId, created, over = {} }: RowProps) => ({
-    familyId,
-    userAgent: `UA ${familyId}`,
-    ip: '1.2.3.4',
-    createdAt: at({ isoDate: created }),
-    revokedAt: null,
-    expiresAt: at({ isoDate: '2030-01-01T00:00:00Z' }),
-    ...over,
-  })
+  const row = (props: RowProps) => {
+    const { familyId, created, over = {} } = props
+
+    const userAgent = `UA ${familyId}`
+    const createdAt = at({ isoDate: created })
+    const expiresAt = at({ isoDate: '2030-01-01T00:00:00Z' })
+
+    return {
+      familyId,
+      userAgent,
+      ip: '1.2.3.4',
+      createdAt,
+      revokedAt: null,
+      expiresAt,
+      ...over,
+    }
+  }
 
   it('Should show one entry per sign-in, current device first', () => {
     const now = at({ isoDate: '2026-11-25T12:00:00Z' })

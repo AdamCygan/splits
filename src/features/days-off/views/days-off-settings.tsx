@@ -67,7 +67,9 @@ export function DaysOffSettings() {
     dayOffRange: DayOffRange
   }
 
-  const dates = ({ dayOffRange }: DatesProps) => {
+  const dates = (props: DatesProps) => {
+    const { dayOffRange } = props
+
     const isSingleDay = dayOffRange.from === dayOffRange.to
 
     const datesText = isSingleDay
@@ -90,76 +92,80 @@ export function DaysOffSettings() {
     items: Array<DayOffRange>
   }
 
-  const list = ({ items }: ListProps) => (
-    <ul className="divide-y divide-line">
-      {items.map((dayOffRange) => {
-        const Icon = DAY_OFF_ICONS[dayOffRange.kind]
+  const list = (props: ListProps) => {
+    const { items } = props
 
-        return (
-          <li
-            key={`${dayOffRange.from}-${dayOffRange.to}`}
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"
-          >
-            <span
-              aria-hidden
-              className="grid size-9 shrink-0 place-items-center rounded-lg text-white"
-              style={{ background: DAY_OFF_COLORS[dayOffRange.kind] }}
+    return (
+      <ul className="divide-y divide-line">
+        {items.map((dayOffRange) => {
+          const Icon = DAY_OFF_ICONS[dayOffRange.kind]
+
+          return (
+            <li
+              key={`${dayOffRange.from}-${dayOffRange.to}`}
+              className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"
             >
-              <Icon className="size-4" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">
-                {messages.kinds[dayOffRange.kind]}
-                {dayOffRange.note && (
-                  <span className="font-normal text-ink-soft">
-                    : {dayOffRange.note}
-                  </span>
-                )}
-              </p>
-              <p className="text-sm text-ink-soft">
-                {dates({ dayOffRange })},{' '}
-                {format.plural(messages.settings.days, dayOffRange.days)}
-              </p>
-            </div>
-            <div className="flex gap-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={`${messages.banner.change}: ${messages.kinds[dayOffRange.kind]}, ${dates({ dayOffRange })}`}
-                onClick={() =>
-                  setDialog({
-                    initial: {
-                      from: dayOffRange.from,
-                      to: dayOffRange.to,
-                      kind: dayOffRange.kind,
-                      note: dayOffRange.note,
+              <span
+                aria-hidden
+                className="grid size-9 shrink-0 place-items-center rounded-lg text-white"
+                style={{ background: DAY_OFF_COLORS[dayOffRange.kind] }}
+              >
+                <Icon className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">
+                  {messages.kinds[dayOffRange.kind]}
+                  {dayOffRange.note && (
+                    <span className="font-normal text-ink-soft">
+                      : {dayOffRange.note}
+                    </span>
+                  )}
+                </p>
+                <p className="text-sm text-ink-soft">
+                  {dates({ dayOffRange })},{' '}
+                  {format.plural(messages.settings.days, dayOffRange.days)}
+                </p>
+              </div>
+              <div className="flex gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`${messages.banner.change}: ${messages.kinds[dayOffRange.kind]}, ${dates({ dayOffRange })}`}
+                  onClick={() =>
+                    setDialog({
+                      initial: {
+                        from: dayOffRange.from,
+                        to: dayOffRange.to,
+                        kind: dayOffRange.kind,
+                        note: dayOffRange.note,
+                      },
+                      replacing: dayOffRange,
+                    })
+                  }
+                >
+                  {messages.banner.change}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={fmt({
+                    template: messages.settings.removeLabel,
+                    variables: {
+                      kind: messages.kinds[dayOffRange.kind],
+                      dates: dates({ dayOffRange }),
                     },
-                    replacing: dayOffRange,
-                  })
-                }
-              >
-                {messages.banner.change}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={fmt({
-                  template: messages.settings.removeLabel,
-                  variables: {
-                    kind: messages.kinds[dayOffRange.kind],
-                    dates: dates({ dayOffRange }),
-                  },
-                })}
-                onClick={() => setRemoving(dayOffRange)}
-              >
-                {messages.settings.remove}
-              </Button>
-            </div>
-          </li>
-        )
-      })}
-    </ul>
-  )
+                  })}
+                  onClick={() => setRemoving(dayOffRange)}
+                >
+                  {messages.settings.remove}
+                </Button>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    )
+  }
 
   const settingsCardLead = summary
     ? fmt({

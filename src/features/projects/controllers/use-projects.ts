@@ -39,7 +39,9 @@ export interface SaveProjectOptions {
 }
 
 /** Zapis projektu: nowy albo zmiana istniejącego. */
-export function useSaveProject({ project, onSaved }: SaveProjectOptions) {
+export function useSaveProject(props: SaveProjectOptions) {
+  const { project, onSaved } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).projects
   const app = useMessages({ dictionary: appMessages })
 

@@ -27,13 +27,20 @@ export interface IsUrlProps {
   value: string
 }
 
-export const isUrl = ({ value }: IsUrlProps) => URL_RE.test(value.trim())
+export const isUrl = (props: IsUrlProps) => {
+  const { value } = props
+
+  return URL_RE.test(value.trim())
+}
+
 export interface SafeUrlProps {
   value: string | null | undefined
 }
 
 /** Adres do atrybutu href: tylko http(s). Inne schematy (javascript:, data:) dają undefined. */
-export const safeUrl = ({ value }: SafeUrlProps) => {
+export const safeUrl = (props: SafeUrlProps) => {
+  const { value } = props
+
   const isValidUrl = value && isUrl({ value })
 
   const url = isValidUrl ? value.trim() : undefined
@@ -78,10 +85,9 @@ export interface MinutesBetweenProps {
 }
 
 /** Czas między godzinami w obrębie dnia; null, gdy koniec nie jest po początku. */
-export function minutesBetween({
-  start,
-  end,
-}: MinutesBetweenProps): number | null {
+export function minutesBetween(props: MinutesBetweenProps): number | null {
+  const { start, end } = props
+
   const isInvalidTime = !TIME_RE.test(start) || !TIME_RE.test(end)
   if (isInvalidTime) {
     return null
@@ -104,7 +110,9 @@ export interface ParseDurationProps {
  * Czas trwania wpisany przez człowieka: "90", "1:30", "1h 30m", "1,5h", "45 min".
  * Zwraca minuty albo null, gdy nie da się odczytać.
  */
-export function parseDuration({ raw }: ParseDurationProps): number | null {
+export function parseDuration(props: ParseDurationProps): number | null {
+  const { raw } = props
+
   const text = raw.trim().toLowerCase().replace(',', '.')
   if (!text) {
     return null
@@ -142,8 +150,11 @@ interface NeedsProps {
   value: string | null
 }
 
-const needs = ({ requirement, value }: NeedsProps) =>
-  requirement === FieldRequirement.Required && !value?.trim()
+const needs = (props: NeedsProps) => {
+  const { requirement, value } = props
+
+  return requirement === FieldRequirement.Required && !value?.trim()
+}
 
 type EntryTypeRules = Pick<
   TaskType,
@@ -160,10 +171,9 @@ export interface ValidateEntryProps {
  * źródło demo i API (FluentValidation + CHECK w bazie). Każde pole ma własną
  * funkcję; kolejność błędów odpowiada kolejności pól w formularzu.
  */
-export function validateEntry({
-  input,
-  type,
-}: ValidateEntryProps): Array<EntryIssue> {
+export function validateEntry(props: ValidateEntryProps): Array<EntryIssue> {
+  const { input, type } = props
+
   return [
     titleIssue({ input }),
     linkIssue({ input, type }),
@@ -181,7 +191,9 @@ interface TitleIssueProps {
   input: TimeEntryInput
 }
 
-function titleIssue({ input }: TitleIssueProps): EntryIssue | null {
+function titleIssue(props: TitleIssueProps): EntryIssue | null {
+  const { input } = props
+
   const title = input.title.trim()
   if (!title) {
     return { field: EntryField.Title, code: EntryIssueCode.Required }
@@ -201,7 +213,9 @@ interface LinkIssueProps {
   type: EntryTypeRules
 }
 
-function linkIssue({ input, type }: LinkIssueProps): EntryIssue | null {
+function linkIssue(props: LinkIssueProps): EntryIssue | null {
+  const { input, type } = props
+
   const isMissingLink = needs({
     requirement: type.linkRequirement,
     value: input.link,
@@ -234,7 +248,9 @@ interface NoteIssueProps {
   type: EntryTypeRules
 }
 
-function noteIssue({ input, type }: NoteIssueProps): EntryIssue | null {
+function noteIssue(props: NoteIssueProps): EntryIssue | null {
+  const { input, type } = props
+
   const isMissingNote = needs({
     requirement: type.descriptionRequirement,
     value: input.note,
@@ -256,7 +272,9 @@ interface TimeIssueProps {
   input: TimeEntryInput
 }
 
-function timeIssue({ input }: TimeIssueProps): EntryIssue | null {
+function timeIssue(props: TimeIssueProps): EntryIssue | null {
+  const { input } = props
+
   const { startTime, endTime, durationMinutes } = input
   // Timer: jest godzina startu, nie ma końca; czas liczy się do zatrzymania.
   if (input.running) {
@@ -308,10 +326,9 @@ interface StoryPointsIssueProps {
   type: EntryTypeRules
 }
 
-function storyPointsIssue({
-  input,
-  type,
-}: StoryPointsIssueProps): EntryIssue | null {
+function storyPointsIssue(props: StoryPointsIssueProps): EntryIssue | null {
+  const { input, type } = props
+
   const { storyPoints } = input
   const hidesStoryPoints =
     type.storyPointsRequirement === FieldRequirement.Hidden
@@ -350,7 +367,9 @@ interface WorkDateIssueProps {
   input: TimeEntryInput
 }
 
-function workDateIssue({ input }: WorkDateIssueProps): EntryIssue | null {
+function workDateIssue(props: WorkDateIssueProps): EntryIssue | null {
+  const { input } = props
+
   const isInvalidDate = !isValidDate({ value: input.workDate })
 
   const issue = isInvalidDate
@@ -365,9 +384,9 @@ interface OvertimeIssuesProps {
 }
 
 /** Nadgodziny: część czasu wpisu, zawsze z opisem; działający timer jeszcze nie ma czasu. */
-function overtimeIssues({
-  input,
-}: OvertimeIssuesProps): Array<EntryIssue | null> {
+function overtimeIssues(props: OvertimeIssuesProps): Array<EntryIssue | null> {
+  const { input } = props
+
   const overtime = input.overtimeMinutes
   const note = input.overtimeNote?.trim() ?? ''
   const hasNoOvertime = overtime === null
@@ -393,7 +412,9 @@ interface EstimateIssueProps {
   input: TimeEntryInput
 }
 
-function estimateIssue({ input }: EstimateIssueProps): EntryIssue | null {
+function estimateIssue(props: EstimateIssueProps): EntryIssue | null {
+  const { input } = props
+
   const estimate = input.estimateMinutes ?? null
   const hasNoEstimate = estimate === null
   if (hasNoEstimate) {
@@ -417,9 +438,11 @@ interface ExtensionIssuesProps {
 }
 
 /** Przedłużenie (np. spotkania): część czasu wpisu ponad plan, zawsze z powodem. */
-function extensionIssues({
-  input,
-}: ExtensionIssuesProps): Array<EntryIssue | null> {
+function extensionIssues(
+  props: ExtensionIssuesProps,
+): Array<EntryIssue | null> {
+  const { input } = props
+
   const extension = input.extensionMinutes ?? null
   const note = input.extensionNote?.trim() ?? ''
   const hasNoExtension = extension === null
@@ -448,11 +471,9 @@ interface PartIssueProps {
 }
 
 /** Nadgodziny i przedłużenie: dodatnia liczba minut, nie więcej niż cały wpis. */
-function partIssue({
-  field,
-  minutes,
-  input,
-}: PartIssueProps): EntryIssue | null {
+function partIssue(props: PartIssueProps): EntryIssue | null {
+  const { field, minutes, input } = props
+
   if (input.running) {
     return { field, code: EntryIssueCode.Running }
   }
@@ -477,11 +498,9 @@ interface NoteForPartIssueProps {
   limit: number
 }
 
-function noteForPartIssue({
-  field,
-  note,
-  limit,
-}: NoteForPartIssueProps): EntryIssue | null {
+function noteForPartIssue(props: NoteForPartIssueProps): EntryIssue | null {
+  const { field, note, limit } = props
+
   if (!note) {
     return { field, code: EntryIssueCode.Required }
   }
@@ -499,7 +518,9 @@ export interface IsFutureStartProps {
 }
 
 /** Start timera nie może być w przyszłości (porównanie w obrębie dnia, 'HH:MM'). */
-export function isFutureStart({ startTime, nowTime }: IsFutureStartProps) {
+export function isFutureStart(props: IsFutureStartProps) {
+  const { startTime, nowTime } = props
+
   return (
     TIME_RE.test(startTime) &&
     toMinutes({ time: startTime }) > toMinutes({ time: nowTime })
@@ -513,11 +534,9 @@ export interface StartedAtForProps {
 }
 
 /** Moment startu (ISO) dla godziny startu podanej dziś: teraz minus różnica minut. */
-export function startedAtFor({
-  startTime,
-  nowTime,
-  now = new Date(),
-}: StartedAtForProps) {
+export function startedAtFor(props: StartedAtForProps) {
+  const { startTime, nowTime, now = new Date() } = props
+
   const back = Math.max(
     0,
     toMinutes({ time: nowTime }) - toMinutes({ time: startTime }),
@@ -546,12 +565,9 @@ export interface StoppedValuesProps {
  * Wartości po zatrzymaniu timera. Ten sam dzień: koniec = teraz (minimum 1 minuta).
  * Po północy: zostaje sam czas trwania (maks. 24 h), bo przedział 'HH:MM' nie mieści dwóch dni.
  */
-export function stoppedValues({
-  entry,
-  today,
-  nowTime,
-  now = new Date(),
-}: StoppedValuesProps) {
+export function stoppedValues(props: StoppedValuesProps) {
+  const { entry, today, nowTime, now = new Date() } = props
+
   const start = entry.startTime ?? nowTime
   const isStartInFuture =
     today === entry.workDate &&
@@ -604,10 +620,9 @@ export interface ElapsedSecondsProps {
 }
 
 /** Sekundy od startu timera (do licznika na ekranie). */
-export function elapsedSeconds({
-  startedAt,
-  now = Date.now(),
-}: ElapsedSecondsProps) {
+export function elapsedSeconds(props: ElapsedSecondsProps) {
+  const { startedAt, now = Date.now() } = props
+
   const seconds = startedAt
     ? Math.max(0, Math.floor((now - Date.parse(startedAt)) / 1000))
     : 0
@@ -625,11 +640,9 @@ export interface WithExtensionProps {
  * Wpis z nowym przedłużeniem. Plan = czas bez przedłużenia; nowy czas = plan + przedłużenie.
  * Wpis z godzinami przesuwa koniec; gdy wyszedłby poza północ, zostaje sam czas trwania.
  */
-export function withExtension({
-  entry,
-  extension,
-  reason,
-}: WithExtensionProps): TimeEntryInput {
+export function withExtension(props: WithExtensionProps): TimeEntryInput {
+  const { entry, extension, reason } = props
+
   const planned = entry.durationMinutes - (entry.extensionMinutes ?? 0)
   const duration = planned + (extension ?? 0)
   const entryStartTime = entry.startTime
@@ -714,11 +727,11 @@ export interface InterruptionOfProps {
  *    wstrzymane od początku spotkania (albo od teraz, gdy klikasz wcześniej).
  * Null, gdy wpis nie dotyczy działającej sesji.
  */
-export function interruptionOf({
-  session,
-  span,
-  nowTime,
-}: InterruptionOfProps): Interruption | null {
+export function interruptionOf(
+  props: InterruptionOfProps,
+): Interruption | null {
+  const { session, span, nowTime } = props
+
   const { startTime: sessionStart } = session
   const { startTime: spanStart, endTime: spanEnd } = span
   const hasTimes =
@@ -812,10 +825,11 @@ export interface TrimNeighboursProps {
  * przykryte albo przykrywające edytowany zostają bez zmian (nic nie znika po cichu), tak samo
  * działający timer i wpisy bez godzin.
  */
-export function trimNeighbours({
-  edited,
-  neighbours,
-}: TrimNeighboursProps): Array<TrimmedNeighbour> {
+export function trimNeighbours(
+  props: TrimNeighboursProps,
+): Array<TrimmedNeighbour> {
+  const { edited, neighbours } = props
+
   const from = toMinutes({ time: edited.startTime })
   const to = toMinutes({ time: edited.endTime })
   const trimmed: Array<TrimmedNeighbour> = []

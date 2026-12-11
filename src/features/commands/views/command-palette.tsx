@@ -73,7 +73,9 @@ interface SearchFieldProps {
   viewModel: CommandPaletteViewModel
 }
 
-function SearchField({ viewModel }: SearchFieldProps) {
+function SearchField(props: SearchFieldProps) {
+  const { viewModel } = props
+
   const commands = viewModel.messages.commands
 
   const inputAriaActivedescendant = viewModel.results.length
@@ -111,7 +113,9 @@ interface ResultsProps {
 }
 
 /** Wyniki w grupach (role="group"), każda opcja z id dla aria-activedescendant. */
-function Results({ viewModel }: ResultsProps) {
+function Results(props: ResultsProps) {
+  const { viewModel } = props
+
   const commands = viewModel.messages.commands
 
   const noResults = viewModel.results.length === 0
@@ -227,7 +231,9 @@ interface FooterProps {
 }
 
 /** Podpowiedzi klawiszy i wejście do listy skrótów. */
-function Footer({ viewModel }: FooterProps) {
+function Footer(props: FooterProps) {
+  const { viewModel } = props
+
   const commands = viewModel.messages.commands
 
   const searchingNowView = viewModel.searchingNow ? (

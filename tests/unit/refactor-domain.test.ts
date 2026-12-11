@@ -52,73 +52,88 @@ interface EntryProps {
   patch: Partial<TimeEntry>
 }
 
-const entry = ({ patch }: EntryProps): TimeEntry => ({
-  id: String(++count),
-  finishedAt: null,
-  taskTypeId: 'task',
-  projectId: null,
-  title: 'PAY-142 Payment gateway',
-  link: null,
-  storyPoints: 3,
-  workDate: '2026-11-26',
-  startTime: null,
-  endTime: null,
-  durationMinutes: 60,
-  note: null,
-  overtimeMinutes: null,
-  overtimeNote: null,
-  estimateMinutes: null,
-  extensionMinutes: null,
-  extensionNote: null,
-  running: false,
-  paused: false,
-  startedAt: null,
-  createdAt: `2026-11-26T10:00:${String(count).padStart(2, '0')}.000Z`,
-  ...patch,
-})
+const entry = (props: EntryProps): TimeEntry => {
+  const { patch } = props
+
+  const id = String(++count)
+  const createdAt = `2026-11-26T10:00:${String(count).padStart(2, '0')}.000Z`
+
+  return {
+    id,
+    finishedAt: null,
+    taskTypeId: 'task',
+    projectId: null,
+    title: 'PAY-142 Payment gateway',
+    link: null,
+    storyPoints: 3,
+    workDate: '2026-11-26',
+    startTime: null,
+    endTime: null,
+    durationMinutes: 60,
+    note: null,
+    overtimeMinutes: null,
+    overtimeNote: null,
+    estimateMinutes: null,
+    extensionMinutes: null,
+    extensionNote: null,
+    running: false,
+    paused: false,
+    startedAt: null,
+    createdAt,
+    ...patch,
+  }
+}
 
 interface TypeProps {
   patch?: Partial<TaskType>
 }
 
-const type = ({ patch = {} }: TypeProps = {}): TaskType => ({
-  id: 'task',
-  kind: WorkKind.Task,
-  name: 'Task',
-  color: '#00f',
-  isSystem: true,
-  titleLabel: 'Title',
-  defaultTitle: '',
-  linkRequirement: FieldRequirement.Optional,
-  linkLabel: '',
-  descriptionRequirement: FieldRequirement.Optional,
-  storyPointsRequirement: FieldRequirement.Required,
-  defaultStoryPoints: 1,
-  defaultTimeInput: TimeInputMode.Duration,
-  countsAsFocusWork: true,
-  sortOrder: 0,
-  archivedAt: null,
-  ...patch,
-})
+const type = (props: TypeProps = {}): TaskType => {
+  const { patch = {} } = props
+
+  return {
+    id: 'task',
+    kind: WorkKind.Task,
+    name: 'Task',
+    color: '#00f',
+    isSystem: true,
+    titleLabel: 'Title',
+    defaultTitle: '',
+    linkRequirement: FieldRequirement.Optional,
+    linkLabel: '',
+    descriptionRequirement: FieldRequirement.Optional,
+    storyPointsRequirement: FieldRequirement.Required,
+    defaultStoryPoints: 1,
+    defaultTimeInput: TimeInputMode.Duration,
+    countsAsFocusWork: true,
+    sortOrder: 0,
+    archivedAt: null,
+    ...patch,
+  }
+}
 
 interface TemplateProps {
   patch?: Partial<QuickTemplate>
 }
 
-const template = ({ patch = {} }: TemplateProps = {}): QuickTemplate => ({
-  id: 'tpl',
-  label: 'Stand-up',
-  title: 'Daily stand-up',
-  taskTypeId: 'meeting',
-  projectId: null,
-  askProject: false,
-  storyPoints: null,
-  defaultDurationMinutes: 15,
-  hotkey: 1,
-  schedule: [],
-  sortOrder: 0,
-  ...patch,
-})
+const template = (props: TemplateProps = {}): QuickTemplate => {
+  const { patch = {} } = props
+
+  return {
+    id: 'tpl',
+    label: 'Stand-up',
+    title: 'Daily stand-up',
+    taskTypeId: 'meeting',
+    projectId: null,
+    askProject: false,
+    storyPoints: null,
+    defaultDurationMinutes: 15,
+    hotkey: 1,
+    schedule: [],
+    sortOrder: 0,
+    ...patch,
+  }
+}
 
 describe('task groups', () => {
   it('Should aggregate sessions into tasks, latest first', () => {
@@ -448,8 +463,10 @@ describe('day and task timelines', () => {
     extra?: Partial<TimeEntry>
   }
 
-  const session = ({ id, start, end, minutes, extra = {} }: SessionProps) =>
-    ({
+  const session = (props: SessionProps) => {
+    const { id, start, end, minutes, extra = {} } = props
+
+    return {
       id,
       workDate: '2026-11-20',
       startTime: start,
@@ -459,7 +476,8 @@ describe('day and task timelines', () => {
       overtimeNote: null,
       extensionNote: null,
       ...extra,
-    }) as TimeEntry
+    } as TimeEntry
+  }
 
   it('Should build an hour-aligned day axis with ticks', () => {
     const axis = timelineAxis({

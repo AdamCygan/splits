@@ -21,7 +21,9 @@ interface UserTodayProps {
   scope: Scope
 }
 
-async function userToday({ transaction, scope }: UserTodayProps) {
+async function userToday(props: UserTodayProps) {
+  const { transaction, scope } = props
+
   const [userSetting] = await transaction
     .select({ timezone: schema.userSettings.timezone })
     .from(schema.userSettings)
@@ -35,7 +37,9 @@ export interface GetCadenceProps {
   scope: Scope
 }
 
-export async function getCadence({ transaction, scope }: GetCadenceProps) {
+export async function getCadence(props: GetCadenceProps) {
+  const { transaction, scope } = props
+
   const [row] = await transaction
     .select()
     .from(schema.sprintCadences)
@@ -49,12 +53,15 @@ interface ListSprintsProps {
   scope: Scope
 }
 
-const listSprints = ({ transaction, scope }: ListSprintsProps) =>
-  transaction
+const listSprints = (props: ListSprintsProps) => {
+  const { transaction, scope } = props
+
+  return transaction
     .select()
     .from(schema.sprints)
     .where(inScope({ table: schema.sprints, scope }))
     .orderBy(asc(schema.sprints.startsOn))
+}
 
 export interface SyncCadenceSprintsProps {
   transaction: Tx
@@ -62,10 +69,9 @@ export interface SyncCadenceSprintsProps {
 }
 
 /** Dotwarza brakujące sprinty z kadencji (bieżący i następny), jak demo i job w tle. */
-export async function syncCadenceSprints({
-  transaction,
-  scope,
-}: SyncCadenceSprintsProps) {
+export async function syncCadenceSprints(props: SyncCadenceSprintsProps) {
+  const { transaction, scope } = props
+
   const cadence = await getCadence({ transaction, scope })
   if (!cadence) {
     return
@@ -106,11 +112,9 @@ interface AssertOwnTypesProps {
 }
 
 /** Cele czasowe mogą dotyczyć tylko własnych rodzajów pracy. */
-async function assertOwnTypes({
-  transaction,
-  scope,
-  goals,
-}: AssertOwnTypesProps) {
+async function assertOwnTypes(props: AssertOwnTypesProps) {
+  const { transaction, scope, goals } = props
+
   const hasNoGoals = goals.length === 0
   if (hasNoGoals) {
     return
@@ -134,12 +138,9 @@ interface AssertNoOverlapProps {
   exceptId?: string
 }
 
-async function assertNoOverlap({
-  transaction,
-  scope,
-  range,
-  exceptId,
-}: AssertNoOverlapProps) {
+async function assertNoOverlap(props: AssertNoOverlapProps) {
+  const { transaction, scope, range, exceptId } = props
+
   const isReversedRange = range.endsOn < range.startsOn
   if (isReversedRange) {
     throw new ApiError('sprint.dates', ErrorCode.Validation, 'endsOn')
@@ -171,7 +172,9 @@ export interface SaveCadenceProps {
  * Nowa kadencja zastępuje przyszłe sprinty z poprzedniej; przeszłe i ręczne zostają.
  * Brakujące sprinty z nowej kadencji powstają od razu.
  */
-export async function saveCadence({ scope, input }: SaveCadenceProps) {
+export async function saveCadence(props: SaveCadenceProps) {
+  const { scope, input } = props
+
   return database.transaction(async (transaction) => {
     await transaction
       .insert(schema.sprintCadences)
@@ -210,7 +213,9 @@ export interface RemoveCadenceProps {
   scope: Scope
 }
 
-export async function removeCadence({ scope }: RemoveCadenceProps) {
+export async function removeCadence(props: RemoveCadenceProps) {
+  const { scope } = props
+
   await database
     .delete(schema.sprintCadences)
     .where(inScope({ table: schema.sprintCadences, scope }))
@@ -221,7 +226,9 @@ export interface GetSprintsProps {
 }
 
 /** Sprinty konta od najwcześniejszego (najpierw dotworzone brakujące z kadencji). */
-export async function getSprints({ scope }: GetSprintsProps) {
+export async function getSprints(props: GetSprintsProps) {
+  const { scope } = props
+
   const rows = await database.transaction(async (transaction) => {
     await syncCadenceSprints({ transaction, scope })
 
@@ -237,7 +244,9 @@ export interface CreateSprintProps {
 }
 
 /** Nowy sprint ręczny (bez nakładania się dat, cele tylko dla własnych rodzajów pracy). */
-export async function createSprint({ scope, input }: CreateSprintProps) {
+export async function createSprint(props: CreateSprintProps) {
+  const { scope, input } = props
+
   const row = await database.transaction(async (transaction) => {
     await assertNoOverlap({ transaction, scope, range: input })
     await assertOwnTypes({ transaction, scope, goals: input.timeGoals })
@@ -263,7 +272,9 @@ export interface UpdateSprintProps {
   input: SprintBody
 }
 
-export async function updateSprint({ scope, id, input }: UpdateSprintProps) {
+export async function updateSprint(props: UpdateSprintProps) {
+  const { scope, id, input } = props
+
   const row = await database.transaction(async (transaction) => {
     await assertNoOverlap({ transaction, scope, range: input, exceptId: id })
     await assertOwnTypes({ transaction, scope, goals: input.timeGoals })
@@ -293,7 +304,9 @@ export interface RemoveSprintProps {
 }
 
 /** Usunięcie sprintu; sprintu z włączonej kadencji nie usuwamy (wróciłby przy odczycie). */
-export async function removeSprint({ scope, id }: RemoveSprintProps) {
+export async function removeSprint(props: RemoveSprintProps) {
+  const { scope, id } = props
+
   await database.transaction(async (transaction) => {
     const [sprint] = await transaction
       .select()
@@ -324,5 +337,8 @@ export interface GetCadenceForProps {
 }
 
 /** Kadencja sprintów konta (null, gdy wyłączona). */
-export const getCadenceFor = ({ scope }: GetCadenceForProps) =>
-  getCadence({ transaction: database, scope })
+export const getCadenceFor = (props: GetCadenceForProps) => {
+  const { scope } = props
+
+  return getCadence({ transaction: database, scope })
+}

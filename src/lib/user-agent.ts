@@ -8,9 +8,11 @@ export interface DescribeDeviceProps {
 }
 
 /** Przeglądarka i system z nagłówka User-Agent, do listy zalogowanych urządzeń. */
-export function describeDevice({
-  userAgent,
-}: DescribeDeviceProps): DeviceDescription | null {
+export function describeDevice(
+  props: DescribeDeviceProps,
+): DeviceDescription | null {
+  const { userAgent } = props
+
   if (!userAgent) {
     return null
   }

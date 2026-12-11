@@ -33,10 +33,11 @@ export interface ResendUserVerificationProps {
   user: Awaited<ReturnType<typeof findUser>>
 }
 
-export async function resendUserVerification({
-  admin,
-  user,
-}: ResendUserVerificationProps) {
+export async function resendUserVerification(
+  props: ResendUserVerificationProps,
+) {
+  const { admin, user } = props
+
   await database.transaction(async (transaction) => {
     await sendEmailConfirmation({ transaction, user, newEmail: null })
     await log({
@@ -55,10 +56,9 @@ export interface CancelUserEmailChangeProps {
   user: Awaited<ReturnType<typeof findUser>>
 }
 
-export async function cancelUserEmailChange({
-  admin,
-  user,
-}: CancelUserEmailChangeProps) {
+export async function cancelUserEmailChange(props: CancelUserEmailChangeProps) {
+  const { admin, user } = props
+
   await database.transaction(async (transaction) => {
     const pending = await cancelPendingEmail({ transaction, userId: user.id })
     if (!pending) {
@@ -84,11 +84,9 @@ export interface RevokeUserSessionProps {
 }
 
 /** Wylogowanie jednego urządzenia (rodziny refresh tokenów). */
-export async function revokeUserSession({
-  admin,
-  user,
-  sessionId,
-}: RevokeUserSessionProps) {
+export async function revokeUserSession(props: RevokeUserSessionProps) {
+  const { admin, user, sessionId } = props
+
   const session = (
     await sessionsOf({ userId: user.id, currentFamily: null })
   ).find((activeSession) => activeSession.id === sessionId)
@@ -126,11 +124,9 @@ export interface DisableUserTwoFactorProps {
  * Wyłączenie 2FA po utracie telefonu: tylko po sprawdzeniu tożsamości (powód w dzienniku).
  * Konto jest wylogowane wszędzie, a właściciel dostaje e-mail. Nie na własnym koncie.
  */
-export async function disableUserTwoFactor({
-  admin,
-  user,
-  input,
-}: DisableUserTwoFactorProps) {
+export async function disableUserTwoFactor(props: DisableUserTwoFactorProps) {
+  const { admin, user, input } = props
+
   await database.transaction(async (transaction) => {
     await disableTwoFactor({ transaction, userId: user.id })
     await revokeAllSessions({ transaction, userId: user.id })
@@ -153,7 +149,9 @@ export interface ListUserInvoicesProps {
 }
 
 /** Faktury klienta ze Stripe; samo obejrzenie też trafia do dziennika (dane rozliczeniowe). */
-export async function listUserInvoices({ admin, user }: ListUserInvoicesProps) {
+export async function listUserInvoices(props: ListUserInvoicesProps) {
+  const { admin, user } = props
+
   const invoices = await listInvoices({ customerId: user.stripeCustomerId })
   if (user.stripeCustomerId) {
     await database.transaction((transaction) =>

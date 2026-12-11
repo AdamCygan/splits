@@ -14,7 +14,9 @@ export interface LanguageSwitcherProps {
  * Wybór języka jako natywny <select>: najlepiej obsługiwany przez klawiaturę,
  * czytniki ekranu i telefony. Zmiana zapisuje się w ciasteczku i od razu przełącza UI.
  */
-export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
+export function LanguageSwitcher(props: LanguageSwitcherProps) {
+  const { className } = props
+
   const id = useId()
   const { locale, setLocale } = useI18n()
   const messages = useMessages({ dictionary: commonMessages }).language

@@ -9,18 +9,17 @@ interface EntryProps {
   running?: boolean
 }
 
-const entry = ({
-  id,
-  startTime,
-  endTime,
-  running = false,
-}: EntryProps): NeighbourEntry => ({
-  id,
-  title: id,
-  startTime,
-  endTime,
-  running,
-})
+const entry = (props: EntryProps): NeighbourEntry => {
+  const { id, startTime, endTime, running = false } = props
+
+  return {
+    id,
+    title: id,
+    startTime,
+    endTime,
+    running,
+  }
+}
 
 describe('trim neighbours after editing entry times', () => {
   it('Should shorten the previous task when the start moves earlier', () => {

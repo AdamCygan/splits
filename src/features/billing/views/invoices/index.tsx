@@ -14,7 +14,9 @@ export interface InvoicesCardProps {
 }
 
 /** Faktury ze Stripe: data, numer, kwota i status, z PDF-em i stroną faktury. */
-export function InvoicesCard({ isDemo }: InvoicesCardProps) {
+export function InvoicesCard(props: InvoicesCardProps) {
+  const { isDemo } = props
+
   const messages = useMessages({ dictionary: billingMessages }).plan.invoices
   const viewModel = useInvoicesViewModel({ isDemo })
   if (!viewModel.visible) {
@@ -45,7 +47,9 @@ export interface InvoicesTableProps {
 }
 
 /** Tabela faktur (strona planu klienta i strona konta w panelu admina). */
-export function InvoicesTable({ invoices, caption }: InvoicesTableProps) {
+export function InvoicesTable(props: InvoicesTableProps) {
+  const { invoices, caption } = props
+
   const messages = useMessages({ dictionary: billingMessages }).plan.invoices
   const label = caption ?? messages.caption
 
@@ -98,7 +102,9 @@ interface InvoiceRowProps {
   invoice: Invoice
 }
 
-function InvoiceRow({ invoice }: InvoiceRowProps) {
+function InvoiceRow(props: InvoiceRowProps) {
+  const { invoice } = props
+
   const messages = useMessages({ dictionary: billingMessages }).plan.invoices
   const format = useFormat()
   const number = invoice.number ?? messages.noNumber
@@ -129,7 +135,9 @@ function InvoiceRow({ invoice }: InvoiceRowProps) {
 }
 
 /** Faktura na telefonie: kwota i status, data z numerem, linki do PDF-u i strony faktury. */
-function InvoiceCard({ invoice }: InvoiceRowProps) {
+function InvoiceCard(props: InvoiceRowProps) {
+  const { invoice } = props
+
   const messages = useMessages({ dictionary: billingMessages }).plan.invoices
   const format = useFormat()
   const number = invoice.number ?? messages.noNumber
@@ -162,7 +170,9 @@ interface InvoiceLinksProps {
   className?: string
 }
 
-function InvoiceLinks({ invoice, className }: InvoiceLinksProps) {
+function InvoiceLinks(props: InvoiceLinksProps) {
+  const { invoice, className } = props
+
   const messages = useMessages({ dictionary: billingMessages }).plan.invoices
   const number = invoice.number ?? messages.noNumber
 

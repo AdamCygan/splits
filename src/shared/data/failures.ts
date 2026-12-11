@@ -27,7 +27,9 @@ const handledElsewhere: Partial<Record<ErrorCode, FailureCheck>> = {
 }
 
 /** Błąd, który pokazuje ktoś inny niż toast: sesja, formularz pod polem. */
-function isHandledElsewhere({ failure }: IsHandledElsewhereProps) {
+function isHandledElsewhere(props: IsHandledElsewhereProps) {
+  const { failure } = props
+
   const check = handledElsewhere[failure.code]
 
   const isHandled = check ? check({ failure }) : false

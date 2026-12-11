@@ -39,7 +39,9 @@ export interface TaskStatusProps {
 }
 
 /** Stan zadania na liście: trwa (timer), zakończone (oznaczone) albo w toku. */
-export const taskStatus = ({ row, finished }: TaskStatusProps): TaskStatus => {
+export const taskStatus = (props: TaskStatusProps): TaskStatus => {
+  const { row, finished } = props
+
   const isKeyInFinished = finished.has(row.key)
 
   const rowStatus = row.running
@@ -56,7 +58,9 @@ export interface MatchesStatusProps {
   filter: TaskStatusFilter
 }
 
-export const matchesStatus = ({ status, filter }: MatchesStatusProps) => {
+export const matchesStatus = (props: MatchesStatusProps) => {
+  const { status, filter } = props
+
   const isDoneFilter = filter === TaskStatusFilter.Done
 
   const matchesDoneFilter = isDoneFilter
@@ -82,10 +86,11 @@ export interface GroupTaskListProps<T extends TaskRowHolder> {
  * Grupy listy zadań: według rodzaju pracy (najwięcej czasu najpierw), według dnia
  * ostatniej pracy (najnowszy najpierw) albo jedna grupa. Kolejność w grupie zostaje.
  */
-export function groupTaskList<T extends TaskRowHolder>({
-  items,
-  by,
-}: GroupTaskListProps<T>): Array<TaskGroup<T>> {
+export function groupTaskList<T extends TaskRowHolder>(
+  props: GroupTaskListProps<T>,
+): Array<TaskGroup<T>> {
+  const { items, by } = props
+
   const isUngrouped = by === TaskGrouping.None
   if (isUngrouped) {
     return [
@@ -146,7 +151,9 @@ export interface TaskPeriodRangeProps {
  * Zakres dat listy zadań: sprint (do dziś, nie starszy niż limit planu) albo ostatnie
  * N dni. `oldest` = najstarszy dzień dostępny w planie (null = bez limitu).
  */
-export function taskPeriodRange({ options }: TaskPeriodRangeProps) {
+export function taskPeriodRange(props: TaskPeriodRangeProps) {
+  const { options } = props
+
   const { sprint, today, oldest } = options
   if (sprint) {
     const startsBeforeHistory = oldest && sprint.startsOn < oldest
@@ -196,11 +203,16 @@ export interface MatchesTaskQueryProps {
 }
 
 /** Czy zadanie pasuje do wpisanego tekstu: tytuł, link albo numer ticketu. */
-export const matchesTaskQuery = ({ row, query }: MatchesTaskQueryProps) =>
-  !query ||
-  row.title.toLocaleLowerCase().includes(query) ||
-  (row.link?.toLocaleLowerCase().includes(query) ?? false) ||
-  (row.taskKey?.toLocaleLowerCase().includes(query) ?? false)
+export const matchesTaskQuery = (props: MatchesTaskQueryProps) => {
+  const { row, query } = props
+
+  return (
+    !query ||
+    row.title.toLocaleLowerCase().includes(query) ||
+    (row.link?.toLocaleLowerCase().includes(query) ?? false) ||
+    (row.taskKey?.toLocaleLowerCase().includes(query) ?? false)
+  )
+}
 
 export interface FilterTaskRowsProps<T extends TaskListItem> {
   rows: ReadonlyArray<T>
@@ -209,11 +221,11 @@ export interface FilterTaskRowsProps<T extends TaskListItem> {
 }
 
 /** Zadania po filtrach (rodzaj, wycena, stan, tekst). */
-export function filterTaskRows<T extends TaskListItem>({
-  rows,
-  filters,
-  finished,
-}: FilterTaskRowsProps<T>): Array<T> {
+export function filterTaskRows<T extends TaskListItem>(
+  props: FilterTaskRowsProps<T>,
+): Array<T> {
+  const { rows, filters, finished } = props
+
   return rows.filter(({ row, estimate }) => {
     const matchesFilters =
       (!filters.typeId || row.taskTypeId === filters.typeId) &&
@@ -234,13 +246,13 @@ export interface ActiveFilterCountProps {
 }
 
 /** Ile filtrów odbiega od domyślnych (licznik na przycisku „Filtry” na telefonie). */
-export const activeFilterCount = ({
-  filters,
-  choice,
-}: ActiveFilterCountProps) =>
-  [
+export const activeFilterCount = (props: ActiveFilterCountProps) => {
+  const { filters, choice } = props
+
+  return [
     filters.typeId !== '',
     filters.estimate !== 'all',
     filters.status !== TaskStatusFilter.All,
     choice !== 'd30',
   ].filter(Boolean).length
+}

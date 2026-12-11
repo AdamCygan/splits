@@ -13,8 +13,11 @@ interface NoticesProps {
   page: Page
 }
 
-const notices = ({ page }: NoticesProps) =>
-  page.getByRole('region', { name: 'Account notices' })
+const notices = (props: NoticesProps) => {
+  const { page } = props
+
+  return page.getByRole('region', { name: 'Account notices' })
+}
 
 test.describe('confirm email page', () => {
   test('Should explain a missing token and offer to log in', async ({
@@ -219,7 +222,9 @@ test.describe('invoices', () => {
     list: Array<unknown>
   }
 
-  async function withBilling({ page, list }: WithBillingProps) {
+  async function withBilling(props: WithBillingProps) {
+    const { page, list } = props
+
     await page.route('**/api/v1/billing', (route) =>
       route.fulfill({
         json: {

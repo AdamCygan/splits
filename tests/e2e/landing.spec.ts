@@ -46,7 +46,9 @@ interface FillScalesProps {
  * (0 = pusty, 1 = pełny). Sekcje z content-visibility dostają prawdziwą wysokość dopiero
  * przy przewijaniu, więc pozycję liczymy na nowo przy każdym wywołaniu.
  */
-async function fillScales({ page, selector }: FillScalesProps) {
+async function fillScales(props: FillScalesProps) {
+  const { page, selector } = props
+
   return page.evaluate(async (selection) => {
     const bars = [...document.querySelectorAll<HTMLElement>(selection)]
 

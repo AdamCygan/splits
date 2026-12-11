@@ -6,7 +6,9 @@ import { Pagination } from '../pagination'
 import type { SectionProps } from './account-section'
 
 /** Historia działań administratorów na tym koncie (od najnowszych). */
-export function HistorySection({ viewModel }: SectionProps) {
+export function HistorySection(props: SectionProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: adminMessages })
   const copy = messages.user.history
 

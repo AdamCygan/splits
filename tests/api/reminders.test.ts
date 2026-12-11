@@ -14,13 +14,16 @@ interface RemindersProps {
   to: string
 }
 
-const reminders = ({ to }: RemindersProps) =>
-  outbox.filter((email) => {
+const reminders = (props: RemindersProps) => {
+  const { to } = props
+
+  return outbox.filter((email) => {
     const isReminderEmail =
       email.to === to && /Log today’s work/.test(email.subject)
 
     return isReminderEmail
   })
+}
 
 interface RemindAtProps {
   apiClient: ApiClient
@@ -28,7 +31,9 @@ interface RemindAtProps {
 }
 
 /** Przypomnienie ustawione bezpośrednio w bazie (z pominięciem blokady planu w API). */
-async function remindAt({ apiClient, time }: RemindAtProps) {
+async function remindAt(props: RemindAtProps) {
+  const { apiClient, time } = props
+
   const me = await apiClient.get<IdBody>('/account')
 
   await database

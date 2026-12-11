@@ -23,11 +23,11 @@ export interface UnfinishedTasksProps {
  * bez znacznika „zakończone” i nie z typów spotkań (spotkanie się nie „kontynuuje”).
  * Najświeższe najpierw.
  */
-export function unfinishedTasks({
-  entries,
-  today,
-  kindOf,
-}: UnfinishedTasksProps): Array<UnfinishedTask> {
+export function unfinishedTasks(
+  props: UnfinishedTasksProps,
+): Array<UnfinishedTask> {
+  const { entries, today, kindOf } = props
+
   const from = addDays({ value: today, days: -UNFINISHED_LOOKBACK_DAYS })
 
   return aggregateTasks({ entries })

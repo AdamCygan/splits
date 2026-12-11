@@ -23,25 +23,31 @@ export interface TemplateCountProps {
   scope: Scope
 }
 
-export const templateCount = ({ transaction, scope }: TemplateCountProps) =>
-  countRows({
+export const templateCount = (props: TemplateCountProps) => {
+  const { transaction, scope } = props
+
+  return countRows({
     rows: transaction
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.quickTemplates)
       .where(inScope({ table: schema.quickTemplates, scope })),
   })
+}
 
 export interface ListTemplatesProps {
   transaction: Tx
   scope: Scope
 }
 
-export const listTemplates = ({ transaction, scope }: ListTemplatesProps) =>
-  transaction
+export const listTemplates = (props: ListTemplatesProps) => {
+  const { transaction, scope } = props
+
+  return transaction
     .select()
     .from(schema.quickTemplates)
     .where(inScope({ table: schema.quickTemplates, scope }))
     .orderBy(asc(schema.quickTemplates.sortOrder))
+}
 
 interface TemplateRefs {
   taskTypeId: string
@@ -56,12 +62,9 @@ export interface CheckTemplateProps {
   exceptId?: string
 }
 
-export async function checkTemplate({
-  transaction,
-  scope,
-  input,
-  exceptId,
-}: CheckTemplateProps) {
+export async function checkTemplate(props: CheckTemplateProps) {
+  const { transaction, scope, input, exceptId } = props
+
   const isForeignType = !(await ownTaskType({
     transaction,
     scope,
@@ -100,18 +103,23 @@ interface OwnTemplateProps {
   id: string
 }
 
-const ownTemplate = ({ scope, id }: OwnTemplateProps) =>
-  and(
+const ownTemplate = (props: OwnTemplateProps) => {
+  const { scope, id } = props
+
+  return and(
     eq(schema.quickTemplates.id, id),
     inScope({ table: schema.quickTemplates, scope }),
   )
+}
 
 export interface GetTemplatesProps {
   scope: Scope
 }
 
 /** Szybkie szablony konta w ustalonej kolejności. */
-export async function getTemplates({ scope }: GetTemplatesProps) {
+export async function getTemplates(props: GetTemplatesProps) {
+  const { scope } = props
+
   return (await listTemplates({ transaction: database, scope })).map(toTemplate)
 }
 
@@ -121,7 +129,9 @@ export interface CreateTemplateProps {
 }
 
 /** Nowy szablon na końcu listy (własny rodzaj pracy i projekt, wolny skrót, limit Free). */
-export async function createTemplate({ scope, input }: CreateTemplateProps) {
+export async function createTemplate(props: CreateTemplateProps) {
+  const { scope, input } = props
+
   const row = await database.transaction(async (transaction) => {
     await assertFreeSlot({
       userId: scope.userId,
@@ -148,7 +158,9 @@ export interface ReorderTemplatesProps {
 }
 
 /** Nowa kolejność szablonów (wszystkie id konta). */
-export async function reorderTemplates({ scope, ids }: ReorderTemplatesProps) {
+export async function reorderTemplates(props: ReorderTemplatesProps) {
+  const { scope, ids } = props
+
   const rows = await database.transaction(async (transaction) => {
     await reorder({ transaction, table: schema.quickTemplates, scope, ids })
 
@@ -164,11 +176,9 @@ export interface UpdateTemplateProps {
   input: TemplateInput
 }
 
-export async function updateTemplate({
-  scope,
-  id,
-  input,
-}: UpdateTemplateProps) {
+export async function updateTemplate(props: UpdateTemplateProps) {
+  const { scope, id, input } = props
+
   const row = await database.transaction(async (transaction) => {
     await checkTemplate({ transaction, scope, input, exceptId: id })
     const [updated] = await transaction
@@ -191,6 +201,8 @@ export interface RemoveTemplateProps {
   id: string
 }
 
-export async function removeTemplate({ scope, id }: RemoveTemplateProps) {
+export async function removeTemplate(props: RemoveTemplateProps) {
+  const { scope, id } = props
+
   await database.delete(schema.quickTemplates).where(ownTemplate({ scope, id }))
 }

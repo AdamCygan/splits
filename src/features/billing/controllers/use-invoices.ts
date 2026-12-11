@@ -10,7 +10,9 @@ export interface InvoicesViewModelProps {
  * ViewModel faktur na stronie planu. Lista jest tylko przy włączonych płatnościach
  * (Stripe); konto demo nie ma faktur.
  */
-export function useInvoicesViewModel({ isDemo }: InvoicesViewModelProps) {
+export function useInvoicesViewModel(props: InvoicesViewModelProps) {
+  const { isDemo } = props
+
   const enabled = useQuery({ ...billingQuery, enabled: !isDemo }).data?.enabled
   const invoices = useQuery({ ...invoicesQuery, enabled: enabled === true })
 

@@ -10,10 +10,13 @@ interface JoinedProps {
   lines: ReturnType<typeof markdownLines>
 }
 
-const joined = ({ lines }: JoinedProps) =>
-  lines
+const joined = (props: JoinedProps) => {
+  const { lines } = props
+
+  return lines
     .map((markdownLine) => markdownLine.parts.map((part) => part.text).join(''))
     .join('\n')
+}
 
 describe('code highlighting', () => {
   it('Should mark keywords, strings, numbers, comments and types', () => {

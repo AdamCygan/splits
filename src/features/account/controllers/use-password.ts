@@ -17,7 +17,9 @@ export interface PasswordViewModelProps {
  * ViewModel zmiany hasła. Konto założone przez Google nie ma hasła: pierwsze hasło
  * ustawia się bez podawania obecnego.
  */
-export function usePasswordViewModel({ hasPassword }: PasswordViewModelProps) {
+export function usePasswordViewModel(props: PasswordViewModelProps) {
+  const { hasPassword } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).account
   const copy = useMessages({ dictionary: authMessages }).validation
   const [draft, setDraft] = useState(EMPTY)
@@ -54,7 +56,9 @@ export function usePasswordViewModel({ hasPassword }: PasswordViewModelProps) {
     error: string | null
   }
 
-  const shown = ({ error }: ShownProps) => {
+  const shown = (props: ShownProps) => {
+    const { error } = props
+
     const visibleError = submitted ? error : null
 
     return visibleError

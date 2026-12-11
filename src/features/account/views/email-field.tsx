@@ -15,7 +15,9 @@ export interface EmailFieldProps {
  * E-mail tylko do odczytu ze stanem potwierdzenia i przyciskiem „Zmień”. Pod spodem:
  * prośba o potwierdzenie (z ponownym wysłaniem linku) albo oczekująca zmiana adresu.
  */
-export function EmailField({ viewModel }: EmailFieldProps) {
+export function EmailField(props: EmailFieldProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: settingsMessages })
   const security = messages.security
 

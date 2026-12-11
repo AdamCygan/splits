@@ -38,7 +38,9 @@ interface FeedbackSubmission {
 }
 
 /** Zgłoszenie, a potem jego zrzuty; nieudany zrzut nie cofa samego zgłoszenia. */
-async function sendWithScreenshots({ input, screenshots }: FeedbackSubmission) {
+async function sendWithScreenshots(props: FeedbackSubmission) {
+  const { input, screenshots } = props
+
   const sent = await feedbackApi.send(input)
   if (!sent.ok) {
     return sent
@@ -60,7 +62,9 @@ async function sendWithScreenshots({ input, screenshots }: FeedbackSubmission) {
  * Okno zgłoszenia: rodzaj, treść, zrzuty ekranu (wybór pliku albo wklejenie), zgoda na
  * dołączenie strony i przeglądarki, wysyłka.
  */
-export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
+export function useFeedbackForm(props: FeedbackFormOptions) {
+  const { initialKind, onSent } = props
+
   const messages = useMessages({ dictionary: feedbackMessages }).dialog
   const format = useFormat()
   const [kind, setKind] = useState<FeedbackKind>(initialKind)
@@ -90,7 +94,9 @@ export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
     files: ReadonlyArray<Blob>
   }
 
-  const addScreenshots = async ({ files }: AddScreenshotsProps) => {
+  const addScreenshots = async (props: AddScreenshotsProps) => {
+    const { files } = props
+
     setScreenshotError(null)
     const room = SCREENSHOT_LIMITS.perReport - screenshots.length
     const images = files.filter((file) => file.type.startsWith('image/'))

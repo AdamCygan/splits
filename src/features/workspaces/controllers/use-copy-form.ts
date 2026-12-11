@@ -11,7 +11,9 @@ export interface CopyFormOptions {
 }
 
 /** „Kopiuj z innej przestrzeni”: źródło i rzeczy do skopiowania. */
-export function useCopyForm({ target, onDone }: CopyFormOptions) {
+export function useCopyForm(props: CopyFormOptions) {
+  const { target, onDone } = props
+
   const { items } = useWorkspaces()
   const { copy } = useWorkspaceActions()
   const sources = items.filter((item) => item.id !== target.id)

@@ -27,7 +27,9 @@ import { FeedbackInboxFilter } from '#/features/feedback/domain/feedback'
 export type FeedbackInboxProps = FeedbackInboxOptions
 
 /** Panel admina → Zgłoszenia: problemy i pomysły z aplikacji, odpowiedź idzie mailem. */
-export function FeedbackInbox({ filter, onFilter }: FeedbackInboxProps) {
+export function FeedbackInbox(props: FeedbackInboxProps) {
+  const { filter, onFilter } = props
+
   const messages = useMessages({ dictionary: feedbackMessages })
   const viewModel = useFeedbackInbox({ filter, onFilter })
 
@@ -122,7 +124,9 @@ interface ReportCardProps {
   report: AdminFeedback
 }
 
-function ReportCard({ report }: ReportCardProps) {
+function ReportCard(props: ReportCardProps) {
+  const { report } = props
+
   const messages = useMessages({ dictionary: feedbackMessages })
   const format = useFormat()
   const save = useUpdateFeedback({ report })

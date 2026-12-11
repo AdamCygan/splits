@@ -19,14 +19,9 @@ export interface DeleteTaskDialogProps {
  * Ostrzeżenie przed usunięciem całego zadania: z jednego dnia (`date`) albo z całej historii.
  * Mówi, ile sesji i czasu zniknie, bo tego nie da się cofnąć.
  */
-export function DeleteTaskDialog({
-  task,
-  date,
-  sessions,
-  minutes,
-  onClose,
-  onDeleted,
-}: DeleteTaskDialogProps) {
+export function DeleteTaskDialog(props: DeleteTaskDialogProps) {
+  const { task, date, sessions, minutes, onClose, onDeleted } = props
+
   const messages = useMessages({ dictionary: entriesMessages }).deleteTask
   const app = useMessages({ dictionary: appMessages })
   const format = useFormat()

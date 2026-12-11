@@ -28,7 +28,9 @@ export interface PersistConsentProps {
   value: Consent
 }
 
-export function persistConsent({ value }: PersistConsentProps) {
+export function persistConsent(props: PersistConsentProps) {
+  const { value } = props
+
   const isHttpsProtocol = location.protocol === 'https:'
 
   const secure = isHttpsProtocol ? '; Secure' : ''

@@ -62,8 +62,10 @@ export function TemplateSettings() {
   }
 
   /** „pn 10:00, wt–pt 9:30” */
-  const describeSchedule = ({ schedule }: DescribeScheduleProps) =>
-    scheduleRuns({ schedule, weekStartsOn })
+  const describeSchedule = (props: DescribeScheduleProps) => {
+    const { schedule } = props
+
+    return scheduleRuns({ schedule, weekStartsOn })
       .map((scheduleRun) => {
         const isDayRange = scheduleRun.to !== scheduleRun.from
 
@@ -72,6 +74,7 @@ export function TemplateSettings() {
         return `${shortDays[scheduleRun.from]}${rangeEnd} ${format.time(scheduleRun.time)}`
       })
       .join(', ')
+  }
 
   const { reorder, remove, atLimit } = useTemplates({
     onRemoved: () => setDeleting(null),
@@ -264,7 +267,9 @@ interface TemplateDialogProps {
   onClose: () => void
 }
 
-function TemplateDialog({ template, onClose }: TemplateDialogProps) {
+function TemplateDialog(props: TemplateDialogProps) {
+  const { template, onClose } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).templates
   const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
@@ -348,7 +353,9 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
     error: string | null
   }
 
-  const show = ({ error }: ShowProps) => {
+  const show = (props: ShowProps) => {
+    const { error } = props
+
     const visibleError = submitted ? error : null
 
     return visibleError

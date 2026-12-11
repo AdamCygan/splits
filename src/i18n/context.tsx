@@ -31,7 +31,9 @@ export interface I18nProviderProps {
   children: ReactNode
 }
 
-export function I18nProvider({ locale, children }: I18nProviderProps) {
+export function I18nProvider(props: I18nProviderProps) {
+  const { locale, children } = props
+
   const router = useRouter()
   const setLocale = useCallback(
     async (next: Locale) => {
@@ -67,7 +69,9 @@ export interface MessagesProps<T> {
  * Słownik danego obszaru w bieżącym języku. Każdy obszar ma osobny moduł { en, pl },
  * więc tłumaczenia ładują się razem z kodem strony, która ich używa.
  */
-export function useMessages<T>({ dictionary }: MessagesProps<T>): T {
+export function useMessages<T>(props: MessagesProps<T>): T {
+  const { dictionary } = props
+
   return dictionary[useI18n().locale]
 }
 

@@ -14,7 +14,9 @@ export interface TaskFieldsProps {
 }
 
 /** Tytuł zadania i link (link wg ustawień typu: ukryty, opcjonalny albo wymagany). */
-export function TaskFields({ viewModel }: TaskFieldsProps) {
+export function TaskFields(props: TaskFieldsProps) {
+  const { viewModel } = props
+
   const { messages, type, draft } = viewModel
   if (!type) {
     return null

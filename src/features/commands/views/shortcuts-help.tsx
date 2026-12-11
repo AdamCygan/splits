@@ -8,10 +8,9 @@ export interface ShortcutsHelpProps {
 }
 
 /** Lista skrótów klawiszowych w palecie (polecenie „Skróty klawiszowe”). */
-export function ShortcutsHelp({
-  modifierKey: module,
-  onBack,
-}: ShortcutsHelpProps) {
+export function ShortcutsHelp(props: ShortcutsHelpProps) {
+  const { modifierKey: module, onBack } = props
+
   const messages = useMessages({ dictionary: appMessages }).commands
   const rows: Array<[string, string]> = [
     [`${module} K`, messages.keys.palette],

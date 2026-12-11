@@ -31,12 +31,9 @@ export interface TemplateNeedsProps {
 }
 
 /** Czego brakuje, żeby szablon zapisał wpis jednym kliknięciem. */
-export function templateNeeds({
-  template,
-  type,
-  projects,
-  isToday,
-}: TemplateNeedsProps) {
+export function templateNeeds(props: TemplateNeedsProps) {
+  const { template, type, projects, isToday } = props
+
   const project = template.askProject && projects.length > 0
   const durationValue = !isToday && template.defaultDurationMinutes === null
   const link = type?.linkRequirement === FieldRequirement.Required
@@ -57,10 +54,9 @@ export interface TemplateNeedsDialogProps {
 }
 
 /** Czy szablon trzeba najpierw uzupełnić w oknie (spotkanie z harmonogramu ma już godziny). */
-export function templateNeedsDialog({
-  needs,
-  scheduled,
-}: TemplateNeedsDialogProps) {
+export function templateNeedsDialog(props: TemplateNeedsDialogProps) {
+  const { needs, scheduled } = props
+
   return (
     needs.project || needs.link || needs.note || (needs.duration && !scheduled)
   )
@@ -71,14 +67,16 @@ export interface DefaultChoiceProps {
 }
 
 /** Wybór bez okna: projekt z szablonu, reszta pusta. */
-export const defaultChoice = ({
-  template,
-}: DefaultChoiceProps): TemplateChoice => ({
-  projectId: template.projectId,
-  link: null,
-  note: null,
-  minutes: null,
-})
+export const defaultChoice = (props: DefaultChoiceProps): TemplateChoice => {
+  const { template } = props
+
+  return {
+    projectId: template.projectId,
+    link: null,
+    note: null,
+    minutes: null,
+  }
+}
 
 export interface EntryTemplatePlan {
   kind: 'entry'
@@ -115,12 +113,9 @@ export interface TemplatePlanProps {
  * Wpis z szablonu. Spotkanie z harmonogramu (`at`) dostaje godziny od–do; szablon
  * z czasem to wpis z czasem trwania; bez czasu startuje timer od `now`.
  */
-export function templatePlan({
-  template,
-  type,
-  choice,
-  options,
-}: TemplatePlanProps): TemplatePlan {
+export function templatePlan(props: TemplatePlanProps): TemplatePlan {
+  const { template, type, choice, options } = props
+
   const base = {
     taskTypeId: template.taskTypeId,
     projectId: choice.projectId,

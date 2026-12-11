@@ -17,16 +17,18 @@ export interface IdentityFieldsProps {
 }
 
 /** Hasło i kod 2FA przed zmianą wrażliwych ustawień: tylko te pola, które konto ma. */
-export function IdentityFields({
-  needsPassword,
-  needsCode,
-  password,
-  code,
-  onPassword,
-  onCode,
-  passwordError,
-  codeError,
-}: IdentityFieldsProps) {
+export function IdentityFields(props: IdentityFieldsProps) {
+  const {
+    needsPassword,
+    needsCode,
+    password,
+    code,
+    onPassword,
+    onCode,
+    passwordError,
+    codeError,
+  } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).security
 
   return (

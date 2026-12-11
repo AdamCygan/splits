@@ -19,27 +19,35 @@ interface DayLabelProps {
   date: string
 }
 
-const dayLabel = ({ locale, date }: DayLabelProps) =>
-  new Intl.DateTimeFormat(localeTags[locale], {
+const dayLabel = (props: DayLabelProps) => {
+  const { locale, date } = props
+
+  return new Intl.DateTimeFormat(localeTags[locale], {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(`${date}T00:00:00Z`))
+}
 
 interface ClockProps {
   locale: Locale
   time: string
 }
 
-const clock = ({ locale, time }: ClockProps) =>
-  new Intl.DateTimeFormat(localeTags[locale], {
-    ...hourOptions({ tag: localeTags[locale] }),
-    timeZone: 'UTC',
-  })
-    .format(new Date(`1970-01-01T${time}:00Z`))
-    // Zwykła spacja zamiast wąskiej (ICU): tekst wklejany do Jiry czy Slacka wygląda tak samo wszędzie.
-    .replace(/[\u202f\u00a0]/g, ' ')
+const clock = (props: ClockProps) => {
+  const { locale, time } = props
+
+  return (
+    new Intl.DateTimeFormat(localeTags[locale], {
+      ...hourOptions({ tag: localeTags[locale] }),
+      timeZone: 'UTC',
+    })
+      .format(new Date(`1970-01-01T${time}:00Z`))
+      // Zwykła spacja zamiast wąskiej (ICU): tekst wklejany do Jiry czy Slacka wygląda tak samo wszędzie.
+      .replace(/[\u202f\u00a0]/g, ' ')
+  )
+}
 
 export interface SummaryValuesProps {
   locale: Locale
@@ -49,12 +57,9 @@ export interface SummaryValuesProps {
 }
 
 /** Wartości pól szablonu dla zadania, sformatowane w języku użytkownika. */
-export function summaryValues({
-  locale,
-  stats,
-  entry,
-  type,
-}: SummaryValuesProps): SummaryValues {
+export function summaryValues(props: SummaryValuesProps): SummaryValues {
+  const { locale, stats, entry, type } = props
+
   const messages = entriesMessages[locale].taskSummary
 
   const total = formatMinutes({ locale, total: stats.totalMinutes })
@@ -153,17 +158,20 @@ export interface DefaultSummaryTemplateProps {
   locale: Locale
 }
 
-export const defaultSummaryTemplate = ({
-  locale,
-}: DefaultSummaryTemplateProps) =>
-  settingsMessages[locale].summaries.defaultTemplate
+export const defaultSummaryTemplate = (props: DefaultSummaryTemplateProps) => {
+  const { locale } = props
+
+  return settingsMessages[locale].summaries.defaultTemplate
+}
 
 export interface SampleValuesProps {
   locale: Locale
 }
 
 /** Przykładowe zadanie do podglądu w edytorze szablonu. */
-export function sampleValues({ locale }: SampleValuesProps): SummaryValues {
+export function sampleValues(props: SampleValuesProps): SummaryValues {
+  const { locale } = props
+
   const sample = settingsMessages[locale].summaries.sample
   const workDates = ['2026-11-02', '2026-11-03', '2026-11-04']
   const entries: Array<TimeEntry> = [130, 95, 40].map((minutes, index) => {

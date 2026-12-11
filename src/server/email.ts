@@ -24,7 +24,9 @@ export interface SendEmailProps {
  * Wysyłka e-maili transakcyjnych przez Resend (HTTP API). Bez RESEND_API_KEY e-mail trafia
  * do logu serwera, żeby lokalnie dało się kliknąć link z resetu hasła.
  */
-export async function sendEmail({ email }: SendEmailProps) {
+export async function sendEmail(props: SendEmailProps) {
+  const { email } = props
+
   if (!serverEnv.resendApiKey) {
     // Lokalnie treść (z linkiem) trafia do logu; w produkcji nigdy: linki to klucze do konta.
     if (serverEnv.isProduction) {
@@ -74,12 +76,9 @@ export interface PasswordResetEmailProps {
   link: string
 }
 
-export function passwordResetEmail({
-  locale,
-  to,
-  name,
-  link,
-}: PasswordResetEmailProps): Email {
+export function passwordResetEmail(props: PasswordResetEmailProps): Email {
+  const { locale, to, name, link } = props
+
   const textValue = texts[locale].reset(name, link)
 
   return {
@@ -239,12 +238,9 @@ export interface AccountEmailProps {
 }
 
 /** E-mail o koncie w języku użytkownika; `vars` wypełnia treść (imię, link, adres…). */
-export function accountEmail({
-  kind,
-  locale,
-  to,
-  variables,
-}: AccountEmailProps): Email {
+export function accountEmail(props: AccountEmailProps): Email {
+  const { kind, locale, to, variables } = props
+
   const text = accountTexts[locale][kind]
 
   const subject = text.subject.replace(

@@ -37,15 +37,22 @@ export interface InvalidProps {
   field?: string
 }
 
-export const invalid = ({ field }: InvalidProps = {}) =>
-  new ApiError('validation.invalid', ErrorCode.Validation, field)
+export const invalid = (props: InvalidProps = {}) => {
+  const { field } = props
+
+  return new ApiError('validation.invalid', ErrorCode.Validation, field)
+}
+
 export interface ConflictProps {
   reason: ErrorReason
   field?: string
 }
 
-export const conflict = ({ reason, field }: ConflictProps) =>
-  new ApiError(reason, ErrorCode.Conflict, field)
+export const conflict = (props: ConflictProps) => {
+  const { reason, field } = props
+
+  return new ApiError(reason, ErrorCode.Conflict, field)
+}
 
 export interface ProblemProps {
   locale: Locale
@@ -56,13 +63,9 @@ export interface ProblemProps {
 }
 
 /** Problem Details: `code` na łączu to szczegółowy powód, a rodzaj błędu wynika ze statusu. */
-export function problem({
-  locale,
-  reason,
-  code,
-  fields = [],
-  traceId,
-}: ProblemProps) {
+export function problem(props: ProblemProps) {
+  const { locale, reason, code, fields = [], traceId } = props
+
   const message = errorMessages[locale][reason]
 
   const status = httpStatusOf({ code })
@@ -84,9 +87,11 @@ export interface FromDatabaseErrorProps {
 }
 
 /** Naruszenia ograniczeń w Postgresie (np. równoległe żądania) zamieniamy na czytelne błędy. */
-export function fromDatabaseError({
-  error,
-}: FromDatabaseErrorProps): ApiError | null {
+export function fromDatabaseError(
+  props: FromDatabaseErrorProps,
+): ApiError | null {
+  const { error } = props
+
   const postgres =
     (error as ErrorWithCause).cause ?? (error as PostgresErrorFields)
   const isUniqueViolation = postgres.code === '23505'

@@ -25,7 +25,9 @@ export interface DayTimelineProps {
  * Oś dnia: sesje w kolorze rodzaju pracy, przerwy w paski. Mysz albo strzałki wybierają
  * odcinek (dymek ze szczegółami), kliknięcie albo Enter otwiera zadanie.
  */
-export function DayTimeline({ viewModel }: DayTimelineProps) {
+export function DayTimeline(props: DayTimelineProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: dayViewMessages }).timeline
   const format = useFormat()
   const [active, setActive] = useState<number | null>(null)
@@ -94,7 +96,9 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
     dayBlock: DayBlock
   }
 
-  const labelOf = ({ dayBlock }: LabelOfProps) => {
+  const labelOf = (props: LabelOfProps) => {
+    const { dayBlock } = props
+
     const isBreak = dayBlock.kind === DayBlockKind.Break
 
     const blockLabel = isBreak
@@ -116,7 +120,9 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
     mouseEvent: MouseEvent<HTMLElement>
   }
 
-  const minuteAt = ({ mouseEvent }: MinuteAtProps) => {
+  const minuteAt = (props: MinuteAtProps) => {
+    const { mouseEvent } = props
+
     const box = mouseEvent.currentTarget.getBoundingClientRect()
 
     return axis.at((mouseEvent.clientX - box.left) / box.width)

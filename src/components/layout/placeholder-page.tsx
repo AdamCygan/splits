@@ -13,11 +13,9 @@ interface PlaceholderPageProps {
 }
 
 /** Ekran w budowie: mówi, co tu będzie, i kieruje do tego, co już działa (ustawienia). */
-export function PlaceholderPage({
-  title,
-  description,
-  children,
-}: PlaceholderPageProps) {
+export function PlaceholderPage(props: PlaceholderPageProps) {
+  const { title, description, children } = props
+
   const messages = useMessages({ dictionary: appMessages }).placeholders
 
   return (

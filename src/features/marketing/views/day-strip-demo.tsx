@@ -117,7 +117,9 @@ interface ClockProps {
   minutesFromStart: number
 }
 
-const clock = ({ minutesFromStart }: ClockProps) => {
+const clock = (props: ClockProps) => {
+  const { minutesFromStart } = props
+
   const total = DAY_START + minutesFromStart
 
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
@@ -199,7 +201,9 @@ export function DayStripDemo() {
     template: (typeof templates)[number]
   }
 
-  const addTemplate = ({ template }: AddTemplateProps) => {
+  const addTemplate = (props: AddTemplateProps) => {
+    const { template } = props
+
     const isOutOfTime = freeMinutes < template.duration
     if (isOutOfTime) {
       return

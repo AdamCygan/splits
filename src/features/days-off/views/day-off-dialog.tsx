@@ -43,12 +43,9 @@ export interface DayOffDialogProps {
  * Oznaczenie dnia albo zakresu jako wolne. `replacing` = zakres, który zmieniamy:
  * najpierw go usuwamy, żeby skrócenie urlopu nie zostawiło starych dni.
  */
-export function DayOffDialog({
-  initial,
-  replacing,
-  max,
-  onClose,
-}: DayOffDialogProps) {
+export function DayOffDialog(props: DayOffDialogProps) {
+  const { initial, replacing, max, onClose } = props
+
   const messages = useMessages({ dictionary: daysOffMessages })
   const app = useMessages({ dictionary: appMessages })
   const [draft, setDraft] = useState({ ...initial, note: initial.note ?? '' })

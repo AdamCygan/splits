@@ -32,7 +32,9 @@ export interface ResolvedDarkProps {
   theme?: Theme
 }
 
-export function resolvedDark({ theme = readTheme() }: ResolvedDarkProps = {}) {
+export function resolvedDark(props: ResolvedDarkProps = {}) {
+  const { theme = readTheme() } = props
+
   return theme === Theme.Dark || (theme === Theme.System && systemDark())
 }
 
@@ -41,7 +43,9 @@ export interface ApplyThemeProps {
 }
 
 /** Nakłada klasę .dark na <html>; `on = false` zdejmuje ją (wyjście z panelu). */
-export function applyTheme({ on = true }: ApplyThemeProps = {}) {
+export function applyTheme(props: ApplyThemeProps = {}) {
+  const { on = true } = props
+
   const root = document.documentElement
   const dark = on && resolvedDark()
 
@@ -53,7 +57,9 @@ export interface SetThemeProps {
   theme: Theme
 }
 
-export function setTheme({ theme }: SetThemeProps) {
+export function setTheme(props: SetThemeProps) {
+  const { theme } = props
+
   store.set(theme)
   applyTheme()
 }

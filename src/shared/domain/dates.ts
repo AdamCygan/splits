@@ -6,7 +6,9 @@ export interface ParseDateProps {
   value: string
 }
 
-export function parseDate({ value }: ParseDateProps): Date {
+export function parseDate(props: ParseDateProps): Date {
+  const { value } = props
+
   const [year, month, day] = value.split('-').map(Number)
 
   return new Date(Date.UTC(year!, month! - 1, day))
@@ -16,7 +18,9 @@ export interface ToIsoDateProps {
   date: Date
 }
 
-export function toIsoDate({ date }: ToIsoDateProps): string {
+export function toIsoDate(props: ToIsoDateProps): string {
+  const { date } = props
+
   return date.toISOString().slice(0, 10)
 }
 
@@ -25,7 +29,9 @@ export interface AddDaysProps {
   days: number
 }
 
-export function addDays({ value, days }: AddDaysProps): string {
+export function addDays(props: AddDaysProps): string {
+  const { value, days } = props
+
   const date = parseDate({ value })
 
   date.setUTCDate(date.getUTCDate() + days)
@@ -38,7 +44,9 @@ export interface DiffDaysProps {
   to: string
 }
 
-export function diffDays({ from, to }: DiffDaysProps): number {
+export function diffDays(props: DiffDaysProps): number {
+  const { from, to } = props
+
   return Math.round(
     (parseDate({ value: to }).getTime() -
       parseDate({ value: from }).getTime()) /
@@ -50,7 +58,9 @@ export interface IsValidDateProps {
   value: string
 }
 
-export function isValidDate({ value }: IsValidDateProps): boolean {
+export function isValidDate(props: IsValidDateProps): boolean {
+  const { value } = props
+
   const isMalformed = !DATE_RE.test(value)
   if (isMalformed) {
     return false
@@ -65,10 +75,9 @@ export interface TodayInProps {
 }
 
 /** Dzisiejsza data w podanej strefie (domyślnie strefa przeglądarki). */
-export function todayIn({
-  timeZone,
-  at = new Date(),
-}: TodayInProps = {}): string {
+export function todayIn(props: TodayInProps = {}): string {
+  const { timeZone, at = new Date() } = props
+
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
@@ -85,10 +94,9 @@ export interface NowTimeInProps {
 }
 
 /** Bieżąca godzina 'HH:MM' w strefie użytkownika. */
-export function nowTimeIn({
-  timeZone,
-  at = new Date(),
-}: NowTimeInProps = {}): string {
+export function nowTimeIn(props: NowTimeInProps = {}): string {
+  const { timeZone, at = new Date() } = props
+
   return new Intl.DateTimeFormat('en-GB', {
     timeZone,
     hour: '2-digit',
@@ -102,7 +110,9 @@ export interface WeekdayProps {
 }
 
 /** Dzień tygodnia 0–6 (0 = niedziela) dla daty 'YYYY-MM-DD'. */
-export function weekday({ value }: WeekdayProps): number {
+export function weekday(props: WeekdayProps): number {
+  const { value } = props
+
   return parseDate({ value }).getUTCDay()
 }
 
@@ -112,7 +122,9 @@ export interface StartOfWeekProps {
 }
 
 /** Najbliższy dzień tygodnia `day` w dniu `value` lub wcześniej. */
-export function startOfWeek({ value, weekStartsOn }: StartOfWeekProps): string {
+export function startOfWeek(props: StartOfWeekProps): string {
+  const { value, weekStartsOn } = props
+
   const diff = (weekday({ value }) - weekStartsOn + 7) % 7
 
   return addDays({ value, days: -diff })

@@ -14,7 +14,9 @@ export interface DeleteTaskOptions {
 }
 
 /** Usunięcie sesji zadania (z jednego dnia albo wszystkich). */
-export function useDeleteTask({ date, title, onDeleted }: DeleteTaskOptions) {
+export function useDeleteTask(props: DeleteTaskOptions) {
+  const { date, title, onDeleted } = props
+
   const messages = useMessages({ dictionary: entriesMessages }).deleteTask
 
   return useDataMutation({

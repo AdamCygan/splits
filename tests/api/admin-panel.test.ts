@@ -95,16 +95,21 @@ interface IdOfProps {
   apiClient: ApiClient
 }
 
-const idOf = async ({ apiClient }: IdOfProps) =>
-  (await apiClient.get<IdBody>('/account')).body.id
+const idOf = async (props: IdOfProps) => {
+  const { apiClient } = props
+
+  return (await apiClient.get<IdBody>('/account')).body.id
+}
 
 interface TurnOnTwoFactorProps {
   userId: string
 }
 
 /** Włącza 2FA bezpośrednio w bazie (ekran włączania nie jest tematem tych testów). */
-const turnOnTwoFactor = ({ userId }: TurnOnTwoFactorProps) =>
-  database
+const turnOnTwoFactor = (props: TurnOnTwoFactorProps) => {
+  const { userId } = props
+
+  return database
     .update(users)
     .set({
       totpSecret: encryptSecret({ secret: newTotpSecret() }),
@@ -112,14 +117,17 @@ const turnOnTwoFactor = ({ userId }: TurnOnTwoFactorProps) =>
       recoveryCodes: [],
     })
     .where(eq(users.id, userId))
+}
 
 interface SubscribeProps {
   userId: string
   status: string
 }
 
-const subscribe = ({ userId, status }: SubscribeProps) =>
-  database.insert(subscriptions).values({
+const subscribe = (props: SubscribeProps) => {
+  const { userId, status } = props
+
+  return database.insert(subscriptions).values({
     id: `sub_admin_${userId}`,
     userId,
     stripeCustomerId: `cus_admin_${userId}`,
@@ -127,23 +135,29 @@ const subscribe = ({ userId, status }: SubscribeProps) =>
     plan: PlanCode.Pro,
     priceId: 'price_test',
   })
+}
 
 interface MakeOldProps {
   userId: string
 }
 
-const makeOld = ({ userId }: MakeOldProps) =>
-  database
+const makeOld = (props: MakeOldProps) => {
+  const { userId } = props
+
+  return database
     .update(users)
     .set({ createdAt: new Date(Date.now() - 60 * DAY) })
     .where(eq(users.id, userId))
+}
 
 interface LogTimeProps {
   apiClient: ApiClient
 }
 
 /** Jeden wpis czasu dodany teraz (aktywność konta). */
-async function logTime({ apiClient }: LogTimeProps) {
+async function logTime(props: LogTimeProps) {
+  const { apiClient } = props
+
   const types = await apiClient.get<Array<IdKindBody>>('/task-types')
   const meeting = types.body.find((taskType) => taskType.kind === 'meeting')!
 
@@ -235,12 +249,15 @@ describe('admin user list', () => {
       email: string
     }
 
-    const emails = async ({ email }: EmailsProps) =>
-      (
+    const emails = async (props: EmailsProps) => {
+      const { email } = props
+
+      return (
         await boss.apiClient.get<Page>(
           `/admin/users?${query}&q=${encodeURIComponent(email)}`,
         )
       ).body.items.map((row) => row.email)
+    }
 
     expect(await emails({ email: match.email })).toEqual([match.email])
     expect(await emails({ email: other.email })).toEqual([])
@@ -517,14 +534,21 @@ describe('admin numbers', () => {
       amountRefunded: number
     }
 
-    const paid = ({ days, amountRefunded }: PaidProps) => ({
-      id: `ch_xts_${days}_${Date.now()}`,
-      amount: 4900,
-      amountRefunded,
-      // XTS: kod waluty zarezerwowany na testy, więc inne testy go nie dotykają.
-      currency: 'xts',
-      paidAt: new Date(Date.now() - days * DAY),
-    })
+    const paid = (props: PaidProps) => {
+      const { days, amountRefunded } = props
+
+      const idValue = `ch_xts_${days}_${Date.now()}`
+      const paidAt = new Date(Date.now() - days * DAY)
+
+      return {
+        id: idValue,
+        amount: 4900,
+        amountRefunded,
+        // XTS: kod waluty zarezerwowany na testy, więc inne testy go nie dotykają.
+        currency: 'xts',
+        paidAt,
+      }
+    }
 
     await database
       .insert(payments)

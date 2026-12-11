@@ -20,20 +20,23 @@ interface SeoInput {
  * Komplet tagów SEO dla jednej strony: title, description, canonical,
  * Open Graph, Twitter Card, robots i JSON-LD. Używane w `head` każdej trasy.
  */
-export function seo({
-  title,
-  description,
-  path,
-  image,
-  type = OgType.Website,
-  noindex = false,
-  jsonLd = [],
-}: SeoInput) {
+export function seo(props: SeoInput) {
+  const {
+    title,
+    description,
+    path,
+    image: customImage,
+    type = OgType.Website,
+    noindex = false,
+    jsonLd = [],
+  } = props
+
   const locale = getLocale()
 
   const isPl = locale === Locale.Pl
 
-  image ??= isPl ? site.ogImagePl : site.ogImage
+  const localeImage = isPl ? site.ogImagePl : site.ogImage
+  const image = customImage ?? localeImage
   const common = commonMessages[locale]
   const pageDescription = description ?? common.seo.description
   const url = absoluteUrl({ path })

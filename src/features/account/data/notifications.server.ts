@@ -35,7 +35,9 @@ export interface LocaleOfProps {
 }
 
 /** Język e-maili: z ustawień konta (domyślnie angielski). */
-export async function localeOf({ userId }: LocaleOfProps): Promise<Locale> {
+export async function localeOf(props: LocaleOfProps): Promise<Locale> {
+  const { userId } = props
+
   const [row] = await database
     .select({ locale: userSettings.locale })
     .from(userSettings)
@@ -52,7 +54,11 @@ interface LinkProps {
   path: string
 }
 
-const link = ({ path }: LinkProps) => `${serverEnv.appUrl}${path}`
+const link = (props: LinkProps) => {
+  const { path } = props
+
+  return `${serverEnv.appUrl}${path}`
+}
 
 export interface NotifyProps {
   user: Pick<UserRow, 'id' | 'email' | 'displayName' | 'isDemo'>
@@ -62,12 +68,9 @@ export interface NotifyProps {
 }
 
 /** E-mail o koncie z imieniem, linkiem do ustawień bezpieczeństwa i adresem wsparcia. */
-export async function notify({
-  user,
-  kind,
-  variables = {},
-  to = user.email,
-}: NotifyProps) {
+export async function notify(props: NotifyProps) {
+  const { user, kind, variables = {}, to = user.email } = props
+
   if (user.isDemo) {
     return
   }
@@ -94,11 +97,9 @@ export interface SendEmailConfirmationProps {
 }
 
 /** Link potwierdzający adres (rejestracja) albo nowy adres (zmiana e-maila), ważny 24 h. */
-export async function sendEmailConfirmation({
-  transaction,
-  user,
-  newEmail,
-}: SendEmailConfirmationProps) {
+export async function sendEmailConfirmation(props: SendEmailConfirmationProps) {
+  const { transaction, user, newEmail } = props
+
   // Poprzednie niewykorzystane linki tego rodzaju przestają działać.
   const purpose = newEmail
     ? AuthTokenPurpose.EmailChange
@@ -154,11 +155,11 @@ export interface SecondFactorProps {
  * Kod drugiego kroku: 6 cyfr z aplikacji albo kod zapasowy (jednorazowy).
  * Zapisuje zużyty krok TOTP albo usuwa kod zapasowy; zwraca false przy złym kodzie.
  */
-export async function useSecondFactor({
-  transaction,
-  user,
-  code,
-}: SecondFactorProps): Promise<boolean> {
+export async function useSecondFactor(
+  props: SecondFactorProps,
+): Promise<boolean> {
+  const { transaction, user, code } = props
+
   if (!user.totpSecret) {
     return false
   }
@@ -208,11 +209,9 @@ export interface ConfirmIdentityProps {
  * Potwierdzenie tożsamości przed zmianą wrażliwych ustawień: hasło (jeśli konto je ma)
  * i kod 2FA (jeśli włączone). Konto tylko z Google bez 2FA przechodzi samą sesją.
  */
-export async function confirmIdentity({
-  transaction,
-  user,
-  input,
-}: ConfirmIdentityProps) {
+export async function confirmIdentity(props: ConfirmIdentityProps) {
+  const { transaction, user, input } = props
+
   const isWrongPassword =
     user.passwordHash &&
     !(await verifyPassword({
@@ -239,8 +238,11 @@ interface DeletionHashProps {
 }
 
 /** Kod usunięcia konta nie musi być unikalny między kontami: haszujemy go z id konta. */
-const deletionHash = ({ userId, code }: DeletionHashProps) =>
-  sha({ value: `account_deletion:${userId}:${code}` })
+const deletionHash = (props: DeletionHashProps) => {
+  const { userId, code } = props
+
+  return sha({ value: `account_deletion:${userId}:${code}` })
+}
 
 export interface SendDeletionCodeProps {
   transaction: Tx
@@ -251,10 +253,9 @@ export interface SendDeletionCodeProps {
  * Kod do usunięcia konta (6 cyfr, ważny 15 minut) na adres konta. Wcześniejsze kody
  * przestają działać. Potwierdza, że usuwa właściciel skrzynki, także konta bez hasła.
  */
-export async function sendDeletionCode({
-  transaction,
-  user,
-}: SendDeletionCodeProps) {
+export async function sendDeletionCode(props: SendDeletionCodeProps) {
+  const { transaction, user } = props
+
   await transaction
     .update(authTokens)
     .set({ usedAt: new Date() })
@@ -290,11 +291,9 @@ export interface ConsumeDeletionCodeProps {
 }
 
 /** Zużywa kod usunięcia konta; zły, zużyty albo przeterminowany kod = błąd pola `code`. */
-export async function consumeDeletionCode({
-  transaction,
-  userId,
-  code,
-}: ConsumeDeletionCodeProps) {
+export async function consumeDeletionCode(props: ConsumeDeletionCodeProps) {
+  const { transaction, userId, code } = props
+
   const [row] = await transaction
     .update(authTokens)
     .set({ usedAt: new Date() })
@@ -318,7 +317,9 @@ export interface PendingEmailOfProps {
 }
 
 /** Adres czekający na potwierdzenie (zmiana e-maila), jeśli link jeszcze działa. */
-export async function pendingEmailOf({ userId }: PendingEmailOfProps) {
+export async function pendingEmailOf(props: PendingEmailOfProps) {
+  const { userId } = props
+
   const [pending] = await database
     .select({ email: authTokens.newEmail })
     .from(authTokens)
@@ -341,7 +342,9 @@ export interface SecurityStatusProps {
 }
 
 /** Stan bezpieczeństwa konta (ustawienia klienta i panel admina). */
-export async function securityStatus({ user }: SecurityStatusProps) {
+export async function securityStatus(props: SecurityStatusProps) {
+  const { user } = props
+
   const [pendingEmail, [google]] = await Promise.all([
     pendingEmailOf({ userId: user.id }),
     database
@@ -376,10 +379,9 @@ export interface CancelPendingEmailProps {
 }
 
 /** Anuluje oczekującą zmianę e-maila; zwraca adres, na który czekała (albo null). */
-export async function cancelPendingEmail({
-  transaction,
-  userId,
-}: CancelPendingEmailProps) {
+export async function cancelPendingEmail(props: CancelPendingEmailProps) {
+  const { transaction, userId } = props
+
   const rows = await transaction
     .update(authTokens)
     .set({ usedAt: new Date() })
@@ -401,10 +403,9 @@ export interface DisableTwoFactorProps {
 }
 
 /** Wyłącza logowanie dwuetapowe razem z kodami zapasowymi. */
-export function disableTwoFactor({
-  transaction,
-  userId,
-}: DisableTwoFactorProps) {
+export function disableTwoFactor(props: DisableTwoFactorProps) {
+  const { transaction, userId } = props
+
   return transaction
     .update(users)
     .set({
@@ -422,7 +423,9 @@ export interface SessionsOfProps {
 }
 
 /** Zalogowane urządzenia konta; `currentHash` = refresh token bieżącego urządzenia. */
-export async function sessionsOf({ userId, currentFamily }: SessionsOfProps) {
+export async function sessionsOf(props: SessionsOfProps) {
+  const { userId, currentFamily } = props
+
   const rows = await database
     .select()
     .from(refreshTokens)
@@ -439,11 +442,9 @@ export interface RevokeSessionProps {
 }
 
 /** Wylogowuje jedno urządzenie (rodzinę refresh tokenów); true, jeśli było aktywne. */
-export async function revokeSession({
-  transaction,
-  userId,
-  familyId,
-}: RevokeSessionProps) {
+export async function revokeSession(props: RevokeSessionProps) {
+  const { transaction, userId, familyId } = props
+
   const rows = await transaction
     .update(refreshTokens)
     .set({ revokedAt: new Date() })

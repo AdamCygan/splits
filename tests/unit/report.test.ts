@@ -23,30 +23,37 @@ interface EntryProps {
   patch: Partial<TimeEntry>
 }
 
-const entry = ({ patch }: EntryProps): TimeEntry => ({
-  id: String(++count),
-  finishedAt: null,
-  taskTypeId: 'task',
-  projectId: null,
-  title: 'PAY-142 Payment gateway',
-  link: 'https://acme.atlassian.net/browse/PAY-142',
-  storyPoints: 3,
-  workDate: '2026-11-02',
-  startTime: null,
-  endTime: null,
-  durationMinutes: 60,
-  note: null,
-  overtimeMinutes: null,
-  overtimeNote: null,
-  estimateMinutes: null,
-  extensionMinutes: null,
-  extensionNote: null,
-  running: false,
-  paused: false,
-  startedAt: null,
-  createdAt: `2026-11-02T10:00:0${count}.000Z`,
-  ...patch,
-})
+const entry = (props: EntryProps): TimeEntry => {
+  const { patch } = props
+
+  const id = String(++count)
+  const createdAt = `2026-11-02T10:00:0${count}.000Z`
+
+  return {
+    id,
+    finishedAt: null,
+    taskTypeId: 'task',
+    projectId: null,
+    title: 'PAY-142 Payment gateway',
+    link: 'https://acme.atlassian.net/browse/PAY-142',
+    storyPoints: 3,
+    workDate: '2026-11-02',
+    startTime: null,
+    endTime: null,
+    durationMinutes: 60,
+    note: null,
+    overtimeMinutes: null,
+    overtimeNote: null,
+    estimateMinutes: null,
+    extensionMinutes: null,
+    extensionNote: null,
+    running: false,
+    paused: false,
+    startedAt: null,
+    createdAt,
+    ...patch,
+  }
+}
 
 const types = [
   { id: 'task', storyPointsRequirement: FieldRequirement.Required },

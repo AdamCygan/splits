@@ -14,7 +14,9 @@ export interface RateLimitProps {
   windowMs: number
 }
 
-export function rateLimit({ key, max, windowMs }: RateLimitProps) {
+export function rateLimit(props: RateLimitProps) {
+  const { key, max, windowMs } = props
+
   if (!serverEnv.rateLimits) {
     return
   }
@@ -45,6 +47,8 @@ export interface ResetRateLimitProps {
   key: string
 }
 
-export function resetRateLimit({ key }: ResetRateLimitProps) {
+export function resetRateLimit(props: ResetRateLimitProps) {
+  const { key } = props
+
   hits.delete(key)
 }

@@ -21,11 +21,9 @@ export interface TimeGoalsFieldProps {
  * Cele czasowe sprintu: ile czasu chcesz poświęcić na dany rodzaj pracy
  * (np. Code Review 6h, spotkania najwyżej 8h). Każdy rodzaj pracy raz.
  */
-export function TimeGoalsField({
-  rows,
-  onChange,
-  showErrors,
-}: TimeGoalsFieldProps) {
+export function TimeGoalsField(props: TimeGoalsFieldProps) {
+  const { rows, onChange, showErrors } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).sprints
     .timeGoals
   const format = useFormat()
@@ -40,8 +38,10 @@ export function TimeGoalsField({
     patch: Partial<GoalDraft>
   }
 
-  const update = ({ key, patch }: UpdateProps) =>
-    onChange(
+  const update = (props: UpdateProps) => {
+    const { key, patch } = props
+
+    return onChange(
       rows.map((goalDraft) => {
         const isEditedGoal = goalDraft.key === key
 
@@ -52,6 +52,7 @@ export function TimeGoalsField({
         return updatedGoalDraft
       }),
     )
+  }
 
   const hasRows = rows.length > 0
   const hasFreeTypes = free.length > 0

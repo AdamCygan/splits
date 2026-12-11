@@ -54,7 +54,9 @@ interface StatusListProps {
   statuses: Array<TaskStatus>
 }
 
-function StatusList({ statuses }: StatusListProps) {
+function StatusList(props: StatusListProps) {
+  const { statuses } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).statuses
   const app = useMessages({ dictionary: appMessages })
   const [editing, setEditing] = useState<TaskStatus | 'new' | null>(null)
@@ -251,7 +253,9 @@ interface StatusDialogProps {
   onClose: () => void
 }
 
-function StatusDialog({ status, onClose }: StatusDialogProps) {
+function StatusDialog(props: StatusDialogProps) {
+  const { status, onClose } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).statuses
   const app = useMessages({ dictionary: appMessages })
   const palette = usePalette()

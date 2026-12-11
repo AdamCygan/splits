@@ -39,7 +39,9 @@ export interface GoogleSignInProps {
  * „Kontynuuj z Google”: zwykły link do /api/v1/auth/google (pełne przekierowanie, bez okienek).
  * Pokazujemy go tylko, gdy serwer ma ustawione GOOGLE_CLIENT_ID i GOOGLE_CLIENT_SECRET.
  */
-export function GoogleSignIn({ redirectTo, className }: GoogleSignInProps) {
+export function GoogleSignIn(props: GoogleSignInProps) {
+  const { redirectTo, className } = props
+
   const messages = useMessages({ dictionary: authMessages })
   const enabled = useGoogleAvailable()
   if (!enabled) {

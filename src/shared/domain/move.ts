@@ -4,7 +4,9 @@ export interface MoveProps<T> {
   to: number
 }
 
-export function move<T>({ list, from, to }: MoveProps<T>): Array<T> {
+export function move<T>(props: MoveProps<T>): Array<T> {
+  const { list, from, to } = props
+
   const copy = [...list]
   const [item] = copy.splice(from, 1)
 

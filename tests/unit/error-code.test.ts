@@ -54,8 +54,10 @@ describe('api client failures', () => {
     body: unknown
   }
 
-  const respond = ({ status, body }: RespondProps) =>
-    vi.stubGlobal(
+  const respond = (props: RespondProps) => {
+    const { status, body } = props
+
+    return vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
         Response.json(body, {
@@ -64,6 +66,7 @@ describe('api client failures', () => {
         }),
       ),
     )
+  }
 
   it('Should describe a problem with its code and a typed reason', async () => {
     respond({

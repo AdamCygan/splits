@@ -21,12 +21,9 @@ export interface AssertFreeSlotProps {
  * Limit planu Free na liczbę elementów (projekty, szablony, statusy). Liczy się stan przed
  * dodaniem albo przywróceniem z archiwum; Pro i administrator nie mają limitu.
  */
-export async function assertFreeSlot({
-  userId,
-  count,
-  limit,
-  code,
-}: AssertFreeSlotProps) {
+export async function assertFreeSlot(props: AssertFreeSlotProps) {
+  const { userId, count, limit, code } = props
+
   const user = await currentUser({ userId })
   const isOverFreeLimit = !hasProAccess({ user }) && (await count()) >= limit
   if (isOverFreeLimit) {

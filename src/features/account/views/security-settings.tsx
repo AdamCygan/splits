@@ -80,7 +80,9 @@ interface TwoFactorCardProps {
   security: SecurityStatus
 }
 
-function TwoFactorCard({ security }: TwoFactorCardProps) {
+function TwoFactorCard(props: TwoFactorCardProps) {
+  const { security } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).security
   const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
@@ -202,7 +204,9 @@ interface SetupDialogProps {
 }
 
 /** Włączanie 2FA: QR i klucz, potem kod z aplikacji (+ hasło); po sukcesie kody zapasowe. */
-function SetupDialog({ security, onClose, onEnabled }: SetupDialogProps) {
+function SetupDialog(props: SetupDialogProps) {
+  const { security, onClose, onEnabled } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).security
   const app = useMessages({ dictionary: appMessages })
   const [code, setCode] = useState('')
@@ -302,7 +306,9 @@ interface CodesDialogProps {
   onClose: () => void
 }
 
-function CodesDialog({ codes, onClose }: CodesDialogProps) {
+function CodesDialog(props: CodesDialogProps) {
+  const { codes, onClose } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).security
   const app = useMessages({ dictionary: appMessages })
   const text = codes.join('\n')
@@ -366,8 +372,10 @@ function DevicesCard() {
     isoDate: string
   }
 
-  const when = ({ isoDate }: WhenProps) =>
-    formatDate({
+  const when = (props: WhenProps) => {
+    const { isoDate } = props
+
+    return formatDate({
       locale,
       date: new Date(isoDate),
       options: {
@@ -377,6 +385,7 @@ function DevicesCard() {
         minute: '2-digit',
       },
     })
+  }
 
   const hasManySessions = sessions.length > 1
 
@@ -455,7 +464,9 @@ interface GoogleCardProps {
   security: SecurityStatus
 }
 
-function GoogleCard({ user, security }: GoogleCardProps) {
+function GoogleCard(props: GoogleCardProps) {
+  const { user, security } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).security
 
   const googleTemplate = security.google
@@ -480,7 +491,9 @@ interface HelpCardProps {
   user: User
 }
 
-function HelpCard({ user }: HelpCardProps) {
+function HelpCard(props: HelpCardProps) {
+  const { user } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).security
   const subject = encodeURIComponent(`Timeblame: ${user.id}`)
 

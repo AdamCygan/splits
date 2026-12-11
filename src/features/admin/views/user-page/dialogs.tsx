@@ -10,7 +10,9 @@ import type { SectionProps } from './account-section'
 import { UserDialog } from '#/features/admin/domain/admin'
 
 /** Potwierdzenia: blokada, wyłączenie 2FA (z powodem) i usunięcie (z adresem konta). */
-export function UserDialogs({ viewModel }: SectionProps) {
+export function UserDialogs(props: SectionProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: adminMessages })
   const app = useMessages({ dictionary: appMessages })
   const user = viewModel.user

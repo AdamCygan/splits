@@ -13,7 +13,9 @@ export interface TagActionsOptions {
 }
 
 /** Dodawanie i usuwanie tagów. */
-export function useTagActions({ onCreated, onRemoved }: TagActionsOptions) {
+export function useTagActions(props: TagActionsOptions) {
+  const { onCreated, onRemoved } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).projects
   const create = useApplyMutation({
     kind: ApplyKind.Tags,
@@ -43,7 +45,9 @@ export interface SaveTagOptions {
 }
 
 /** Zmiana nazwy albo koloru tagu. */
-export function useSaveTag({ tag, onSaved }: SaveTagOptions) {
+export function useSaveTag(props: SaveTagOptions) {
+  const { tag, onSaved } = props
+
   const app = useMessages({ dictionary: appMessages })
 
   return useApplyMutation({

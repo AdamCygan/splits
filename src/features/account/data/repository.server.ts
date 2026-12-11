@@ -66,7 +66,9 @@ export interface CurrentUserProps {
   userId: string
 }
 
-export async function currentUser({ userId }: CurrentUserProps) {
+export async function currentUser(props: CurrentUserProps) {
+  const { userId } = props
+
   const [user] = await database.select().from(users).where(eq(users.id, userId))
   if (!user) {
     throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
@@ -84,7 +86,9 @@ export interface AssertNotDemoProps {
 }
 
 /** Konto demo jest tylko do oglądania aplikacji: bez zmian danych konta i bez płatności. */
-export function assertNotDemo({ user }: AssertNotDemoProps) {
+export function assertNotDemo(props: AssertNotDemoProps) {
+  const { user } = props
+
   if (user.isDemo) {
     throw new ApiError('demo.restricted', ErrorCode.Forbidden)
   }
@@ -95,7 +99,9 @@ export interface UpdateProfileProps {
   input: z.infer<typeof profileInput>
 }
 
-export async function updateProfile({ userId, input }: UpdateProfileProps) {
+export async function updateProfile(props: UpdateProfileProps) {
+  const { userId, input } = props
+
   assertNotDemo({ user: await currentUser({ userId }) })
   const [user] = await database
     .update(users)
@@ -111,7 +117,9 @@ export interface CancelEmailChangeProps {
 }
 
 /** Rezygnacja ze zmiany e-maila (link przestaje działać). */
-export async function cancelEmailChange({ userId }: CancelEmailChangeProps) {
+export async function cancelEmailChange(props: CancelEmailChangeProps) {
+  const { userId } = props
+
   await database.transaction((transaction) =>
     cancelPendingEmail({ transaction, userId }),
   )
@@ -124,7 +132,9 @@ export interface ResendVerificationProps {
 }
 
 /** Ponowne wysłanie linku potwierdzającego adres. */
-export async function resendVerification({ userId }: ResendVerificationProps) {
+export async function resendVerification(props: ResendVerificationProps) {
+  const { userId } = props
+
   rateLimit({ key: `verify-resend:${userId}`, max: 3, windowMs: 60 * 60_000 })
   const user = await currentUser({ userId })
 
@@ -146,7 +156,9 @@ export interface SetupTwoFactorProps {
 }
 
 /** Początek włączania 2FA: nowy sekret do zeskanowania (zapisuje się dopiero po kodzie). */
-export function setupTwoFactor({ user }: SetupTwoFactorProps) {
+export function setupTwoFactor(props: SetupTwoFactorProps) {
+  const { user } = props
+
   assertNotDemo({ user })
   const secret = newTotpSecret()
 
@@ -161,7 +173,9 @@ export interface ListSessionsProps {
 }
 
 /** Urządzenia z aktywną sesją (rodziny refresh tokenów), bieżące oznaczone. */
-export async function listSessions({ userId, sessionId }: ListSessionsProps) {
+export async function listSessions(props: ListSessionsProps) {
+  const { userId, sessionId } = props
+
   return await sessionsOf({ userId, currentFamily: sessionId })
 }
 
@@ -171,7 +185,9 @@ export interface RevokeOwnSessionProps {
 }
 
 /** Wylogowanie jednego urządzenia. */
-export async function revokeOwnSession({ userId, id }: RevokeOwnSessionProps) {
+export async function revokeOwnSession(props: RevokeOwnSessionProps) {
+  const { userId, id } = props
+
   await database.transaction((transaction) =>
     revokeSession({ transaction, userId, familyId: id }),
   )
@@ -184,7 +200,9 @@ export interface SendDeleteCodeProps {
 }
 
 /** Kod do usunięcia konta na adres konta (konto demo usuwa się samo po 24 h). */
-export async function sendDeleteCode({ userId }: SendDeleteCodeProps) {
+export async function sendDeleteCode(props: SendDeleteCodeProps) {
+  const { userId } = props
+
   rateLimit({ key: `delete-code:${userId}`, max: 5, windowMs: 60 * 60_000 })
   const user = await currentUser({ userId })
 
@@ -204,15 +222,21 @@ export interface ExportAccountProps {
  * Eksport wszystkich danych konta do pliku JSON (prawo do przenoszenia danych, RODO art. 20).
  * Bez haseł, tokenów i identyfikatorów Stripe.
  */
-export async function exportAccount({ userId }: ExportAccountProps) {
+export async function exportAccount(props: ExportAccountProps) {
+  const { userId } = props
+
   const user = await currentUser({ userId })
 
   interface OwnProps<T extends OwnedRow> {
     rows: Array<T>
   }
 
-  const own = <T extends OwnedRow>({ rows }: OwnProps<T>) =>
-    rows.map(({ userId: _owner, ...rest }) => rest)
+  const own = <T extends OwnedRow>(props: OwnProps<T>) => {
+    const { rows } = props
+
+    return rows.map(({ userId: _owner, ...rest }) => rest)
+  }
+
   const [
     settings,
     scale,
@@ -363,11 +387,9 @@ export interface RequestEmailChangeProps {
  * Zmiana e-maila: hasło (i kod 2FA, jeśli włączone), potem link na nowy adres.
  * Adres zmienia się dopiero po kliknięciu, stary dostaje ostrzeżenie.
  */
-export async function requestEmailChange({
-  userId,
-  input,
-  email,
-}: RequestEmailChangeProps) {
+export async function requestEmailChange(props: RequestEmailChangeProps) {
+  const { userId, input, email } = props
+
   await database.transaction(async (transaction) => {
     const user = await currentUser({ userId })
 
@@ -403,10 +425,11 @@ export interface DisableTwoFactorRequestProps {
 }
 
 /** Wyłączenie 2FA: hasło (jeśli jest) i aktualny kod albo kod zapasowy. */
-export async function disableTwoFactorRequest({
-  userId,
-  input,
-}: DisableTwoFactorRequestProps) {
+export async function disableTwoFactorRequest(
+  props: DisableTwoFactorRequestProps,
+) {
+  const { userId, input } = props
+
   const user = await database.transaction(async (transaction) => {
     const account = await currentUser({ userId })
     if (!account.totpEnabledAt) {
@@ -431,11 +454,11 @@ export interface NewRecoveryCodesRequestProps {
 }
 
 /** Nowe kody zapasowe (stare przestają działać); wymaga kodu 2FA. */
-export async function newRecoveryCodesRequest({
-  userId,
-  input,
-  codes,
-}: NewRecoveryCodesRequestProps) {
+export async function newRecoveryCodesRequest(
+  props: NewRecoveryCodesRequestProps,
+) {
+  const { userId, input, codes } = props
+
   await database.transaction(async (transaction) => {
     const user = await currentUser({ userId })
     if (!user.totpEnabledAt) {
@@ -460,12 +483,11 @@ export interface EnableTwoFactorRequestProps {
 }
 
 /** Włączenie 2FA: kod z aplikacji dla tego sekretu (+ hasło); zwraca kody zapasowe raz. */
-export async function enableTwoFactorRequest({
-  userId,
-  input,
-  currentSession,
-  codes,
-}: EnableTwoFactorRequestProps) {
+export async function enableTwoFactorRequest(
+  props: EnableTwoFactorRequestProps,
+) {
+  const { userId, input, currentSession, codes } = props
+
   const user = await database.transaction(async (transaction) => {
     const account = await currentUser({ userId })
 
@@ -524,10 +546,11 @@ export interface RevokeOtherSessionsRequestProps {
 }
 
 /** Wylogowanie wszystkich urządzeń poza tym. */
-export async function revokeOtherSessionsRequest({
-  userId,
-  currentSession,
-}: RevokeOtherSessionsRequestProps) {
+export async function revokeOtherSessionsRequest(
+  props: RevokeOtherSessionsRequestProps,
+) {
+  const { userId, currentSession } = props
+
   await database.transaction((transaction) =>
     revokeOtherSessions({ transaction, userId, keepFamily: currentSession }),
   )
@@ -541,11 +564,9 @@ export interface ChangePasswordRequestProps {
   currentSession: string | null
 }
 
-export async function changePasswordRequest({
-  userId,
-  input,
-  currentSession,
-}: ChangePasswordRequestProps) {
+export async function changePasswordRequest(props: ChangePasswordRequestProps) {
+  const { userId, input, currentSession } = props
+
   const user = await currentUser({ userId })
 
   assertNotDemo({ user })
@@ -587,10 +608,9 @@ export interface DeleteAccountRequestProps {
   input: z.infer<typeof deleteAccountInput>
 }
 
-export async function deleteAccountRequest({
-  userId,
-  input,
-}: DeleteAccountRequestProps) {
+export async function deleteAccountRequest(props: DeleteAccountRequestProps) {
+  const { userId, input } = props
+
   const user = await currentUser({ userId })
 
   await database.transaction((transaction) =>

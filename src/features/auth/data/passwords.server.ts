@@ -17,7 +17,9 @@ interface ScryptProps {
   options: ScryptOptions
 }
 
-function scrypt({ password, salt, options }: ScryptProps) {
+function scrypt(props: ScryptProps) {
+  const { password, salt, options } = props
+
   return new Promise<Buffer>((resolve, reject) => {
     scryptCb(
       password.normalize('NFKC'),
@@ -42,15 +44,19 @@ interface MaxmemProps {
   blockSize: number
 }
 
-const maxmem = ({ cost, blockSize }: MaxmemProps) => 256 * cost * blockSize
+const maxmem = (props: MaxmemProps) => {
+  const { cost, blockSize } = props
+
+  return 256 * cost * blockSize
+}
 
 export interface HashPasswordProps {
   password: string
 }
 
-export async function hashPassword({
-  password,
-}: HashPasswordProps): Promise<string> {
+export async function hashPassword(props: HashPasswordProps): Promise<string> {
+  const { password } = props
+
   const salt = randomBytes(16)
   const key = await scrypt({
     password,
@@ -78,10 +84,11 @@ export interface VerifyPasswordProps {
   stored: string
 }
 
-export async function verifyPassword({
-  password,
-  stored,
-}: VerifyPasswordProps): Promise<boolean> {
+export async function verifyPassword(
+  props: VerifyPasswordProps,
+): Promise<boolean> {
+  const { password, stored } = props
+
   const [algorithm, cost, blockSize, parallelization, salt, hash] =
     stored.split('$')
   const isMalformedHash = algorithm !== 'scrypt' || !salt || !hash
@@ -111,7 +118,9 @@ export interface BurnPasswordCheckProps {
   password: string
 }
 
-export async function burnPasswordCheck({ password }: BurnPasswordCheckProps) {
+export async function burnPasswordCheck(props: BurnPasswordCheckProps) {
+  const { password } = props
+
   dummy ??= hashPassword({ password: 'not-a-real-password-0' })
   await verifyPassword({ password, stored: await dummy })
 }

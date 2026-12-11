@@ -10,7 +10,9 @@ export interface KbdProps {
  * Klawisz w podpisach skrótów. `key` = wyraźny klawisz (lista szablonów), `inline` =
  * mały znacznik w tekście (podpowiedzi pod paletą poleceń).
  */
-export function Kbd({ children, variant = 'inline', className }: KbdProps) {
+export function Kbd(props: KbdProps) {
+  const { children, variant = 'inline', className } = props
+
   const isKey = variant === 'key'
 
   const keyClasses = isKey

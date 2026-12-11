@@ -12,15 +12,16 @@ interface OffProps {
   note?: string | null
 }
 
-const off = ({
-  date,
-  kind = DayOffKind.Vacation,
-  note = null,
-}: OffProps): DayOff => ({
-  date,
-  kind,
-  note,
-})
+const off = (props: OffProps): DayOff => {
+  const { date, kind = DayOffKind.Vacation, note = null } = props
+
+  return {
+    date,
+    kind,
+    note,
+  }
+}
+
 const WEEK = [1, 2, 3, 4, 5]
 
 describe('days off', () => {

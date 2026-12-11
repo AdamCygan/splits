@@ -8,11 +8,15 @@ interface MeetingProps {
   endTime: string | null
 }
 
-const meeting = ({ startTime, endTime }: MeetingProps) => ({
-  workDate: '2026-12-03',
-  startTime,
-  endTime,
-})
+const meeting = (props: MeetingProps) => {
+  const { startTime, endTime } = props
+
+  return {
+    workDate: '2026-12-03',
+    startTime,
+    endTime,
+  }
+}
 
 describe('entry logged during a running timer', () => {
   it('Should pause the task for the meeting and continue from its end', () => {

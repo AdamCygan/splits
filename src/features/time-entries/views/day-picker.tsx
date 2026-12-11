@@ -20,13 +20,9 @@ export interface DayPickerProps {
  * Wybór dnia na stronie Dziś: poprzedni / następny dzień, kalendarz i powrót do dziś.
  * Przyszłych dni nie ma (nie ma jeszcze przepracowanego czasu), a plan Free kończy się na `min`.
  */
-export function DayPicker({
-  value,
-  today,
-  min,
-  limited,
-  onChange,
-}: DayPickerProps) {
+export function DayPicker(props: DayPickerProps) {
+  const { value, today, min, limited, onChange } = props
+
   const messages = useMessages({ dictionary: entriesMessages }).day
   const format = useFormat()
   const isToday = value === today

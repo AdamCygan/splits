@@ -19,7 +19,9 @@ export interface TemplatesProps {
 }
 
 /** Kolejność i usuwanie szablonów oraz limit szablonów w planie Free. */
-export function useTemplates({ onRemoved }: TemplatesProps) {
+export function useTemplates(props: TemplatesProps) {
+  const { onRemoved } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).templates
   const count = (useQuery(templatesQuery).data ?? []).length
   const isFree = useFreePlan()
@@ -52,7 +54,9 @@ export interface SaveTemplateOptions {
 }
 
 /** Zapis szablonu (nowy albo zmiana); krok konfiguracji „szablony” zaliczony. */
-export function useSaveTemplate({ template, onSaved }: SaveTemplateOptions) {
+export function useSaveTemplate(props: SaveTemplateOptions) {
+  const { template, onSaved } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).templates
   const app = useMessages({ dictionary: appMessages })
 

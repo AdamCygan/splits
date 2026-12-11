@@ -17,7 +17,9 @@ export interface CurrentSprintProps {
 }
 
 /** Bieżący sprint: dzień sprintu, liczby, dostępność, cele czasu, podział i linki. */
-export function CurrentSprint({ viewModel }: CurrentSprintProps) {
+export function CurrentSprint(props: CurrentSprintProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: panelMessages }).sprints
   const { locale } = useI18n()
   const { current } = viewModel
@@ -75,7 +77,9 @@ interface CurrentSprintBodyProps {
   viewModel: SprintsViewModel
 }
 
-function CurrentSprintBody({ viewModel }: CurrentSprintBodyProps) {
+function CurrentSprintBody(props: CurrentSprintBodyProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: panelMessages }).sprints
   const tasks = useMessages({ dictionary: panelMessages }).tasks
   const off = useMessages({ dictionary: daysOffMessages })

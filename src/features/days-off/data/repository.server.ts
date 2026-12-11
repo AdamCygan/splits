@@ -18,11 +18,14 @@ interface InRangeProps {
   to: string
 }
 
-const inRange = ({ scope, from, to }: InRangeProps) =>
-  and(
+const inRange = (props: InRangeProps) => {
+  const { scope, from, to } = props
+
+  return and(
     inScope({ table: schema.daysOff, scope }),
     between(schema.daysOff.date, from, to),
   )
+}
 
 export interface ListDaysOffProps {
   scope: Scope
@@ -31,7 +34,9 @@ export interface ListDaysOffProps {
 }
 
 /** Dni wolne konta w zakresie dat, od najwcześniejszego. */
-export async function listDaysOff({ scope, from, to }: ListDaysOffProps) {
+export async function listDaysOff(props: ListDaysOffProps) {
+  const { scope, from, to } = props
+
   const rows = await database
     .select()
     .from(schema.daysOff)
@@ -52,7 +57,9 @@ export interface SetDaysOffProps {
  * z ustawień są pomijane, chyba że zakres to jeden dzień. Istniejące dni wolne dostają
  * nowy rodzaj i notatkę. Zwraca zapisane dni, od najwcześniejszego.
  */
-export async function setDaysOff({ scope, input, length }: SetDaysOffProps) {
+export async function setDaysOff(props: SetDaysOffProps) {
+  const { scope, input, length } = props
+
   const note = input.note?.trim() || null
   const rows = await database.transaction(async (transaction) => {
     const [settings] = await transaction
@@ -102,6 +109,8 @@ export interface RemoveDaysOffProps {
 }
 
 /** Usuwa dni wolne konta z zakresu (cały urlop albo jeden dzień). */
-export async function removeDaysOff({ scope, from, to }: RemoveDaysOffProps) {
+export async function removeDaysOff(props: RemoveDaysOffProps) {
+  const { scope, from, to } = props
+
   await database.delete(schema.daysOff).where(inRange({ scope, from, to }))
 }

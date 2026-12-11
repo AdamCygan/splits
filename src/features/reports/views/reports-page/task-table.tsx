@@ -31,7 +31,9 @@ export interface TaskTableProps {
 }
 
 /** Tabela zadań okresu z sortowaniem po kolumnach i sumą w stopce. */
-export function TaskTable({ viewModel }: TaskTableProps) {
+export function TaskTable(props: TaskTableProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: reportsMessages })
   const format = useFormat()
   const sortProps = {
@@ -175,7 +177,9 @@ interface TaskTableRowProps {
 }
 
 /** Wiersz zadania (od sm): tytuł z edycją, rodzaj, SP, czas z estymatą, sesje, data. */
-function TaskTableRow({ row, viewModel }: TaskTableRowProps) {
+function TaskTableRow(props: TaskTableRowProps) {
+  const { row, viewModel } = props
+
   const { locale } = useI18n()
   const type = viewModel.typeOf(row.taskTypeId)
 
@@ -212,7 +216,9 @@ function TaskTableRow({ row, viewModel }: TaskTableRowProps) {
 }
 
 /** Karta zadania na telefonie: te same dane co wiersz tabeli, podpisane. */
-function TaskCard({ row, viewModel }: TaskTableRowProps) {
+function TaskCard(props: TaskTableRowProps) {
+  const { row, viewModel } = props
+
   const messages = useMessages({ dictionary: reportsMessages })
   const { locale } = useI18n()
   const columns = messages.table.columns
@@ -248,7 +254,9 @@ interface TaskHeadingProps extends TaskTableRowProps {
 }
 
 /** Tytuł zadania z edycją oraz projekt, działający timer i link do ticketu. */
-function TaskHeading({ row, viewModel, showType = false }: TaskHeadingProps) {
+function TaskHeading(props: TaskHeadingProps) {
+  const { row, viewModel, showType = false } = props
+
   const messages = useMessages({ dictionary: reportsMessages })
   const type = viewModel.typeOf(row.taskTypeId)
   const project = viewModel.projectOf(row.projectId)
@@ -309,7 +317,9 @@ interface RowProps {
   row: TaskRow
 }
 
-function StoryPoints({ row }: RowProps) {
+function StoryPoints(props: RowProps) {
+  const { row } = props
+
   const messages = useMessages({ dictionary: reportsMessages })
   const format = useFormat()
   const { storyPoints } = row
@@ -322,7 +332,9 @@ function StoryPoints({ row }: RowProps) {
 }
 
 /** Czas zadania z estymatą, różnicą, przedłużeniem i nadgodzinami (każde w osobnej linii). */
-function TimeDetails({ row }: RowProps) {
+function TimeDetails(props: RowProps) {
+  const { row } = props
+
   const messages = useMessages({ dictionary: reportsMessages })
   const format = useFormat()
   const estimate = row.estimateMinutes
@@ -405,15 +417,17 @@ interface SortHeaderProps {
 }
 
 /** Nagłówek kolumny z przyciskiem sortowania i aria-sort. */
-function SortHeader({
-  column,
-  label,
-  sort,
-  onSort,
-  sortLabel,
-  numeric = false,
-  className,
-}: SortHeaderProps) {
+function SortHeader(props: SortHeaderProps) {
+  const {
+    column,
+    label,
+    sort,
+    onSort,
+    sortLabel,
+    numeric = false,
+    className,
+  } = props
+
   const active = sort.by === column
   const isAsc = sort.dir === SortDir.Asc
 

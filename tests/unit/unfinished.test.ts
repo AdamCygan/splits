@@ -13,30 +13,38 @@ interface MakeTimeEntryProps {
   over: Partial<TimeEntry>
 }
 
-const makeTimeEntry = ({ over }: MakeTimeEntryProps): TimeEntry => ({
-  id: `e${++count}`,
-  finishedAt: null,
-  taskTypeId: 'task',
-  projectId: null,
-  title: 'PAY-142 Gateway',
-  link: null,
-  storyPoints: 5,
-  workDate: '2026-11-17',
-  startTime: null,
-  endTime: null,
-  durationMinutes: 30,
-  note: null,
-  overtimeMinutes: null,
-  overtimeNote: null,
-  estimateMinutes: null,
-  extensionMinutes: null,
-  extensionNote: null,
-  running: false,
-  paused: false,
-  startedAt: null,
-  createdAt: `2026-11-17T08:00:${String(count).padStart(2, '0')}Z`,
-  ...over,
-})
+const makeTimeEntry = (props: MakeTimeEntryProps): TimeEntry => {
+  const { over } = props
+
+  const id = `e${++count}`
+  const createdAt = `2026-11-17T08:00:${String(count).padStart(2, '0')}Z`
+
+  return {
+    id,
+    finishedAt: null,
+    taskTypeId: 'task',
+    projectId: null,
+    title: 'PAY-142 Gateway',
+    link: null,
+    storyPoints: 5,
+    workDate: '2026-11-17',
+    startTime: null,
+    endTime: null,
+    durationMinutes: 30,
+    note: null,
+    overtimeMinutes: null,
+    overtimeNote: null,
+    estimateMinutes: null,
+    extensionMinutes: null,
+    extensionNote: null,
+    running: false,
+    paused: false,
+    startedAt: null,
+    createdAt,
+    ...over,
+  }
+}
+
 const kinds = { task: WorkKind.Task, meet: WorkKind.Meeting }
 const kindOf = (id: string) => kinds[id as keyof typeof kinds]
 

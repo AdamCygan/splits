@@ -30,11 +30,9 @@ export interface CheckoutPageProps {
  * Koszyk: Pro płatne co miesiąc albo co rok (te same funkcje), zgoda na regulamin
  * i przejście do Stripe Checkout. Kartę, adres, NIP i kod rabatowy podaje się już w Stripe.
  */
-export function CheckoutPage({
-  interval,
-  canceled,
-  onIntervalChange,
-}: CheckoutPageProps) {
+export function CheckoutPage(props: CheckoutPageProps) {
+  const { interval, canceled, onIntervalChange } = props
+
   const messages = useMessages({ dictionary: billingMessages }).checkout
   const features = useMessages({ dictionary: marketingMessages }).pricing
     .features
@@ -238,22 +236,29 @@ interface ConsentProps {
 }
 
 /** Zgoda z linkami do dokumentów (otwierają się w nowej karcie, koszyk zostaje). */
-function Consent({ text, terms, privacy }: ConsentProps) {
+function Consent(props: ConsentProps) {
+  const { text, terms, privacy } = props
+
   interface LinkProps {
     to: '/terms' | '/privacy'
     label: string
   }
 
-  const link = ({ to, label }: LinkProps) => (
-    <a
-      href={to}
-      target="_blank"
-      rel="noopener"
-      className="font-medium underline underline-offset-4"
-    >
-      {label}
-    </a>
-  )
+  const link = (props: LinkProps) => {
+    const { to, label } = props
+
+    return (
+      <a
+        href={to}
+        target="_blank"
+        rel="noopener"
+        className="font-medium underline underline-offset-4"
+      >
+        {label}
+      </a>
+    )
+  }
+
   const [before, rest = ''] = text.split('{terms}')
   const [middle, after = ''] = rest.split('{privacy}')
 

@@ -14,7 +14,9 @@ export interface FmtProps {
 }
 
 /** Podstawia {nazwa} w tekście: fmt('Hi {name}', { name: 'Adam' }). */
-export function fmt({ template, variables = {} }: FmtProps): string {
+export function fmt(props: FmtProps): string {
+  const { template, variables = {} } = props
+
   return template.replace(/\{(\w+)\}/g, (match, key: string) => {
     const hasKey = key in variables
 
@@ -33,7 +35,9 @@ export interface PluralProps {
   variables?: Record<string, string | number>
 }
 
-export function plural({ locale, forms, count, variables = {} }: PluralProps) {
+export function plural(props: PluralProps) {
+  const { locale, forms, count, variables = {} } = props
+
   let rules = pluralRules.get(locale)
   if (!rules) {
     rules = new Intl.PluralRules(localeTags[locale])
@@ -59,11 +63,9 @@ export interface FormatNumberProps {
   maxFractionDigits?: number
 }
 
-export function formatNumber({
-  locale,
-  value,
-  maxFractionDigits = 1,
-}: FormatNumberProps) {
+export function formatNumber(props: FormatNumberProps) {
+  const { locale, value, maxFractionDigits = 1 } = props
+
   return value.toLocaleString(localeTags[locale], {
     maximumFractionDigits: maxFractionDigits,
   })
@@ -75,7 +77,9 @@ export interface FormatMinutesProps {
 }
 
 /** Czas trwania: EN "2h 10m", PL "2 h 10 min". */
-export function formatMinutes({ locale, total }: FormatMinutesProps): string {
+export function formatMinutes(props: FormatMinutesProps): string {
+  const { locale, total } = props
+
   const rounded = Math.round(total)
   const hours = Math.floor(rounded / 60)
   const minutes = rounded % 60
@@ -110,7 +114,9 @@ export interface FormatSpProps {
   points: number
 }
 
-export function formatSp({ locale, points }: FormatSpProps) {
+export function formatSp(props: FormatSpProps) {
+  const { locale, points } = props
+
   return `${formatNumber({ locale, value: points })} SP`
 }
 
@@ -120,15 +126,17 @@ export interface FormatDateProps {
   options?: Intl.DateTimeFormatOptions
 }
 
-export function formatDate({
-  locale,
-  date,
-  options = {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  },
-}: FormatDateProps) {
+export function formatDate(props: FormatDateProps) {
+  const {
+    locale,
+    date,
+    options = {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    },
+  } = props
+
   const isDateString = typeof date === 'string'
 
   const value = isDateString ? new Date(`${date}T00:00:00`) : date
@@ -142,7 +150,9 @@ export interface FormatDateRangeProps {
   to: string
 }
 
-export function formatDateRange({ locale, from, to }: FormatDateRangeProps) {
+export function formatDateRange(props: FormatDateRangeProps) {
+  const { locale, from, to } = props
+
   const formatter = new Intl.DateTimeFormat(localeTags[locale], {
     day: 'numeric',
     month: 'short',
@@ -163,7 +173,9 @@ export interface WeekdayNamesProps {
 }
 
 /** Nazwy dni tygodnia w kolejności .NET DayOfWeek (0 = niedziela). */
-export function weekdayNames({ locale, style = 'long' }: WeekdayNamesProps) {
+export function weekdayNames(props: WeekdayNamesProps) {
+  const { locale, style = 'long' } = props
+
   const formatter = new Intl.DateTimeFormat(localeTags[locale], {
     weekday: style,
     timeZone: 'UTC',
@@ -185,7 +197,9 @@ export interface FormatMoneyProps {
  * Kwota z najmniejszej jednostki waluty (centy, grosze; tak podaje ją Stripe) w formacie
  * języka: „$49.00”, „199,00 zł”. Waluty bez części ułamkowej (np. JPY) liczą się 1:1.
  */
-export function formatMoney({ tag, minorUnits, currency }: FormatMoneyProps) {
+export function formatMoney(props: FormatMoneyProps) {
+  const { tag, minorUnits, currency } = props
+
   const formatter = new Intl.NumberFormat(tag, {
     style: 'currency',
     currency: currency.toUpperCase(),

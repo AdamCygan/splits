@@ -82,7 +82,9 @@ interface ExtendRunProps {
 }
 
 /** Skupienie trwa dalej, gdy następny blok pracy zaczyna się najpóźniej 5 minut po końcu poprzedniego. */
-const extendRun = ({ run, dayBlock }: ExtendRunProps): MinuteRange => {
+const extendRun = (props: ExtendRunProps): MinuteRange => {
+  const { run, dayBlock } = props
+
   const continuesRun = run !== null && dayBlock.start - run.end <= 5
 
   const extended = continuesRun
@@ -96,11 +98,9 @@ const extendRun = ({ run, dayBlock }: ExtendRunProps): MinuteRange => {
  * Podsumowanie jednego dnia: sumy, oś godzin (praca i przerwy), zadania i podział na typy.
  * `entries` i `breaks` są z tego samego dnia; spotkania rozpoznajemy po rodzaju typu pracy.
  */
-export function daySummary({
-  entries,
-  breaks,
-  types,
-}: DaySummaryProps): DaySummary {
+export function daySummary(props: DaySummaryProps): DaySummary {
+  const { entries, breaks, types } = props
+
   const kind = new Map(types.map((type) => [type.id, type.kind]))
   const isMeeting = (timeEntry: TimeEntry) =>
     kind.get(timeEntry.taskTypeId) === WorkKind.Meeting
@@ -113,8 +113,12 @@ export function daySummary({
     list: ReadonlyArray<Pick<TimeEntry, 'durationMinutes'>>
   }
 
-  const sum = ({ list }: SumProps) =>
-    list.reduce((total, entry) => total + entry.durationMinutes, 0)
+  const sum = (props: SumProps) => {
+    const { list } = props
+
+    return list.reduce((total, entry) => total + entry.durationMinutes, 0)
+  }
+
   const meetings = entries.filter(isMeeting)
 
   const timed = (timeEntry: Pick<TimeEntry, 'startTime' | 'endTime'>) =>
@@ -252,7 +256,9 @@ export interface TimelineAxisProps {
  * Oś dnia: pełne godziny od początku do końca pracy (co najmniej godzina), znaczniki
  * co 1, 2 albo 3 godziny (zależnie od długości dnia) i pozycja minuty w procentach.
  */
-export function timelineAxis({ span }: TimelineAxisProps) {
+export function timelineAxis(props: TimelineAxisProps) {
+  const { span } = props
+
   const from = Math.floor(span.start / 60) * 60
   const to = Math.max(from + 60, Math.ceil(span.end / 60) * 60)
   const hours = (to - from) / 60
@@ -288,7 +294,9 @@ export interface BlockIndexAtProps {
  * Indeks odcinka osi, w który trafia minuta (−1 = przerwa między odcinkami). Gdy odcinki
  * zachodzą na siebie (spotkanie w trakcie sesji), wygrywa późniejszy, bo jest rysowany na wierzchu.
  */
-export function blockIndexAt({ blocks, minute }: BlockIndexAtProps) {
+export function blockIndexAt(props: BlockIndexAtProps) {
+  const { blocks, minute } = props
+
   for (let index = blocks.length - 1; index >= 0; index -= 1) {
     const { start, end } = blocks.at(index)!
     const isInside = minute >= start && minute <= end
@@ -306,12 +314,14 @@ export interface SessionsOfTaskProps<TEntry extends TimeEntry> {
 }
 
 /** Sesje zadania od najwcześniejszej; wpisy bez godzin na końcu. */
-export const sessionsOfTask = <TEntry extends TimeEntry>({
-  entries,
-  key,
-}: SessionsOfTaskProps<TEntry>): Array<TEntry> =>
-  entries
+export const sessionsOfTask = <TEntry extends TimeEntry>(
+  props: SessionsOfTaskProps<TEntry>,
+): Array<TEntry> => {
+  const { entries, key } = props
+
+  return entries
     .filter((timeEntry) => taskGroupKey({ entry: timeEntry }) === key)
     .sort((left, right) =>
       (left.startTime ?? '99').localeCompare(right.startTime ?? '99'),
     )
+}

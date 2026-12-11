@@ -130,7 +130,9 @@ export interface CookieSettingsButtonProps {
 }
 
 /** Przycisk w stopce: ponownie otwiera baner z bieżącym wyborem. */
-export function CookieSettingsButton({ className }: CookieSettingsButtonProps) {
+export function CookieSettingsButton(props: CookieSettingsButtonProps) {
+  const { className } = props
+
   const messages = useMessages({ dictionary: commonMessages }).legal
   const { openSettings } = useConsent()
 

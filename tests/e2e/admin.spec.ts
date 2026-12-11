@@ -13,7 +13,9 @@ interface UserItemsProps {
 }
 
 /** Konta na liście: wiersze tabeli na komputerze, karty na telefonie. */
-const userItems = ({ page, isMobile }: UserItemsProps) => {
+const userItems = (props: UserItemsProps) => {
+  const { page, isMobile } = props
+
   const items = isMobile
     ? page
         .getByRole('list', { name: 'Users', exact: true })

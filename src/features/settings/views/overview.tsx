@@ -44,7 +44,9 @@ export function SettingsOverview() {
     days: number
   }
 
-  const lengthLabel = ({ days }: LengthLabelProps) => {
+  const lengthLabel = (props: LengthLabelProps) => {
+    const { days } = props
+
     const hasDays = days in messages.sprints.lengths
 
     const lengthText = hasDays

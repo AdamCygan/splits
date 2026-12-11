@@ -11,7 +11,9 @@ export interface TaskLinkProps {
 }
 
 /** Link do strony zadania (/app/task): typ pracy, tytuł i link jak w grupowaniu raportu. */
-export function TaskLink({ task, children, className, label }: TaskLinkProps) {
+export function TaskLink(props: TaskLinkProps) {
+  const { task, children, className, label } = props
+
   const optionalLink = task.link ? { link: task.link } : {}
 
   return (

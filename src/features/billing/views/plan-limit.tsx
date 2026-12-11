@@ -10,7 +10,9 @@ export interface PlanLimitProps {
 }
 
 /** Informacja o limicie planu Free z odnośnikiem do strony planu. */
-export function PlanLimit({ id, children }: PlanLimitProps) {
+export function PlanLimit(props: PlanLimitProps) {
+  const { id, children } = props
+
   const messages = useMessages({ dictionary: billingMessages }).limits
 
   return (

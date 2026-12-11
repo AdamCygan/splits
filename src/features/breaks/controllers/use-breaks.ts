@@ -20,7 +20,9 @@ interface BreakSecondsProps {
 }
 
 /** Sekundy trwającej przerwy, odświeżane co sekundę. */
-function useBreakSeconds({ running }: BreakSecondsProps) {
+function useBreakSeconds(props: BreakSecondsProps) {
+  const { running } = props
+
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
@@ -45,7 +47,9 @@ export interface BreakDayProps {
 }
 
 /** Przerwy z dnia: wykorzystane minuty (z trwającą), limit z ustawień i trwająca przerwa. */
-export function useBreakDay({ date }: BreakDayProps) {
+export function useBreakDay(props: BreakDayProps) {
+  const { date } = props
+
   const list = useQuery(breaksQuery({ date })).data ?? []
   const running = useQuery(runningBreakQuery).data ?? null
   const limit = useQuery(settingsQuery).data?.breakMinutes ?? 30
@@ -94,7 +98,11 @@ export function useEndBreak() {
   const format = useFormat()
 
   return useDataMutation({
-    callback: ({ id, resume }: EndBreakInput) => breaksApi.end(id, resume),
+    callback: (props: EndBreakInput) => {
+      const { id, resume } = props
+
+      return breaksApi.end(id, resume)
+    },
     options: {
       invalidate: [breakKeys.all, entryKeys.all],
       success: (result) =>
@@ -129,7 +137,9 @@ export interface BreakListActionsOptions {
 }
 
 /** Ręczne dodanie, poprawka i usunięcie przerwy z listy dnia. */
-export function useBreakListActions({ onAdded }: BreakListActionsOptions) {
+export function useBreakListActions(props: BreakListActionsOptions) {
+  const { onAdded } = props
+
   const messages = useMessages({ dictionary: entriesMessages }).breaks
   const format = useFormat()
   const add = useDataMutation({
@@ -145,7 +155,11 @@ export function useBreakListActions({ onAdded }: BreakListActionsOptions) {
     },
   })
   const update = useDataMutation({
-    callback: ({ id, input }: BreakUpdate) => breaksApi.update(id, input),
+    callback: (props: BreakUpdate) => {
+      const { id, input } = props
+
+      return breaksApi.update(id, input)
+    },
     options: {
       invalidate: [breakKeys.all],
       success: (updated) =>

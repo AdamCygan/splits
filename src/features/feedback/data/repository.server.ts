@@ -36,7 +36,9 @@ export interface CreateFeedbackProps {
 }
 
 /** Nowe zgłoszenie użytkownika; właściciele aplikacji (ADMIN_EMAILS) dostają powiadomienie. */
-export async function createFeedback({ userId, input }: CreateFeedbackProps) {
+export async function createFeedback(props: CreateFeedbackProps) {
+  const { userId, input } = props
+
   const reportedPage = input.page ? feedbackPage({ path: input.page }) : null
   const userAgent = input.userAgent
     ? feedbackUserAgent({ userAgent: input.userAgent })
@@ -65,7 +67,9 @@ interface NotifyOwnersProps {
   row: typeof feedback.$inferSelect
 }
 
-async function notifyOwners({ userId, row }: NotifyOwnersProps) {
+async function notifyOwners(props: NotifyOwnersProps) {
+  const { userId, row } = props
+
   const owners = [...serverEnv.adminEmails]
   const hasNoOwners = owners.length === 0
   if (hasNoOwners) {
@@ -118,7 +122,9 @@ export interface ListMyFeedbackProps {
 }
 
 /** Moje zgłoszenia, od najnowszych. */
-export async function listMyFeedback({ userId }: ListMyFeedbackProps) {
+export async function listMyFeedback(props: ListMyFeedbackProps) {
+  const { userId } = props
+
   const rows = await database
     .select()
     .from(feedback)
@@ -138,7 +144,9 @@ interface FilterWhereProps {
   filter: AdminFeedbackFilterBody
 }
 
-const filterWhere = ({ filter }: FilterWhereProps): SQL | undefined => {
+const filterWhere = (props: FilterWhereProps): SQL | undefined => {
+  const { filter } = props
+
   const isOpen = filter.status === FeedbackInboxFilter.Open
 
   const openFilter = isOpen
@@ -156,7 +164,9 @@ export interface ListFeedbackProps {
 }
 
 /** Skrzynka zgłoszeń (admin): filtry, stronicowanie i liczniki otwartych. */
-export async function listFeedback({ filter }: ListFeedbackProps) {
+export async function listFeedback(props: ListFeedbackProps) {
+  const { filter } = props
+
   const where = filterWhere({ filter })
   const [[total], rows, [open]] = await Promise.all([
     database.select({ n: count() }).from(feedback).where(where),
@@ -203,11 +213,9 @@ export interface UpdateFeedbackProps {
  * Zmiana stanu, odpowiedź albo notatka (admin). Nowa odpowiedź idzie do użytkownika mailem;
  * każda zmiana trafia do dziennika działań.
  */
-export async function updateFeedback({
-  admin,
-  id,
-  change,
-}: UpdateFeedbackProps) {
+export async function updateFeedback(props: UpdateFeedbackProps) {
+  const { admin, id, change } = props
+
   const { row, user, replied } = await database.transaction(
     async (transaction) => {
       const [found] = await transaction

@@ -9,10 +9,11 @@ export interface ExportFileNameProps {
 }
 
 /** Nazwa pliku eksportu z dzisiejszą datą (timeblame-export-2026-11-27.json). */
-export const exportFileName = ({
-  now = new Date(),
-}: ExportFileNameProps = {}) =>
-  `timeblame-export-${now.toISOString().slice(0, 10)}.json`
+export const exportFileName = (props: ExportFileNameProps = {}) => {
+  const { now = new Date() } = props
+
+  return `timeblame-export-${now.toISOString().slice(0, 10)}.json`
+}
 
 /** Pobranie wszystkich danych konta jako plik JSON (RODO: prawo do przenoszenia danych). */
 export function useExportData() {

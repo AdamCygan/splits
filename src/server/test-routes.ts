@@ -42,8 +42,15 @@ interface RolesForProps {
 }
 
 /** Rola z danych testu → suma flag ról zapisywana w bazie. */
-const rolesFor = ({ role }: RolesForProps) =>
-  withRole({ roles: Role.Client, role: Role.Admin, enabled: role === 'admin' })
+const rolesFor = (props: RolesForProps) => {
+  const { role } = props
+
+  return withRole({
+    roles: Role.Client,
+    role: Role.Admin,
+    enabled: role === 'admin',
+  })
+}
 
 export const testRoutes = new Hono<AppEnv>()
   .post('/sample-account', async (context) => {

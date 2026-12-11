@@ -11,9 +11,11 @@ export interface CancelSubscriptionsForProps {
 }
 
 /** Przy usuwaniu konta: aktywne subskrypcje kończą się od razu (bez dalszych obciążeń). */
-export async function cancelSubscriptionsFor({
-  userId,
-}: CancelSubscriptionsForProps) {
+export async function cancelSubscriptionsFor(
+  props: CancelSubscriptionsForProps,
+) {
+  const { userId } = props
+
   const rows = await database
     .select({ id: subscriptions.id, status: subscriptions.status })
     .from(subscriptions)

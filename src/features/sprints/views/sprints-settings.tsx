@@ -60,7 +60,9 @@ interface ScheduleCardProps {
   cadence: SprintCadence | null
 }
 
-function ScheduleCard({ cadence }: ScheduleCardProps) {
+function ScheduleCard(props: ScheduleCardProps) {
+  const { cadence } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).sprints
   const app = useMessages({ dictionary: appMessages })
   const { locale } = useI18n()
@@ -127,7 +129,9 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
     error: string | null
   }
 
-  const show = ({ error }: ShowProps) => {
+  const show = (props: ShowProps) => {
+    const { error } = props
+
     const visibleError = submitted ? error : null
 
     return visibleError
@@ -336,8 +340,12 @@ function SprintList() {
     id: string
   }
 
-  const typeName = ({ id }: TypeNameProps) =>
-    taskTypes.find((taskType) => taskType.id === id)?.name ?? '?'
+  const typeName = (props: TypeNameProps) => {
+    const { id } = props
+
+    return taskTypes.find((taskType) => taskType.id === id)?.name ?? '?'
+  }
+
   const settings = useQuery(settingsQuery).data
   const [showPast, setShowPast] = useState(false)
   const [editing, setEditing] = useState<Sprint | 'new' | null>(null)
@@ -541,7 +549,9 @@ interface SprintDialogProps {
   onClose: () => void
 }
 
-function SprintDialog({ sprint, onClose }: SprintDialogProps) {
+function SprintDialog(props: SprintDialogProps) {
+  const { sprint, onClose } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).sprints
   const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
@@ -608,7 +618,9 @@ function SprintDialog({ sprint, onClose }: SprintDialogProps) {
     error: string | null
   }
 
-  const show = ({ error }: ShowParams) => {
+  const show = (props: ShowParams) => {
+    const { error } = props
+
     const visibleError = submitted ? error : null
 
     return visibleError

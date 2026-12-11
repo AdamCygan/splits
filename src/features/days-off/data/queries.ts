@@ -9,8 +9,11 @@ export interface DaysOffQueryProps {
 }
 
 /** Dni wolne w zakresie dat (urlop, L4, święta). */
-export const daysOffQuery = ({ from, to }: DaysOffQueryProps) =>
-  queryOptions({
+export const daysOffQuery = (props: DaysOffQueryProps) => {
+  const { from, to } = props
+
+  return queryOptions({
     queryKey: [...keys.daysOff, from, to],
     queryFn: () => unwrap({ promise: daysOffApi.list(from, to) }),
   })
+}

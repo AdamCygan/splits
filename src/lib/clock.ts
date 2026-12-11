@@ -32,7 +32,9 @@ export interface Uses12hProps {
 }
 
 /** Czy pokazywać 12-godzinny zegar (AM/PM) dla danego języka. */
-export function uses12h({ tag, preference = readClock() }: Uses12hProps) {
+export function uses12h(props: Uses12hProps) {
+  const { tag, preference = readClock() } = props
+
   const isExplicit = preference !== ClockPref.Auto
   if (isExplicit) {
     return preference === ClockPref.H12
@@ -49,9 +51,11 @@ export interface HourOptionsProps {
 }
 
 /** Opcje Intl dla godziny zgodne z preferencją. */
-export function hourOptions({
-  tag,
-}: HourOptionsProps): Intl.DateTimeFormatOptions {
+export function hourOptions(
+  props: HourOptionsProps,
+): Intl.DateTimeFormatOptions {
+  const { tag } = props
+
   const isTwelveHour = uses12h({ tag })
 
   const options: Intl.DateTimeFormatOptions = isTwelveHour
@@ -67,11 +71,14 @@ export interface ClockTimeProps {
 }
 
 /** Godzina "HH:MM" w formacie użytkownika (12h/24h wg preferencji, domyślnie z języka). */
-export const clockTime = ({ tag, time }: ClockTimeProps) =>
-  new Intl.DateTimeFormat(tag, {
+export const clockTime = (props: ClockTimeProps) => {
+  const { tag, time } = props
+
+  return new Intl.DateTimeFormat(tag, {
     ...hourOptions({ tag }),
     timeZone: 'UTC',
   }).format(new Date(`1970-01-01T${time}:00Z`))
+}
 
 export interface DisplayTimeProps {
   value: string
@@ -79,7 +86,9 @@ export interface DisplayTimeProps {
 }
 
 /** "HH:MM" (24h) do wyświetlenia w polu: "14:30" albo "2:30 PM". */
-export function displayTime({ value, twelve }: DisplayTimeProps) {
+export function displayTime(props: DisplayTimeProps) {
+  const { value, twelve } = props
+
   const match = /^(\d{2}):(\d{2})$/.exec(value)
   if (!match) {
     return value
@@ -108,7 +117,9 @@ export interface ParseTimeProps {
  * Wpisany tekst do "HH:MM" (24h) albo null. Rozumie: 9, 930, 0930, 9:30, 9.30, 14:05,
  * 2:30pm, 2 PM, 12am. Bez AM/PM godzina jest w zapisie 24h (14:30), bez zgadywania.
  */
-export function parseTime({ raw }: ParseTimeProps): string | null {
+export function parseTime(props: ParseTimeProps): string | null {
+  const { raw } = props
+
   const text = raw.trim().toLowerCase().replace(/\s+/g, '')
   if (!text) {
     return null

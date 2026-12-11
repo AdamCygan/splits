@@ -12,11 +12,11 @@ export interface CreateLocalStoreProps<T extends string> {
  * prywatny) wartość żyje w pamięci do odświeżenia. Komponenty czytają ją przez `use()`
  * i przerysowują się po `set()`.
  */
-export function createLocalStore<T extends string>({
-  key,
-  values,
-  fallback,
-}: CreateLocalStoreProps<T>) {
+export function createLocalStore<T extends string>(
+  props: CreateLocalStoreProps<T>,
+) {
+  const { key, values, fallback } = props
+
   const listeners = new Set<() => void>()
   let memory: T = fallback
 

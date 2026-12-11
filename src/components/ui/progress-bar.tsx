@@ -16,11 +16,9 @@ export interface ProgressBarProps {
  * Cienki pasek postępu (cel dnia, przerwy). Ozdobny: wartość jest zawsze podana tekstem
  * obok, więc pasek jest ukryty przed czytnikami. Wartość 0–100 (przycinana).
  */
-export function ProgressBar({
-  value,
-  tone = 'ink',
-  className,
-}: ProgressBarProps) {
+export function ProgressBar(props: ProgressBarProps) {
+  const { value, tone = 'ink', className } = props
+
   return (
     <div
       aria-hidden

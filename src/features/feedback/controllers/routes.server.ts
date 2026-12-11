@@ -31,7 +31,9 @@ interface SendScreenshotProps {
   screenshot: StoredScreenshot
 }
 
-function sendScreenshot({ context, screenshot }: SendScreenshotProps) {
+function sendScreenshot(props: SendScreenshotProps) {
+  const { context, screenshot } = props
+
   return context.body(new Uint8Array(screenshot.data), 200, {
     'Content-Type': screenshot.contentType,
     'Content-Disposition': 'inline; filename="screenshot"',

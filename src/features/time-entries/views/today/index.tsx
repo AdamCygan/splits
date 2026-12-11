@@ -21,12 +21,9 @@ export type { TodayRequest } from '../../controllers/use-today'
  * zadania do dokończenia, formularz wpisu i lista wpisów. Stan i dane są
  * w `useTodayViewModel`, a lista ma własny `useEntryListViewModel`.
  */
-export function TodayPage({
-  date,
-  onDateChange,
-  request,
-  onRequestDone,
-}: TodayProps) {
+export function TodayPage(props: TodayProps) {
+  const { date, onDateChange, request, onRequestDone } = props
+
   const viewModel = useTodayViewModel({
     date,
     onDateChange,

@@ -20,7 +20,9 @@ export interface DayPageProps {
  * Podsumowanie jednego dnia (widok w MVVM), otwierane z wykresu „Czas dzień po dniu”
  * w Raportach: sumy, oś dnia, podział na rodzaje pracy i zadania z notatkami.
  */
-export function DayPage({ date }: DayPageProps) {
+export function DayPage(props: DayPageProps) {
+  const { date } = props
+
   const messages = useMessages({ dictionary: dayViewMessages })
   const format = useFormat()
   const { locale } = useI18n()

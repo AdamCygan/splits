@@ -13,14 +13,17 @@ interface DirectivesProps {
   policy: string
 }
 
-const directives = ({ policy }: DirectivesProps) =>
-  Object.fromEntries(
+const directives = (props: DirectivesProps) => {
+  const { policy } = props
+
+  return Object.fromEntries(
     policy.split('; ').map((part) => {
       const [name, ...values] = part.split(' ')
 
       return [name, values]
     }),
   )
+}
 
 describe('Content-Security-Policy', () => {
   it('Should allow only our own scripts and the request nonce', () => {
@@ -85,9 +88,15 @@ describe('client IP', () => {
     headers: Record<string, string>
   }
 
-  const request = ({ headers }: RequestProps) => ({
-    header: (name: string) => headers[name],
-  })
+  const request = (props: RequestProps) => {
+    const { headers } = props
+
+    const header = (name: string) => headers[name]
+
+    return {
+      header,
+    }
+  }
 
   it.each([
     ['203.0.113.7', '203.0.113.7'],

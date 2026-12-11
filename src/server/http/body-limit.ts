@@ -29,10 +29,9 @@ export interface ReadBodyProps {
 }
 
 /** Czyta ciało jako tekst, przerywając po przekroczeniu limitu (bez wczytywania reszty). */
-export async function readBody({
-  request,
-  maxBytes = MAX_BODY_BYTES,
-}: ReadBodyProps): Promise<string> {
+export async function readBody(props: ReadBodyProps): Promise<string> {
+  const { request, maxBytes = MAX_BODY_BYTES } = props
+
   return Buffer.from(await readBytes({ request, maxBytes })).toString('utf8')
 }
 
@@ -42,10 +41,9 @@ export interface ReadBytesProps {
 }
 
 /** Czyta ciało jako bajty (np. zrzut ekranu), z tym samym limitem. */
-export async function readBytes({
-  request,
-  maxBytes = MAX_BODY_BYTES,
-}: ReadBytesProps): Promise<Uint8Array> {
+export async function readBytes(props: ReadBytesProps): Promise<Uint8Array> {
+  const { request, maxBytes = MAX_BODY_BYTES } = props
+
   if (!request.body) {
     return new Uint8Array()
   }

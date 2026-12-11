@@ -47,9 +47,11 @@ export interface FieldErrorsOfProps {
 }
 
 /** Błędy pól z API (klucze camelCase lub PascalCase) → mapa nazw pól formularza. */
-export function fieldErrorsOf({
-  failure,
-}: FieldErrorsOfProps): Record<string, Array<string>> {
+export function fieldErrorsOf(
+  props: FieldErrorsOfProps,
+): Record<string, Array<string>> {
+  const { failure } = props
+
   const out: Record<string, Array<string>> = {}
 
   for (const [key, messages] of Object.entries(failure.fieldErrors)) {

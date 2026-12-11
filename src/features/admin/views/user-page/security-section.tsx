@@ -12,7 +12,9 @@ import { UserDialog } from '#/features/admin/domain/admin'
  * Bezpieczeństwo konta: potwierdzenie i oczekująca zmiana e-maila, sposoby logowania,
  * 2FA (z wyłączeniem po utracie telefonu) i zalogowane urządzenia.
  */
-export function SecuritySection({ viewModel }: SectionProps) {
+export function SecuritySection(props: SectionProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: adminMessages }).user.security
   const user = viewModel.user
   if (!user) {
@@ -114,7 +116,9 @@ export function SecuritySection({ viewModel }: SectionProps) {
 }
 
 /** Zalogowane urządzenia z wylogowaniem pojedynczo albo wszystkich naraz. */
-function Devices({ viewModel }: SectionProps) {
+function Devices(props: SectionProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: adminMessages }).user.security
   const { tag } = useI18n()
 
@@ -122,11 +126,14 @@ function Devices({ viewModel }: SectionProps) {
     value: string
   }
 
-  const stamp = ({ value }: StampProps) =>
-    new Date(value).toLocaleString(tag, {
+  const stamp = (props: StampProps) => {
+    const { value } = props
+
+    return new Date(value).toLocaleString(tag, {
       dateStyle: 'medium',
       timeStyle: 'short',
     })
+  }
 
   const noSessions = viewModel.sessions.length === 0
 

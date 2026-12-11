@@ -17,7 +17,9 @@ interface ParseFilterProps {
 }
 
 /** Filtry skrzynki z adresu strony; domyślnie otwarte zgłoszenia. */
-const parseFilter = ({ search }: ParseFilterProps): AdminFeedbackFilter => {
+const parseFilter = (props: ParseFilterProps): AdminFeedbackFilter => {
+  const { search } = props
+
   const isAll = search.status === FeedbackInboxFilter.All
   const isStringInSTATUSFILTERS = STATUS_FILTERS.includes(String(search.status))
 

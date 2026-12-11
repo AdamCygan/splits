@@ -20,7 +20,9 @@ export interface OwnProjectProps {
   id: string
 }
 
-export async function ownProject({ transaction, scope, id }: OwnProjectProps) {
+export async function ownProject(props: OwnProjectProps) {
+  const { transaction, scope, id } = props
+
   const [row] = await transaction
     .select({ id: schema.projects.id })
     .from(schema.projects)
@@ -39,8 +41,10 @@ export interface ActiveProjectsProps {
   scope: Scope
 }
 
-export const activeProjects = ({ transaction, scope }: ActiveProjectsProps) =>
-  countRows({
+export const activeProjects = (props: ActiveProjectsProps) => {
+  const { transaction, scope } = props
+
+  return countRows({
     rows: transaction
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.projects)
@@ -51,6 +55,7 @@ export const activeProjects = ({ transaction, scope }: ActiveProjectsProps) =>
         ),
       ),
   })
+}
 
 interface ProjectIdentity {
   name: string
@@ -64,12 +69,9 @@ export interface AssertProjectUniqueProps {
   exceptId?: string
 }
 
-export async function assertProjectUnique({
-  transaction,
-  scope,
-  input,
-  exceptId,
-}: AssertProjectUniqueProps) {
+export async function assertProjectUnique(props: AssertProjectUniqueProps) {
+  const { transaction, scope, input, exceptId } = props
+
   const exceptIdFilter = exceptId ? ne(schema.projects.id, exceptId) : undefined
 
   const others = await transaction
@@ -96,20 +98,25 @@ interface FreeProjectSlotProps {
   scope: Scope
 }
 
-const freeProjectSlot = ({ transaction, scope }: FreeProjectSlotProps) =>
-  assertFreeSlot({
+const freeProjectSlot = (props: FreeProjectSlotProps) => {
+  const { transaction, scope } = props
+
+  return assertFreeSlot({
     userId: scope.userId,
     count: () => activeProjects({ transaction, scope }),
     limit: FREE_LIMITS.projects,
     code: FreeLimitCode.Projects,
   })
+}
 
 export interface ListProjectsProps {
   scope: Scope
 }
 
 /** Projekty konta, alfabetycznie. */
-export async function listProjects({ scope }: ListProjectsProps) {
+export async function listProjects(props: ListProjectsProps) {
+  const { scope } = props
+
   const rows = await database
     .select()
     .from(schema.projects)
@@ -125,7 +132,9 @@ export interface CreateProjectProps {
 }
 
 /** Nowy projekt (unikalna nazwa i klucz, limit planu Free). */
-export async function createProject({ scope, input }: CreateProjectProps) {
+export async function createProject(props: CreateProjectProps) {
+  const { scope, input } = props
+
   const row = await database.transaction(async (transaction) => {
     await freeProjectSlot({ transaction, scope })
     await assertProjectUnique({ transaction, scope, input })
@@ -146,7 +155,9 @@ export interface UpdateProjectProps {
   input: ProjectInput
 }
 
-export async function updateProject({ scope, id, input }: UpdateProjectProps) {
+export async function updateProject(props: UpdateProjectProps) {
+  const { scope, id, input } = props
+
   const row = await database.transaction(async (transaction) => {
     const isForeignProject = !(await ownProject({ transaction, scope, id }))
     if (isForeignProject) {
@@ -173,11 +184,9 @@ export interface SetProjectArchivedProps {
 }
 
 /** Archiwizacja albo przywrócenie; przywrócenie liczy się do limitu planu Free. */
-export async function setProjectArchived({
-  scope,
-  id,
-  archived,
-}: SetProjectArchivedProps) {
+export async function setProjectArchived(props: SetProjectArchivedProps) {
+  const { scope, id, archived } = props
+
   const mine = and(
     eq(schema.projects.id, id),
     inScope({ table: schema.projects, scope }),

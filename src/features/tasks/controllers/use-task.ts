@@ -25,7 +25,9 @@ export interface TaskPageProps {
  * ViewModel strony zadania: sesje zadania, wpisy z tych samych dni (do osi i przerw),
  * statystyki z domain/task-insights oraz akcje (zakończ, wznów, podsumowanie, notatki).
  */
-export function useTaskViewModel({ task, onRename }: TaskPageProps) {
+export function useTaskViewModel(props: TaskPageProps) {
+  const { task, onRename } = props
+
   const types = useQuery(taskTypesQuery).data ?? []
   const projects = useQuery(projectsQuery).data ?? []
   const sessions = useQuery({

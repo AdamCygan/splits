@@ -10,7 +10,9 @@ interface OpenPaletteProps {
   page: Page
 }
 
-async function openPalette({ page }: OpenPaletteProps) {
+async function openPalette(props: OpenPaletteProps) {
+  const { page } = props
+
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page.keyboard.press('Control+k')
   const palette = page.getByRole('dialog', { name: 'Search and commands' })

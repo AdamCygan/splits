@@ -8,7 +8,9 @@ export interface ErrorMessagesProps {
 }
 
 /** Błąd walidacji z TanStack Form (Zod zwraca obiekty z message) albo z serwera (string). */
-export function errorMessages({ errors }: ErrorMessagesProps): Array<string> {
+export function errorMessages(props: ErrorMessagesProps): Array<string> {
+  const { errors } = props
+
   const messages = errors
     .map((error) => {
       const isErrorString = typeof error === 'string'
@@ -39,13 +41,9 @@ interface TextFieldProps extends Omit<ComponentProps<typeof Input>, 'id'> {
 }
 
 /** Pole tekstowe z etykietą, podpowiedzią i błędami podpiętymi przez aria-describedby. */
-export function TextField({
-  label,
-  errors,
-  hint,
-  labelAction,
-  ...inputProps
-}: TextFieldProps) {
+export function TextField(props: TextFieldProps) {
+  const { label, errors, hint, labelAction, ...inputProps } = props
+
   const id = useId()
   const lengthItem = errors.length ? `${id}-error` : null
   const hintItem = hint ? `${id}-hint` : null
@@ -88,7 +86,9 @@ export interface FormAlertProps {
 }
 
 /** Komunikat dla całego formularza (np. zły login/hasło, brak połączenia). */
-export function FormAlert({ children }: FormAlertProps) {
+export function FormAlert(props: FormAlertProps) {
+  const { children } = props
+
   return (
     <div
       role="alert"

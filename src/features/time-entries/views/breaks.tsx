@@ -30,7 +30,9 @@ export interface BreakBarProps {
  * Pasek trwającej przerwy (zamiast paska timera): licznik, ile zostało z dziennego limitu
  * i „Koniec przerwy”, które od razu wznawia zadanie wstrzymane na jej czas.
  */
-export function BreakBar({ running }: BreakBarProps) {
+export function BreakBar(props: BreakBarProps) {
+  const { running } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
   const day = useBreakDay({ date: running.workDate })
@@ -134,7 +136,9 @@ export interface BreakTileProps {
 }
 
 /** Kafelek „Przerwy” na Dziś: ile wykorzystane z limitu, start przerwy i lista. */
-export function BreakTile({ date }: BreakTileProps) {
+export function BreakTile(props: BreakTileProps) {
+  const { date } = props
+
   const messages = useMessages({ dictionary: entriesMessages }).breaks
   const format = useFormat()
   const day = useBreakDay({ date })
@@ -206,7 +210,9 @@ export interface StartBreakButtonProps {
 }
 
 /** „Zacznij przerwę” w pasku nad dniem: tylko dziś i gdy przerwa nie trwa. */
-export function StartBreakButton({ date }: StartBreakButtonProps) {
+export function StartBreakButton(props: StartBreakButtonProps) {
+  const { date } = props
+
   const messages = useMessages({ dictionary: entriesMessages }).breaks
   const day = useBreakDay({ date })
   const start = useStartBreak()
@@ -233,7 +239,9 @@ interface BreaksDialogProps {
 }
 
 /** Lista przerw z dnia z poprawką, usuwaniem i dopisaniem zapomnianej przerwy. */
-function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
+function BreaksDialog(props: BreaksDialogProps) {
+  const { date, day, onClose } = props
+
   const messages = useMessages({ dictionary: entriesMessages }).breaks
   const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
@@ -269,7 +277,9 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
     workBreak: WorkBreak
   }
 
-  const startEditing = ({ workBreak }: StartEditingProps) => {
+  const startEditing = (props: StartEditingProps) => {
+    const { workBreak } = props
+
     setEditing(workBreak)
     setSubmitted(false)
     setFrom(workBreak.startTime ?? '')
@@ -281,7 +291,9 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
     workBreak: WorkBreak
   }
 
-  const label = ({ workBreak }: LabelProps) => {
+  const label = (props: LabelProps) => {
+    const { workBreak } = props
+
     const workBreakEndTime = workBreak.endTime
     const workBreakStartTime = workBreak.startTime
     const hasStartTimeAndHasEndTime = workBreakStartTime && workBreakEndTime

@@ -11,10 +11,13 @@ interface ToBlobProps {
   quality: number
 }
 
-const toBlob = ({ canvas, quality }: ToBlobProps) =>
-  new Promise<Blob | null>((resolve) =>
+const toBlob = (props: ToBlobProps) => {
+  const { canvas, quality } = props
+
+  return new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, 'image/jpeg', quality),
   )
+}
 
 export interface CompressScreenshotProps {
   file: Blob
@@ -24,9 +27,11 @@ export interface CompressScreenshotProps {
  * Zrzut w przeglądarce: zmniejszony do 1600 px i zapisany na nowo jako JPEG. Nowy plik nie ma
  * metadanych (np. położenia z telefonu) i mieści się w 1 MB. Null = to nie jest obraz.
  */
-export async function compressScreenshot({
-  file,
-}: CompressScreenshotProps): Promise<CompressedScreenshot | null> {
+export async function compressScreenshot(
+  props: CompressScreenshotProps,
+): Promise<CompressedScreenshot | null> {
+  const { file } = props
+
   const bitmap = await createImageBitmap(file).catch(() => null)
   if (!bitmap) {
     return null

@@ -15,7 +15,9 @@ export interface DayOffButtonProps {
 }
 
 /** Przycisk „Dzień wolny” w nagłówku Dziś (gdy wybrany dzień nie jest jeszcze wolny). */
-export function DayOffButton({ date }: DayOffButtonProps) {
+export function DayOffButton(props: DayOffButtonProps) {
+  const { date } = props
+
   const messages = useMessages({ dictionary: daysOffMessages })
   const day = useQuery(daysOffQuery({ from: date, to: date })).data?.[0]
   const [open, setOpen] = useState(false)
@@ -49,7 +51,9 @@ export interface DayOffBannerProps {
 }
 
 /** Baner na Dziś, gdy wybrany dzień jest wolny: rodzaj, notatka, zmiana albo usunięcie. */
-export function DayOffBanner({ date }: DayOffBannerProps) {
+export function DayOffBanner(props: DayOffBannerProps) {
+  const { date } = props
+
   const messages = useMessages({ dictionary: daysOffMessages })
   const day = useQuery(daysOffQuery({ from: date, to: date })).data?.[0]
   const [editing, setEditing] = useState(false)

@@ -21,15 +21,25 @@ export interface InScopeProps {
 }
 
 /** Warunek: wiersz należy do konta i do bieżącej przestrzeni. */
-export const inScope = ({ table, scope }: InScopeProps) =>
-  and(eq(table.userId, scope.userId), eq(table.workspaceId, scope.workspaceId))!
+export const inScope = (props: InScopeProps) => {
+  const { table, scope } = props
+
+  return and(
+    eq(table.userId, scope.userId),
+    eq(table.workspaceId, scope.workspaceId),
+  )!
+}
 
 export interface OwnerProps {
   scope: Scope
 }
 
 /** Kolumny właściciela dla nowego wiersza. */
-export const owner = ({ scope }: OwnerProps) => ({
-  userId: scope.userId,
-  workspaceId: scope.workspaceId,
-})
+export const owner = (props: OwnerProps) => {
+  const { scope } = props
+
+  return {
+    userId: scope.userId,
+    workspaceId: scope.workspaceId,
+  }
+}

@@ -17,7 +17,9 @@ export interface ClampWorkDateProps {
  * Dzień, który pokazuje strona Dziś: z adresu, ale nie z przyszłości i nie starszy niż
  * pozwala plan (Free: ostatnie `historyDays` dni). `minDate` null = bez limitu.
  */
-export function clampWorkDate({ date, today, minDate }: ClampWorkDateProps) {
+export function clampWorkDate(props: ClampWorkDateProps) {
+  const { date, today, minDate } = props
+
   const isUnknownOrFuture = !date || date > today
   if (isUnknownOrFuture) {
     return today
@@ -36,7 +38,9 @@ export interface HistoryStartProps {
 }
 
 /** Najstarszy dzień do dopisania wpisów przy limicie historii (null = bez limitu). */
-export const historyStart = ({ today, historyDays }: HistoryStartProps) => {
+export const historyStart = (props: HistoryStartProps) => {
+  const { today, historyDays } = props
+
   const noHistoryDays = historyDays === null
 
   const startDate = noHistoryDays
@@ -57,12 +61,9 @@ export interface DayTotalsProps {
  * Liczby nad listą dnia: czas, SP zrobione tego dnia (czas każdego zadania przeliczony skalą,
  * najwyżej SP zadania), wpisy i postęp do celu.
  */
-export function dayTotals({
-  entries,
-  types,
-  targetMinutes,
-  scale = [],
-}: DayTotalsProps) {
+export function dayTotals(props: DayTotalsProps) {
+  const { entries, types, targetMinutes, scale = [] } = props
+
   const minutes = entries.reduce(
     (sum, timeEntry) => sum + timeEntry.durationMinutes,
     0,
@@ -103,7 +104,9 @@ export interface WorkdayChangedProps {
 }
 
 /** Czy zapis zmienia coś w dniu pracy przestrzeni (wtedy pytamy, gdzie zastosować). */
-export function workdayChanged({ before, after }: WorkdayChangedProps) {
+export function workdayChanged(props: WorkdayChangedProps) {
+  const { before, after } = props
+
   return WORKSPACE_DAY_FIELDS.some(
     (field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]),
   )

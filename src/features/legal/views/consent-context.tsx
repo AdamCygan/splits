@@ -34,7 +34,9 @@ export interface ConsentProviderProps {
  * (ciasteczko czytane na serwerze), więc SSR i hydracja pokazują to samo.
  * Statystyki (PostHog) ładują się wyłącznie po zgodzie i wyłączają po jej wycofaniu.
  */
-export function ConsentProvider({ initial, children }: ConsentProviderProps) {
+export function ConsentProvider(props: ConsentProviderProps) {
+  const { initial, children } = props
+
   const [consent, setConsent] = useState(initial)
   const [settingsOpen, setSettingsOpen] = useState(false)
 

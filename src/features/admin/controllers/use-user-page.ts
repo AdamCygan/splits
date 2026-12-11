@@ -33,7 +33,9 @@ export interface UserPageViewModelProps {
  * ViewModel strony konta w panelu admina: dane, bezpieczeństwo, urządzenia, płatności
  * i historia zmian, z akcjami obsługi klienta. Każda akcja odświeża konto i dziennik.
  */
-export function useUserPageViewModel({ id }: UserPageViewModelProps) {
+export function useUserPageViewModel(props: UserPageViewModelProps) {
+  const { id } = props
+
   const messages = useMessages({ dictionary: adminMessages })
   const navigate = useNavigate()
   const me = useCurrentUser()
@@ -115,8 +117,11 @@ export function useUserPageViewModel({ id }: UserPageViewModelProps) {
     },
   })
   const revokeOne = useDataMutation({
-    callback: ({ sessionId }: SessionTarget) =>
-      adminApi.revokeSession(id, sessionId),
+    callback: (props: SessionTarget) => {
+      const { sessionId } = props
+
+      return adminApi.revokeSession(id, sessionId)
+    },
     options: {
       invalidate: refresh,
       success: (_unused, sessionTarget) =>

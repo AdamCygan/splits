@@ -16,14 +16,9 @@ export interface PanelProps {
  * Karta sekcji strony: nagłówek (h2 domyślnie), krótki opis i treść. Sekcja jest
  * nazwanym regionem (aria-labelledby), więc czytniki ekranu mogą do niej przeskoczyć.
  */
-export function Panel({
-  title,
-  lead,
-  level = 2,
-  headerExtra,
-  className,
-  children,
-}: PanelProps) {
+export function Panel(props: PanelProps) {
+  const { title, lead, level = 2, headerExtra, className, children } = props
+
   const id = useId()
   const isSectionHeading = level === 2
 

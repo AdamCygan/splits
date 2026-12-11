@@ -8,9 +8,9 @@ export interface OpenFeedbackProps {
 }
 
 /** Otwiera okno „Zgłoś problem / pomysł” z dowolnego miejsca (menu, paleta, strona Pomoc). */
-export function openFeedback({
-  kind = FeedbackKind.Bug,
-}: OpenFeedbackProps = {}) {
+export function openFeedback(props: OpenFeedbackProps = {}) {
+  const { kind = FeedbackKind.Bug } = props
+
   window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: kind }))
 }
 
@@ -19,7 +19,9 @@ export interface FeedbackRequestsProps {
 }
 
 /** Nasłuch na prośby o otwarcie okna zgłoszenia. */
-export function useFeedbackRequests({ onOpen }: FeedbackRequestsProps) {
+export function useFeedbackRequests(props: FeedbackRequestsProps) {
+  const { onOpen } = props
+
   useEffect(() => {
     const listener = (event: Event) =>
       onOpen((event as CustomEvent<FeedbackKind>).detail)

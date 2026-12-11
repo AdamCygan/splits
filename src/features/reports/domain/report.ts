@@ -80,7 +80,9 @@ export interface TaskGroupKeyProps {
 }
 
 /** Klucz zadania jak w `sameTask`: ten sam link, a bez linku ten sam typ i tytuł. */
-export function taskGroupKey({ entry }: TaskGroupKeyProps) {
+export function taskGroupKey(props: TaskGroupKeyProps) {
+  const { entry } = props
+
   const link = entry.link?.trim()
 
   const groupKey = link
@@ -95,7 +97,9 @@ export interface CountsSpProps {
 }
 
 /** SP liczą się w raporcie tylko dla typów, które mają SP (ukryte = zawsze bez SP). */
-export function countsSp({ requirement }: CountsSpProps) {
+export function countsSp(props: CountsSpProps) {
+  const { requirement } = props
+
   return requirement !== FieldRequirement.Hidden
 }
 
@@ -106,7 +110,9 @@ export interface SpForTypeProps {
 }
 
 /** Wartość SP do zapisania dla typu: typ bez SP zawsze dostaje null. */
-export function spForType({ type, value }: SpForTypeProps): number | null {
+export function spForType(props: SpForTypeProps): number | null {
+  const { type, value } = props
+
   const ignoresStoryPoints =
     !type || type.storyPointsRequirement === FieldRequirement.Hidden
   if (ignoresStoryPoints) {
@@ -132,10 +138,9 @@ export interface GroupTasksProps {
   types: ReadonlyArray<Pick<TaskType, 'id' | 'storyPointsRequirement'>>
 }
 
-export function groupTasks({
-  entries,
-  types,
-}: GroupTasksProps): Array<TaskRow> {
+export function groupTasks(props: GroupTasksProps): Array<TaskRow> {
+  const { entries, types } = props
+
   const requirement = new Map(
     types.map((type) => [type.id, type.storyPointsRequirement]),
   )
@@ -225,7 +230,9 @@ export interface TotalsOfProps {
   rows: ReadonlyArray<TaskRow>
 }
 
-export function totalsOf({ rows }: TotalsOfProps): ReportTotals {
+export function totalsOf(props: TotalsOfProps): ReportTotals {
+  const { rows } = props
+
   const withSp = rows.filter((taskRow) => taskRow.storyPoints !== null)
   const storyPoints = withSp.reduce(
     (sum, taskRow) => sum + taskRow.storyPoints!,
@@ -283,7 +290,9 @@ export interface ByTypeProps {
   typeOrder: ReadonlyArray<string>
 }
 
-export function byType({ rows, typeOrder }: ByTypeProps): Array<TypeRow> {
+export function byType(props: ByTypeProps): Array<TypeRow> {
+  const { rows, typeOrder } = props
+
   const map = new Map<string, TypeRow>()
 
   for (const taskRow of rows) {
@@ -310,7 +319,9 @@ export function byType({ rows, typeOrder }: ByTypeProps): Array<TypeRow> {
     id: string
   }
 
-  const order = ({ id }: OrderProps) => {
+  const order = (props: OrderProps) => {
+    const { id } = props
+
     const index = typeOrder.indexOf(id)
 
     const isUnlisted = index < 0
@@ -339,11 +350,9 @@ export interface SortRowsProps {
   direction: SortDir
 }
 
-export function sortRows({
-  rows,
-  by,
-  direction,
-}: SortRowsProps): Array<TaskRow> {
+export function sortRows(props: SortRowsProps): Array<TaskRow> {
+  const { rows, by, direction } = props
+
   const isAscDirection = direction === SortDir.Asc
 
   const sign = isAscDirection ? 1 : -1
@@ -352,7 +361,9 @@ export function sortRows({
     taskRow: TaskRow
   }
 
-  const value = ({ taskRow }: ValueProps) => {
+  const value = (props: ValueProps) => {
+    const { taskRow } = props
+
     const isStoryPoints = by === TaskSort.StoryPoints
     const isMinutes = by === TaskSort.Minutes
 
@@ -394,7 +405,9 @@ export interface NextSortProps {
 }
 
 /** Klik w nagłówek: ta sama kolumna odwraca kierunek, nowa startuje od naturalnego (tytuł A→Z, liczby malejąco). */
-export const nextSort = ({ sort, by }: NextSortProps): SortState => {
+export const nextSort = (props: NextSortProps): SortState => {
+  const { sort, by } = props
+
   const isSameColumn = sort.by === by
   const isAsc = sort.dir === SortDir.Asc
   const isTitle = by === TaskSort.Title
@@ -413,11 +426,10 @@ export interface WithElapsedProps {
 }
 
 /** Działający timer liczymy do teraz, żeby raport nie pokazywał 0 minut. */
-export const withElapsed = ({
-  entries,
-  now,
-}: WithElapsedProps): Array<TimeEntry> =>
-  entries.map((timeEntry) => {
+export const withElapsed = (props: WithElapsedProps): Array<TimeEntry> => {
+  const { entries, now } = props
+
+  return entries.map((timeEntry) => {
     const updatedTimeEntry = timeEntry.running
       ? {
           ...timeEntry,
@@ -429,6 +441,7 @@ export const withElapsed = ({
 
     return updatedTimeEntry
   })
+}
 
 // ---------- Okresy raportu ----------
 
@@ -485,11 +498,9 @@ const presetRanges: Record<
   }),
 }
 
-export function presetRange({
-  preset,
-  today,
-  weekStartsOn,
-}: PresetRangeProps): ReportRange {
+export function presetRange(props: PresetRangeProps): ReportRange {
+  const { preset, today, weekStartsOn } = props
+
   const week = startOfWeek({ value: today, weekStartsOn })
   const month = `${today.slice(0, 8)}01`
 
@@ -500,7 +511,9 @@ interface NextMonthProps {
   first: string
 }
 
-function nextMonth({ first }: NextMonthProps) {
+function nextMonth(props: NextMonthProps) {
+  const { first } = props
+
   const [year, month] = first.split('-').map(Number)
 
   const isDecember = month === 12
@@ -516,7 +529,9 @@ interface PreviousMonthProps {
   first: string
 }
 
-function previousMonth({ first }: PreviousMonthProps) {
+function previousMonth(props: PreviousMonthProps) {
+  const { first } = props
+
   const [year, month] = first.split('-').map(Number)
 
   const isJanuary = month === 1
@@ -561,7 +576,9 @@ export interface ReportRangeProps {
  * Daty raportu dla wybranego okresu, przycięte do historii planu (`oldest`, null = bez
  * limitu). `clamped` mówi, że część okresu jest poza planem (pokazujemy wtedy informację).
  */
-export function reportRange({ options }: ReportRangeProps): ClampedRange {
+export function reportRange(props: ReportRangeProps): ClampedRange {
+  const { options } = props
+
   const { period, sprint, oldest } = options
   const isCustom = period === CustomPeriod.Custom
 
@@ -589,7 +606,9 @@ export interface IsValidRangeProps {
 }
 
 /** Zakres jest poprawny, gdy obie daty istnieją, `from` ≤ `to` i nie przekracza roku. */
-export function isValidRange({ range }: IsValidRangeProps) {
+export function isValidRange(props: IsValidRangeProps) {
+  const { range } = props
+
   const isInvalidRange =
     !isValidDate({ value: range.from }) || !isValidDate({ value: range.to })
   if (isInvalidRange) {
@@ -615,7 +634,9 @@ export interface ReportCsvProps {
 }
 
 /** CSV raportu: separator przecinek, czas w minutach i godzinach dziesiętnych (do faktur i arkuszy). */
-export function reportCsv({ rows, labels }: ReportCsvProps): string {
+export function reportCsv(props: ReportCsvProps): string {
+  const { rows, labels } = props
+
   return toCsv({
     rows: [
       labels.head,

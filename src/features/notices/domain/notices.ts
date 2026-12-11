@@ -16,10 +16,11 @@ export interface AccountNoticesInput {
  * Komunikaty nad stroną panelu, od najważniejszego: nieudana płatność (Pro się wyłączy),
  * potem niepotwierdzony e-mail. Konto demo nie dostaje żadnego.
  */
-export function accountNotices({
-  user,
-  subscriptionStatus,
-}: AccountNoticesInput): Array<AccountNotice> {
+export function accountNotices(
+  props: AccountNoticesInput,
+): Array<AccountNotice> {
+  const { user, subscriptionStatus } = props
+
   if (user.isDemo) {
     return []
   }

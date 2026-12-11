@@ -15,7 +15,9 @@ export interface SectionProps {
 }
 
 /** Dane konta i liczniki, plan, rola administratora i blokada. */
-export function AccountSection({ viewModel }: SectionProps) {
+export function AccountSection(props: SectionProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: adminMessages })
   const account = messages.user.account
   const format = useFormat()
@@ -29,7 +31,9 @@ export function AccountSection({ viewModel }: SectionProps) {
     value: string | null
   }
 
-  const day = ({ value }: DayProps) => {
+  const day = (props: DayProps) => {
+    const { value } = props
+
     const dayText = value
       ? formatDate({ locale, date: new Date(value) })
       : messages.never

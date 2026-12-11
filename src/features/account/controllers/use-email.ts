@@ -24,7 +24,9 @@ export interface EmailViewModelProps {
  * ViewModel adresu e-mail: stan potwierdzenia, oczekująca zmiana (z anulowaniem),
  * ponowne wysłanie linku i okno zmiany adresu (hasło i kod 2FA, jeśli konto je ma).
  */
-export function useEmailViewModel({ user }: EmailViewModelProps) {
+export function useEmailViewModel(props: EmailViewModelProps) {
+  const { user } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).security
   const security = useQuery(securityQuery).data
   const [open, setOpen] = useState(false)

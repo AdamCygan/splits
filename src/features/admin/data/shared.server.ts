@@ -23,13 +23,9 @@ export interface LogProps {
 }
 
 /** Wpis w dzienniku zmian; `target` = null przy akcjach na wielu kontach. */
-export function log({
-  transaction,
-  admin,
-  target,
-  action,
-  detail = null,
-}: LogProps) {
+export function log(props: LogProps) {
+  const { transaction, admin, target, action, detail = null } = props
+
   return transaction.insert(adminActions).values({
     adminId: admin.id,
     adminEmail: admin.email,
@@ -44,7 +40,9 @@ export interface FindUserProps {
   id: string
 }
 
-export async function findUser({ id }: FindUserProps) {
+export async function findUser(props: FindUserProps) {
+  const { id } = props
+
   const isInvalidId = !z.uuid().safeParse(id).success
   if (isInvalidId) {
     throw notFound()
@@ -63,13 +61,13 @@ export interface RevokeAllSessionsProps {
   userId: string
 }
 
-export const revokeAllSessions = ({
-  transaction,
-  userId,
-}: RevokeAllSessionsProps) =>
-  transaction
+export const revokeAllSessions = (props: RevokeAllSessionsProps) => {
+  const { transaction, userId } = props
+
+  return transaction
     .update(refreshTokens)
     .set({ revokedAt: new Date() })
     .where(
       and(eq(refreshTokens.userId, userId), isNull(refreshTokens.revokedAt)),
     )
+}

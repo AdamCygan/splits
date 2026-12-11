@@ -58,7 +58,9 @@ export interface MarkSetupStepProps {
   step: SetupStep
 }
 
-export function markSetupStep({ step }: MarkSetupStepProps) {
+export function markSetupStep(props: MarkSetupStepProps) {
+  const { step } = props
+
   const steps = read()
   const isDone = steps.includes(step)
   if (isDone) {

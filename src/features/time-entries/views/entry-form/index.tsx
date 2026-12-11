@@ -21,16 +21,18 @@ export type { EntryFormProps } from '../../controllers/use-entry-form'
  * notatki, sposób podawania czasu); stan, walidacja i zapis są w `useEntryFormViewModel`,
  * a przejścia szkicu w `model.ts`.
  */
-export function EntryForm({
-  workDate,
-  entry,
-  formId,
-  hideSubmit,
-  focusNotes,
-  onSaved,
-  copyOf,
-  prefill,
-}: EntryFormProps) {
+export function EntryForm(props: EntryFormProps) {
+  const {
+    workDate,
+    entry,
+    formId,
+    hideSubmit,
+    focusNotes,
+    onSaved,
+    copyOf,
+    prefill,
+  } = props
+
   // Szkic startuje z domyślnymi wartościami typu, więc czekamy na typy, skalę i projekty.
   const isNotReady = !useEntryFormReady()
   if (isNotReady) {
@@ -62,6 +64,7 @@ export function EntryForm({
 }
 
 function EntryFormView(props: EntryFormProps) {
+  const { formId, focusNotes, hideSubmit } = props
   const viewModel = useEntryFormViewModel(props)
   const { messages } = viewModel
   if (!viewModel.type) {
@@ -82,7 +85,7 @@ function EntryFormView(props: EntryFormProps) {
   return (
     <>
       <form
-        id={props.formId}
+        id={formId}
         noValidate
         onSubmit={viewModel.submit}
         onKeyDown={viewModel.onKeyDown}
@@ -93,10 +96,10 @@ function EntryFormView(props: EntryFormProps) {
           <TaskFields viewModel={viewModel} />
           <TimeSection viewModel={viewModel} />
           <StoryPointsField viewModel={viewModel} />
-          <DetailFields viewModel={viewModel} focusNotes={props.focusNotes} />
+          <DetailFields viewModel={viewModel} focusNotes={focusNotes} />
           <OvertimeSection viewModel={viewModel} />
         </div>
-        {!props.hideSubmit && (
+        {!hideSubmit && (
           <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-5">
             <span className="hidden text-sm text-ink-soft sm:inline">
               {messages.form.saveHint}

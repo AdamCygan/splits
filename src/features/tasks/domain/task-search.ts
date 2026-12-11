@@ -18,8 +18,11 @@ export interface LikePatternProps {
 }
 
 /** Wzorzec ILIKE z tekstu użytkownika: % i _ są zwykłymi znakami. */
-export const likePattern = ({ query }: LikePatternProps) =>
-  `%${query.trim().replace(/[\\%_]/g, (character) => `\\${character}`)}%`
+export const likePattern = (props: LikePatternProps) => {
+  const { query } = props
+
+  return `%${query.trim().replace(/[\\%_]/g, (character) => `\\${character}`)}%`
+}
 
 export interface GroupSearchResultsProps {
   entries: ReadonlyArray<TimeEntry>
@@ -29,9 +32,11 @@ export interface GroupSearchResultsProps {
  * Wyniki wyszukiwania zadań: sesje zgrupowane jak w raportach (link albo typ + tytuł),
  * najświeższa sesja, łączny czas, czy zakończone i czy właśnie trwa. Najnowsze najpierw.
  */
-export function groupSearchResults({
-  entries,
-}: GroupSearchResultsProps): Array<TaskSearchResult> {
+export function groupSearchResults(
+  props: GroupSearchResultsProps,
+): Array<TaskSearchResult> {
+  const { entries } = props
+
   return aggregateTasks({ entries })
     .slice(0, TASK_SEARCH_LIMIT)
     .map(toSearchResult)
@@ -51,7 +56,9 @@ export interface SearchWordsProps {
 }
 
 /** Słowa zapytania (bez duplikatów, najwyżej 6), małymi literami. */
-export function searchWords({ query }: SearchWordsProps) {
+export function searchWords(props: SearchWordsProps) {
+  const { query } = props
+
   return [
     ...new Set(
       query
@@ -68,13 +75,16 @@ interface PlainProps {
 }
 
 /** Notatka jako zwykły tekst: bez znaczników Markdown, w jednej linii. */
-const plain = ({ note }: PlainProps) =>
-  note
+const plain = (props: PlainProps) => {
+  const { note } = props
+
+  return note
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/^\s*(?:[-*+]\s+\[[ xX]\]|[-*+]|\d+\.|#{1,6}|>)\s*/gm, '')
     .replace(/[*_`~]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
+}
 
 export interface NoteSnippetProps {
   note: string
@@ -82,7 +92,9 @@ export interface NoteSnippetProps {
 }
 
 /** Fragment notatki wokół pierwszego trafionego słowa, np. „…retry policy for 5xx…”. */
-export function noteSnippet({ note, words }: NoteSnippetProps) {
+export function noteSnippet(props: NoteSnippetProps) {
+  const { note, words } = props
+
   const text = plain({ note })
   const lower = text.toLocaleLowerCase()
   const at = words
@@ -118,11 +130,11 @@ export interface RankSearchResultsProps {
  * którejś sesji zadania. Najwyżej: wszystkie słowa w tytule, potem w tytule lub linku,
  * potem w notatkach; w ramach grupy najświeższe najpierw.
  */
-export function rankSearchResults({
-  entries,
-  query,
-  limit = 12,
-}: RankSearchResultsProps): Array<RankedSearchResult> {
+export function rankSearchResults(
+  props: RankSearchResultsProps,
+): Array<RankedSearchResult> {
+  const { entries, query, limit = 12 } = props
+
   const words = searchWords({ query })
   const hasNoWords = words.length === 0
   if (hasNoWords) {

@@ -19,7 +19,9 @@ export interface RequestMetaProps {
   context: Context
 }
 
-export function requestMeta({ context }: RequestMetaProps) {
+export function requestMeta(props: RequestMetaProps) {
+  const { context } = props
+
   const ip = clientIp({
     request: context.req,
     headerName: serverEnv.clientIpHeader,
@@ -41,10 +43,9 @@ export interface RespondWithSessionProps {
  * Ustawia oba ciasteczka sesji i zwraca odpowiedź bez tokenów (BFF).
  * SameSite=Strict: ciasteczka nie idą z żadnym żądaniem zaczętym na obcej stronie.
  */
-export function respondWithSession({
-  context,
-  opened,
-}: RespondWithSessionProps) {
+export function respondWithSession(props: RespondWithSessionProps) {
+  const { context, opened } = props
+
   const cookie = { httpOnly: true, secure, sameSite: 'Strict' } as const
 
   setCookie(context, ACCESS_COOKIE, opened.accessToken, {
@@ -66,7 +67,9 @@ export interface ClearSessionCookiesProps {
 }
 
 /** Wylogowanie w tej przeglądarce: znikają oba ciasteczka sesji. */
-export function clearSessionCookies({ context }: ClearSessionCookiesProps) {
+export function clearSessionCookies(props: ClearSessionCookiesProps) {
+  const { context } = props
+
   deleteCookie(context, ACCESS_COOKIE, { path: ACCESS_COOKIE_PATH, secure })
   deleteCookie(context, REFRESH_COOKIE, { path: REFRESH_COOKIE_PATH, secure })
 }
@@ -89,7 +92,9 @@ export interface SafeRedirectProps {
 }
 
 /** Tylko ścieżki w obrębie aplikacji (bez „//host”), żeby nikt nie zrobił z nas przekierowania na obcą stronę. */
-export const safeRedirect = ({ value }: SafeRedirectProps) => {
+export const safeRedirect = (props: SafeRedirectProps) => {
+  const { value } = props
+
   const isLocalPath = value && /^\/(?!\/)[\w\-./?=&%#]*$/.test(value)
 
   const redirect = isLocalPath ? value : '/app'

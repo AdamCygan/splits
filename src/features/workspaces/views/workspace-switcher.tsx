@@ -26,7 +26,9 @@ export interface WorkspaceMarkProps {
 }
 
 /** Znak przestrzeni: kwadrat w jej kolorze z pierwszą literą nazwy (dekoracja, nazwa jest obok). */
-export function WorkspaceMark({ workspace, className }: WorkspaceMarkProps) {
+export function WorkspaceMark(props: WorkspaceMarkProps) {
+  const { workspace, className } = props
+
   return (
     <span
       aria-hidden
@@ -49,7 +51,9 @@ export interface WorkspaceSwitcherProps {
  * Przełącznik przestrzeni na górze panelu: bieżąca przestrzeń, lista z skrótami
  * Alt+Shift+1…9, nowa przestrzeń i ustawienia. Jedno kliknięcie zmienia całą aplikację.
  */
-export function WorkspaceSwitcher({ compact = false }: WorkspaceSwitcherProps) {
+export function WorkspaceSwitcher(props: WorkspaceSwitcherProps) {
+  const { compact = false } = props
+
   const messages = useMessages({ dictionary: workspacesMessages })
   const { items, current, canCreate, shortcutOf } = useWorkspaces()
   const switchTo = useSwitchWorkspace()

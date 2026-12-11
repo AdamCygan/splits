@@ -168,7 +168,9 @@ interface ProjectDialogProps {
   onClose: () => void
 }
 
-function ProjectDialog({ project, onClose }: ProjectDialogProps) {
+function ProjectDialog(props: ProjectDialogProps) {
+  const { project, onClose } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).projects
   const app = useMessages({ dictionary: appMessages })
   const palette = usePalette()
@@ -436,7 +438,9 @@ interface TagDialogProps {
   onClose: () => void
 }
 
-function TagDialog({ tag, onClose }: TagDialogProps) {
+function TagDialog(props: TagDialogProps) {
+  const { tag, onClose } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).projects
   const app = useMessages({ dictionary: appMessages })
   const palette = usePalette()

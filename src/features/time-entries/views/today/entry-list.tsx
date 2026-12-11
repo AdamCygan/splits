@@ -16,7 +16,9 @@ export interface EntryListProps {
 }
 
 /** Wpisy dnia jako karty zadań i okna otwierane z nich (jedno naraz). */
-export function EntryList({ entries }: EntryListProps) {
+export function EntryList(props: EntryListProps) {
+  const { entries } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const app = useMessages({ dictionary: appMessages })
   const viewModel = useEntryListViewModel({ entries })

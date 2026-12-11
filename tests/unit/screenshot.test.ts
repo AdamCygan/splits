@@ -12,25 +12,36 @@ interface AsciiProps {
   text: string
 }
 
-const ascii = ({ text }: AsciiProps) =>
-  [...text].map((char) => char.charCodeAt(0))
+const ascii = (props: AsciiProps) => {
+  const { text } = props
+
+  return [...text].map((char) => char.charCodeAt(0))
+}
 
 interface Be32Props {
   value: number
 }
 
-const be32 = ({ value }: Be32Props) => [
-  (value >>> 24) & 0xff,
-  (value >>> 16) & 0xff,
-  (value >>> 8) & 0xff,
-  value & 0xff,
-]
+const be32 = (props: Be32Props) => {
+  const { value } = props
+
+  return [
+    (value >>> 24) & 0xff,
+    (value >>> 16) & 0xff,
+    (value >>> 8) & 0xff,
+    value & 0xff,
+  ]
+}
 
 interface Be16Props {
   value: number
 }
 
-const be16 = ({ value }: Be16Props) => [(value >>> 8) & 0xff, value & 0xff]
+const be16 = (props: Be16Props) => {
+  const { value } = props
+
+  return [(value >>> 8) & 0xff, value & 0xff]
+}
 
 interface PngChunkProps {
   name: string
@@ -38,15 +49,19 @@ interface PngChunkProps {
 }
 
 /** Fragment PNG: długość, nazwa, dane i (nieliczone tu) CRC. */
-const pngChunk = ({ name, data }: PngChunkProps) => [
-  ...be32({ value: data.length }),
-  ...ascii({ text: name }),
-  ...data,
-  0,
-  0,
-  0,
-  0,
-]
+const pngChunk = (props: PngChunkProps) => {
+  const { name, data } = props
+
+  return [
+    ...be32({ value: data.length }),
+    ...ascii({ text: name }),
+    ...data,
+    0,
+    0,
+    0,
+    0,
+  ]
+}
 
 interface PngProps {
   width: number
@@ -54,8 +69,10 @@ interface PngProps {
   extra?: Array<number>
 }
 
-const png = ({ width, height, extra = [] }: PngProps) =>
-  Uint8Array.from([
+const png = (props: PngProps) => {
+  const { width, height, extra = [] } = props
+
+  return Uint8Array.from([
     0x89,
     0x50,
     0x4e,
@@ -80,26 +97,28 @@ const png = ({ width, height, extra = [] }: PngProps) =>
     ...pngChunk({ name: 'IDAT', data: [1, 2, 3] }),
     ...pngChunk({ name: 'IEND', data: [] }),
   ])
+}
 
 interface JpegSegmentProps {
   marker: number
   data: Array<number>
 }
 
-const jpegSegment = ({ marker, data }: JpegSegmentProps) => [
-  0xff,
-  marker,
-  ...be16({ value: data.length + 2 }),
-  ...data,
-]
+const jpegSegment = (props: JpegSegmentProps) => {
+  const { marker, data } = props
+
+  return [0xff, marker, ...be16({ value: data.length + 2 }), ...data]
+}
 
 interface JpegProps {
   width: number
   height: number
 }
 
-const jpeg = ({ width, height }: JpegProps) =>
-  Uint8Array.from([
+const jpeg = (props: JpegProps) => {
+  const { width, height } = props
+
+  return Uint8Array.from([
     0xff,
     0xd8,
     ...jpegSegment({ marker: 0xe0, data: ascii({ text: 'JFIF\0' }) }),
@@ -126,6 +145,7 @@ const jpeg = ({ width, height }: JpegProps) =>
     0xff,
     0xd9,
   ])
+}
 
 describe('screenshots in bug reports', () => {
   it('Should read the type and size from the bytes, not the file name', () => {

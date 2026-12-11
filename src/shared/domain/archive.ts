@@ -8,9 +8,11 @@ export interface SplitArchivedProps<TItem extends Archivable> {
 }
 
 /** Aktywne i zarchiwizowane pozycje listy (rodzaje pracy, projekty, statusy). */
-export function splitArchived<TItem extends Archivable>({
-  items,
-}: SplitArchivedProps<TItem>) {
+export function splitArchived<TItem extends Archivable>(
+  props: SplitArchivedProps<TItem>,
+) {
+  const { items } = props
+
   const active = items.filter((archivable) => !archivable.archivedAt)
   const archived = items.filter((archivable) => archivable.archivedAt)
 
@@ -29,13 +31,15 @@ export interface SelectableProps<TItem extends Archivable> {
  * Pozycje do wyboru w formularzu: aktywne plus ta, którą edytowany wpis już ma
  * (zarchiwizowany projekt nie znika z edycji starego wpisu).
  */
-export const selectable = <TItem extends Archivable>({
-  items,
-  currentId,
-}: SelectableProps<TItem>) =>
-  items.filter((archivable) => {
+export const selectable = <TItem extends Archivable>(
+  props: SelectableProps<TItem>,
+) => {
+  const { items, currentId } = props
+
+  return items.filter((archivable) => {
     const noArchivedAtOrIsCurrent =
       !archivable.archivedAt || archivable.id === currentId
 
     return noArchivedAtOrIsCurrent
   })
+}

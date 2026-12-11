@@ -11,7 +11,9 @@ export interface PasswordCardProps {
 }
 
 /** Zmiana hasła albo ustawienie pierwszego (konto z Google). */
-export function PasswordCard({ hasPassword }: PasswordCardProps) {
+export function PasswordCard(props: PasswordCardProps) {
+  const { hasPassword } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).account
   const viewModel = usePasswordViewModel({ hasPassword })
 

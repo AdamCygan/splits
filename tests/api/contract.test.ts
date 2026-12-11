@@ -75,7 +75,9 @@ interface ValueProps<T> {
   promise: Promise<OkValue<T> | FailedValue>
 }
 
-async function value<T>({ promise }: ValueProps<T>): Promise<T> {
+async function value<T>(props: ValueProps<T>): Promise<T> {
+  const { promise } = props
+
   const result = await promise
   if (!result.ok) {
     throw new Error(`Expected success, got ${JSON.stringify(result.error)}`)
@@ -98,7 +100,9 @@ interface ErrorCodeProps {
 }
 
 /** Szczegółowy powód błędu (ApiFailure.reason), np. 'auth.username_taken'. */
-async function errorCode({ promise }: ErrorCodeProps) {
+async function errorCode(props: ErrorCodeProps) {
+  const { promise } = props
+
   const result = await promise
 
   expect(result.ok).toBe(false)
@@ -111,60 +115,70 @@ interface GoalsSprintProps {
 }
 
 /** Sprint z celami czasu (daty daleko w przyszłości, żeby nie wejść na kadencję). */
-const goalsSprint = ({ timeGoals }: GoalsSprintProps) => ({
-  name: 'Goals',
-  goal: null,
-  startsOn: '2031-03-01',
-  endsOn: '2031-03-14',
-  capacityStoryPoints: null,
-  timeGoals,
-})
+const goalsSprint = (props: GoalsSprintProps) => {
+  const { timeGoals } = props
+
+  return {
+    name: 'Goals',
+    goal: null,
+    startsOn: '2031-03-01',
+    endsOn: '2031-03-14',
+    capacityStoryPoints: null,
+    timeGoals,
+  }
+}
 
 interface DailyTemplateProps {
   taskTypeId: string
 }
 
 /** Codzienne spotkanie z różną godziną w poniedziałek i wtorek. */
-const dailyTemplate = ({
-  taskTypeId,
-}: DailyTemplateProps): QuickTemplateInput => ({
-  label: 'Daily',
-  taskTypeId,
-  title: 'Daily stand-up',
-  defaultDurationMinutes: 15,
-  storyPoints: null,
-  projectId: null,
-  askProject: false,
-  hotkey: null,
-  schedule: [
-    { day: 2, time: '09:30' },
-    { day: 1, time: '10:00' },
-  ],
-})
+const dailyTemplate = (props: DailyTemplateProps): QuickTemplateInput => {
+  const { taskTypeId } = props
+
+  return {
+    label: 'Daily',
+    taskTypeId,
+    title: 'Daily stand-up',
+    defaultDurationMinutes: 15,
+    storyPoints: null,
+    projectId: null,
+    askProject: false,
+    hotkey: null,
+    schedule: [
+      { day: 2, time: '09:30' },
+      { day: 1, time: '10:00' },
+    ],
+  }
+}
 
 interface OvertimeEntryProps {
   taskTypeId: string
 }
 
 /** Wpis z 90 minutami nadgodzin w 2,5-godzinnej pracy dodatkowej. */
-const overtimeEntry = ({ taskTypeId }: OvertimeEntryProps): TimeEntryInput => ({
-  taskTypeId,
-  projectId: null,
-  title: 'Checkout hotfix',
-  link: null,
-  storyPoints: null,
-  workDate: '2026-11-12',
-  startTime: '17:00',
-  endTime: '19:30',
-  durationMinutes: 150,
-  note: null,
-  overtimeMinutes: 90,
-  overtimeNote: '  Rolled back the cache change.  ',
-  estimateMinutes: null,
-  extensionMinutes: null,
-  extensionNote: null,
-  running: false,
-})
+const overtimeEntry = (props: OvertimeEntryProps): TimeEntryInput => {
+  const { taskTypeId } = props
+
+  return {
+    taskTypeId,
+    projectId: null,
+    title: 'Checkout hotfix',
+    link: null,
+    storyPoints: null,
+    workDate: '2026-11-12',
+    startTime: '17:00',
+    endTime: '19:30',
+    durationMinutes: 150,
+    note: null,
+    overtimeMinutes: 90,
+    overtimeNote: '  Rolled back the cache change.  ',
+    estimateMinutes: null,
+    extensionMinutes: null,
+    extensionNote: null,
+    running: false,
+  }
+}
 
 const extraWorkTypeId = async () =>
   (await value({ promise: data.taskTypes.list() })).find(
@@ -203,11 +217,14 @@ interface SetPlanProps {
   plan: PlanCode.Free | PlanCode.Pro
 }
 
-const setPlan = ({ plan }: SetPlanProps) =>
-  database
+const setPlan = (props: SetPlanProps) => {
+  const { plan } = props
+
+  return database
     .update(users)
     .set({ plan })
     .where(eq(users.email, `tester${stamp}${count}@example.com`))
+}
 
 describe('API contract (frontend adapter against the real server)', () => {
   it('Should reject a duplicate username and a wrong password', async () => {

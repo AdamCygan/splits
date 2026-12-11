@@ -6,16 +6,20 @@ export interface BlankTypeProps {
   titleLabel: string
 }
 
-export const blankType = ({ titleLabel }: BlankTypeProps): TaskTypeInput => ({
-  name: '',
-  color: '#8B5CF6',
-  titleLabel,
-  defaultTitle: '',
-  linkRequirement: FieldRequirement.Optional,
-  linkLabel: 'Link',
-  descriptionRequirement: FieldRequirement.Optional,
-  storyPointsRequirement: FieldRequirement.Optional,
-  defaultStoryPoints: null,
-  defaultTimeInput: TimeInputMode.Duration,
-  countsAsFocusWork: true,
-})
+export const blankType = (props: BlankTypeProps): TaskTypeInput => {
+  const { titleLabel } = props
+
+  return {
+    name: '',
+    color: '#8B5CF6',
+    titleLabel,
+    defaultTitle: '',
+    linkRequirement: FieldRequirement.Optional,
+    linkLabel: 'Link',
+    descriptionRequirement: FieldRequirement.Optional,
+    storyPointsRequirement: FieldRequirement.Optional,
+    defaultStoryPoints: null,
+    defaultTimeInput: TimeInputMode.Duration,
+    countsAsFocusWork: true,
+  }
+}

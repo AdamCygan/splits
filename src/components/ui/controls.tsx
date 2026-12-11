@@ -22,15 +22,10 @@ interface FieldProps {
   requiredLabel?: string
 }
 
-export function Field({
-  label,
-  hint,
-  error,
-  children,
-  className,
-  required,
-  requiredLabel,
-}: FieldProps) {
+export function Field(props: FieldProps) {
+  const { label, hint, error, children, className, required, requiredLabel } =
+    props
+
   const id = useId()
   const errorItem = error ? `${id}-error` : null
   const hintItem = hint ? `${id}-hint` : null
@@ -74,15 +69,13 @@ const controlBase =
   'w-full min-w-0 rounded-lg border border-input bg-surface text-base shadow-xs outline-none transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 aria-invalid:border-destructive disabled:opacity-50'
 
 /** Natywny <select>: najlepsza obsługa klawiatury, czytników ekranu i telefonów. */
-export function Select({
-  className,
-  children,
-  ...props
-}: ComponentProps<'select'>) {
+export function Select(props: ComponentProps<'select'>) {
+  const { className, children, ...rest } = props
+
   return (
     <div className="relative">
       <select
-        {...props}
+        {...rest}
         className={cn(
           controlBase,
           'h-11 cursor-pointer appearance-none pr-10 pl-3.5',
@@ -99,10 +92,12 @@ export function Select({
   )
 }
 
-export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
+export function Textarea(props: ComponentProps<'textarea'>) {
+  const { className, ...rest } = props
+
   return (
     <textarea
-      {...props}
+      {...rest}
       className={cn(controlBase, 'min-h-24 px-3.5 py-2.5', className)}
     />
   )
@@ -117,13 +112,9 @@ interface SwitchProps {
 }
 
 /** Przełącznik z etykietą i opisem — całe pole jest klikalne, Spacja przełącza. */
-export function Switch({
-  label,
-  description,
-  checked,
-  onCheckedChange,
-  disabled,
-}: SwitchProps) {
+export function Switch(props: SwitchProps) {
+  const { label, description, checked, onCheckedChange, disabled } = props
+
   const id = useId()
 
   const rootAriaDescribedby = description ? `${id}-desc` : undefined
@@ -173,14 +164,11 @@ interface CheckboxGroupProps<T extends string | number> {
 }
 
 /** Grupa checkboxów jako przyciski-pigułki (np. dni robocze). */
-export function CheckboxGroup<T extends string | number>({
-  legend,
-  hint,
-  error,
-  options,
-  value,
-  onChange,
-}: CheckboxGroupProps<T>) {
+export function CheckboxGroup<T extends string | number>(
+  props: CheckboxGroupProps<T>,
+) {
+  const { legend, hint, error, options, value, onChange } = props
+
   const id = useId()
 
   const fieldsetAriaDescribedby = error
@@ -254,12 +242,9 @@ export interface ColorPickerProps {
 }
 
 /** Wybór koloru jako grupa radio: każdy kolor ma nazwę dla czytnika ekranu. */
-export function ColorPicker({
-  legend,
-  value,
-  onChange,
-  swatches,
-}: ColorPickerProps) {
+export function ColorPicker(props: ColorPickerProps) {
+  const { legend, value, onChange, swatches } = props
+
   const id = useId()
 
   return (
@@ -310,7 +295,9 @@ export interface BadgeProps {
 }
 
 /** Plakietka statusu — zawsze z tekstem, kolor jest tylko dodatkiem. */
-export function Badge({ children, tone = 'neutral', className }: BadgeProps) {
+export function Badge(props: BadgeProps) {
+  const { children, tone = 'neutral', className } = props
+
   const tones = {
     neutral: 'bg-muted text-ink',
     success: 'bg-[color-mix(in_oklab,var(--wt-pair)_14%,white)] text-[#0b6b5b]',
@@ -339,7 +326,9 @@ export interface ColorDotProps {
 }
 
 /** Kolorowa kropka z tekstem obok (kolor nigdy nie jest jedyną informacją). */
-export function ColorDot({ color, className }: ColorDotProps) {
+export function ColorDot(props: ColorDotProps) {
+  const { color, className } = props
+
   return (
     <span
       aria-hidden

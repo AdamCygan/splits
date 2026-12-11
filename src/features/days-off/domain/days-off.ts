@@ -20,10 +20,9 @@ export interface GroupDaysOffProps {
  * Łączy dni wolne w zakresy: ten sam rodzaj i notatka, a między dniami tylko dni spoza
  * dni pracy (urlop pn–pt + pn–pt to jeden zakres przez weekend).
  */
-export function groupDaysOff({
-  days,
-  workingDays,
-}: GroupDaysOffProps): Array<DayOffRange> {
+export function groupDaysOff(props: GroupDaysOffProps): Array<DayOffRange> {
+  const { days, workingDays } = props
+
   const sorted = [...days].sort((left, right) =>
     left.date.localeCompare(right.date),
   )
@@ -58,11 +57,9 @@ export interface SprintAvailabilityProps {
 }
 
 /** Dni robocze sprintu, ile z nich to dni wolne (wg rodzaju) i ile zostaje do pracy. */
-export function sprintAvailability({
-  sprint,
-  workingDays,
-  daysOff,
-}: SprintAvailabilityProps) {
+export function sprintAvailability(props: SprintAvailabilityProps) {
+  const { sprint, workingDays, daysOff } = props
+
   const total = diffDays({ from: sprint.startsOn, to: sprint.endsOn }) + 1
   const dates = Array.from({ length: total }, (_unused, index) =>
     addDays({ value: sprint.startsOn, days: index }),

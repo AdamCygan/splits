@@ -11,7 +11,9 @@ export interface StatsPanelProps {
 }
 
 /** Liczby na górze: konta, aktywni (wg wpisów), płatne plany, przychód i problemy z płatnością. */
-export function StatsPanel({ stats }: StatsPanelProps) {
+export function StatsPanel(props: StatsPanelProps) {
+  const { stats } = props
+
   const messages = useMessages({ dictionary: adminMessages }).stats
   const format = useFormat()
   if (!stats) {
@@ -27,7 +29,9 @@ export function StatsPanel({ stats }: StatsPanelProps) {
     key: 'last30' | 'last365'
   }
 
-  const money = ({ key }: MoneyProps) => {
+  const money = (props: MoneyProps) => {
+    const { key } = props
+
     const amounts = stats.revenue.length
       ? stats.revenue
           .map((revenue) => format.money(revenue[key], revenue.currency))
@@ -141,7 +145,9 @@ interface SignupsProps {
 }
 
 /** Rejestracje z 14 dni jako małe słupki; dokładne liczby w podpisach i w title. */
-function Signups({ rows }: SignupsProps) {
+function Signups(props: SignupsProps) {
+  const { rows } = props
+
   const messages = useMessages({ dictionary: adminMessages }).stats
   const { locale } = useI18n()
   const days = Array.from({ length: 14 }, (_unused, index) =>
@@ -157,8 +163,10 @@ function Signups({ rows }: SignupsProps) {
     count: number
   }
 
-  const label = ({ day, count }: LabelProps) =>
-    fmt({
+  const label = (props: LabelProps) => {
+    const { day, count } = props
+
+    return fmt({
       template: messages.signupsDay,
       variables: {
         date: formatDate({
@@ -169,6 +177,7 @@ function Signups({ rows }: SignupsProps) {
         n: count,
       },
     })
+  }
 
   return (
     <figure className="mt-3 rounded-2xl border border-line bg-surface px-4 py-3 sm:px-5">

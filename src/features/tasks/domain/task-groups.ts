@@ -24,7 +24,9 @@ export interface IsLaterSessionProps {
 }
 
 /** Czy sesja `a` jest późniejsza od `b`: dzień, potem godzina startu, potem kolejność dodania. */
-export const isLaterSession = ({ entry, otherEntry }: IsLaterSessionProps) => {
+export const isLaterSession = (props: IsLaterSessionProps) => {
+  const { entry, otherEntry } = props
+
   const daysDiffer = entry.workDate !== otherEntry.workDate
   const startsDiffer = (entry.startTime ?? '') !== (otherEntry.startTime ?? '')
 
@@ -42,9 +44,11 @@ export interface GroupEntriesByTaskProps {
 }
 
 /** Sesje pogrupowane po zadaniu, w kolejności pierwszego wystąpienia. */
-export function groupEntriesByTask({
-  entries,
-}: GroupEntriesByTaskProps): Map<string, Array<TimeEntry>> {
+export function groupEntriesByTask(
+  props: GroupEntriesByTaskProps,
+): Map<string, Array<TimeEntry>> {
+  const { entries } = props
+
   const groups = new Map<string, Array<TimeEntry>>()
 
   for (const timeEntry of entries) {
@@ -65,9 +69,11 @@ export interface AggregateTasksProps {
 }
 
 /** Zadania z sesji, od ostatnio ruszanego. */
-export function aggregateTasks({
-  entries,
-}: AggregateTasksProps): Array<TaskAggregate> {
+export function aggregateTasks(
+  props: AggregateTasksProps,
+): Array<TaskAggregate> {
+  const { entries } = props
+
   return [...groupEntriesByTask({ entries })]
     .map(([key, sessions]) => {
       const latest = sessions.reduce((accumulator, timeEntry) => {
@@ -138,28 +144,34 @@ export interface DayTaskGroupsProps {
  * Wpisy dnia pogrupowane w zadania (ten sam link albo typ i tytuł). Sesje w zadaniu idą
  * chronologicznie, a zadania od ostatnio ruszanego (działające na górze).
  */
-export function dayTaskGroups({
-  entries,
-}: DayTaskGroupsProps): Array<DayTaskGroup> {
+export function dayTaskGroups(props: DayTaskGroupsProps): Array<DayTaskGroup> {
+  const { entries } = props
+
   interface OrderProps {
     timeEntry: TimeEntry
   }
 
-  const order = ({ timeEntry }: OrderProps) =>
-    `${timeEntry.startTime ?? '99:99'}|${timeEntry.createdAt}`
+  const order = (props: OrderProps) => {
+    const { timeEntry } = props
+
+    return `${timeEntry.startTime ?? '99:99'}|${timeEntry.createdAt}`
+  }
 
   interface LastAddedProps {
     list: ReadonlyArray<TimeEntry>
   }
 
-  const lastAdded = ({ list }: LastAddedProps) =>
-    list.reduce((max, timeEntry) => {
+  const lastAdded = (props: LastAddedProps) => {
+    const { list } = props
+
+    return list.reduce((max, timeEntry) => {
       const isNewer = timeEntry.createdAt > max
 
       const largerCreatedAt = isNewer ? timeEntry.createdAt : max
 
       return largerCreatedAt
     }, '')
+  }
 
   return [...groupEntriesByTask({ entries })]
     .map(([key, list]) => {

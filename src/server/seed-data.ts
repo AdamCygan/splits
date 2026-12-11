@@ -301,11 +301,9 @@ export interface SeedWorkspaceProps {
  * Dane startowe nowego konta: typy pracy, statusy, skala SP, kadencja sprintów i ustawienia.
  * `withSamples` dokłada przykładowe projekty, szablony i wpisy (testy e2e, zrzuty ekranu).
  */
-export function seedWorkspace({
-  locale,
-  withSamples,
-  timezone = 'UTC',
-}: SeedWorkspaceProps): Workspace {
+export function seedWorkspace(props: SeedWorkspaceProps): Workspace {
+  const { locale, withSamples, timezone = 'UTC' } = props
+
   const localizedNames = names[locale]
   const today = todayIn({ timeZone: timezone })
 
@@ -315,7 +313,9 @@ export function seedWorkspace({
     patch: Partial<TaskType>
   }
 
-  const type = ({ kind, sortOrder, patch }: TypeProps): TaskType => {
+  const type = (props: TypeProps): TaskType => {
+    const { kind, sortOrder, patch } = props
+
     const isRequiredDefaultSpRequirement =
       defaultSpRequirement[kind] === FieldRequirement.Required
 
@@ -554,16 +554,18 @@ interface SampleEntriesProps {
 }
 
 /** Przykładowy dzień w koncie demo: każdy rodzaj pracy, część wpisów z notatkami. */
-function sampleEntries({
-  history,
-  texts,
-  past,
-  overtimeNote,
-  ranOverNote,
-  types,
-  projects,
-  workDate,
-}: SampleEntriesProps): Array<TimeEntry> {
+function sampleEntries(props: SampleEntriesProps): Array<TimeEntry> {
+  const {
+    history,
+    texts,
+    past,
+    overtimeNote,
+    ranOverNote,
+    types,
+    projects,
+    workDate,
+  } = props
+
   const plan: Array<
     [
       kind: number,
@@ -668,7 +670,9 @@ function sampleEntries({
     count: number
   }
 
-  const workdaysBack = ({ count }: WorkdaysBackProps) => {
+  const workdaysBack = (props: WorkdaysBackProps) => {
+    const { count } = props
+
     let date = workDate
 
     for (let left = count; left > 0;) {

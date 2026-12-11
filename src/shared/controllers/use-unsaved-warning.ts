@@ -5,7 +5,9 @@ export interface UnsavedWarningProps {
 }
 
 /** Ostrzega przed opuszczeniem strony z niezapisanymi zmianami (zamknięcie karty). */
-export function useUnsavedWarning({ dirty }: UnsavedWarningProps) {
+export function useUnsavedWarning(props: UnsavedWarningProps) {
+  const { dirty } = props
+
   useEffect(() => {
     if (!dirty) {
       return

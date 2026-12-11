@@ -36,7 +36,9 @@ export interface RegisterOptions {
 }
 
 /** Rejestracja: walidacja, konto w API, sesja, zdarzenie analityki i dalszy krok. */
-export function useRegister({ next, interval }: RegisterOptions) {
+export function useRegister(props: RegisterOptions) {
+  const { next, interval } = props
+
   const navigate = useNavigate()
   const messages = useMessages({ dictionary: authMessages })
   const { locale } = useI18n()

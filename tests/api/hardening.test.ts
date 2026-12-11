@@ -14,7 +14,9 @@ interface EntryWithLinkProps {
   link: string
 }
 
-async function entryWithLink({ link }: EntryWithLinkProps) {
+async function entryWithLink(props: EntryWithLinkProps) {
+  const { link } = props
+
   const { apiClient } = await registered()
   const types = await apiClient.get<Array<TaskTypeBody>>('/task-types')
   const task = types.body.find((taskType) => taskType.kind === 'task')!

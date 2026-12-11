@@ -17,7 +17,9 @@ export interface UpdateTaskOptions {
 }
 
 /** Zmiana tytułu, linku, projektu i SP we wszystkich sesjach zadania. */
-export function useUpdateTask({ task, onSaved }: UpdateTaskOptions) {
+export function useUpdateTask(props: UpdateTaskOptions) {
+  const { task, onSaved } = props
+
   const messages = useMessages({ dictionary: entriesMessages }).task
 
   return useDataMutation({
@@ -35,7 +37,9 @@ export interface RemoveSessionProps {
 }
 
 /** Usunięcie jednej sesji zadania. */
-export function useRemoveSession({ onRemoved }: RemoveSessionProps) {
+export function useRemoveSession(props: RemoveSessionProps) {
+  const { onRemoved } = props
+
   const messages = useMessages({ dictionary: entriesMessages }).task
 
   return useDataMutation({
@@ -54,7 +58,9 @@ export interface SaveExtensionOptions {
 }
 
 /** Zapis dodatkowego czasu (spotkanie przeciągnęło się) albo jego usunięcie. */
-export function useSaveExtension({ entryId, onSaved }: SaveExtensionOptions) {
+export function useSaveExtension(props: SaveExtensionOptions) {
+  const { entryId, onSaved } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
 

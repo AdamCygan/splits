@@ -36,7 +36,9 @@ export interface ApplyOfProps {
  */
 
 /** ?apply=all|this z adresu żądania (brak = tylko bieżąca przestrzeń). */
-export function applyOf({ context }: ApplyOfProps): ApplyTarget | undefined {
+export function applyOf(props: ApplyOfProps): ApplyTarget | undefined {
+  const { context } = props
+
   const value = context.req.query('apply')
 
   const isApplyTargetValue = isApplyTarget(value)
@@ -53,11 +55,9 @@ export interface InTargetsProps<T> {
 }
 
 /** Wykonuje `op` w każdej docelowej przestrzeni (bieżąca pierwsza, jej wynik wraca). */
-export async function inTargets<T>({
-  scope,
-  apply,
-  operation,
-}: InTargetsProps<T>) {
+export async function inTargets<T>(props: InTargetsProps<T>) {
+  const { scope, apply, operation } = props
+
   const targets = await applyTargets({
     transaction: database,
     scope,
@@ -77,7 +77,9 @@ interface BestEffortProps {
 }
 
 /** Zapis w innej przestrzeni: błąd reguł (konflikt, walidacja) pomija tylko tę przestrzeń. */
-async function bestEffort({ operation }: BestEffortProps) {
+async function bestEffort(props: BestEffortProps) {
+  const { operation } = props
+
   try {
     await operation()
   } catch (error) {
@@ -92,7 +94,9 @@ interface IsRuleErrorProps {
   error: unknown
 }
 
-const isRuleError = ({ error }: IsRuleErrorProps) => {
+const isRuleError = (props: IsRuleErrorProps) => {
+  const { error } = props
+
   const isBrokenRule = error instanceof ApiError && !isServerSide(error.code)
   const postgresCode = (error as ErrorWithCode).code
 
@@ -121,11 +125,9 @@ export interface SnapshotProps {
   id: string
 }
 
-export async function snapshot({
-  kind,
-  scope,
-  id,
-}: SnapshotProps): Promise<Snapshot | null> {
+export async function snapshot(props: SnapshotProps): Promise<Snapshot | null> {
+  const { kind, scope, id } = props
+
   const row = await sourceRow({ transaction: database, kind, scope, id })
   if (!row) {
     return null
@@ -170,8 +172,11 @@ interface OneProps<TRow> {
   rows: Promise<Array<TRow>>
 }
 
-const one = <TRow>({ rows }: OneProps<TRow>) =>
-  rows.then((resultRows) => resultRows[0] ?? null)
+const one = <TRow>(props: OneProps<TRow>) => {
+  const { rows } = props
+
+  return rows.then((resultRows) => resultRows[0] ?? null)
+}
 
 /** Rejestr: rodzaj elementu → odczyt jego wiersza w przestrzeni źródłowej. */
 const sourceRowReaders: Record<MirrorKind, SourceRowReader> = {
@@ -222,7 +227,9 @@ const sourceRowReaders: Record<MirrorKind, SourceRowReader> = {
     }),
 }
 
-function sourceRow({ transaction, kind, scope, id }: SourceRowProps) {
+function sourceRow(props: SourceRowProps) {
+  const { transaction, kind, scope, id } = props
+
   return sourceRowReaders[kind]({ transaction, scope, id })
 }
 
@@ -239,14 +246,9 @@ export interface MirroredProps<T> {
  * Zmiana albo nowy element: po zapisie w bieżącej przestrzeni (`op`) kopiuje jego stan do
  * pozostałych. `idOf` wskazuje element w wyniku (nowy element nie ma id przed zapisem).
  */
-export async function mirrored<T>({
-  scope,
-  apply,
-  kind,
-  id,
-  operation,
-  idOf = () => id!,
-}: MirroredProps<T>) {
+export async function mirrored<T>(props: MirroredProps<T>) {
+  const { scope, apply, kind, id, operation, idOf = () => id! } = props
+
   const isSingleWorkspace = apply !== ApplyPreference.All
   if (isSingleWorkspace) {
     return operation()
@@ -290,13 +292,11 @@ export interface RemovedEverywhereProps {
 }
 
 /** Usunięcie: po usunięciu w bieżącej przestrzeni usuwa odpowiedniki w pozostałych. */
-export async function removedEverywhere({
-  scope,
-  apply,
-  kind,
-  id,
-  operation,
-}: RemovedEverywhereProps): Promise<void> {
+export async function removedEverywhere(
+  props: RemovedEverywhereProps,
+): Promise<void> {
+  const { scope, apply, kind, id, operation } = props
+
   const isSingleWorkspace = apply !== ApplyPreference.All
   if (isSingleWorkspace) {
     await operation(scope, id)
@@ -340,12 +340,9 @@ interface CounterpartProps {
   before: Snapshot
 }
 
-async function counterpart({
-  transaction,
-  kind,
-  target,
-  before,
-}: CounterpartProps): Promise<RowId | null> {
+async function counterpart(props: CounterpartProps): Promise<RowId | null> {
+  const { transaction, kind, target, before } = props
+
   const isSprints = kind === 'sprints'
   if (isSprints) {
     const rows = await transaction
@@ -397,14 +394,9 @@ interface MirrorIntoProps {
   before: Snapshot | null
 }
 
-async function mirrorInto({
-  transaction,
-  kind,
-  from,
-  to,
-  id,
-  before,
-}: MirrorIntoProps) {
+async function mirrorInto(props: MirrorIntoProps) {
+  const { transaction, kind, from, to, id, before } = props
+
   const source = await sourceRow({ transaction, kind, scope: from, id })
   if (!source) {
     return
@@ -444,12 +436,9 @@ interface MirrorWriterProps {
 }
 
 /** Typ pracy: aktualizacja odpowiednika albo nowy typ na końcu listy. */
-async function mirrorWorkType({
-  transaction,
-  source,
-  match,
-  to,
-}: MirrorWriterProps) {
+async function mirrorWorkType(props: MirrorWriterProps) {
+  const { transaction, source, match, to } = props
+
   const sourceTaskType = source as typeof schema.taskTypes.$inferSelect
   const {
     id: _id,
@@ -477,12 +466,9 @@ async function mirrorWorkType({
 }
 
 /** Status: bez osierocenia kategorii i z jednym domyślnym statusem. */
-async function mirrorStatus({
-  transaction,
-  source,
-  match,
-  to,
-}: MirrorWriterProps) {
+async function mirrorStatus(props: MirrorWriterProps) {
+  const { transaction, source, match, to } = props
+
   const sourceStatus = source as typeof schema.taskStatuses.$inferSelect
   const {
     id: _id,
@@ -537,12 +523,9 @@ async function mirrorStatus({
 }
 
 /** Tag: aktualizacja odpowiednika albo nowy tag. */
-async function mirrorTag({
-  transaction,
-  source,
-  match,
-  to,
-}: MirrorWriterProps) {
+async function mirrorTag(props: MirrorWriterProps) {
+  const { transaction, source, match, to } = props
+
   const sourceTag = source as typeof schema.tags.$inferSelect
   const {
     id: _id,
@@ -563,13 +546,9 @@ async function mirrorTag({
 }
 
 /** Sprint: cele czasu na typach z przestrzeni docelowej, bez nachodzenia na inne sprinty. */
-async function mirrorSprint({
-  transaction,
-  source,
-  match,
-  from,
-  to,
-}: MirrorWriterProps) {
+async function mirrorSprint(props: MirrorWriterProps) {
+  const { transaction, source, match, from, to } = props
+
   const sourceSprint = source as typeof schema.sprints.$inferSelect
   const {
     id: _id,
@@ -636,7 +615,9 @@ interface NextOrderProps {
   scope: Scope
 }
 
-async function nextOrder({ transaction, table, scope }: NextOrderProps) {
+async function nextOrder(props: NextOrderProps) {
+  const { transaction, table, scope } = props
+
   const [row] = await transaction
     .select({ n: sql<number>`coalesce(max(${table.sortOrder}) + 1, 0)::int` })
     .from(table as typeof schema.taskStatuses)

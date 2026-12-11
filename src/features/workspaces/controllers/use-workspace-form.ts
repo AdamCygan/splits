@@ -23,15 +23,22 @@ interface NextColorProps {
 }
 
 /** Kolor nowej przestrzeni: pierwszy z palety, którego jeszcze nie używa żadna przestrzeń. */
-const nextColor = ({ used }: NextColorProps) =>
-  PALETTE.find((swatch) => !used.includes(swatch.value))?.value ??
-  PALETTE[0].value
+const nextColor = (props: NextColorProps) => {
+  const { used } = props
+
+  return (
+    PALETTE.find((swatch) => !used.includes(swatch.value))?.value ??
+    PALETTE[0].value
+  )
+}
 
 /**
  * Formularz przestrzeni: nazwa, kolor, a dla nowej także źródło kopii i co skopiować.
  * Nowa przestrzeń od razu staje się bieżącą.
  */
-export function useWorkspaceForm({ workspace, onDone }: WorkspaceFormOptions) {
+export function useWorkspaceForm(props: WorkspaceFormOptions) {
+  const { workspace, onDone } = props
+
   const messages = useMessages({ dictionary: workspacesMessages }).dialog
   const { items, current } = useWorkspaces()
   const actions = useWorkspaceActions()

@@ -45,8 +45,11 @@ export interface IsActiveProps {
   status: string
 }
 
-export const isActive = ({ status }: IsActiveProps) =>
-  (ACTIVE as ReadonlyArray<string>).includes(status)
+export const isActive = (props: IsActiveProps) => {
+  const { status } = props
+
+  return (ACTIVE as ReadonlyArray<string>).includes(status)
+}
 
 export interface SyncSubscriptionProps {
   transaction: Tx
@@ -55,11 +58,9 @@ export interface SyncSubscriptionProps {
 }
 
 /** Kopia subskrypcji ze Stripe w bazie + przeliczenie planu użytkownika. */
-export async function syncSubscription({
-  transaction,
-  subscription,
-  knownUserId,
-}: SyncSubscriptionProps) {
+export async function syncSubscription(props: SyncSubscriptionProps) {
+  const { transaction, subscription, knownUserId } = props
+
   const subscriptionCustomer = subscription.customer
   const isCustomerString = typeof subscriptionCustomer === 'string'
 
@@ -133,10 +134,9 @@ export interface RecomputePlanProps {
 }
 
 /** Plan = najlepsza aktywna subskrypcja; Lifetime (dawne zakupy) zostaje na zawsze. */
-export async function recomputePlan({
-  transaction,
-  userId,
-}: RecomputePlanProps) {
+export async function recomputePlan(props: RecomputePlanProps) {
+  const { transaction, userId } = props
+
   const [user] = await transaction
     .select({ plan: users.plan })
     .from(users)
@@ -170,7 +170,9 @@ export interface LatestSubscriptionProps {
   userId: string
 }
 
-export async function latestSubscription({ userId }: LatestSubscriptionProps) {
+export async function latestSubscription(props: LatestSubscriptionProps) {
+  const { userId } = props
+
   const [row] = await database
     .select()
     .from(subscriptions)
@@ -186,7 +188,9 @@ export interface CustomerForProps {
 }
 
 /** Klient Stripe dla konta: tworzony raz, z e-mailem i id użytkownika w metadanych. */
-export async function customerFor({ user }: CustomerForProps) {
+export async function customerFor(props: CustomerForProps) {
+  const { user } = props
+
   const savedCustomer = user.stripeCustomerId
     ? await existingCustomer({ customerId: user.stripeCustomerId })
     : null
@@ -220,7 +224,9 @@ interface ExistingCustomerProps {
  * Zapisany klient, o ile istnieje w bieżącym trybie Stripe. Tryb testowy i live mają
  * osobnych klientów: po przejściu na klucze live klient z testów zostaje zastąpiony nowym.
  */
-async function existingCustomer({ customerId }: ExistingCustomerProps) {
+async function existingCustomer(props: ExistingCustomerProps) {
+  const { customerId } = props
+
   const customer = await stripe()
     .customers.retrieve(customerId)
     .catch((error: unknown) => {
@@ -254,7 +260,9 @@ export interface ListInvoicesProps {
 }
 
 /** Faktury klienta Stripe (ostatnie 24); bez płatności albo bez klienta pusta lista. */
-export async function listInvoices({ customerId }: ListInvoicesProps) {
+export async function listInvoices(props: ListInvoicesProps) {
+  const { customerId } = props
+
   const cannotListInvoices = !billingEnabled() || !customerId
   if (cannotListInvoices) {
     return []
@@ -284,7 +292,9 @@ export interface StripeCustomerUrlProps {
 }
 
 /** Karta klienta w panelu Stripe (tryb testowy dla kluczy sk_test/rk_test). */
-export function stripeCustomerUrl({ customerId }: StripeCustomerUrlProps) {
+export function stripeCustomerUrl(props: StripeCustomerUrlProps) {
+  const { customerId } = props
+
   const key = serverEnv.stripe?.secretKey
   const isNotConfigured = !key || !customerId
   if (isNotConfigured) {
@@ -306,7 +316,9 @@ export interface RecordChargeProps {
  * Wpłata do statystyk przychodu: zapłacona kwota i zwroty z obciążenia Stripe. To samo
  * obciążenie przychodzi przy zapłacie i przy każdym zwrocie, więc zapis jest idempotentny.
  */
-export async function recordCharge({ charge }: RecordChargeProps) {
+export async function recordCharge(props: RecordChargeProps) {
+  const { charge } = props
+
   const isNotSucceeded = charge.status !== 'succeeded'
   if (isNotSucceeded) {
     return
@@ -368,7 +380,9 @@ export interface EndAfterRefundProps {
  * nadal miałby Pro, a za rok Stripe obciążyłby go ponownie. Częściowy zwrot (rabat, gest
  * dobrej woli) niczego nie zmienia.
  */
-export async function endAfterRefund({ charge }: EndAfterRefundProps) {
+export async function endAfterRefund(props: EndAfterRefundProps) {
+  const { charge } = props
+
   const { customer } = charge
   const isNotRefunded = !charge.refunded || !customer
   if (isNotRefunded) {
@@ -409,7 +423,9 @@ export interface GetBillingStatusProps {
 }
 
 /** Stan planu i subskrypcji do strony „Plan” i koszyka. */
-export async function getBillingStatus({ user }: GetBillingStatusProps) {
+export async function getBillingStatus(props: GetBillingStatusProps) {
+  const { user } = props
+
   const subscription = await latestSubscription({ userId: user.id })
 
   const enabled = billingEnabled()
@@ -436,7 +452,9 @@ export interface GetInvoicesProps {
 }
 
 /** Faktury i paragony ze Stripe (ostatnie 24), z linkami do PDF i strony płatności. */
-export async function getInvoices({ user }: GetInvoicesProps) {
+export async function getInvoices(props: GetInvoicesProps) {
+  const { user } = props
+
   return await listInvoices({ customerId: user.stripeCustomerId })
 }
 
@@ -447,11 +465,9 @@ export interface OpenCheckoutProps {
 }
 
 /** Koszyk → Stripe Checkout: subskrypcja Pro płatna z góry za miesiąc albo za rok. */
-export async function openCheckout({
-  user,
-  plan,
-  interval,
-}: OpenCheckoutProps) {
+export async function openCheckout(props: OpenCheckoutProps) {
+  const { user, plan, interval } = props
+
   assertNotDemo({ user })
   const isBillingDisabled = !billingEnabled()
   if (isBillingDisabled) {
@@ -524,7 +540,9 @@ export interface SyncCheckoutProps {
  * Po powrocie z płatności: synchronizacja od razu (webhook bywa o kilka sekund wolniejszy).
  * Sesja musi należeć do zalogowanego użytkownika.
  */
-export async function syncCheckout({ userId, sessionId }: SyncCheckoutProps) {
+export async function syncCheckout(props: SyncCheckoutProps) {
+  const { userId, sessionId } = props
+
   const session = await stripe()
     .checkout.sessions.retrieve(sessionId)
     .catch(() => {
@@ -561,7 +579,9 @@ export interface OpenPortalProps {
 }
 
 /** Stripe Customer Portal: faktury, karta, anulowanie na koniec okresu. */
-export async function openPortal({ user }: OpenPortalProps) {
+export async function openPortal(props: OpenPortalProps) {
+  const { user } = props
+
   assertNotDemo({ user })
 
   if (!user.stripeCustomerId) {
@@ -585,7 +605,9 @@ export interface HandleStripeEventProps {
 }
 
 /** Sesja Checkout zakończona: subskrypcja z niej trafia do bazy z właścicielem z koszyka. */
-async function onCheckoutCompleted({ event }: HandleStripeEventProps) {
+async function onCheckoutCompleted(props: HandleStripeEventProps) {
+  const { event } = props
+
   const session = event.data.object as Stripe.Checkout.Session
   const sessionSubscription = session.subscription
   const isSubscriptionString = typeof sessionSubscription === 'string'
@@ -607,12 +629,16 @@ async function onCheckoutCompleted({ event }: HandleStripeEventProps) {
   }
 }
 
-async function onChargeSucceeded({ event }: HandleStripeEventProps) {
+async function onChargeSucceeded(props: HandleStripeEventProps) {
+  const { event } = props
+
   await recordCharge({ charge: event.data.object as Stripe.Charge })
 }
 
 /** Zwrot: zapis płatności i koniec planu, gdy zwrot był pełny. */
-async function onChargeRefunded({ event }: HandleStripeEventProps) {
+async function onChargeRefunded(props: HandleStripeEventProps) {
+  const { event } = props
+
   const charge = event.data.object as Stripe.Charge
 
   await recordCharge({ charge })
@@ -620,7 +646,9 @@ async function onChargeRefunded({ event }: HandleStripeEventProps) {
 }
 
 /** Zmiana subskrypcji: stan zawsze świeży ze Stripe, więc kolejność zdarzeń nie ma znaczenia. */
-async function onSubscriptionChanged({ event }: HandleStripeEventProps) {
+async function onSubscriptionChanged(props: HandleStripeEventProps) {
+  const { event } = props
+
   const { id } = event.data.object as Stripe.Subscription
   const subscription = await stripe().subscriptions.retrieve(id)
 
@@ -649,7 +677,9 @@ const stripeEventHandlers: Record<
  * a subskrypcję zawsze pobieramy świeżą ze Stripe, więc kolejność zdarzeń nie ma znaczenia.
  * false = zdarzenie już było obsłużone.
  */
-export async function handleStripeEvent({ event }: HandleStripeEventProps) {
+export async function handleStripeEvent(props: HandleStripeEventProps) {
+  const { event } = props
+
   const fresh = await database
     .insert(stripeEvents)
     .values({ id: event.id, type: event.type })

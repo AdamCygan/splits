@@ -36,7 +36,9 @@ export interface RemoveSprintProps {
 }
 
 /** Usunięcie sprintu z listy. */
-export function useRemoveSprint({ onRemoved }: RemoveSprintProps) {
+export function useRemoveSprint(props: RemoveSprintProps) {
+  const { onRemoved } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).sprints
 
   return useApplyMutation({
@@ -57,7 +59,9 @@ export interface SaveSprintOptions {
 }
 
 /** Zapis sprintu: nowy albo zmiana istniejącego. */
-export function useSaveSprint({ sprint, onSaved }: SaveSprintOptions) {
+export function useSaveSprint(props: SaveSprintOptions) {
+  const { sprint, onSaved } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).sprints
   const app = useMessages({ dictionary: appMessages })
 

@@ -20,7 +20,9 @@ export interface ReadSettingsProps {
 }
 
 /** Ustawienia konta połączone z ustawieniami dnia pracy bieżącej przestrzeni. */
-export async function readSettings({ transaction, scope }: ReadSettingsProps) {
+export async function readSettings(props: ReadSettingsProps) {
+  const { transaction, scope } = props
+
   const [row] = await transaction
     .select({
       account: schema.userSettings,
@@ -49,8 +51,11 @@ export interface GetSettingsProps {
   scope: Scope
 }
 
-export const getSettings = ({ scope }: GetSettingsProps) =>
-  readSettings({ transaction: database, scope })
+export const getSettings = (props: GetSettingsProps) => {
+  const { scope } = props
+
+  return readSettings({ transaction: database, scope })
+}
 
 export interface UpdateSettingsProps {
   scope: Scope
@@ -65,11 +70,9 @@ export interface UpdateSettingsProps {
  * Przypomnienia e-mail są w Pro: Free może je tylko wyłączyć albo zostawić bez zmian.
  * Po zmianie dni pracy sprinty z kadencji liczą się od nowa.
  */
-export async function updateSettings({
-  scope,
-  input,
-  workspaceIds = [scope.workspaceId],
-}: UpdateSettingsProps) {
+export async function updateSettings(props: UpdateSettingsProps) {
+  const { scope, input, workspaceIds = [scope.workspaceId] } = props
+
   return database.transaction(async (transaction) => {
     const setsReminder = input.dailyReminderAt !== null
     if (setsReminder) {

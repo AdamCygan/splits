@@ -10,7 +10,9 @@ export interface PaginationProps {
 }
 
 /** Poprzednia / następna strona z numerem bieżącej (ukryte przy jednej stronie). */
-export function Pagination({ page, pages, onPage }: PaginationProps) {
+export function Pagination(props: PaginationProps) {
+  const { page, pages, onPage } = props
+
   const messages = useMessages({ dictionary: adminMessages })
   const isSinglePage = pages <= 1
   if (isSinglePage) {

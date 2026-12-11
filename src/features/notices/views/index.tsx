@@ -13,7 +13,9 @@ export interface AccountNoticesProps {
 }
 
 /** Paski nad treścią panelu: nieudana płatność i niepotwierdzony adres e-mail. */
-export function AccountNotices({ user }: AccountNoticesProps) {
+export function AccountNotices(props: AccountNoticesProps) {
+  const { user } = props
+
   const messages = useMessages({ dictionary: panelMessages }).notices
   const viewModel = useAccountNoticesViewModel({ user })
   const hasNoNotices = viewModel.notices.length === 0
@@ -71,7 +73,9 @@ interface NoticeProps {
   onAction: () => void
 }
 
-function Notice({ tone, icon, text, action, busy, onAction }: NoticeProps) {
+function Notice(props: NoticeProps) {
+  const { tone, icon, text, action, busy, onAction } = props
+
   const isDanger = tone === 'danger'
 
   const dangerClasses = isDanger

@@ -16,7 +16,9 @@ interface UrlProps {
   fallback?: string
 }
 
-function url({ name, value, fallback }: UrlProps): string {
+function url(props: UrlProps): string {
+  const { name, value, fallback } = props
+
   const isValueStringAndNotEmpty = typeof value === 'string' && value !== ''
 
   const raw = isValueStringAndNotEmpty ? value : fallback
@@ -38,7 +40,9 @@ interface OptionalProps {
   value: unknown
 }
 
-const optional = ({ value }: OptionalProps) => {
+const optional = (props: OptionalProps) => {
+  const { value } = props
+
   const isValueStringAndNotEmpty = typeof value === 'string' && value !== ''
 
   const presentValue = isValueStringAndNotEmpty ? value : undefined

@@ -69,7 +69,9 @@ interface BuildFormsProps {
   tabLabel: (formKind: FormKind) => string
 }
 
-function buildForms({ copy, tabLabel }: BuildFormsProps) {
+function buildForms(props: BuildFormsProps) {
+  const { copy, tabLabel } = props
+
   const fieldLabels = copy.fields
   const values = copy.values
 
@@ -167,7 +169,9 @@ interface FakeInputProps {
   requiredLabel: string
 }
 
-function FakeInput({ label, value, required, requiredLabel }: FakeInputProps) {
+function FakeInput(props: FakeInputProps) {
+  const { label, value, required, requiredLabel } = props
+
   return (
     <div>
       <p className="mb-1 text-sm font-medium">
@@ -188,7 +192,9 @@ interface FieldViewProps<TSpec> {
 
 type FieldProps = FieldViewProps<FieldSpec>
 
-function TextField({ spec, messages }: FieldViewProps<TextSpec>) {
+function TextField(props: FieldViewProps<TextSpec>) {
+  const { spec, messages } = props
+
   return (
     <FakeInput
       label={spec.label}
@@ -199,7 +205,9 @@ function TextField({ spec, messages }: FieldViewProps<TextSpec>) {
   )
 }
 
-function DurationField({ spec, messages }: FieldViewProps<DurationSpec>) {
+function DurationField(props: FieldViewProps<DurationSpec>) {
+  const { spec, messages } = props
+
   return (
     <FakeInput
       label={messages.duration}
@@ -210,7 +218,9 @@ function DurationField({ spec, messages }: FieldViewProps<DurationSpec>) {
   )
 }
 
-function RangeField({ spec, messages }: FieldViewProps<RangeSpec>) {
+function RangeField(props: FieldViewProps<RangeSpec>) {
+  const { spec, messages } = props
+
   return (
     <div className="grid grid-cols-2 gap-3">
       <FakeInput
@@ -229,7 +239,9 @@ function RangeField({ spec, messages }: FieldViewProps<RangeSpec>) {
   )
 }
 
-function StoryPointsField({ spec, messages }: FieldViewProps<StoryPointsSpec>) {
+function StoryPointsField(props: FieldViewProps<StoryPointsSpec>) {
+  const { spec, messages } = props
+
   return (
     <div>
       <p className="mb-1 text-sm font-medium">{messages.storyPoints}</p>
@@ -258,7 +270,9 @@ function StoryPointsField({ spec, messages }: FieldViewProps<StoryPointsSpec>) {
   )
 }
 
-function TogglesField({ messages }: FieldViewProps<TogglesSpec>) {
+function TogglesField(props: FieldViewProps<TogglesSpec>) {
+  const { messages } = props
+
   return (
     <ul className="space-y-2 text-sm">
       {messages.toggles.map(([name, value]) => (
@@ -289,7 +303,9 @@ const fieldViews: FieldViews = {
   [DemoField.Toggles]: TogglesField,
 }
 
-function Field({ spec, messages }: FieldProps) {
+function Field(props: FieldProps) {
+  const { spec, messages } = props
+
   const View = fieldViews[spec.kind] as ComponentType<FieldProps>
 
   return <View spec={spec} messages={messages} />

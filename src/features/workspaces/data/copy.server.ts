@@ -20,17 +20,19 @@ export interface CopyIntoProps {
  * ze źródła i wspólny sync_id, a brakujące powstają. Nic w docelowej nie jest usuwane,
  * poza skalą SP, którą zastępuje skala źródła.
  */
-export async function copyInto({
-  transaction,
-  from,
-  to,
-  kinds,
-}: CopyIntoProps) {
+export async function copyInto(props: CopyIntoProps) {
+  const { transaction, from, to, kinds } = props
+
   interface HasProps {
     copyKind: CopyKind
   }
 
-  const has = ({ copyKind }: HasProps) => kinds.includes(copyKind)
+  const has = (props: HasProps) => {
+    const { copyKind } = props
+
+    return kinds.includes(copyKind)
+  }
+
   const copiesWorkTypes = has({ copyKind: CopyKind.WorkTypes })
   if (copiesWorkTypes) {
     await copyTaskTypes({ transaction, from, to })
@@ -89,10 +91,11 @@ export interface FindCounterpartProps<T extends Named> {
 }
 
 /** Odpowiednik elementu w docelowej przestrzeni: po sync_id, a gdy go nie ma, po nazwie. */
-export function findCounterpart<T extends Named>({
-  rows,
-  source,
-}: FindCounterpartProps<T>) {
+export function findCounterpart<T extends Named>(
+  props: FindCounterpartProps<T>,
+) {
+  const { rows, source } = props
+
   return (
     rows.find((named) => named.syncId === source.syncId) ??
     rows.find(
@@ -110,7 +113,9 @@ export interface TaskTypeMapProps {
 }
 
 /** Mapa id rodzaju pracy: źródło → docelowa przestrzeń (bez zmian w docelowej). */
-export async function taskTypeMap({ transaction, from, to }: TaskTypeMapProps) {
+export async function taskTypeMap(props: TaskTypeMapProps) {
+  const { transaction, from, to } = props
+
   const [source, target] = await Promise.all([
     transaction
       .select()
@@ -139,7 +144,9 @@ interface CopyTaskTypesProps {
   to: Scope
 }
 
-async function copyTaskTypes({ transaction, from, to }: CopyTaskTypesProps) {
+async function copyTaskTypes(props: CopyTaskTypesProps) {
+  const { transaction, from, to } = props
+
   const [source, target] = await Promise.all([
     transaction
       .select()
@@ -179,7 +186,9 @@ interface CopyStatusesProps {
   to: Scope
 }
 
-async function copyStatuses({ transaction, from, to }: CopyStatusesProps) {
+async function copyStatuses(props: CopyStatusesProps) {
+  const { transaction, from, to } = props
+
   const [source, target] = await Promise.all([
     transaction
       .select()
@@ -226,7 +235,9 @@ interface CopyTagsProps {
   to: Scope
 }
 
-async function copyTags({ transaction, from, to }: CopyTagsProps) {
+async function copyTags(props: CopyTagsProps) {
+  const { transaction, from, to } = props
+
   const [source, target] = await Promise.all([
     transaction
       .select()
@@ -265,7 +276,9 @@ interface CopyScaleProps {
   to: Scope
 }
 
-async function copyScale({ transaction, from, to }: CopyScaleProps) {
+async function copyScale(props: CopyScaleProps) {
+  const { transaction, from, to } = props
+
   const source = await transaction
     .select()
     .from(schema.storyPointScale)
@@ -292,7 +305,9 @@ interface CopyWorkdayProps {
   to: Scope
 }
 
-async function copyWorkday({ transaction, from, to }: CopyWorkdayProps) {
+async function copyWorkday(props: CopyWorkdayProps) {
+  const { transaction, from, to } = props
+
   const [source] = await transaction
     .select()
     .from(schema.workspaceSettings)
@@ -325,7 +340,9 @@ interface CopyTemplatesProps {
  * Szablony: rodzaj pracy przechodzi na odpowiednik w docelowej przestrzeni (bez niego szablon
  * jest pomijany), projekt nie (projekty są osobne), a zajęty skrót zostaje pusty.
  */
-async function copyTemplates({ transaction, from, to }: CopyTemplatesProps) {
+async function copyTemplates(props: CopyTemplatesProps) {
+  const { transaction, from, to } = props
+
   const [source, target, types] = await Promise.all([
     transaction
       .select()
@@ -397,7 +414,9 @@ interface CopyDaysOffProps {
   to: Scope
 }
 
-async function copyDaysOff({ transaction, from, to }: CopyDaysOffProps) {
+async function copyDaysOff(props: CopyDaysOffProps) {
+  const { transaction, from, to } = props
+
   const source = await transaction
     .select()
     .from(schema.daysOff)
@@ -433,7 +452,9 @@ interface CopySprintsProps {
  * Sprinty: kadencja zastępuje kadencję docelowej, a sprinty łączą się po sync_id albo po
  * tych samych datach. Cele czasowe przechodzą na odpowiadające rodzaje pracy.
  */
-async function copySprints({ transaction, from, to }: CopySprintsProps) {
+async function copySprints(props: CopySprintsProps) {
+  const { transaction, from, to } = props
+
   const [[cadence], source, target, types] = await Promise.all([
     transaction
       .select()

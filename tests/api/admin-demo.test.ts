@@ -103,11 +103,14 @@ interface LoginProps {
   account: TestAccount
 }
 
-const login = ({ apiClient, account }: LoginProps) =>
-  apiClient.post<Session>('/auth/login', {
+const login = (props: LoginProps) => {
+  const { apiClient, account } = props
+
+  return apiClient.post<Session>('/auth/login', {
     login: account.username,
     password: 'correct horse 42',
   })
+}
 
 describe('demo account', () => {
   it('Should open a ready workspace without signing up', async () => {

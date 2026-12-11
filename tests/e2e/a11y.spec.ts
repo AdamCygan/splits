@@ -54,7 +54,9 @@ interface SidewaysScrollProps {
 }
 
 /** O ile piksli strona daje się przewinąć w bok (0 = mieści się w szerokości). */
-async function sidewaysScroll({ page }: SidewaysScrollProps) {
+async function sidewaysScroll(props: SidewaysScrollProps) {
+  const { page } = props
+
   return page.evaluate(() => {
     window.scrollTo(400, window.scrollY)
 
@@ -66,7 +68,9 @@ interface ViolationsProps {
   page: Page
 }
 
-async function violations({ page }: ViolationsProps) {
+async function violations(props: ViolationsProps) {
+  const { page } = props
+
   await settleAnimations({ page })
   const result = await new AxeBuilder({ page })
     .withTags([
@@ -89,7 +93,9 @@ interface SettleProps {
   page: Page
 }
 
-async function settle({ page }: SettleProps) {
+async function settle(props: SettleProps) {
+  const { page } = props
+
   await expect(page.locator('h1').first()).toBeVisible()
   await page.waitForLoadState('networkidle')
 }

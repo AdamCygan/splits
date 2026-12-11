@@ -35,7 +35,9 @@ export interface PlanSettingsProps {
   checkoutSession: string | null
 }
 
-export function PlanSettings({ checkoutSession }: PlanSettingsProps) {
+export function PlanSettings(props: PlanSettingsProps) {
+  const { checkoutSession } = props
+
   const messages = useMessages({ dictionary: settingsMessages })
 
   return (
@@ -75,7 +77,9 @@ interface CheckoutReturnProps {
  * Powrót z płatności: od razu pytamy serwer o sesję (webhook bywa wolniejszy),
  * odświeżamy plan i czyścimy adres, żeby odświeżenie strony nie powtarzało tego kroku.
  */
-function CheckoutReturn({ sessionId }: CheckoutReturnProps) {
+function CheckoutReturn(props: CheckoutReturnProps) {
+  const { sessionId } = props
+
   const messages = useMessages({ dictionary: billingMessages }).plan
   const { pending, paid } = useCheckoutReturn({ sessionId })
   if (pending) {
@@ -109,7 +113,9 @@ interface PlanDetailsProps {
   admin?: boolean
 }
 
-function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
+function PlanDetails(props: PlanDetailsProps) {
+  const { planId, admin = false } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).plan
   const copy = useMessages({ dictionary: billingMessages }).plan
   const pricing = useMessages({ dictionary: marketingMessages }).pricing
@@ -133,8 +139,10 @@ function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
     isoDate: string
   }
 
-  const day = ({ isoDate }: DayProps) =>
-    formatDate({
+  const day = (props: DayProps) => {
+    const { isoDate } = props
+
+    return formatDate({
       locale,
       date: isoDate.slice(0, 10),
       options: {
@@ -143,6 +151,7 @@ function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
         year: 'numeric',
       },
     })
+  }
 
   const badgeTone = isFree ? 'muted' : 'success'
   const interval = subscription?.interval

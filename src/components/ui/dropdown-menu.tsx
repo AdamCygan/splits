@@ -10,16 +10,15 @@ import { cn } from '#/lib/utils'
 export const DropdownMenu = Primitive.Root
 export const DropdownMenuTrigger = Primitive.Trigger
 
-export function DropdownMenuContent({
-  className,
-  align = 'end',
-  sideOffset = 6,
-  ...props
-}: ComponentProps<typeof Primitive.Content>) {
+export function DropdownMenuContent(
+  props: ComponentProps<typeof Primitive.Content>,
+) {
+  const { className, align = 'end', sideOffset = 6, ...rest } = props
+
   return (
     <Primitive.Portal>
       <Primitive.Content
-        {...props}
+        {...rest}
         align={align}
         sideOffset={sideOffset}
         className={cn(
@@ -31,13 +30,12 @@ export function DropdownMenuContent({
   )
 }
 
-export function DropdownMenuItem({
-  className,
-  ...props
-}: ComponentProps<typeof Primitive.Item>) {
+export function DropdownMenuItem(props: ComponentProps<typeof Primitive.Item>) {
+  const { className, ...rest } = props
+
   return (
     <Primitive.Item
-      {...props}
+      {...rest}
       className={cn(
         'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium outline-none select-none data-[highlighted]:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:text-ink-soft',
         className,
@@ -46,13 +44,14 @@ export function DropdownMenuItem({
   )
 }
 
-export function DropdownMenuSeparator({
-  className,
-  ...props
-}: ComponentProps<typeof Primitive.Separator>) {
+export function DropdownMenuSeparator(
+  props: ComponentProps<typeof Primitive.Separator>,
+) {
+  const { className, ...rest } = props
+
   return (
     <Primitive.Separator
-      {...props}
+      {...rest}
       className={cn('my-1 h-px bg-line', className)}
     />
   )
@@ -61,14 +60,14 @@ export function DropdownMenuSeparator({
 export const DropdownMenuRadioGroup = Primitive.RadioGroup
 
 /** Pozycja wyboru jednej z opcji (motyw, język): znaczek przy wybranej. */
-export function DropdownMenuRadioItem({
-  className,
-  children,
-  ...props
-}: ComponentProps<typeof Primitive.RadioItem>) {
+export function DropdownMenuRadioItem(
+  props: ComponentProps<typeof Primitive.RadioItem>,
+) {
+  const { className, children, ...rest } = props
+
   return (
     <Primitive.RadioItem
-      {...props}
+      {...rest}
       className={cn(
         'flex cursor-pointer items-center gap-2.5 rounded-lg py-2 pr-2.5 pl-8 text-sm font-medium outline-none select-none data-[highlighted]:bg-muted relative',
         className,
@@ -82,13 +81,14 @@ export function DropdownMenuRadioItem({
   )
 }
 
-export function DropdownMenuLabel({
-  className,
-  ...props
-}: ComponentProps<typeof Primitive.Label>) {
+export function DropdownMenuLabel(
+  props: ComponentProps<typeof Primitive.Label>,
+) {
+  const { className, ...rest } = props
+
   return (
     <Primitive.Label
-      {...props}
+      {...rest}
       className={cn(
         'px-2.5 pt-2 pb-1 text-xs font-medium text-ink-soft',
         className,

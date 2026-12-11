@@ -19,7 +19,9 @@ export interface TypePickerProps {
  * Rodzaj pracy: natywne radio (strzałki, Tab i czytniki ekranu działają same),
  * a prawy przycisk otwiera szybkie czasy dla danego rodzaju.
  */
-export function TypePicker({ viewModel }: TypePickerProps) {
+export function TypePicker(props: TypePickerProps) {
+  const { viewModel } = props
+
   const { messages, format, userId, type } = viewModel
   if (!type) {
     return null

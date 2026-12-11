@@ -18,9 +18,9 @@ export interface DeleteAccountViewModelProps {
  * ViewModel usuwania konta w dwóch krokach: kod na adres konta, potem ten kod w oknie.
  * Działa tak samo dla kont z hasłem i z samym Google.
  */
-export function useDeleteAccountViewModel({
-  user,
-}: DeleteAccountViewModelProps) {
+export function useDeleteAccountViewModel(props: DeleteAccountViewModelProps) {
+  const { user } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).account
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)

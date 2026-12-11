@@ -18,7 +18,9 @@ export interface QueryProviderProps {
   children: ReactNode
 }
 
-export function QueryProvider({ children }: QueryProviderProps) {
+export function QueryProvider(props: QueryProviderProps) {
+  const { children } = props
+
   const [client] = useState(
     () =>
       new QueryClient({

@@ -242,7 +242,9 @@ export interface ChecksProps {
 }
 
 /** Lista korzyści z zielonym znacznikiem (tekst niesie treść, ikona jest ozdobą). */
-export function Checks({ items }: ChecksProps) {
+export function Checks(props: ChecksProps) {
+  const { items } = props
+
   return (
     <ul className="mt-6 space-y-2.5">
       {items.map((item) => (

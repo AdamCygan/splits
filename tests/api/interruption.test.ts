@@ -46,7 +46,12 @@ interface AgoProps {
 }
 
 /** Godzina sprzed `minutes` minut (testy potrzebują godziny pracy za sobą). */
-const ago = ({ minutes }: AgoProps) => fromMinutes({ minutes: now - minutes })
+const ago = (props: AgoProps) => {
+  const { minutes } = props
+
+  return fromMinutes({ minutes: now - minutes })
+}
+
 const hasRoom = now >= 70
 /** Spotkanie „później dziś” potrzebuje co najmniej godziny przed północą. */
 const hasTimeLeftToday = now + 60 <= 24 * 60 - 31
@@ -59,8 +64,12 @@ async function withTaskTimer() {
     kind: string
   }
 
-  const typeId = ({ kind }: TypeIdProps) =>
-    types.body.find((taskType) => taskType.kind === kind)!.id
+  const typeId = (props: TypeIdProps) => {
+    const { kind } = props
+
+    return types.body.find((taskType) => taskType.kind === kind)!.id
+  }
+
   const base = {
     projectId: null,
     link: null,

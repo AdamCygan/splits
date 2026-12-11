@@ -5,7 +5,9 @@ export interface PercentOfProps {
 }
 
 /** Udział `part` w `total` w pełnych procentach (0, gdy `total` ≤ 0). `cap` przycina do 100. */
-export function percentOf({ part, total, limit = false }: PercentOfProps) {
+export function percentOf(props: PercentOfProps) {
+  const { part, total, limit = false } = props
+
   const isEmptyTotal = total <= 0
   if (isEmptyTotal) {
     return 0
@@ -23,7 +25,9 @@ export interface MaxOfProps {
 }
 
 /** Największa znana wartość (null pomijane); null, gdy nie ma żadnej. */
-export function maxOf({ values }: MaxOfProps) {
+export function maxOf(props: MaxOfProps) {
+  const { values } = props
+
   const known = values.filter((part): part is number => {
     const hasPartAndHasPart = part !== null && part !== undefined
 

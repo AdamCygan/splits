@@ -15,7 +15,9 @@ export interface OvertimeSectionProps {
 }
 
 /** Nadgodziny: ile z czasu wpisu było po godzinach i co wtedy zostało zrobione. */
-export function OvertimeSection({ viewModel }: OvertimeSectionProps) {
+export function OvertimeSection(props: OvertimeSectionProps) {
+  const { viewModel } = props
+
   const { messages, format, draft, minutes, overtimeMinutes } = viewModel
   const timer = draft.mode === TimerMode.Timer
   const open = draft.overtime && !timer

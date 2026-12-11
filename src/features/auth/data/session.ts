@@ -30,7 +30,9 @@ interface RememberSignedInProps {
   isSignedIn: boolean
 }
 
-function rememberSignedIn({ isSignedIn }: RememberSignedInProps) {
+function rememberSignedIn(props: RememberSignedInProps) {
+  const { isSignedIn } = props
+
   try {
     if (isSignedIn) {
       localStorage.setItem(SIGNED_IN_KEY, '1')
@@ -62,7 +64,9 @@ export interface OnSessionExpiredProps {
  * Sesja wygasła w trakcie pracy (serwer odrzucił odnowienie, a użytkownik był
  * zalogowany). Panel na to wraca na logowanie z komunikatem i adresem tej strony.
  */
-export function onSessionExpired({ listener }: OnSessionExpiredProps) {
+export function onSessionExpired(props: OnSessionExpiredProps) {
+  const { listener } = props
+
   expiredListeners.add(listener)
 
   return () => {
@@ -78,7 +82,9 @@ export interface StartSessionProps {
   auth: AuthSession
 }
 
-export function startSession({ auth }: StartSessionProps) {
+export function startSession(props: StartSessionProps) {
+  const { auth } = props
+
   currentUser = auth.user
   // Liczone od teraz, a nie z expiresAt: zegar komputera może się różnić od serwera.
   accessExpiresAt = Date.now() + auth.expiresIn * 1000
@@ -91,7 +97,9 @@ export interface SetCurrentUserProps {
   user: User
 }
 
-export function setCurrentUser({ user }: SetCurrentUserProps) {
+export function setCurrentUser(props: SetCurrentUserProps) {
+  const { user } = props
+
   currentUser = user
   notify()
 }

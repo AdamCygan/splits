@@ -37,13 +37,15 @@ export interface LaunchProblemsProps {
   input?: LaunchInput
 }
 
-export function launchProblems({
-  input = {
-    legal,
-    supportEmail: site.supportEmail,
-    appUrl: site.url,
-  },
-}: LaunchProblemsProps = {}): Array<string> {
+export function launchProblems(props: LaunchProblemsProps = {}): Array<string> {
+  const {
+    input = {
+      legal,
+      supportEmail: site.supportEmail,
+      appUrl: site.url,
+    },
+  } = props
+
   const problems: Array<string> = []
   const fields: Record<string, string> = {
     'legal.operator.name': input.legal.operator.name,

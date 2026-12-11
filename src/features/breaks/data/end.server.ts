@@ -11,7 +11,9 @@ export interface BreakEndValuesProps {
 }
 
 /** Wartości zakończenia przerwy: czas od startu (co najmniej minuta, najwyżej doba). */
-export function breakEndValues({ row, timezone }: BreakEndValuesProps) {
+export function breakEndValues(props: BreakEndValuesProps) {
+  const { row, timezone } = props
+
   const startedAt = row.startedAt?.getTime() ?? Date.now()
   const minutes = Math.min(
     1440,
@@ -41,11 +43,11 @@ export interface EndRunningBreakProps {
  * Start pracy kończy trwającą przerwę konta (w każdej przestrzeni): kto włącza timer,
  * już nie odpoczywa. Zwraca zakończoną przerwę albo null.
  */
-export async function endRunningBreak({
-  transaction,
-  userId,
-  timezone,
-}: EndRunningBreakProps): Promise<BreakRow | null> {
+export async function endRunningBreak(
+  props: EndRunningBreakProps,
+): Promise<BreakRow | null> {
+  const { transaction, userId, timezone } = props
+
   const [running] = await transaction
     .select()
     .from(schema.breaks)

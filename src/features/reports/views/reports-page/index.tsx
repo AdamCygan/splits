@@ -22,7 +22,9 @@ export interface ReportsPageProps {
  * Strona Raporty (widok w MVVM): filtry, liczby, wykresy i tabela zadań okresu.
  * Stan i dane: `useReportsViewModel`; obliczenia: domain/report.
  */
-export function ReportsPage({ initialSprintId }: ReportsPageProps) {
+export function ReportsPage(props: ReportsPageProps) {
+  const { initialSprintId } = props
+
   const messages = useMessages({ dictionary: reportsMessages })
   const viewModel = useReportsViewModel({ initialSprintId })
 
@@ -103,7 +105,9 @@ interface FreeLimitNoteProps {
 }
 
 /** Plan Free: okres sięga dalej niż historia planu, więc pokazujemy tylko ostatnie dni. */
-function FreeLimitNote({ viewModel }: FreeLimitNoteProps) {
+function FreeLimitNote(props: FreeLimitNoteProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: reportsMessages })
   const { locale } = useI18n()
   const { oldest } = viewModel

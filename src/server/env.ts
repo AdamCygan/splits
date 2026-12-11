@@ -18,7 +18,9 @@ interface RequiredProps {
   devFallback: string
 }
 
-function required({ name, devFallback }: RequiredProps): string {
+function required(props: RequiredProps): string {
+  const { name, devFallback } = props
+
   const value = environment[name]
   if (value) {
     return value

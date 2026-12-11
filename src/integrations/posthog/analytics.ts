@@ -52,7 +52,9 @@ interface WithClientProps {
   callback: (posthog: PostHog) => void
 }
 
-function withClient({ callback }: WithClientProps) {
+function withClient(props: WithClientProps) {
+  const { callback } = props
+
   if (client) {
     callback(client)
   } else if (started) {
@@ -66,7 +68,9 @@ export interface TrackProps {
 }
 
 /** Zdarzenie produktowe, np. track('signup_completed', { plan: 'free' }). */
-export function track({ event, properties }: TrackProps) {
+export function track(props: TrackProps) {
+  const { event, properties } = props
+
   withClient({ callback: (posthog) => posthog.capture(event, properties) })
 }
 
@@ -75,7 +79,9 @@ export interface IdentifyProps {
   properties?: Record<string, unknown>
 }
 
-export function identify({ userId, properties }: IdentifyProps) {
+export function identify(props: IdentifyProps) {
+  const { userId, properties } = props
+
   withClient({ callback: (posthog) => posthog.identify(userId, properties) })
 }
 

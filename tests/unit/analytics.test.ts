@@ -14,15 +14,15 @@ interface MakeEntryProps {
   durationMinutes: number
 }
 
-const makeEntry = ({
-  workDate,
-  taskTypeId,
-  durationMinutes,
-}: MakeEntryProps) => ({
-  workDate,
-  taskTypeId,
-  durationMinutes,
-})
+const makeEntry = (props: MakeEntryProps) => {
+  const { workDate, taskTypeId, durationMinutes } = props
+
+  return {
+    workDate,
+    taskTypeId,
+    durationMinutes,
+  }
+}
 
 describe('analytics', () => {
   it('Should bucket time per day with every day of the period', () => {

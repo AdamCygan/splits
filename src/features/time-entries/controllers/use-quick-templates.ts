@@ -41,12 +41,11 @@ export interface QuickTemplatesViewModelOptions {
  * (szablon bez czasu startuje timer). Gdy brakuje projektu, linku albo notatki wymaganych
  * przez typ pracy, najpierw otwiera okno. Budowa wpisu: `templatePlan` w domain/templates.
  */
-export function useQuickTemplatesViewModel({
-  workDate,
-  isToday,
-  requested,
-  onRequestDone,
-}: QuickTemplatesViewModelOptions) {
+export function useQuickTemplatesViewModel(
+  props: QuickTemplatesViewModelOptions,
+) {
+  const { workDate, isToday, requested, onRequestDone } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
   const templates = useQuery(templatesQuery).data ?? []
@@ -60,11 +59,9 @@ export function useQuickTemplatesViewModel({
   const typeOf = (id: string) => types.find((type) => type.id === id)
 
   const apply = useDataMutation({
-    callback: async ({
-      template,
-      at,
-      ...choice
-    }: TemplateChoice & Picking): R<SavedEntry> => {
+    callback: async (props: TemplateChoice & Picking): R<SavedEntry> => {
+      const { template, at, ...choice } = props
+
       const plan = templatePlan({
         template,
         type: typeOf(template.taskTypeId),

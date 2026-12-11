@@ -25,11 +25,11 @@ export interface ActiveSessionsProps {
  * ani przeterminowany. Start rodziny to logowanie, najnowszy token to ostatnia aktywność.
  * Bieżące urządzenie pierwsze, potem od ostatnio używanego.
  */
-export function activeSessions({
-  rows,
-  currentFamily,
-  now = new Date(),
-}: ActiveSessionsProps): Array<ActiveSession> {
+export function activeSessions(
+  props: ActiveSessionsProps,
+): Array<ActiveSession> {
+  const { rows, currentFamily, now = new Date() } = props
+
   const families = new Map<string, Array<Row>>()
 
   for (const row of rows) {

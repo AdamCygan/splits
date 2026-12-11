@@ -35,10 +35,12 @@ export interface TaskRowViewProps {
  * Wiersz zadania: stan, tytuł z linkiem, opis (rodzaj, ostatnia praca, sesje), SP, czas
  * z paskiem względem najdłuższego zadania, wycena i akcje („Kontynuuj”, menu „⋯”).
  */
-export function TaskRowView({
-  item: { row, estimate },
-  viewModel,
-}: TaskRowViewProps) {
+export function TaskRowView(props: TaskRowViewProps) {
+  const {
+    item: { row, estimate },
+    viewModel,
+  } = props
+
   const messages = useMessages({ dictionary: panelMessages }).tasks
   const format = useFormat()
   const type = viewModel.typeOf(row.taskTypeId)

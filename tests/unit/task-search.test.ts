@@ -11,30 +11,37 @@ interface MakeTimeEntryProps {
   over: Partial<TimeEntry>
 }
 
-const makeTimeEntry = ({ over }: MakeTimeEntryProps): TimeEntry => ({
-  id: `e${++count}`,
-  finishedAt: null,
-  taskTypeId: 'task',
-  projectId: null,
-  title: 'PAY-139 Refund API',
-  link: null,
-  storyPoints: 3,
-  workDate: '2026-11-10',
-  startTime: null,
-  endTime: null,
-  durationMinutes: 60,
-  note: null,
-  overtimeMinutes: null,
-  overtimeNote: null,
-  estimateMinutes: null,
-  extensionMinutes: null,
-  extensionNote: null,
-  running: false,
-  paused: false,
-  startedAt: null,
-  createdAt: `2026-11-10T08:00:${String(count).padStart(2, '0')}Z`,
-  ...over,
-})
+const makeTimeEntry = (props: MakeTimeEntryProps): TimeEntry => {
+  const { over } = props
+
+  const id = `e${++count}`
+  const createdAt = `2026-11-10T08:00:${String(count).padStart(2, '0')}Z`
+
+  return {
+    id,
+    finishedAt: null,
+    taskTypeId: 'task',
+    projectId: null,
+    title: 'PAY-139 Refund API',
+    link: null,
+    storyPoints: 3,
+    workDate: '2026-11-10',
+    startTime: null,
+    endTime: null,
+    durationMinutes: 60,
+    note: null,
+    overtimeMinutes: null,
+    overtimeNote: null,
+    estimateMinutes: null,
+    extensionMinutes: null,
+    extensionNote: null,
+    running: false,
+    paused: false,
+    startedAt: null,
+    createdAt,
+    ...over,
+  }
+}
 
 describe('task search', () => {
   it('Should group sessions into tasks, newest first, with totals and state', () => {

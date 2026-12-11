@@ -9,14 +9,15 @@ import { cn } from '#/lib/utils'
 export const ContextMenu = Primitive.Root
 export const ContextMenuTrigger = Primitive.Trigger
 
-export function ContextMenuContent({
-  className,
-  ...props
-}: ComponentProps<typeof Primitive.Content>) {
+export function ContextMenuContent(
+  props: ComponentProps<typeof Primitive.Content>,
+) {
+  const { className, ...rest } = props
+
   return (
     <Primitive.Portal>
       <Primitive.Content
-        {...props}
+        {...rest}
         className={cn(
           'z-50 min-w-52 overflow-hidden rounded-xl border border-line bg-surface p-1.5 text-ink shadow-[0_16px_48px_-12px_rgba(20,22,43,0.35)] data-[state=open]:animate-[fade-in_120ms_ease-out]',
           className,
@@ -26,13 +27,14 @@ export function ContextMenuContent({
   )
 }
 
-export function ContextMenuLabel({
-  className,
-  ...props
-}: ComponentProps<typeof Primitive.Label>) {
+export function ContextMenuLabel(
+  props: ComponentProps<typeof Primitive.Label>,
+) {
+  const { className, ...rest } = props
+
   return (
     <Primitive.Label
-      {...props}
+      {...rest}
       className={cn(
         'px-2.5 pt-1 pb-1.5 text-xs font-semibold text-ink-soft',
         className,
@@ -41,13 +43,12 @@ export function ContextMenuLabel({
   )
 }
 
-export function ContextMenuItem({
-  className,
-  ...props
-}: ComponentProps<typeof Primitive.Item>) {
+export function ContextMenuItem(props: ComponentProps<typeof Primitive.Item>) {
+  const { className, ...rest } = props
+
   return (
     <Primitive.Item
-      {...props}
+      {...rest}
       className={cn(
         'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium outline-none select-none data-[highlighted]:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:text-ink-soft',
         className,
@@ -56,13 +57,14 @@ export function ContextMenuItem({
   )
 }
 
-export function ContextMenuSeparator({
-  className,
-  ...props
-}: ComponentProps<typeof Primitive.Separator>) {
+export function ContextMenuSeparator(
+  props: ComponentProps<typeof Primitive.Separator>,
+) {
+  const { className, ...rest } = props
+
   return (
     <Primitive.Separator
-      {...props}
+      {...rest}
       className={cn('my-1 h-px bg-line', className)}
     />
   )

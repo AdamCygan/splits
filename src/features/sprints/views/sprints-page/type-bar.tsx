@@ -9,7 +9,9 @@ export interface TypeBarProps {
 }
 
 /** Pasek „na co poszedł czas”: segmenty w kolorach rodzajów pracy (ozdobny, treść obok). */
-export function TypeBar({ rows, types, className }: TypeBarProps) {
+export function TypeBar(props: TypeBarProps) {
+  const { rows, types, className } = props
+
   const total = rows.reduce((sum, typeRow) => sum + typeRow.minutes, 0)
   const isEmpty = total === 0
   if (isEmpty) {

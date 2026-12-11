@@ -16,13 +16,16 @@ export interface ToRowsProps {
   steps: ReadonlyArray<Pick<SpScaleStep, 'points' | 'maxMinutes'>>
 }
 
-export const toRows = ({ steps }: ToRowsProps): Array<Row> =>
-  steps.map((step) => ({
+export const toRows = (props: ToRowsProps): Array<Row> => {
+  const { steps } = props
+
+  return steps.map((step) => ({
     key: nextRowKey(),
     points: String(step.points),
     hours: String(Math.floor(step.maxMinutes / 60)),
     minutes: String(step.maxMinutes % 60),
   }))
+}
 
 export const parseRow = (row: Row) => ({
   points: Number(row.points.replace(',', '.')),

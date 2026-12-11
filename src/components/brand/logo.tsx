@@ -11,7 +11,9 @@ export interface LogoMarkProps {
  * Znak Timeblame: stoper, którego tarcza to międzyczasy w kolorach rodzajów pracy.
  * Ten sam znak jest w filmie, obrazie OG i ikonach (marketing/brand).
  */
-export function LogoMark({ className }: LogoMarkProps) {
+export function LogoMark(props: LogoMarkProps) {
+  const { className } = props
+
   return (
     <svg
       viewBox="0 0 32 32"
@@ -76,7 +78,9 @@ export interface LogoProps {
   className?: string
 }
 
-export function Logo({ className }: LogoProps) {
+export function Logo(props: LogoProps) {
+  const { className } = props
+
   return (
     <span
       role="img"

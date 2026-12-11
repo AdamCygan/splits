@@ -21,7 +21,9 @@ interface RunningClockProps {
 }
 
 /** Czas działającego odcinka (role="timer", bez ogłaszania co sekundę). */
-function RunningClock({ entry }: RunningClockProps) {
+function RunningClock(props: RunningClockProps) {
+  const { entry } = props
+
   const seconds = useElapsed({ entry })
 
   return <span role="timer">{formatClock({ seconds })}</span>
@@ -37,7 +39,9 @@ export interface SessionRowProps {
  * Jedna sesja zadania: godziny od–do (albo sam czas, gdy wpisano bez godzin), znaczniki
  * nadgodzin i przedłużenia, edycja, menu „⋯” i notatki pod spodem.
  */
-export function SessionRow({ entry, task, viewModel }: SessionRowProps) {
+export function SessionRow(props: SessionRowProps) {
+  const { entry, task, viewModel } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const app = useMessages({ dictionary: appMessages })
   const format = useFormat()

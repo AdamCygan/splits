@@ -5,9 +5,9 @@ export interface ToCadenceProps {
   sprintCadenceRow: typeof schema.sprintCadences.$inferSelect | undefined
 }
 
-export const toCadence = ({
-  sprintCadenceRow,
-}: ToCadenceProps): SprintCadence | null => {
+export const toCadence = (props: ToCadenceProps): SprintCadence | null => {
+  const { sprintCadenceRow } = props
+
   const cadence = sprintCadenceRow
     ? {
         lengthDays: sprintCadenceRow.lengthDays,

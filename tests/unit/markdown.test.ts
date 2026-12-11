@@ -15,7 +15,9 @@ interface StateProps {
 }
 
 /** `|` oznacza kursor, `«` i `»` zaznaczenie. */
-function state({ marked }: StateProps): TextState {
+function state(props: StateProps): TextState {
+  const { marked } = props
+
   const caret = marked.indexOf('|')
   const hasCaret = caret !== -1
   if (hasCaret) {
@@ -36,7 +38,9 @@ interface ShowProps {
   textState: TextState | null
 }
 
-function show({ textState }: ShowProps): string | null {
+function show(props: ShowProps): string | null {
+  const { textState } = props
+
   if (!textState) {
     return null
   }

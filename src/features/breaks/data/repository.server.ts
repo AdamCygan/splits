@@ -52,8 +52,11 @@ export interface MineProps {
   scope: Scope
 }
 
-export const mine = ({ scope }: MineProps) =>
-  inScope({ table: schema.breaks, scope })
+export const mine = (props: MineProps) => {
+  const { scope } = props
+
+  return inScope({ table: schema.breaks, scope })
+}
 
 export interface OwnBreakProps {
   transaction: Tx
@@ -61,7 +64,9 @@ export interface OwnBreakProps {
   id: string
 }
 
-export async function ownBreak({ transaction, scope, id }: OwnBreakProps) {
+export async function ownBreak(props: OwnBreakProps) {
+  const { transaction, scope, id } = props
+
   const [row] = await transaction
     .select()
     .from(schema.breaks)
@@ -80,7 +85,9 @@ export interface ListBreaksProps {
 }
 
 /** Przerwy z dnia (?date=), od najwcześniejszej. */
-export async function listBreaks({ scope, date }: ListBreaksProps) {
+export async function listBreaks(props: ListBreaksProps) {
+  const { scope, date } = props
+
   const rows = await database
     .select()
     .from(schema.breaks)
@@ -95,7 +102,9 @@ export interface GetRunningBreakProps {
 }
 
 /** Trwająca przerwa albo null. */
-export async function getRunningBreak({ scope }: GetRunningBreakProps) {
+export async function getRunningBreak(props: GetRunningBreakProps) {
+  const { scope } = props
+
   const [row] = await database
     .select()
     .from(schema.breaks)
@@ -114,7 +123,9 @@ export interface StartBreakProps {
  * Start przerwy: działający timer zadania zostaje wstrzymany (jak „Wstrzymaj”), a przerwa
  * zapamiętuje je, żeby „Koniec przerwy” mogło je od razu wznowić.
  */
-export async function startBreak({ scope }: StartBreakProps) {
+export async function startBreak(props: StartBreakProps) {
+  const { scope } = props
+
   const result = await database.transaction(async (transaction) => {
     const [running] = await transaction
       .select()
@@ -164,7 +175,9 @@ export interface EndBreakProps {
 }
 
 /** Koniec przerwy: czas liczony od startu (co najmniej minuta); opcjonalnie wznawia zadanie. */
-export async function endBreak({ scope, id, resume }: EndBreakProps) {
+export async function endBreak(props: EndBreakProps) {
+  const { scope, id, resume } = props
+
   const result = await database.transaction(async (transaction) => {
     const row = await ownBreak({ transaction, scope, id })
     if (!row.running) {
@@ -208,7 +221,9 @@ interface BreakMinutesProps {
 
 /** Przerwa dopisana po fakcie (czas trwania albo godziny od–do). */
 /** Minuty przerwy z formularza: godziny od–do mają pierwszeństwo przed czasem trwania. */
-function breakMinutes({ input }: BreakMinutesProps) {
+function breakMinutes(props: BreakMinutesProps) {
+  const { input } = props
+
   const hasTimes = input.startTime || input.endTime
   if (!hasTimes) {
     return input.durationMinutes
@@ -235,11 +250,9 @@ interface AssertNotFutureProps {
   workDate: string
 }
 
-async function assertNotFuture({
-  transaction,
-  scope,
-  workDate,
-}: AssertNotFutureProps) {
+async function assertNotFuture(props: AssertNotFutureProps) {
+  const { transaction, scope, workDate } = props
+
   const timezone = await userTimezone({ transaction, scope })
   const isFutureDate = workDate > todayIn({ timeZone: timezone })
   if (isFutureDate) {
@@ -252,7 +265,9 @@ export interface AddBreakProps {
   input: z.infer<typeof breakInput>
 }
 
-export async function addBreak({ scope, input }: AddBreakProps) {
+export async function addBreak(props: AddBreakProps) {
+  const { scope, input } = props
+
   const row = await database.transaction(async (transaction) => {
     await assertNotFuture({ transaction, scope, workDate: input.workDate })
     const [created] = await transaction
@@ -279,7 +294,9 @@ export interface UpdateBreakProps {
 }
 
 /** Poprawka zapisanej przerwy (godziny albo czas trwania); trwającą najpierw trzeba zakończyć. */
-export async function updateBreak({ scope, id, input }: UpdateBreakProps) {
+export async function updateBreak(props: UpdateBreakProps) {
+  const { scope, id, input } = props
+
   const row = await database.transaction(async (transaction) => {
     const current = await ownBreak({ transaction, scope, id })
     const isRunning = current.running
@@ -310,7 +327,9 @@ export interface RemoveBreakProps {
   id: string
 }
 
-export async function removeBreak({ scope, id }: RemoveBreakProps) {
+export async function removeBreak(props: RemoveBreakProps) {
+  const { scope, id } = props
+
   await database.transaction(async (transaction) => {
     const row = await ownBreak({ transaction, scope, id })
 

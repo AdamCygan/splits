@@ -16,7 +16,9 @@ export interface ParseConsentProps {
 }
 
 /** Wartość ciasteczka („v1:analytics”) → zgoda; inna wersja albo śmieci = brak zgody. */
-export const parseConsent = ({ raw }: ParseConsentProps): Consent | null => {
+export const parseConsent = (props: ParseConsentProps): Consent | null => {
+  const { raw } = props
+
   const [version, value] = (raw ?? '').split(':')
   const isOutdated = version !== CONSENT_VERSION
   if (isOutdated) {

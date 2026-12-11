@@ -28,14 +28,9 @@ export interface ChartCardProps {
 }
 
 /** Karta wykresu: tytuł, opis, opcjonalna legenda nad wykresem i tabela pod nim. */
-export function ChartCard({
-  title,
-  lead,
-  legend,
-  table,
-  className,
-  children,
-}: ChartCardProps) {
+export function ChartCard(props: ChartCardProps) {
+  const { title, lead, legend, table, className, children } = props
+
   const messages = useMessages({ dictionary: reportsMessages }).charts
 
   return (
@@ -79,7 +74,9 @@ interface LegendProps {
   items: Array<LegendItem>
 }
 
-function Legend({ items }: LegendProps) {
+function Legend(props: LegendProps) {
+  const { items } = props
+
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-ink-soft">
       {items.map((item) => (
@@ -111,7 +108,9 @@ interface TooltipProps {
 }
 
 /** Dymek nad wskazaną kolumną: najpierw wartość, potem nazwa serii. */
-function Tooltip({ left, title, rows, hint }: TooltipProps) {
+function Tooltip(props: TooltipProps) {
+  const { left, title, rows, hint } = props
+
   return (
     <div
       role="presentation"
@@ -156,14 +155,9 @@ export interface TimeChartProps {
  * Czas dzień po dniu (albo tydzień po tygodniu) z podziałem na typy pracy: kolumny
  * z warstwami, oś godzin, dymek z rozbiciem po najechaniu albo fokusie.
  */
-export function TimeChart({
-  entries,
-  from,
-  to,
-  types,
-  className,
-  onOpen,
-}: TimeChartProps) {
+export function TimeChart(props: TimeChartProps) {
+  const { entries, from, to, types, className, onOpen } = props
+
   const messages = useMessages({ dictionary: reportsMessages }).charts
   const format = useFormat()
   const { locale } = useI18n()
@@ -182,7 +176,9 @@ export function TimeChart({
     timeBucket: (typeof buckets)[number]
   }
 
-  const label = ({ timeBucket }: LabelProps) => {
+  const label = (props: LabelProps) => {
+    const { timeBucket } = props
+
     const isDay = unit === ChartUnit.Day
 
     const bucketLabel = isDay
@@ -216,7 +212,9 @@ export function TimeChart({
     timeBucket: (typeof buckets)[number]
   }
 
-  const short = ({ timeBucket }: ShortProps) => {
+  const short = (props: ShortProps) => {
+    const { timeBucket } = props
+
     const isDailyUnit = unit === ChartUnit.Day
 
     const month = isDailyUnit ? undefined : 'short'
@@ -245,8 +243,10 @@ export function TimeChart({
     timeBucket: (typeof buckets)[number]
   }
 
-  const breakdown = ({ timeBucket }: BreakdownProps) =>
-    used
+  const breakdown = (props: BreakdownProps) => {
+    const { timeBucket } = props
+
+    return used
       .filter((taskType) => timeBucket.byType[taskType.id])
       .map((taskType) => ({
         key: taskType.id,
@@ -255,12 +255,15 @@ export function TimeChart({
         value: format.minutes(timeBucket.byType[taskType.id]!),
       }))
       .reverse()
+  }
 
   interface DescribeProps {
     timeBucket: (typeof buckets)[number]
   }
 
-  const describe = ({ timeBucket }: DescribeProps) => {
+  const describe = (props: DescribeProps) => {
+    const { timeBucket } = props
+
     const breakdownSuffix = timeBucket.minutes
       ? `, ${breakdown({ timeBucket })
           .map((row) => `${row.label} ${row.value}`)
@@ -525,7 +528,9 @@ export interface HourHeatmapProps {
  * Kiedy pracujesz: siatka dzień tygodnia × godzina, jeden odcień od jasnego do ciemnego.
  * Tylko wpisy z godzinami od–do.
  */
-export function HourHeatmap({ entries, className }: HourHeatmapProps) {
+export function HourHeatmap(props: HourHeatmapProps) {
+  const { entries, className } = props
+
   const messages = useMessages({ dictionary: reportsMessages }).charts
   const format = useFormat()
   const { locale } = useI18n()
@@ -547,7 +552,9 @@ export function HourHeatmap({ entries, className }: HourHeatmapProps) {
     minutes: number
   }
 
-  const level = ({ minutes }: LevelProps) => {
+  const level = (props: LevelProps) => {
+    const { minutes } = props
+
     const noMinutes = minutes === 0
 
     const heatLevel = noMinutes
@@ -563,7 +570,9 @@ export function HourHeatmap({ entries, className }: HourHeatmapProps) {
     intensity: number
   }
 
-  const fill = ({ intensity }: FillProps) => {
+  const fill = (props: FillProps) => {
+    const { intensity } = props
+
     const noIntensity = intensity === 0
 
     const fillColor = noIntensity
@@ -687,7 +696,9 @@ export interface EstimateChartProps {
 }
 
 /** Trafność estymat: o ile zadania wyszły ponad (w prawo) albo poniżej (w lewo) estymaty. */
-export function EstimateChart({ rows }: EstimateChartProps) {
+export function EstimateChart(props: EstimateChartProps) {
+  const { rows } = props
+
   const messages = useMessages({ dictionary: reportsMessages }).charts
   const format = useFormat()
   const misses = estimateMisses({ rows })
@@ -808,12 +819,9 @@ export interface ColumnChartProps {
 }
 
 /** Jedna seria w kolumnach (np. SP na sprint): wartość nad kolumną, dymek przy fokusie. */
-export function ColumnChart({
-  title,
-  lead,
-  items,
-  color = 'var(--wt-task)',
-}: ColumnChartProps) {
+export function ColumnChart(props: ColumnChartProps) {
+  const { title, lead, items, color = 'var(--wt-task)' } = props
+
   const messages = useMessages({ dictionary: reportsMessages }).charts
   const max = Math.max(...items.map((item) => item.value), 1)
   // Same zera (np. świeże konto): zamiast pustych słupków krótka informacja.

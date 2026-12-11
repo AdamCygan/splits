@@ -32,7 +32,9 @@ interface FinalizeProps {
   nonce: string
 }
 
-function finalize({ request, response, nonce }: FinalizeProps): Response {
+function finalize(props: FinalizeProps): Response {
+  const { request, response, nonce } = props
+
   const headers = new Headers(response.headers)
 
   for (const [name, value] of Object.entries(PAGE_SECURITY_HEADERS)) {

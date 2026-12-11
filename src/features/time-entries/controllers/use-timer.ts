@@ -14,7 +14,9 @@ export interface ElapsedProps {
 }
 
 /** Licznik sekund od startu, odświeżany co sekundę tylko gdy timer działa. */
-export function useElapsed({ entry }: ElapsedProps) {
+export function useElapsed(props: ElapsedProps) {
+  const { entry } = props
+
   const [now, setNow] = useState(() => Date.now())
   const active = Boolean(entry?.running)
 

@@ -93,17 +93,26 @@ export interface LowerProps {
   value: string
 }
 
-export const lower = ({ value }: LowerProps) => value.trim().toLowerCase()
+export const lower = (props: LowerProps) => {
+  const { value } = props
+
+  return value.trim().toLowerCase()
+}
 
 export interface IsOwnerProps {
   user: Pick<typeof users.$inferSelect, 'email' | 'emailVerifiedAt' | 'isDemo'>
 }
 
 /** Czy konto należy do właściciela aplikacji (ADMIN_EMAILS) i ma potwierdzony adres. */
-export const isOwner = ({ user }: IsOwnerProps) =>
-  !user.isDemo &&
-  user.emailVerifiedAt !== null &&
-  serverEnv.adminEmails.has(user.email.toLowerCase())
+export const isOwner = (props: IsOwnerProps) => {
+  const { user } = props
+
+  return (
+    !user.isDemo &&
+    user.emailVerifiedAt !== null &&
+    serverEnv.adminEmails.has(user.email.toLowerCase())
+  )
+}
 
 export interface PromoteOwnerProps {
   transaction: Tx
@@ -115,7 +124,9 @@ export interface PromoteOwnerProps {
  * adresem (Google albo hasło ustawione z linku z e-maila): rejestracja nie sprawdza adresu,
  * więc bez tego obcy mógłby założyć konto na e-mail właściciela i przejąć panel.
  */
-export async function promoteOwner({ transaction, user }: PromoteOwnerProps) {
+export async function promoteOwner(props: PromoteOwnerProps) {
+  const { transaction, user } = props
+
   const needsNoPromotion = isAdmin({ roles: user.roles }) || !isOwner({ user })
   if (needsNoPromotion) {
     return user
@@ -146,11 +157,9 @@ interface SessionForProps {
   refreshToken: string
 }
 
-async function sessionFor({
-  user,
-  familyId,
-  refreshToken,
-}: SessionForProps): Promise<OpenedSession> {
+async function sessionFor(props: SessionForProps): Promise<OpenedSession> {
+  const { user, familyId, refreshToken } = props
+
   const access = await signAccessToken({ userId: user.id, sessionId: familyId })
 
   return {
@@ -171,11 +180,11 @@ export interface OpenSessionProps {
 }
 
 /** Nowa sesja: refresh token w bazie i krótki access token (konto właściciela dostaje rolę admina). */
-export async function openSession({
-  transaction,
-  account,
-  meta,
-}: OpenSessionProps): Promise<OpenedSession> {
+export async function openSession(
+  props: OpenSessionProps,
+): Promise<OpenedSession> {
+  const { transaction, account, meta } = props
+
   const user = await promoteOwner({ transaction, user: account })
   const familyId = randomUUID()
   const refreshToken = await issueRefreshToken({
@@ -193,10 +202,9 @@ export interface FindUserByLoginProps {
   login: string
 }
 
-export async function findUserByLogin({
-  transaction,
-  login,
-}: FindUserByLoginProps) {
+export async function findUserByLogin(props: FindUserByLoginProps) {
+  const { transaction, login } = props
+
   const key = lower({ value: login })
   const [user] = await transaction
     .select()
@@ -217,11 +225,9 @@ export interface AssertAvailableProps {
   email: string
 }
 
-export async function assertAvailable({
-  transaction,
-  username,
-  email,
-}: AssertAvailableProps) {
+export async function assertAvailable(props: AssertAvailableProps) {
+  const { transaction, username, email } = props
+
   const [byName] = await transaction
     .select({ id: users.id })
     .from(users)
@@ -258,10 +264,9 @@ export interface CreateAccountProps {
 }
 
 /** Tworzy konto z danymi startowymi; używane przez rejestrację, Google i testy e2e. */
-export async function createAccount({
-  transaction,
-  input,
-}: CreateAccountProps) {
+export async function createAccount(props: CreateAccountProps) {
+  const { transaction, input } = props
+
   const emailVerifiedAt = input.emailVerified ? new Date() : null
   const passwordChangedAt = input.passwordHash ? new Date() : null
   const optionalIsDemoFields = input.demo
@@ -298,10 +303,9 @@ export interface UniqueUsernameProps {
   email: string
 }
 
-export async function uniqueUsername({
-  transaction,
-  email,
-}: UniqueUsernameProps) {
+export async function uniqueUsername(props: UniqueUsernameProps) {
+  const { transaction, email } = props
+
   const base =
     email
       .split('@')[0]!
@@ -365,12 +369,9 @@ export interface SignInWithGoogleProps {
  * Logowanie Google: powiązane konto, konto z tym samym adresem (przejęte, jeśli adres był
  * niepotwierdzony) albo nowe konto. Sesja tylko bez blokady i bez 2FA.
  */
-export async function signInWithGoogle({
-  claims,
-  locale,
-  timeZone,
-  meta,
-}: SignInWithGoogleProps) {
+export async function signInWithGoogle(props: SignInWithGoogleProps) {
+  const { claims, locale, timeZone, meta } = props
+
   const email = claims.email
   const outcome: GoogleOutcome = { blocked: false }
 
@@ -478,10 +479,11 @@ export interface RefreshSessionProps {
 }
 
 /** Nowy refresh token w miejsce starego (rotacja); null = sesja wygasła, odwołana albo konto zablokowane. */
-export async function refreshSession({
-  token,
-  meta,
-}: RefreshSessionProps): Promise<OpenedSession | null> {
+export async function refreshSession(
+  props: RefreshSessionProps,
+): Promise<OpenedSession | null> {
+  const { token, meta } = props
+
   return database.transaction(async (transaction) => {
     const rotated = await rotateRefreshToken({ transaction, token, meta })
     if (!rotated.ok) {
@@ -512,7 +514,9 @@ export interface RegisterAccountProps {
   input: z.infer<typeof registerInput>
 }
 
-export async function registerAccount({ meta, input }: RegisterAccountProps) {
+export async function registerAccount(props: RegisterAccountProps) {
+  const { meta, input } = props
+
   const passwordHash = await hashPassword({ password: input.password })
   const session = await database.transaction(async (transaction) => {
     await assertAvailable({
@@ -551,10 +555,9 @@ export interface CreateDemoAccountProps {
  * Nie ma hasła ani prawdziwego adresu, nie może kupować ani zmieniać danych konta,
  * a po 24 h jest usuwane (src/server/maintenance.ts).
  */
-export async function createDemoAccount({
-  meta,
-  input,
-}: CreateDemoAccountProps) {
+export async function createDemoAccount(props: CreateDemoAccountProps) {
+  const { meta, input } = props
+
   const hasFreeSlot = async () =>
     (await database.$count(users, eq(users.isDemo, true))) < DEMO_MAX_ACCOUNTS
   const isDemoFull = !(await hasFreeSlot())
@@ -594,10 +597,9 @@ export interface LoginWithPasswordProps {
   input: z.infer<typeof loginInput>
 }
 
-export async function loginWithPassword({
-  meta,
-  input,
-}: LoginWithPasswordProps) {
+export async function loginWithPassword(props: LoginWithPasswordProps) {
+  const { meta, input } = props
+
   const user = await findUserByLogin({
     transaction: database,
     login: input.login,
@@ -678,10 +680,9 @@ export interface LoginWithSecondFactorProps {
 }
 
 /** Drugi krok logowania: bilet z pierwszego kroku + kod z aplikacji albo kod zapasowy. */
-export async function loginWithSecondFactor({
-  meta,
-  input,
-}: LoginWithSecondFactorProps) {
+export async function loginWithSecondFactor(props: LoginWithSecondFactorProps) {
+  const { meta, input } = props
+
   const userId = await verifyMfaToken({ token: input.mfaToken })
   if (!userId) {
     throw new ApiError('auth.mfa_expired', ErrorCode.Unauthorized)
@@ -729,7 +730,9 @@ export interface ConfirmEmailProps {
 }
 
 /** Link z e-maila: potwierdzenie adresu po rejestracji albo nowego adresu po zmianie. */
-export async function confirmEmail({ token }: ConfirmEmailProps) {
+export async function confirmEmail(props: ConfirmEmailProps) {
+  const { token } = props
+
   const result = await database.transaction(async (transaction) => {
     const [row] = await transaction
       .update(authTokens)
@@ -816,10 +819,9 @@ export interface RequestPasswordResetProps {
   locale: Locale
 }
 
-export async function requestPasswordReset({
-  email,
-  locale,
-}: RequestPasswordResetProps) {
+export async function requestPasswordReset(props: RequestPasswordResetProps) {
+  const { email, locale } = props
+
   const user = await findUserByLogin({ transaction: database, login: email })
   // Zawsze 204: odpowiedź nie zdradza, czy konto z tym adresem istnieje.
   const isSameEmail =
@@ -850,7 +852,9 @@ export interface ResetPasswordProps {
   input: z.infer<typeof resetInput>
 }
 
-export async function resetPassword({ input }: ResetPasswordProps) {
+export async function resetPassword(props: ResetPasswordProps) {
+  const { input } = props
+
   const passwordHash = await hashPassword({ password: input.password })
   const done = await database.transaction(async (transaction) => {
     const [row] = await transaction
@@ -912,6 +916,8 @@ export interface EndSessionProps {
 }
 
 /** Wylogowanie: odwołanie refresh tokenu tego urządzenia. */
-export async function endSession({ token }: EndSessionProps) {
+export async function endSession(props: EndSessionProps) {
+  const { token } = props
+
   await revokeToken({ transaction: database, token })
 }

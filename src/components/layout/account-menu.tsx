@@ -44,7 +44,9 @@ interface InitialsProps {
   name: string
 }
 
-function initials({ name }: InitialsProps) {
+function initials(props: InitialsProps) {
+  const { name } = props
+
   const parts = name.trim().split(/\s+/).filter(Boolean)
   const first = parts.at(0) ?? '?'
   const hasManyParts = parts.length > 1
@@ -63,7 +65,9 @@ interface AvatarProps {
   className?: string
 }
 
-function Avatar({ name, className }: AvatarProps) {
+function Avatar(props: AvatarProps) {
+  const { name, className } = props
+
   // Inicjały jako treść CSS: to dekoracja, nie tekst etykiety przycisku (WCAG 2.5.3).
   return (
     <span
@@ -99,16 +103,18 @@ export interface AccountMenuProps {
  * Menu konta: wszystko, co nie jest pracą (motyw, język, dokumenty, wylogowanie),
  * w jednym miejscu zamiast w stopce paska bocznego. `compact` to sam awatar (telefon).
  */
-export function AccountMenu({
-  user,
-  onSignOut,
-  onOpenCommands,
-  onFeedback,
-  feedbackLabel,
-  compact,
-  showPreferences,
-  showOpenApp,
-}: AccountMenuProps) {
+export function AccountMenu(props: AccountMenuProps) {
+  const {
+    user,
+    onSignOut,
+    onOpenCommands,
+    onFeedback,
+    feedbackLabel,
+    compact,
+    showPreferences,
+    showOpenApp,
+  } = props
+
   if (compact) {
     return (
       <AccountSheet
@@ -138,13 +144,9 @@ export function AccountMenu({
   )
 }
 
-function AccountDropdown({
-  user,
-  onSignOut,
-  onOpenCommands,
-  onFeedback,
-  feedbackLabel,
-}: AccountMenuProps) {
+function AccountDropdown(props: AccountMenuProps) {
+  const { user, onSignOut, onOpenCommands, onFeedback, feedbackLabel } = props
+
   const messages = useMessages({ dictionary: appMessages })
   const common = useMessages({ dictionary: commonMessages })
   const { locale, setLocale } = useI18n()
@@ -283,14 +285,9 @@ interface ChoiceGroupProps<TValue extends string> {
 }
 
 /** Wybór jednej opcji jako przyciski obok siebie (radio): duże cele dotyku zamiast długiej listy. */
-function ChoiceGroup<TValue extends string>({
-  legend,
-  value,
-  options,
-  labelOf,
-  onChange,
-  langOf,
-}: ChoiceGroupProps<TValue>) {
+function ChoiceGroup<TValue extends string>(props: ChoiceGroupProps<TValue>) {
+  const { legend, value, options, labelOf, onChange, langOf } = props
+
   const name = useId()
 
   return (
@@ -323,15 +320,17 @@ function ChoiceGroup<TValue extends string>({
  * Menu konta jako okno: na telefonie wysuwa się od dołu i przewija, więc nic nie ucieka
  * poza ekran (lista rozwijana z motywem, językiem i wylogowaniem była dłuższa niż ekran).
  */
-function AccountSheet({
-  user,
-  onSignOut,
-  onOpenCommands,
-  onFeedback,
-  feedbackLabel,
-  showPreferences = true,
-  showOpenApp = false,
-}: AccountMenuProps) {
+function AccountSheet(props: AccountMenuProps) {
+  const {
+    user,
+    onSignOut,
+    onOpenCommands,
+    onFeedback,
+    feedbackLabel,
+    showPreferences = true,
+    showOpenApp = false,
+  } = props
+
   const messages = useMessages({ dictionary: appMessages })
   const common = useMessages({ dictionary: commonMessages })
   const { locale, setLocale } = useI18n()
@@ -345,12 +344,14 @@ function AccountSheet({
     action: () => void
   }
 
-  const run =
-    ({ action }: RunProps) =>
-    () => {
+  const run = (props: RunProps) => {
+    const { action } = props
+
+    return () => {
       close()
       action()
     }
+  }
 
   const hasOnFeedbackAndHasFeedbackLabel = onFeedback && feedbackLabel
 

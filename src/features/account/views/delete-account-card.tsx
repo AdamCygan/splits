@@ -18,7 +18,9 @@ export interface DeleteAccountCardProps {
 }
 
 /** Strefa zagrożenia: usunięcie konta kodem wysłanym na adres konta. */
-export function DeleteAccountCard({ user }: DeleteAccountCardProps) {
+export function DeleteAccountCard(props: DeleteAccountCardProps) {
+  const { user } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).account
   const viewModel = useDeleteAccountViewModel({ user })
 
@@ -42,7 +44,9 @@ interface DeleteAccountDialogProps {
 }
 
 /** Krok 1: wysłanie kodu. Krok 2: kod z e-maila i ostateczne usunięcie. */
-function DeleteAccountDialog({ viewModel }: DeleteAccountDialogProps) {
+function DeleteAccountDialog(props: DeleteAccountDialogProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).account
   const app = useMessages({ dictionary: appMessages })
 

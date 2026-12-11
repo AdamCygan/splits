@@ -112,16 +112,25 @@ interface StripeInvoiceProps {
 }
 
 /** Faktura roczna Pro w formacie Stripe (kwota w centach, data w sekundach). */
-const stripeInvoice = ({ customer }: StripeInvoiceProps) => ({
-  id: `in_${customer}`,
-  number: 'PH-0001',
-  created: Date.UTC(2026, 10, 20) / 1000,
-  total: 4900,
-  currency: 'usd',
-  status: 'paid',
-  invoice_pdf: `https://pay.stripe.com/invoice/${customer}/pdf`,
-  hosted_invoice_url: `https://invoice.stripe.com/i/${customer}`,
-})
+const stripeInvoice = (props: StripeInvoiceProps) => {
+  const { customer } = props
+
+  const nextId = `in_${customer}`
+  const created = Date.UTC(2026, 10, 20) / 1000
+  const invoice_pdf = `https://pay.stripe.com/invoice/${customer}/pdf`
+  const hosted_invoice_url = `https://invoice.stripe.com/i/${customer}`
+
+  return {
+    id: nextId,
+    number: 'PH-0001',
+    created,
+    total: 4900,
+    currency: 'usd',
+    status: 'paid',
+    invoice_pdf,
+    hosted_invoice_url,
+  }
+}
 
 /** Ceny Pro w Stripe: nowe (miesięczna i roczna) i stara roczna sprzed zmiany cennika. */
 const PRICES = {
@@ -144,16 +153,26 @@ const nextYear = Math.floor(Date.now() / 1000) + 365 * 86_400
 const fake = {
   webhooks: real.webhooks,
   invoices: {
-    list: async ({ customer }: InvoiceListParams) => ({
-      data: [stripeInvoice({ customer })],
-    }),
+    list: async (props: InvoiceListParams) => {
+      const { customer } = props
+
+      return {
+        data: [stripeInvoice({ customer })],
+      }
+    },
   },
   prices: {
-    list: async ({ lookup_keys }: PriceListParams) => ({
-      data: Object.values(PRICES).filter(
+    list: async (props: PriceListParams) => {
+      const { lookup_keys } = props
+
+      const data = Object.values(PRICES).filter(
         (price) => price.lookup_key && lookup_keys.includes(price.lookup_key),
-      ),
-    }),
+      )
+
+      return {
+        data,
+      }
+    },
   },
   customers: {
     create: async (params: CustomerParams) => {
@@ -226,9 +245,15 @@ const fake = {
   },
   billingPortal: {
     sessions: {
-      create: async ({ customer }: PortalParams) => ({
-        url: `https://billing.stripe.com/p/session/${customer}`,
-      }),
+      create: async (props: PortalParams) => {
+        const { customer } = props
+
+        const urlValue = `https://billing.stripe.com/p/session/${customer}`
+
+        return {
+          url: urlValue,
+        }
+      },
     },
   },
 }
@@ -252,7 +277,9 @@ interface WebhookProps {
 }
 
 /** Wysyła zdarzenie do webhooka z poprawnym (albo złym) podpisem Stripe-Signature. */
-async function webhook({ event, secret = SECRET }: WebhookProps) {
+async function webhook(props: WebhookProps) {
+  const { event, secret = SECRET } = props
+
   const payload = JSON.stringify({
     object: 'event',
     api_version: '2026-10-28.endive',
@@ -276,7 +303,9 @@ interface MakeSubProps {
   patch?: Partial<Sub>
 }
 
-function makeSub({ userId, customer, patch = {} }: MakeSubProps): Sub {
+function makeSub(props: MakeSubProps): Sub {
+  const { userId, customer, patch = {} } = props
+
   const idValue = `sub_${++count}`
 
   return {
@@ -318,7 +347,9 @@ interface BuyProProps {
 }
 
 /** Konto po zakupie Pro: koszyk → Checkout → webhook checkout.session.completed. */
-async function buyPro({ price = PRICES.year }: BuyProProps = {}) {
+async function buyPro(props: BuyProProps = {}) {
+  const { price = PRICES.year } = props
+
   const { apiClient } = await registered()
   const me = await apiClient.get<IdBody>('/account')
   const checkout = await apiClient.post<RedirectUrl>('/billing/checkout', {
@@ -645,7 +676,9 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
       refunded: boolean
     }
 
-    const charge = ({ refunded }: ChargeProps) => {
+    const charge = (props: ChargeProps) => {
+      const { refunded } = props
+
       const amountRefunded = refunded ? 2400 : 500
 
       const idResult = `evt_${++count}`
@@ -695,23 +728,29 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
       refunded: number
     }
 
-    const charge = ({ type, refunded }: ChargeParams) => ({
-      id: `evt_${++count}`,
-      type,
-      data: {
-        object: {
-          id: chargeId,
-          object: 'charge',
-          customer,
-          status: 'succeeded',
-          refunded: false,
-          amount: 4900,
-          amount_refunded: refunded,
-          currency: 'usd',
-          created: Date.UTC(2026, 10, 20) / 1000,
+    const charge = (props: ChargeParams) => {
+      const { type, refunded } = props
+
+      const nextId = `evt_${++count}`
+
+      return {
+        id: nextId,
+        type,
+        data: {
+          object: {
+            id: chargeId,
+            object: 'charge',
+            customer,
+            status: 'succeeded',
+            refunded: false,
+            amount: 4900,
+            amount_refunded: refunded,
+            currency: 'usd',
+            created: Date.UTC(2026, 10, 20) / 1000,
+          },
         },
-      },
-    })
+      }
+    }
 
     await webhook({ event: charge({ type: 'charge.succeeded', refunded: 0 }) })
     await webhook({
@@ -746,19 +785,25 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
       workDate: string
     }
 
-    const entry = ({ workDate }: EntryProps) => ({
-      taskTypeId: types.body[0]!.id,
-      projectId: null,
-      title: `Task ${workDate}`,
-      link: null,
-      storyPoints: 1,
-      workDate,
-      startTime: null,
-      endTime: null,
-      durationMinutes: 30,
-      note: null,
-      running: false,
-    })
+    const entry = (props: EntryProps) => {
+      const { workDate } = props
+
+      const title = `Task ${workDate}`
+
+      return {
+        taskTypeId: types.body[0]!.id,
+        projectId: null,
+        title,
+        link: null,
+        storyPoints: 1,
+        workDate,
+        startTime: null,
+        endTime: null,
+        durationMinutes: 30,
+        note: null,
+        running: false,
+      }
+    }
 
     // Starszego wpisu Free nie doda (limit 30 dni), ale może go mieć z czasów Pro.
     expect(

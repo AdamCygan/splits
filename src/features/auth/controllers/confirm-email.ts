@@ -33,7 +33,9 @@ interface ConfirmProps {
   token: string
 }
 
-async function confirm({ token }: ConfirmProps): Promise<ConfirmState> {
+async function confirm(props: ConfirmProps): Promise<ConfirmState> {
+  const { token } = props
+
   const result = await authApi.confirmEmail(token)
   // Zalogowany użytkownik od razu widzi nowy adres i znika prośba o potwierdzenie.
   const signedIn = await refreshSession()
@@ -53,9 +55,11 @@ export interface ConfirmEmailOnceProps {
  * Link jest jednorazowy: jedno wywołanie na token, także gdy strona zamontuje się
  * dwa razy (StrictMode, powrót wstecz). Wynik zostaje w pamięci karty.
  */
-export function confirmEmailOnce({
-  token,
-}: ConfirmEmailOnceProps): Promise<ConfirmState> {
+export function confirmEmailOnce(
+  props: ConfirmEmailOnceProps,
+): Promise<ConfirmState> {
+  const { token } = props
+
   const pending = attempts.get(token) ?? confirm({ token })
 
   attempts.set(token, pending)

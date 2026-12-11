@@ -10,7 +10,9 @@ import { adminMessages } from '#/i18n/messages/admin'
 import type { SectionProps } from './account-section'
 
 /** Subskrypcja, link do klienta w Stripe i faktury (ładowane na żądanie, z wpisem w dzienniku). */
-export function BillingSection({ viewModel }: SectionProps) {
+export function BillingSection(props: SectionProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: adminMessages }).user.billing
   const { locale } = useI18n()
   const user = viewModel.user
@@ -25,8 +27,11 @@ export function BillingSection({ viewModel }: SectionProps) {
     value: string
   }
 
-  const day = ({ value }: DayProps) =>
-    formatDate({ locale, date: new Date(value) })
+  const day = (props: DayProps) => {
+    const { value } = props
+
+    return formatDate({ locale, date: new Date(value) })
+  }
 
   const hasPaymentProblem = isPaymentProblem({ status: subscription?.status })
   const stripeUrl = user.billing.stripeUrl

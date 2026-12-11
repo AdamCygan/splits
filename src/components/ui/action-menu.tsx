@@ -35,12 +35,9 @@ export interface ActionMenuProps {
  * gdy fokus wróci na przycisk: otwierany dialog dostaje fokus (np. pole notatki),
  * a po jego zamknięciu fokus wraca na „⋯”, nie na początek strony.
  */
-export function ActionMenu({
-  label,
-  title,
-  actions,
-  className,
-}: ActionMenuProps) {
+export function ActionMenu(props: ActionMenuProps) {
+  const { label, title, actions, className } = props
+
   const pending = useRef<(() => void) | null>(null)
   const items = actions.filter((action): action is Action => !!action)
   const plain = items.filter((action) => !action.destructive)

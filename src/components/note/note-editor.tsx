@@ -69,13 +69,15 @@ interface TextIndexProps {
  * Enter w liście dodaje kolejną pozycję; „Podgląd” pokazuje notatkę tak jak na liście.
  */
 
-export function NoteEditor({
-  value,
-  onValueChange,
-  headingLevel = 3,
-  className,
-  ...textarea
-}: NoteEditorProps) {
+export function NoteEditor(props: NoteEditorProps) {
+  const {
+    value,
+    onValueChange,
+    headingLevel = 3,
+    className,
+    ...textarea
+  } = props
+
   const messages = useMessages({ dictionary: entriesMessages }).noteEditor
   const ref = useRef<HTMLTextAreaElement>(null)
   const pending = useRef<SelectionRange | null>(null)
@@ -101,27 +103,43 @@ export function NoteEditor({
     next: TextState
   }
 
-  function apply({ next }: ApplyProps) {
+  function apply(props: ApplyProps) {
+    const { next } = props
+
     const element = ref.current
     if (!element) {
       return
     }
 
     const old = element.value
-    const sharesPrefixAt = ({ index }: TextIndexProps) =>
-      index < old.length &&
-      index < next.value.length &&
-      old[index] === next.value[index]
+
+    const sharesPrefixAt = (props: TextIndexProps) => {
+      const { index } = props
+
+      return (
+        index < old.length &&
+        index < next.value.length &&
+        old[index] === next.value[index]
+      )
+    }
+
     let commonPrefix = 0
 
     while (sharesPrefixAt({ index: commonPrefix })) {
       commonPrefix++
     }
 
-    const sharesSuffixAt = ({ index }: TextIndexProps) =>
-      index < old.length - commonPrefix &&
-      index < next.value.length - commonPrefix &&
-      old[old.length - 1 - index] === next.value[next.value.length - 1 - index]
+    const sharesSuffixAt = (props: TextIndexProps) => {
+      const { index } = props
+
+      return (
+        index < old.length - commonPrefix &&
+        index < next.value.length - commonPrefix &&
+        old[old.length - 1 - index] ===
+          next.value[next.value.length - 1 - index]
+      )
+    }
+
     let commonSuffix = 0
 
     while (sharesSuffixAt({ index: commonSuffix })) {
@@ -155,7 +173,9 @@ export function NoteEditor({
     action: Action
   }
 
-  function run({ action }: RunProps) {
+  function run(props: RunProps) {
+    const { action } = props
+
     const element = ref.current
     if (!element) {
       return
@@ -513,7 +533,9 @@ interface EditorLineProps {
 }
 
 /** Jedna linia warstwy podświetlenia; pusta linia dostaje znak zerowej szerokości (wysokość). */
-function EditorLine({ line }: EditorLineProps) {
+function EditorLine(props: EditorLineProps) {
+  const { line } = props
+
   const empty = line.parts.every((part) => part.text === '')
 
   return (

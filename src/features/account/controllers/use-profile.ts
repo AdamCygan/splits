@@ -16,7 +16,9 @@ export interface ProfileViewModelProps {
 }
 
 /** ViewModel profilu: wyświetlana nazwa z paskiem zapisu (login i e-mail tylko do odczytu). */
-export function useProfileViewModel({ user }: ProfileViewModelProps) {
+export function useProfileViewModel(props: ProfileViewModelProps) {
+  const { user } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).account
   const [displayName, setDisplayName] = useState(user.displayName)
   const [submitted, setSubmitted] = useState(false)

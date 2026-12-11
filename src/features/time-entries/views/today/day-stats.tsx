@@ -10,7 +10,9 @@ export interface DayStatsProps {
 }
 
 /** Liczby dnia: czas względem celu (z paskiem), story pointy, wpisy i przerwy. */
-export function DayStats({ viewModel }: DayStatsProps) {
+export function DayStats(props: DayStatsProps) {
+  const { viewModel } = props
+
   const { t: messages, totals } = viewModel
   const format = useFormat()
   const hasTarget = totals.targetMinutes > 0

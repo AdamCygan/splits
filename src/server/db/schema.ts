@@ -65,8 +65,11 @@ interface PointsProps {
 }
 
 /** SP i podobne wartości: numeric(4,1) zwracany jako liczba (0.5, 13). */
-const points = ({ name }: PointsProps) =>
-  numeric(name, { precision: 4, scale: 1, mode: 'number' })
+const points = (props: PointsProps) => {
+  const { name } = props
+
+  return numeric(name, { precision: 4, scale: 1, mode: 'number' })
+}
 
 export const planCode = pgEnum('plan_code', PlanCode)
 /** Do czego służy jednorazowy token z e-maila. */

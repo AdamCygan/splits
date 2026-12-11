@@ -51,8 +51,11 @@ interface MailsToProps {
   to: string
 }
 
-const mailsTo = ({ to }: MailsToProps) =>
-  outbox.filter((email) => email.to === to)
+const mailsTo = (props: MailsToProps) => {
+  const { to } = props
+
+  return outbox.filter((email) => email.to === to)
+}
 
 afterEach(() => serverEnv.adminEmails.clear())
 

@@ -58,8 +58,11 @@ export interface HttpStatusOfProps {
   code: ServerErrorCode
 }
 
-export const httpStatusOf = ({ code }: HttpStatusOfProps): ErrorStatus =>
-  statusByCode[code]
+export const httpStatusOf = (props: HttpStatusOfProps): ErrorStatus => {
+  const { code } = props
+
+  return statusByCode[code]
+}
 
 const codeByStatus = new Map<number, ServerErrorCode>(
   Object.entries(statusByCode).map(([code, status]) => [
@@ -76,7 +79,9 @@ export interface ErrorCodeOfProps {
 }
 
 /** Status HTTP odpowiedzi → rodzaj błędu; nieznane 5xx to błąd serwera, inne 4xx to złe dane. */
-export function errorCodeOf({ status }: ErrorCodeOfProps): ServerErrorCode {
+export function errorCodeOf(props: ErrorCodeOfProps): ServerErrorCode {
+  const { status } = props
+
   const known = codeByStatus.get(status)
   if (known) {
     return known

@@ -8,7 +8,9 @@ interface TaskItemsProps {
 }
 
 /** Zadania raportu: wiersze tabeli na komputerze, karty na telefonie. */
-const taskItems = ({ page, isMobile }: TaskItemsProps) => {
+const taskItems = (props: TaskItemsProps) => {
+  const { page, isMobile } = props
+
   const items = isMobile
     ? page
         .getByRole('list', { name: 'Tasks', exact: true })

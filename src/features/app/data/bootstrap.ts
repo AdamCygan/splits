@@ -13,7 +13,9 @@ export interface PrimeCacheProps {
 }
 
 /** Rozkłada odpowiedź /bootstrap do pamięci zapytań, pod te same klucze co pojedyncze endpointy. */
-export function primeCache({ client, boot }: PrimeCacheProps) {
+export function primeCache(props: PrimeCacheProps) {
+  const { client, boot } = props
+
   client.setQueryData(keys.me, boot.user)
   client.setQueryData(keys.settings, boot.settings)
   client.setQueryData(keys.taskTypes, boot.taskTypes)

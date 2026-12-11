@@ -47,8 +47,11 @@ export interface PlanByIdProps {
   id: PlanId
 }
 
-export const planById = ({ id }: PlanByIdProps) =>
-  plans.find((plan) => plan.id === id)!
+export const planById = (props: PlanByIdProps) => {
+  const { id } = props
+
+  return plans.find((plan) => plan.id === id)!
+}
 
 export interface ProAccessUser {
   plan: PlanCode
@@ -63,8 +66,13 @@ export interface HasProAccessProps {
  * Pełny dostęp do funkcji Pro: płatny plan (Pro, Lifetime) albo konto administratora.
  * Administrator nie płaci za własną aplikację, a jego plan w bazie zostaje bez zmian.
  */
-export const hasProAccess = ({ user }: HasProAccessProps) =>
-  !!user && (user.plan !== PlanCode.Free || isAdmin({ roles: user.roles }))
+export const hasProAccess = (props: HasProAccessProps) => {
+  const { user } = props
+
+  return (
+    !!user && (user.plan !== PlanCode.Free || isAdmin({ roles: user.roles }))
+  )
+}
 
 /**
  * Limity planu Free (egzekwowane też przez API). Free pokazuje wszystkie ekrany, ale na krótkim
@@ -89,7 +97,9 @@ export interface RenewalDateProps {
 }
 
 /** Dzień, w którym kończy się okres opłacony dziś. */
-export function renewalDate({ interval, from = new Date() }: RenewalDateProps) {
+export function renewalDate(props: RenewalDateProps) {
+  const { interval, from = new Date() } = props
+
   const isYear = interval === BillingInterval.Year
 
   const months = isYear ? 12 : 1
@@ -111,7 +121,9 @@ export interface FormatPriceProps {
   tag: string
 }
 
-export function formatPrice({ amount, tag }: FormatPriceProps) {
+export function formatPrice(props: FormatPriceProps) {
+  const { amount, tag } = props
+
   const amountIsInteger = Number.isInteger(amount)
 
   const maximumFractionDigits = amountIsInteger ? 0 : 2
@@ -153,13 +165,16 @@ export interface FreeUsageProps {
 }
 
 /** Wykorzystanie limitów planu Free, w stałej kolejności (do paska na stronie planu). */
-export const freeUsage = ({ counts }: FreeUsageProps): Array<FreeUsageRow> =>
-  USAGE_KEYS.map((key) => ({
+export const freeUsage = (props: FreeUsageProps): Array<FreeUsageRow> => {
+  const { counts } = props
+
+  return USAGE_KEYS.map((key) => ({
     key,
     used: counts[key],
     limit: FREE_LIMITS[key],
     full: counts[key] >= FREE_LIMITS[key],
   }))
+}
 
 /** Parametry strony rejestracji: plan Pro wybrany na stronie cennika. */
 export interface RegisterSearch {

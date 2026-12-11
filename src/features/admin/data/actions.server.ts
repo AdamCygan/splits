@@ -24,14 +24,19 @@ export interface LikeProps {
   value: string
 }
 
-export const like = ({ value }: LikeProps) =>
-  `%${value.replace(/[\\%_]/g, '\\$&')}%`
+export const like = (props: LikeProps) => {
+  const { value } = props
+
+  return `%${value.replace(/[\\%_]/g, '\\$&')}%`
+}
 
 export interface ListActionsProps {
   input: z.infer<typeof actionsInput>
 }
 
-export async function listActions({ input }: ListActionsProps) {
+export async function listActions(props: ListActionsProps) {
+  const { input } = props
+
   const adminFilter = input.admin
     ? ilike(adminActions.adminEmail, like({ value: input.admin }))
     : undefined

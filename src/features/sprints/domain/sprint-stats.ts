@@ -34,11 +34,9 @@ export interface SprintStatsProps {
 }
 
 /** Liczby jednego sprintu z wpisów, których dzień mieści się w jego datach. */
-export function sprintStats({
-  sprint,
-  entries,
-  types,
-}: SprintStatsProps): SprintStats {
+export function sprintStats(props: SprintStatsProps): SprintStats {
+  const { sprint, entries, types } = props
+
   const own = entries.filter((timeEntry) => {
     const isInSprint =
       timeEntry.workDate >= sprint.startsOn &&
@@ -70,9 +68,11 @@ export interface AverageMinutesPerSpProps {
  * Średni czas na 1 SP z kilku sprintów, ważony liczbą SP (sprint z 30 SP waży więcej niż z 3).
  * Liczone z czasu zadań, które mają SP: spotkania i review bez SP nie zawyżają wyniku.
  */
-export function averageMinutesPerSp({
-  stats,
-}: AverageMinutesPerSpProps): number | null {
+export function averageMinutesPerSp(
+  props: AverageMinutesPerSpProps,
+): number | null {
+  const { stats } = props
+
   const withSp = stats.filter((stat) => {
     const hasMinutesPerSpAndHasStoryPoints =
       stat.minutesPerSp !== null && stat.storyPoints > 0
@@ -99,7 +99,9 @@ export interface SprintDayProps {
 }
 
 /** Który dzień sprintu jest dziś (1 = pierwszy) i ile ma dni; po sprincie day = total. */
-export function sprintDay({ sprint, today }: SprintDayProps) {
+export function sprintDay(props: SprintDayProps) {
+  const { sprint, today } = props
+
   const total = diffDays({ from: sprint.startsOn, to: sprint.endsOn }) + 1
   const day = Math.min(
     total,
@@ -126,10 +128,9 @@ export interface EstimateOfProps {
  * powyżej niej = dłużej, poniżej 80% = szybciej. Bez estymaty: przedział czasu dla SP ze skali
  * w Ustawieniach. null = brak estymaty i SP albo SP spoza skali.
  */
-export function estimateOf({
-  row,
-  scale,
-}: EstimateOfProps): TaskEstimate | null {
+export function estimateOf(props: EstimateOfProps): TaskEstimate | null {
+  const { row, scale } = props
+
   const own = row.estimateMinutes ?? null
   const hasOwnStats = own !== null
   if (hasOwnStats) {
@@ -212,12 +213,11 @@ export interface TimeGoalProgressProps {
  * Postęp celów czasowych sprintu: przepracowany czas danego rodzaju pracy względem celu
  * i tempa (cel rozłożony równo na dni sprintu). Mniej niż 90% oczekiwanego = „w tyle”.
  */
-export function timeGoalProgress({
-  goals,
-  types,
-  day,
-  total,
-}: TimeGoalProgressProps): Array<GoalProgress> {
+export function timeGoalProgress(
+  props: TimeGoalProgressProps,
+): Array<GoalProgress> {
+  const { goals, types, day, total } = props
+
   return goals.map((sprintTimeGoal) => {
     const minutes =
       types.find((type) => type.taskTypeId === sprintTimeGoal.taskTypeId)

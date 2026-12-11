@@ -13,7 +13,9 @@ interface InlineProps {
 }
 
 /** Minimalny markdown w treści dokumentów: **pogrubienie** i [link](/ścieżka albo https://…). */
-function Inline({ text }: InlineProps) {
+function Inline(props: InlineProps) {
+  const { text } = props
+
   const parts: Array<ReactNode> = []
   const pattern = /\*\*(.+?)\*\*|\[(.+?)\]\((.+?)\)/g
   let last = 0
@@ -68,12 +70,19 @@ interface BlockProps {
   date: string
 }
 
-function Block({ block, date }: BlockProps) {
+function Block(props: BlockProps) {
+  const { block, date } = props
+
   interface FillProps {
     template: string
   }
 
-  const fill = ({ template }: FillProps) => fillLegal({ text: template, date })
+  const fill = (props: FillProps) => {
+    const { template } = props
+
+    return fillLegal({ text: template, date })
+  }
+
   const isParagraph = typeof block === 'string'
   if (isParagraph) {
     return (
@@ -159,7 +168,9 @@ export interface LegalPageProps {
 }
 
 /** Strona dokumentu prawnego: tytuł, data wersji, spis treści, sekcje i linki do pozostałych dokumentów. */
-export function LegalPage({ id }: LegalPageProps) {
+export function LegalPage(props: LegalPageProps) {
+  const { id } = props
+
   const { locale } = useI18n()
   const messages = useMessages({ dictionary: commonMessages }).legal
   const legalDocument: LegalDoc = legalDocs[id][locale]

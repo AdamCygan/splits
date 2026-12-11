@@ -18,7 +18,9 @@ export interface SaveDaysOffOptions {
 }
 
 /** Zapis dni wolnych (nowy zakres albo zmiana istniejącego), z komunikatem o liczbie dni. */
-export function useSaveDaysOff({ replacing, onSaved }: SaveDaysOffOptions) {
+export function useSaveDaysOff(props: SaveDaysOffOptions) {
+  const { replacing, onSaved } = props
+
   const messages = useMessages({ dictionary: daysOffMessages })
   const format = useFormat()
 
@@ -60,7 +62,9 @@ export interface RemoveDaysOffOptions {
 }
 
 /** Usunięcie dni wolnych z zakresu (jeden dzień albo cały urlop). */
-export function useRemoveDaysOff({ success, onRemoved }: RemoveDaysOffOptions) {
+export function useRemoveDaysOff(props: RemoveDaysOffOptions) {
+  const { success, onRemoved } = props
+
   return useApplyMutation({
     kind: ApplyKind.DaysOff,
     callback: (range: DateRange, apply) =>

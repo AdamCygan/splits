@@ -343,16 +343,41 @@ const destructuredParams = {
     type: 'suggestion',
     messages: {
       props:
-        'Take one props object: declare `interface {{name}}Props` and destructure it (`({ a, b }: {{name}}Props)`).',
+        'Take one props object: declare `interface {{name}}Props`, name the parameter `props` (`(props: {{name}}Props)`) and destructure it in the first line (`const { a, b } = props`).',
+      destructure:
+        'Destructure props in the first line (`const { a, b } = props`) instead of reading `props.{{key}}`.',
+      firstLine: 'Destructure props in the first line of the body: `const { a, b } = props`.',
     },
     schema: [],
   },
   create(context) {
     /** @param {any} param */
+    const isPropsIdentifier = (param) =>
+      param.type === 'Identifier' &&
+      param.name === 'props' &&
+      Boolean(param.typeAnnotation)
+    /** @param {any} param */
     const isPropsParam = (param) =>
-      param.type === 'ObjectPattern' ||
-      (param.type === 'AssignmentPattern' &&
-        param.left.type === 'ObjectPattern')
+      isPropsIdentifier(param) ||
+      (param.type === 'AssignmentPattern' && isPropsIdentifier(param.left))
+    /** @param {any} node */
+    const checkBody = (node) => {
+      const body = node.body
+      if (body.type !== 'BlockStatement') {
+        context.report({ node: body, messageId: 'firstLine' })
+
+        return
+      }
+      const first = body.body[0]
+      const destructuresFirst =
+        first?.type === 'VariableDeclaration' &&
+        first.declarations[0]?.id.type === 'ObjectPattern' &&
+        first.declarations[0].init?.type === 'Identifier' &&
+        first.declarations[0].init.name === 'props'
+      if (!destructuresFirst) {
+        context.report({ node: first ?? body, messageId: 'firstLine' })
+      }
+    }
 
     /** @param {any} declared @param {string} name */
     const isPassedAsValue = (declared, name) =>
@@ -387,6 +412,13 @@ const destructuredParams = {
         hasRest ||
         isPassedAsValue(declared, name)
 
+      const usesPropsObject =
+        params.length === 1 && isPropsParam(params[0]) && !isTypeGuard
+
+      if (usesPropsObject) {
+        checkBody(node)
+      }
+
       if (!isOk) {
         const base = name.replace(/^use(?=[A-Z])/, '')
 
@@ -399,6 +431,20 @@ const destructuredParams = {
     }
 
     return {
+      /** @param {any} node */
+      'MemberExpression[object.name="props"]'(node) {
+        const fn = context.sourceCode
+          .getAncestors(node)
+          .findLast((/** @type {any} */ ancestor) => ancestor.type.includes('Function'))
+        const ownsProps = fn?.params.some((/** @type {any} */ param) => isPropsParam(param))
+        if (ownsProps) {
+          context.report({
+            node,
+            messageId: 'destructure',
+            data: { key: node.property.name ?? '…' },
+          })
+        }
+      },
       /** @param {any} node */
       FunctionDeclaration(node) {
         if (node.id) {
@@ -541,6 +587,8 @@ export default [
     rules: {
       'local/descriptive-conditions': 'error',
       'local/destructured-params': 'error',
+      // Funkcje w środku komponentu też biorą `props` i od razu je rozpakowują.
+      'no-shadow': ['warn', { allow: ['props'] }],
       'local/simple-return-object': 'error',
     },
   },

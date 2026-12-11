@@ -19,7 +19,9 @@ export interface ScheduledTodayProps {
  * już wpisane mają znacznik, te, które się zaczęły, wpisuje się jednym kliknięciem
  * z godzinami od–do. W dzień wolny lista się nie pokazuje.
  */
-export function ScheduledToday({ viewModel }: ScheduledTodayProps) {
+export function ScheduledToday(props: ScheduledTodayProps) {
+  const { viewModel } = props
+
   const messages = viewModel.t.scheduled
   const format = useFormat()
   const timeZone = useQuery(settingsQuery).data?.timezone

@@ -19,8 +19,10 @@ export interface ActiveStatusesProps {
   scope: Scope
 }
 
-export const activeStatuses = ({ transaction, scope }: ActiveStatusesProps) =>
-  countRows({
+export const activeStatuses = (props: ActiveStatusesProps) => {
+  const { transaction, scope } = props
+
+  return countRows({
     rows: transaction
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.taskStatuses)
@@ -31,18 +33,22 @@ export const activeStatuses = ({ transaction, scope }: ActiveStatusesProps) =>
         ),
       ),
   })
+}
 
 export interface ListStatusesProps {
   transaction: Tx
   scope: Scope
 }
 
-export const listStatuses = ({ transaction, scope }: ListStatusesProps) =>
-  transaction
+export const listStatuses = (props: ListStatusesProps) => {
+  const { transaction, scope } = props
+
+  return transaction
     .select()
     .from(schema.taskStatuses)
     .where(inScope({ table: schema.taskStatuses, scope }))
     .orderBy(asc(schema.taskStatuses.sortOrder))
+}
 
 export interface OwnStatusProps {
   transaction: Tx
@@ -50,7 +56,9 @@ export interface OwnStatusProps {
   id: string
 }
 
-export async function ownStatus({ transaction, scope, id }: OwnStatusProps) {
+export async function ownStatus(props: OwnStatusProps) {
+  const { transaction, scope, id } = props
+
   const [row] = await transaction
     .select()
     .from(schema.taskStatuses)
@@ -73,10 +81,11 @@ export interface AssertNotLastInCategoryProps {
 }
 
 /** Każda grupa (do zrobienia / w trakcie / gotowe) musi mieć choć jeden aktywny status. */
-export async function assertNotLastInCategory({
-  transaction,
-  status,
-}: AssertNotLastInCategoryProps) {
+export async function assertNotLastInCategory(
+  props: AssertNotLastInCategoryProps,
+) {
+  const { transaction, status } = props
+
   const [row] = await transaction
     .select({ n: sql<number>`count(*)::int` })
     .from(schema.taskStatuses)
@@ -99,20 +108,25 @@ interface FreeStatusSlotProps {
   scope: Scope
 }
 
-const freeStatusSlot = ({ transaction, scope }: FreeStatusSlotProps) =>
-  assertFreeSlot({
+const freeStatusSlot = (props: FreeStatusSlotProps) => {
+  const { transaction, scope } = props
+
+  return assertFreeSlot({
     userId: scope.userId,
     count: () => activeStatuses({ transaction, scope }),
     limit: FREE_LIMITS.statuses,
     code: FreeLimitCode.Statuses,
   })
+}
 
 export interface GetStatusesProps {
   scope: Scope
 }
 
 /** Statusy konta w ustalonej kolejności. */
-export async function getStatuses({ scope }: GetStatusesProps) {
+export async function getStatuses(props: GetStatusesProps) {
+  const { scope } = props
+
   return (await listStatuses({ transaction: database, scope })).map(toStatus)
 }
 
@@ -122,7 +136,9 @@ export interface CreateStatusProps {
 }
 
 /** Nowy status na końcu listy (unikalna nazwa, limit planu Free). */
-export async function createStatus({ scope, input }: CreateStatusProps) {
+export async function createStatus(props: CreateStatusProps) {
+  const { scope, input } = props
+
   const row = await database.transaction(async (transaction) => {
     await freeStatusSlot({ transaction, scope })
     const all = await listStatuses({ transaction, scope })
@@ -152,7 +168,9 @@ export interface ReorderStatusesProps {
 }
 
 /** Nowa kolejność statusów (wszystkie id konta). */
-export async function reorderStatuses({ scope, ids }: ReorderStatusesProps) {
+export async function reorderStatuses(props: ReorderStatusesProps) {
+  const { scope, ids } = props
+
   const rows = await database.transaction(async (transaction) => {
     await reorder({ transaction, table: schema.taskStatuses, scope, ids })
 
@@ -169,7 +187,9 @@ export interface UpdateStatusProps {
 }
 
 /** Zmiana statusu; w każdej kategorii musi zostać co najmniej jeden aktywny. */
-export async function updateStatus({ scope, id, input }: UpdateStatusProps) {
+export async function updateStatus(props: UpdateStatusProps) {
+  const { scope, id, input } = props
+
   const row = await database.transaction(async (transaction) => {
     const status = await ownStatus({ transaction, scope, id })
     const all = await listStatuses({ transaction, scope })
@@ -209,7 +229,9 @@ export interface SetDefaultStatusProps {
 }
 
 /** Status domyślny dla nowych zadań (dokładnie jeden). */
-export async function setDefaultStatus({ scope, id }: SetDefaultStatusProps) {
+export async function setDefaultStatus(props: SetDefaultStatusProps) {
+  const { scope, id } = props
+
   const rows = await database.transaction(async (transaction) => {
     const status = await ownStatus({ transaction, scope, id })
     if (status.archivedAt) {
@@ -241,11 +263,9 @@ export interface SetStatusArchivedProps {
  * Archiwizacja albo przywrócenie. Systemowego ani domyślnego nie archiwizujemy;
  * przywrócenie liczy się do limitu planu Free.
  */
-export async function setStatusArchived({
-  scope,
-  id,
-  archived,
-}: SetStatusArchivedProps) {
+export async function setStatusArchived(props: SetStatusArchivedProps) {
+  const { scope, id, archived } = props
+
   const row = await database.transaction(async (transaction) => {
     const status = await ownStatus({ transaction, scope, id })
     if (archived) {

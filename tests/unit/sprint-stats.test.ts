@@ -34,30 +34,37 @@ interface EntryProps {
   over: Partial<TimeEntry>
 }
 
-const entry = ({ over }: EntryProps): TimeEntry => ({
-  id: `e${count++}`,
-  finishedAt: null,
-  taskTypeId: 'task',
-  projectId: null,
-  title: 'PAY-142',
-  link: null,
-  storyPoints: 5,
-  workDate: '2026-11-03',
-  startTime: null,
-  endTime: null,
-  durationMinutes: 60,
-  note: null,
-  overtimeMinutes: null,
-  overtimeNote: null,
-  estimateMinutes: null,
-  extensionMinutes: null,
-  extensionNote: null,
-  running: false,
-  paused: false,
-  startedAt: null,
-  createdAt: `2026-11-03T10:00:0${count % 10}Z`,
-  ...over,
-})
+const entry = (props: EntryProps): TimeEntry => {
+  const { over } = props
+
+  const id = `e${count++}`
+  const createdAt = `2026-11-03T10:00:0${count % 10}Z`
+
+  return {
+    id,
+    finishedAt: null,
+    taskTypeId: 'task',
+    projectId: null,
+    title: 'PAY-142',
+    link: null,
+    storyPoints: 5,
+    workDate: '2026-11-03',
+    startTime: null,
+    endTime: null,
+    durationMinutes: 60,
+    note: null,
+    overtimeMinutes: null,
+    overtimeNote: null,
+    estimateMinutes: null,
+    extensionMinutes: null,
+    extensionNote: null,
+    running: false,
+    paused: false,
+    startedAt: null,
+    createdAt,
+    ...over,
+  }
+}
 
 describe('sprintStats', () => {
   it('Should count only entries inside the sprint and SP once per task', () => {

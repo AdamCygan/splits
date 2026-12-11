@@ -17,8 +17,10 @@ interface AuthProps<T> {
 }
 
 /** Endpointy auth: 401 oznacza złe dane, a nie wygasłą sesję — bez automatycznego odświeżania. */
-const auth = <T>({ path, schema, body }: AuthProps<T>) =>
-  apiRequest({
+const auth = <T>(props: AuthProps<T>) => {
+  const { path, schema, body } = props
+
+  return apiRequest({
     path: `${base}/auth${path}`,
     options: {
       method: HttpMethod.POST,
@@ -27,6 +29,7 @@ const auth = <T>({ path, schema, body }: AuthProps<T>) =>
       retryOnUnauthorized: false,
     },
   })
+}
 
 export interface AuthApi {
   register: (input: RegisterInput) => R<AuthSession>

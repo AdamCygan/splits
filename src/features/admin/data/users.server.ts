@@ -53,8 +53,10 @@ export interface DescribeFilterProps {
 }
 
 /** Krótki opis filtrów eksportu do dziennika (bez wartości pustych). */
-export const describeFilter = ({ filter }: DescribeFilterProps) =>
-  Object.entries(filter)
+export const describeFilter = (props: DescribeFilterProps) => {
+  const { filter } = props
+
+  return Object.entries(filter)
     .filter(([key, value]) => {
       const hasValueAndIsNotDir = value !== undefined && key !== 'dir'
 
@@ -62,13 +64,16 @@ export const describeFilter = ({ filter }: DescribeFilterProps) =>
     })
     .map(([key, value]) => `${key}=${String(value)}`)
     .join(', ')
+}
 
 export interface ListUsersProps {
   page: number
   filter: Omit<z.infer<typeof listInput>, 'page'>
 }
 
-export async function listUsers({ page, filter }: ListUsersProps) {
+export async function listUsers(props: ListUsersProps) {
+  const { page, filter } = props
+
   const result = await findUsers({
     filter,
     page: { size: PAGE_SIZE, number: page },
@@ -83,7 +88,9 @@ export interface ExportUsersProps {
 }
 
 /** Wszystkie konta z filtrami (do CSV w przeglądarce); eksport trafia do dziennika. */
-export async function exportUsers({ admin, filter }: ExportUsersProps) {
+export async function exportUsers(props: ExportUsersProps) {
+  const { admin, filter } = props
+
   const result = await findUsers({ filter, page: null })
 
   await database.transaction((transaction) =>
@@ -104,7 +111,9 @@ export interface GetUserDetailProps {
 }
 
 /** Szczegóły konta: dane, bezpieczeństwo, zalogowane urządzenia i płatności. */
-export async function getUserDetail({ user }: GetUserDetailProps) {
+export async function getUserDetail(props: GetUserDetailProps) {
+  const { user } = props
+
   const [row, security, sessions] = await Promise.all([
     describeOne({ user }),
     securityStatus({ user }),
@@ -130,7 +139,9 @@ export interface ChangeUserProps {
 }
 
 /** Zmiana planu, roli albo blokada. Każda zmiana osobno w dzienniku. */
-export async function changeUser({ admin, user, input }: ChangeUserProps) {
+export async function changeUser(props: ChangeUserProps) {
+  const { admin, user, input } = props
+
   const updated = await database.transaction(async (transaction) => {
     const set: Partial<UserRow> = {}
     const changesPlan = input.plan !== undefined && input.plan !== user.plan
@@ -210,10 +221,9 @@ export interface RevokeUserSessionsProps {
 }
 
 /** Wylogowanie ze wszystkich urządzeń (np. po zgłoszeniu przejęcia konta). */
-export async function revokeUserSessions({
-  admin,
-  user,
-}: RevokeUserSessionsProps) {
+export async function revokeUserSessions(props: RevokeUserSessionsProps) {
+  const { admin, user } = props
+
   await database.transaction(async (transaction) => {
     await revokeAllSessions({ transaction, userId: user.id })
     await log({
@@ -236,7 +246,9 @@ export interface DeleteUserProps {
  * Usunięcie konta z danymi: najpierw koniec subskrypcji w Stripe, potem ON DELETE CASCADE.
  * Wymaga przepisania adresu konta.
  */
-export async function deleteUser({ admin, user }: DeleteUserProps) {
+export async function deleteUser(props: DeleteUserProps) {
+  const { admin, user } = props
+
   const isBillingEnabled = billingEnabled()
   if (isBillingEnabled) {
     await cancelSubscriptionsFor({ userId: user.id })

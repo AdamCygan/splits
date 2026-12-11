@@ -11,7 +11,9 @@ interface OpenDemoProps {
 }
 
 /** Zakłada konto demo, chyba że ktoś już jest zalogowany. Zwraca błąd albo null. */
-async function openDemo({ locale }: OpenDemoProps): Promise<ApiFailure | null> {
+async function openDemo(props: OpenDemoProps): Promise<ApiFailure | null> {
+  const { locale } = props
+
   const hasSession = getCurrentUser() ?? (await ensureSession())
   if (hasSession) {
     return null
@@ -38,9 +40,9 @@ export interface StartDemoProps {
  * Kto jest już zalogowany (także w trwającym demo), zostaje na swoim koncie.
  * Jedno wywołanie naraz, nawet gdy komponent zamontuje się dwa razy.
  */
-export function startDemo({
-  locale,
-}: StartDemoProps): Promise<ApiFailure | null> {
+export function startDemo(props: StartDemoProps): Promise<ApiFailure | null> {
+  const { locale } = props
+
   starting ??= openDemo({ locale }).finally(() => {
     starting = null
   })

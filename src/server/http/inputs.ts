@@ -20,8 +20,11 @@ export interface TrimmedProps {
  * Walidacja kształtu danych wejściowych API. Reguły biznesowe (np. kolejność godzin,
  * wymagane pola zależne od typu pracy) sprawdzają potem te same funkcje co formularze (src/domain).
  */
-export const trimmed = ({ min, max }: TrimmedProps) =>
-  z.string().trim().min(min).max(max)
+export const trimmed = (props: TrimmedProps) => {
+  const { min, max } = props
+
+  return z.string().trim().min(min).max(max)
+}
 
 export const uuid = z.uuid()
 
@@ -75,10 +78,11 @@ export interface BodyProps<T extends z.ZodType> {
 }
 
 /** Ciało żądania JSON zwalidowane schematem; błąd = 400 z nazwą pierwszego złego pola. */
-export async function body<T extends z.ZodType>({
-  context,
-  schema,
-}: BodyProps<T>): Promise<z.infer<T>> {
+export async function body<T extends z.ZodType>(
+  props: BodyProps<T>,
+): Promise<z.infer<T>> {
+  const { context, schema } = props
+
   const text = await readBody({ request: context.req.raw })
 
   return parse({ schema, raw: parseJson({ text }) })
@@ -88,7 +92,9 @@ interface ParseJsonProps {
   text: string
 }
 
-function parseJson({ text }: ParseJsonProps): unknown {
+function parseJson(props: ParseJsonProps): unknown {
+  const { text } = props
+
   try {
     return JSON.parse(text) as unknown
   } catch {
@@ -101,10 +107,9 @@ export interface ParseProps<T extends z.ZodType> {
   raw: unknown
 }
 
-export function parse<T extends z.ZodType>({
-  schema,
-  raw,
-}: ParseProps<T>): z.infer<T> {
+export function parse<T extends z.ZodType>(props: ParseProps<T>): z.infer<T> {
+  const { schema, raw } = props
+
   const result = schema.safeParse(raw)
   if (!result.success) {
     const field = result.error.issues[0]?.path[0]

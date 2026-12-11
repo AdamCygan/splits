@@ -25,7 +25,9 @@ export interface WorkspaceDialogProps {
 }
 
 /** Nowa przestrzeń (nazwa, kolor, z czego skopiować) albo zmiana nazwy i koloru. */
-export function WorkspaceDialog({ workspace, onClose }: WorkspaceDialogProps) {
+export function WorkspaceDialog(props: WorkspaceDialogProps) {
+  const { workspace, onClose } = props
+
   const messages = useMessages({ dictionary: workspacesMessages })
   const app = useMessages({ dictionary: appMessages })
   const palette = usePalette()
@@ -150,7 +152,9 @@ export interface CopyDialogProps {
 }
 
 /** Kopiowanie wybranych rzeczy z innej przestrzeni do `target`. */
-export function CopyDialog({ target, onClose }: CopyDialogProps) {
+export function CopyDialog(props: CopyDialogProps) {
+  const { target, onClose } = props
+
   const messages = useMessages({ dictionary: workspacesMessages })
   const app = useMessages({ dictionary: appMessages })
   const form = useCopyForm({ target, onDone: onClose })

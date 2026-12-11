@@ -31,8 +31,11 @@ export interface IsOpenFeedbackProps {
 }
 
 /** Zgłoszenie czeka na reakcję (nowe albo w toku). */
-export const isOpenFeedback = ({ status }: IsOpenFeedbackProps) =>
-  status === FeedbackStatus.New || status === FeedbackStatus.InProgress
+export const isOpenFeedback = (props: IsOpenFeedbackProps) => {
+  const { status } = props
+
+  return status === FeedbackStatus.New || status === FeedbackStatus.InProgress
+}
 
 export interface FeedbackPageProps {
   path: string
@@ -42,16 +45,22 @@ export interface FeedbackPageProps {
  * Strona, z której przyszło zgłoszenie: sama ścieżka, bez parametrów i fragmentu
  * (w adresie bywają tokeny, np. reset hasła czy potwierdzenie e-maila).
  */
-export const feedbackPage = ({ path }: FeedbackPageProps) =>
-  (path.split(/[?#]/)[0] ?? '').slice(0, 300) || '/'
+export const feedbackPage = (props: FeedbackPageProps) => {
+  const { path } = props
+
+  return (path.split(/[?#]/)[0] ?? '').slice(0, 300) || '/'
+}
 
 export interface FeedbackUserAgentProps {
   userAgent: string
 }
 
 /** Przeglądarka i system skrócone do rozsądnej długości (do odtworzenia błędu). */
-export const feedbackUserAgent = ({ userAgent }: FeedbackUserAgentProps) =>
-  userAgent.trim().slice(0, 300)
+export const feedbackUserAgent = (props: FeedbackUserAgentProps) => {
+  const { userAgent } = props
+
+  return userAgent.trim().slice(0, 300)
+}
 
 export enum FeedbackMessageError {
   TooShort = 'tooShort',
@@ -63,9 +72,11 @@ export interface FeedbackMessageErrorProps {
 }
 
 /** Treść zgłoszenia: po przycięciu spacji 5–4000 znaków. */
-export function feedbackMessageError({
-  message,
-}: FeedbackMessageErrorProps): FeedbackMessageError | null {
+export function feedbackMessageError(
+  props: FeedbackMessageErrorProps,
+): FeedbackMessageError | null {
+  const { message } = props
+
   const length = message.trim().length
   const isTooShort = length < FEEDBACK_MESSAGE.min
   if (isTooShort) {
@@ -90,7 +101,9 @@ export interface BrowserLabelProps {
 }
 
 /** Krótki opis przeglądarki do podglądu przed wysłaniem (np. „Chrome 131, Windows”). */
-export function browserLabel({ userAgent }: BrowserLabelProps) {
+export function browserLabel(props: BrowserLabelProps) {
+  const { userAgent } = props
+
   // Edge i Opera podają też „Chrome/…”, więc sprawdzamy je najpierw.
   const browser = ['Edg', 'OPR', 'Firefox', 'Chrome', 'Safari']
     .map((name) => new RegExp(`(${name})/(\\d+)`).exec(userAgent))

@@ -20,11 +20,9 @@ export interface BreakDraftResult {
 }
 
 /** Ręcznie dodawana przerwa: godziny od–do mają pierwszeństwo przed czasem trwania. */
-export function readBreakDraft({
-  duration,
-  from,
-  to,
-}: BreakDraft): BreakDraftResult {
+export function readBreakDraft(props: BreakDraft): BreakDraftResult {
+  const { duration, from, to } = props
+
   const hasTimes = from.trim() !== '' || to.trim() !== ''
   const matchesTIMEREAndMatchesTIMERE = TIME_RE.test(from) && TIME_RE.test(to)
 

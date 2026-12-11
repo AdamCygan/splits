@@ -29,7 +29,9 @@ interface TaskTotalProps {
 }
 
 /** Suma czasu zadania dziś: zakończone odcinki plus działający (odświeżany co sekundę). */
-function TaskTotal({ done, running }: TaskTotalProps) {
+function TaskTotal(props: TaskTotalProps) {
+  const { done, running } = props
+
   const format = useFormat()
   const seconds = useElapsed({ entry: running })
 
@@ -42,7 +44,9 @@ export interface TaskCardProps {
 }
 
 /** Karta zadania na liście dnia: nagłówek, opis, postęp SP, sesje i akcje timera. */
-export function TaskCard({ task, viewModel }: TaskCardProps) {
+export function TaskCard(props: TaskCardProps) {
+  const { task, viewModel } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
   const { latest, running, paused, type, project } = task

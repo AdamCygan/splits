@@ -146,11 +146,9 @@ export interface RegisteredOptions {
   pro?: boolean
 }
 
-export async function registered({
-  locale = Locale.En,
-  verify = true,
-  pro = false,
-}: RegisteredOptions = {}) {
+export async function registered(props: RegisteredOptions = {}) {
+  const { locale = Locale.En, verify = true, pro = false } = props
+
   const apiClient = client()
   const id = `${Date.now().toString(36)}${count++}`
   const response = await apiClient.post('/auth/register', {
@@ -204,7 +202,9 @@ export interface LastTokenProps {
 }
 
 /** Token z ostatniego linku wysłanego na adres (z lokalnej skrzynki e-maili). */
-export function lastToken({ to }: LastTokenProps): string {
+export function lastToken(props: LastTokenProps): string {
+  const { to } = props
+
   const mail = [...outbox].reverse().find((email) => {
     const isTokenEmail = email.to === to && /token=/.test(email.text)
 
@@ -222,7 +222,9 @@ export interface LastDeleteCodeProps {
 }
 
 /** Kod usunięcia konta z ostatniego e-maila na adres (6 cyfr w osobnej linii). */
-export function lastDeleteCode({ to }: LastDeleteCodeProps): string {
+export function lastDeleteCode(props: LastDeleteCodeProps): string {
+  const { to } = props
+
   const mail = [...outbox].reverse().find((email) => {
     const isDeleteCodeEmail = email.to === to && /delete/i.test(email.subject)
 
@@ -241,8 +243,11 @@ export interface OtherCodeProps {
 }
 
 /** Inny poprawny kod niż podany (do sprawdzania odrzucenia złego kodu). */
-export const otherCode = ({ code }: OtherCodeProps) =>
-  String((Number(code) + 1) % 1_000_000).padStart(6, '0')
+export const otherCode = (props: OtherCodeProps) => {
+  const { code } = props
+
+  return String((Number(code) + 1) % 1_000_000).padStart(6, '0')
+}
 
 export async function sample() {
   const apiClient = client()

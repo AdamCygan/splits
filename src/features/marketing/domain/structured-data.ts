@@ -60,9 +60,11 @@ export interface LandingJsonLdProps {
  * rozszerzonych (FAQ, wideo, cena aplikacji). Sprawdzisz je w:
  * https://search.google.com/test/rich-results
  */
-export function landingJsonLd({
-  locale,
-}: LandingJsonLdProps): Array<Record<string, unknown>> {
+export function landingJsonLd(
+  props: LandingJsonLdProps,
+): Array<Record<string, unknown>> {
+  const { locale } = props
+
   const common = commonMessages[locale]
   const marketingMessage = marketingMessages[locale]
   const video = promoVideoFiles({ locale })

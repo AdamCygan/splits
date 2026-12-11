@@ -32,11 +32,14 @@ export interface MonthlyRecurringProps {
  * Miesięczny przychód cykliczny (MRR) w centach USD: subskrypcje miesięczne po pełnej cenie,
  * roczne rozłożone na 12 miesięcy. Cena katalogowa z VAT, bez rabatów i zwrotów.
  */
-export const monthlyRecurring = ({ monthly, yearly }: MonthlyRecurringProps) =>
-  Math.round(
+export const monthlyRecurring = (props: MonthlyRecurringProps) => {
+  const { monthly, yearly } = props
+
+  return Math.round(
     monthly * PRO_PRICES[BillingInterval.Month] * 100 +
       (yearly * PRO_PRICES[BillingInterval.Year] * 100) / 12,
   )
+}
 
 export interface ConversionRateProps {
   paid: number
@@ -44,7 +47,9 @@ export interface ConversionRateProps {
 }
 
 /** Odsetek płacących kont (0–100, jedno miejsce po przecinku); 0 bez kont. */
-export const conversionRate = ({ paid, users }: ConversionRateProps) => {
+export const conversionRate = (props: ConversionRateProps) => {
+  const { paid, users } = props
+
   const hasUsers = users > 0
 
   const ratePercent = hasUsers ? Math.round((paid / users) * 1000) / 10 : 0
@@ -59,8 +64,13 @@ export interface IsPaymentProblemProps {
   status: string | null | undefined
 }
 
-export const isPaymentProblem = ({ status }: IsPaymentProblemProps) =>
-  (PAYMENT_PROBLEM_STATUSES as ReadonlyArray<string>).includes(status ?? '')
+export const isPaymentProblem = (props: IsPaymentProblemProps) => {
+  const { status } = props
+
+  return (PAYMENT_PROBLEM_STATUSES as ReadonlyArray<string>).includes(
+    status ?? '',
+  )
+}
 
 /** Kolumny, po których da się sortować listę kont. */
 export enum AdminUserSort {
@@ -86,10 +96,9 @@ export interface NextAdminSortProps {
 }
 
 /** Klik w nagłówek: ta sama kolumna odwraca kierunek, nowa startuje od naturalnego (tekst A→Z, reszta malejąco). */
-export function nextAdminSort({
-  current,
-  sort,
-}: NextAdminSortProps): AdminSortState {
+export function nextAdminSort(props: NextAdminSortProps): AdminSortState {
+  const { current, sort } = props
+
   const isSameSort = current.sort === sort
   if (isSameSort) {
     const isAsc = current.dir === SortDir.Asc
@@ -156,7 +165,9 @@ export interface AdminUsersCsvProps {
 }
 
 /** Lista kont jako CSV do arkusza (nagłówki po angielsku, daty w ISO 8601). */
-export function adminUsersCsv({ rows }: AdminUsersCsvProps) {
+export function adminUsersCsv(props: AdminUsersCsvProps) {
+  const { rows } = props
+
   return toCsv({
     rows: [
       ADMIN_CSV_HEAD,

@@ -8,29 +8,41 @@ export interface NormalizeDeleteCodeProps {
   raw: string
 }
 
-export const normalizeDeleteCode = ({ raw }: NormalizeDeleteCodeProps) =>
-  raw.replace(/\D/g, '').slice(0, DELETE_CODE_LENGTH)
+export const normalizeDeleteCode = (props: NormalizeDeleteCodeProps) => {
+  const { raw } = props
+
+  return raw.replace(/\D/g, '').slice(0, DELETE_CODE_LENGTH)
+}
 
 export interface IsDeleteCodeProps {
   code: string
 }
 
-export const isDeleteCode = ({ code }: IsDeleteCodeProps) =>
-  new RegExp(`^\\d{${DELETE_CODE_LENGTH}}$`).test(code)
+export const isDeleteCode = (props: IsDeleteCodeProps) => {
+  const { code } = props
+
+  return new RegExp(`^\\d{${DELETE_CODE_LENGTH}}$`).test(code)
+}
 
 export interface IsDisplayNameProps {
   name: string
 }
 
-export const isDisplayName = ({ name }: IsDisplayNameProps) =>
-  name.trim().length > 0 && name.length <= LIMITS.displayName
+export const isDisplayName = (props: IsDisplayNameProps) => {
+  const { name } = props
+
+  return name.trim().length > 0 && name.length <= LIMITS.displayName
+}
 
 export interface IsEmailProps {
   email: string
 }
 
-export const isEmail = ({ email }: IsEmailProps) =>
-  z.email().safeParse(email.trim()).success
+export const isEmail = (props: IsEmailProps) => {
+  const { email } = props
+
+  return z.email().safeParse(email.trim()).success
+}
 
 export interface EmailChangeDraft {
   email: string
@@ -49,8 +61,16 @@ export interface EmailChangeInputProps {
 }
 
 /** Dane do API: e-mail bez spacji, puste hasło i kod jako null (konto może ich nie mieć). */
-export const emailChangeInput = ({ draft }: EmailChangeInputProps) => ({
-  email: draft.email.trim(),
-  password: draft.password || null,
-  code: draft.code.trim() || null,
-})
+export const emailChangeInput = (props: EmailChangeInputProps) => {
+  const { draft } = props
+
+  const email = draft.email.trim()
+  const password = draft.password || null
+  const code = draft.code.trim() || null
+
+  return {
+    email,
+    password,
+    code,
+  }
+}

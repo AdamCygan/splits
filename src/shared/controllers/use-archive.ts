@@ -29,12 +29,15 @@ export interface ArchiveProps<TData> {
  * Archiwizacja i przywracanie pozycji ustawień (rodzaje pracy, projekty, statusy):
  * jedna mutacja z odświeżeniem listy i komunikatem „Zarchiwizowano/Przywrócono {name}”.
  */
-export function useArchive<TData>({
-  setArchived,
-  options,
-}: ArchiveProps<TData>) {
+export function useArchive<TData>(props: ArchiveProps<TData>) {
+  const { setArchived, options } = props
+
   const mutation = useDataMutation({
-    callback: ({ id, archived }: ArchiveChange) => setArchived(id, archived),
+    callback: (props: ArchiveChange) => {
+      const { id, archived } = props
+
+      return setArchived(id, archived)
+    },
     options: {
       invalidate: [options.invalidate],
       success: (_result, change) => {
@@ -50,10 +53,17 @@ export function useArchive<TData>({
     },
   })
 
-  const archive = ({ id, name }: Named) =>
-    mutation.mutate({ id, name, archived: true })
-  const restore = ({ id, name }: Named) =>
-    mutation.mutate({ id, name, archived: false })
+  const archive = (props: Named) => {
+    const { id, name } = props
+
+    return mutation.mutate({ id, name, archived: true })
+  }
+
+  const restore = (props: Named) => {
+    const { id, name } = props
+
+    return mutation.mutate({ id, name, archived: false })
+  }
 
   return {
     pending: mutation.isPending,

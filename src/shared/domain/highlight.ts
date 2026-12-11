@@ -68,10 +68,9 @@ interface QuotePositionProps {
 
 /** Tokeny jednej linii kodu (komentarze blokowe nie przechodzą między liniami). */
 
-export function highlightCodeLine({
-  line,
-  language = '',
-}: HighlightCodeLineProps): Array<Part> {
+export function highlightCodeLine(props: HighlightCodeLineProps): Array<Part> {
+  const { line, language = '' } = props
+
   const lang = language.toLowerCase()
   const hash = HASH_COMMENTS.has(lang)
   const sqlDash = lang === 'sql' || lang === ''
@@ -92,7 +91,9 @@ export function highlightCodeLine({
     kind: CodeKind
   }
 
-  const push = ({ text, kind }: PushProps) => {
+  const push = (props: PushProps) => {
+    const { text, kind } = props
+
     flush()
     parts.push({ text, kind })
     index += text.length
@@ -133,8 +134,12 @@ export function highlightCodeLine({
     const isQuote = quote === '"' || quote === "'" || quote === '`'
     if (isQuote) {
       let position = 1
-      const isInsideString = ({ position: at }: QuotePositionProps) =>
-        at < rest.length && rest[at] !== quote
+
+      const isInsideString = (props: QuotePositionProps) => {
+        const { position: at } = props
+
+        return at < rest.length && rest[at] !== quote
+      }
 
       while (isInsideString({ position })) {
         const isRest = rest[position] === '\\'
@@ -218,7 +223,9 @@ interface InlineProps {
 }
 
 /** Fragmenty jednej linii tekstu: kod, pogrubienie, kursywa, linki; znaczniki zostają. */
-function inline({ text, base }: InlineProps): Array<Part> {
+function inline(props: InlineProps): Array<Part> {
+  const { text, base } = props
+
   const parts: Array<Part> = []
   let last = 0
 
@@ -227,7 +234,9 @@ function inline({ text, base }: InlineProps): Array<Part> {
     kind?: InlineKind
   }
 
-  const add = ({ fragment, kind }: AddProps) => {
+  const add = (props: AddProps) => {
+    const { fragment, kind } = props
+
     if (fragment) {
       parts.push({ text: fragment, kind: kind ?? base })
     }
@@ -285,9 +294,9 @@ export interface MarkdownLinesProps {
  * Markdown notatki linia po linii do podświetlenia w polu edycji: bloki kodu ze składnią,
  * nagłówki, znaczniki list i checkboxy, odhaczone pozycje przekreślone, cytaty.
  */
-export function markdownLines({
-  text,
-}: MarkdownLinesProps): Array<MarkdownLine> {
+export function markdownLines(props: MarkdownLinesProps): Array<MarkdownLine> {
+  const { text } = props
+
   const out: Array<MarkdownLine> = []
   let fence: OpenFence | null = null
 

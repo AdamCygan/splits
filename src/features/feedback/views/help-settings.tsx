@@ -72,7 +72,9 @@ interface ReportItemProps {
   report: Feedback
 }
 
-function ReportItem({ report }: ReportItemProps) {
+function ReportItem(props: ReportItemProps) {
+  const { report } = props
+
   const messages = useMessages({ dictionary: feedbackMessages })
   const format = useFormat()
   const Icon = KIND_ICONS[report.kind]

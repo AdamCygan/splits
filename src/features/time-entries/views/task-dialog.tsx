@@ -46,7 +46,9 @@ export interface TaskDialogProps {
  * Zadanie z raportu: wspólne dane (tytuł, link, projekt, SP) zmieniane we wszystkich
  * sesjach naraz oraz lista sesji z edycją czasu, usuwaniem i przejściem do dnia.
  */
-export function TaskDialog({ task, onClose }: TaskDialogProps) {
+export function TaskDialog(props: TaskDialogProps) {
+  const { task, onClose } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
@@ -115,7 +117,9 @@ export interface TaskDetailsProps {
   onSaved: (saved: Array<TimeEntry>) => void
 }
 
-export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
+export function TaskDetails(props: TaskDetailsProps) {
+  const { entries, type, onSaved } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
   const latest = entries.at(-1)!
@@ -211,7 +215,9 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
     field: keyof typeof errors
   }
 
-  const show = ({ field }: ShowProps) => {
+  const show = (props: ShowProps) => {
+    const { field } = props
+
     const visibleError = submitted
       ? (errors[field] ?? mutationFieldError({ error: save.error, field }))
       : null
@@ -393,7 +399,9 @@ export interface SessionsProps {
   entries: Array<TimeEntry>
 }
 
-export function Sessions({ entries }: SessionsProps) {
+export function Sessions(props: SessionsProps) {
+  const { entries } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
@@ -404,8 +412,11 @@ export function Sessions({ entries }: SessionsProps) {
     entry: TimeEntry
   }
 
-  const dayLabel = ({ entry }: DayLabelProps) =>
-    format.day(entry.workDate, { year: true })
+  const dayLabel = (props: DayLabelProps) => {
+    const { entry } = props
+
+    return format.day(entry.workDate, { year: true })
+  }
 
   const remove = useRemoveSession({ onRemoved: () => setDeleting(null) })
 

@@ -2,7 +2,9 @@ import type * as React from 'react'
 
 import { cn } from '#/lib/utils'
 
-function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
+function Input(props: React.ComponentProps<'input'>) {
+  const { className, type, ...rest } = props
+
   return (
     <input
       type={type}
@@ -13,7 +15,7 @@ function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
         'aria-invalid:border-destructive aria-invalid:ring-destructive/15',
         className,
       )}
-      {...props}
+      {...rest}
     />
   )
 }

@@ -6,17 +6,17 @@ const databaseUrl =
   process.env.E2E_DATABASE_URL ??
   'postgresql://postgres@localhost:5432/splits_e2e'
 
-/**
- * E2E + dostępność (axe) na buildzie produkcyjnym z prawdziwym API i Postgresem.
- * Baza E2E_DATABASE_URL jest czyszczona przed startem serwera (tests/e2e/reset-db.mjs):
- *   pnpm build && pnpm test:e2e
- */
 const isCi = Boolean(process.env.CI)
 const retries = isCi ? 1 : 0
 const reporter: PlaywrightTestConfig['reporter'] = isCi
   ? [['github'], ['list']]
   : 'list'
 
+/**
+ * E2E + dostępność (axe) na buildzie produkcyjnym z prawdziwym API i Postgresem.
+ * Baza E2E_DATABASE_URL jest czyszczona przed startem serwera (tests/e2e/reset-db.mjs):
+ *   pnpm build && pnpm test:e2e
+ */
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,

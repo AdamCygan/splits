@@ -19,7 +19,9 @@ export interface ParseDsnProps {
   dsn: string | null
 }
 
-export function parseDsn({ dsn }: ParseDsnProps): Dsn | null {
+export function parseDsn(props: ParseDsnProps): Dsn | null {
+  const { dsn } = props
+
   if (!dsn) {
     return null
   }
@@ -98,7 +100,9 @@ export interface StackFramesProps {
 }
 
 /** Ramki stosu V8 („at fn (plik:linia:kolumna)”), od najstarszej, jak oczekuje Sentry. */
-export function stackFrames({ stack }: StackFramesProps): Array<Frame> {
+export function stackFrames(props: StackFramesProps): Array<Frame> {
+  const { stack } = props
+
   if (!stack) {
     return []
   }
@@ -140,7 +144,9 @@ export interface SetMonitoringForTestsProps {
 }
 
 /** Tylko testy: własny fetch i DSN. */
-export function setMonitoringForTests({ options }: SetMonitoringForTestsProps) {
+export function setMonitoringForTests(props: SetMonitoringForTestsProps) {
+  const { options } = props
+
   if (options.fetch) {
     fetcher = options.fetch
   }
@@ -153,7 +159,9 @@ export interface BuildEventProps {
   context?: ErrorContext
 }
 
-export function buildEvent({ error, context = {} }: BuildEventProps) {
+export function buildEvent(props: BuildEventProps) {
+  const { error, context = {} } = props
+
   const isErrorError = error instanceof Error
 
   const caughtError = isErrorError
@@ -212,10 +220,9 @@ export interface ReportErrorProps {
  * Zgłasza błąd (log zawsze, Sentry gdy skonfigurowany). Nigdy nie rzuca i nie blokuje odpowiedzi
  * na dłużej niż 3 s; błąd wysyłki ląduje tylko w logach.
  */
-export async function reportError({
-  error,
-  context = {},
-}: ReportErrorProps): Promise<void> {
+export async function reportError(props: ReportErrorProps): Promise<void> {
+  const { error, context = {} } = props
+
   const override = dsnOverride
   const noDsnOverride = override === undefined
 

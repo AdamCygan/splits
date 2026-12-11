@@ -36,12 +36,9 @@ export interface TodayProps {
  * ViewModel strony Dziś: który dzień (z limitem historii planu Free), nagłówki, liczby
  * dnia, lista wpisów i to, co trafia do formularza (wyszukiwarka, paleta poleceń).
  */
-export function useTodayViewModel({
-  date,
-  onDateChange,
-  request,
-  onRequestDone,
-}: TodayProps) {
+export function useTodayViewModel(props: TodayProps) {
+  const { date, onDateChange, request, onRequestDone } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const { tag } = useI18n()
   const settings = useQuery(settingsQuery).data
@@ -71,11 +68,15 @@ export function useTodayViewModel({
     patch: Omit<EntryPrefill, 'key'>
   }
 
-  const nextPrefill = ({ patch }: NextPrefillProps) =>
-    setPrefill((currentPrefill) => ({
+  const nextPrefill = (props: NextPrefillProps) => {
+    const { patch } = props
+
+    return setPrefill((currentPrefill) => ({
       ...patch,
       key: (currentPrefill?.key ?? 0) + 1,
     }))
+  }
+
   const requestedLog = request?.log
   const requestedMode = request?.mode
 
@@ -99,7 +100,9 @@ export function useTodayViewModel({
     options: Intl.DateTimeFormatOptions
   }
 
-  const dateText = ({ options }: DateTextProps) => {
+  const dateText = (props: DateTextProps) => {
+    const { options } = props
+
     const year = sameYear ? undefined : 'numeric'
 
     return new Intl.DateTimeFormat(tag, {

@@ -17,10 +17,9 @@ export interface RegisterFormProps {
 }
 
 /** next: dokąd po założeniu konta — konfiguracja (domyślnie) albo koszyk planu Pro. */
-export function RegisterForm({
-  next = RegisterNext.Setup,
-  interval = BillingInterval.Year,
-}: RegisterFormProps) {
+export function RegisterForm(props: RegisterFormProps) {
+  const { next = RegisterNext.Setup, interval = BillingInterval.Year } = props
+
   const messages = useMessages({ dictionary: authMessages })
   const { form, formError, serverErrors, clearServerError } = useRegister({
     next,
@@ -178,22 +177,28 @@ interface TermsTextProps {
 }
 
 /** Zdanie zgody z linkami do regulaminu i polityki prywatności (otwierane w nowej karcie, formularz zostaje). */
-function TermsText({ template, terms, privacy }: TermsTextProps) {
+function TermsText(props: TermsTextProps) {
+  const { template, terms, privacy } = props
+
   interface LinkProps {
     to: '/terms' | '/privacy'
     label: string
   }
 
-  const link = ({ to, label }: LinkProps) => (
-    <Link
-      key={to}
-      to={to}
-      target="_blank"
-      className="font-medium text-ink underline underline-offset-4"
-    >
-      {label}
-    </Link>
-  )
+  const link = (props: LinkProps) => {
+    const { to, label } = props
+
+    return (
+      <Link
+        key={to}
+        to={to}
+        target="_blank"
+        className="font-medium text-ink underline underline-offset-4"
+      >
+        {label}
+      </Link>
+    )
+  }
 
   return (
     <>

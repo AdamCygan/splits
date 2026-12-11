@@ -10,7 +10,9 @@ export interface DayStatsProps {
 }
 
 /** Sumy dnia: praca (wobec celu), skupienie, spotkania i przerwy. */
-export function DayStats({ viewModel }: DayStatsProps) {
+export function DayStats(props: DayStatsProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: dayViewMessages }).stats
   const format = useFormat()
   const { summary, target } = viewModel
@@ -19,8 +21,11 @@ export function DayStats({ viewModel }: DayStatsProps) {
     parts: Array<string | null>
   }
 
-  const joined = ({ parts }: JoinedProps) =>
-    parts.filter(Boolean).join('; ') || undefined
+  const joined = (props: JoinedProps) => {
+    const { parts } = props
+
+    return parts.filter(Boolean).join('; ') || undefined
+  }
 
   const hasTarget = target > 0
 

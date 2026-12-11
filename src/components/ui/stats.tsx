@@ -18,7 +18,9 @@ export interface StatGridProps {
  * Pasek liczb nad stroną (Dziś, Zadania, Raporty, Sprinty, dzień, zadanie): lista opisów
  * <dl> w kafelkach rozdzielonych 1-pikselową linią. Na telefonie zawsze 2 kolumny.
  */
-export function StatGrid({ cols = 4, className, children }: StatGridProps) {
+export function StatGrid(props: StatGridProps) {
+  const { cols = 4, className, children } = props
+
   return (
     <dl
       className={cn(
@@ -47,15 +49,17 @@ export interface StatTileProps {
  * `children` dokłada własną treść pod wartością (np. pasek postępu; trafia do <dd>),
  * a `action` stoi obok etykiety (np. przycisk „Zarządzaj”).
  */
-export function StatTile({
-  label,
-  value,
-  hint,
-  warn = false,
-  action,
-  className,
-  children,
-}: StatTileProps) {
+export function StatTile(props: StatTileProps) {
+  const {
+    label,
+    value,
+    hint,
+    warn = false,
+    action,
+    className,
+    children,
+  } = props
+
   const warnClasses = warn ? 'font-medium text-warn' : 'text-ink-soft'
 
   return (

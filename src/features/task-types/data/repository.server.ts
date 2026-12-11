@@ -23,11 +23,9 @@ export interface OwnTaskTypeProps {
 }
 
 /** Rekord należy do użytkownika? (id spoza konta traktujemy jak nieistniejące). */
-export async function ownTaskType({
-  transaction,
-  scope,
-  id,
-}: OwnTaskTypeProps) {
+export async function ownTaskType(props: OwnTaskTypeProps) {
+  const { transaction, scope, id } = props
+
   const [row] = await transaction
     .select()
     .from(schema.taskTypes)
@@ -46,10 +44,9 @@ interface ActiveCustomTypesProps {
   scope: Scope
 }
 
-async function activeCustomTypes({
-  transaction,
-  scope,
-}: ActiveCustomTypesProps) {
+async function activeCustomTypes(props: ActiveCustomTypesProps) {
+  const { transaction, scope } = props
+
   const [row] = await transaction
     .select({ n: sql<number>`count(*)::int` })
     .from(schema.taskTypes)
@@ -69,10 +66,9 @@ export interface AssertTypeSlotProps {
   scope: Scope
 }
 
-export async function assertTypeSlot({
-  transaction,
-  scope,
-}: AssertTypeSlotProps) {
+export async function assertTypeSlot(props: AssertTypeSlotProps) {
+  const { transaction, scope } = props
+
   const user = await currentUser({ userId: scope.userId })
   const isOverFreeLimit =
     !hasProAccess({ user }) &&
@@ -88,7 +84,9 @@ export interface CleanTypeProps {
 }
 
 /** Typ bez SP nie ma wartości domyślnej, a typ z wymaganymi SP musi ją mieć. */
-export function cleanType({ input }: CleanTypeProps): TaskTypeInput {
+export function cleanType(props: CleanTypeProps): TaskTypeInput {
+  const { input } = props
+
   const hidesStoryPoints =
     input.storyPointsRequirement === FieldRequirement.Hidden
   if (hidesStoryPoints) {
@@ -114,12 +112,9 @@ export interface AssertUniqueTypeNameProps {
   exceptId?: string
 }
 
-export async function assertUniqueTypeName({
-  transaction,
-  scope,
-  name,
-  exceptId,
-}: AssertUniqueTypeNameProps) {
+export async function assertUniqueTypeName(props: AssertUniqueTypeNameProps) {
+  const { transaction, scope, name, exceptId } = props
+
   const exceptIdFilter = exceptId
     ? ne(schema.taskTypes.id, exceptId)
     : undefined
@@ -147,7 +142,9 @@ export interface ListTaskTypesProps {
 }
 
 /** Rodzaje pracy konta w ustalonej kolejności. */
-export async function listTaskTypes({ scope }: ListTaskTypesProps) {
+export async function listTaskTypes(props: ListTaskTypesProps) {
+  const { scope } = props
+
   const rows = await database
     .select()
     .from(schema.taskTypes)
@@ -163,7 +160,9 @@ export interface CreateTaskTypeProps {
 }
 
 /** Nowy własny rodzaj pracy na końcu listy (unikalna nazwa, limit planu Free). */
-export async function createTaskType({ scope, input }: CreateTaskTypeProps) {
+export async function createTaskType(props: CreateTaskTypeProps) {
+  const { scope, input } = props
+
   const row = await database.transaction(async (transaction) => {
     await assertUniqueTypeName({ transaction, scope, name: input.name })
     await assertTypeSlot({ transaction, scope })
@@ -194,11 +193,9 @@ export interface UpdateTaskTypeProps {
   input: TaskTypeInput
 }
 
-export async function updateTaskType({
-  scope,
-  id,
-  input,
-}: UpdateTaskTypeProps) {
+export async function updateTaskType(props: UpdateTaskTypeProps) {
+  const { scope, id, input } = props
+
   const row = await database.transaction(async (transaction) => {
     const isForeignType = !(await ownTaskType({ transaction, scope, id }))
     if (isForeignType) {
@@ -230,11 +227,9 @@ export interface SetTaskTypeArchivedProps {
 }
 
 /** Archiwizacja albo przywrócenie; wbudowanych nie archiwizujemy, przywrócenie liczy się do limitu. */
-export async function setTaskTypeArchived({
-  scope,
-  id,
-  archived,
-}: SetTaskTypeArchivedProps) {
+export async function setTaskTypeArchived(props: SetTaskTypeArchivedProps) {
+  const { scope, id, archived } = props
+
   const row = await database.transaction(async (transaction) => {
     const type = await ownTaskType({ transaction, scope, id })
     if (!type) {

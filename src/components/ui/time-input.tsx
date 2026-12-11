@@ -31,12 +31,9 @@ const SLOTS = Array.from({ length: 96 }, (_unused, index) => {
  * listę co 15 minut. Tekst, którego nie da się odczytać, idzie dalej bez zmian, żeby
  * walidacja formularza pokazała błąd.
  */
-export function TimeInput({
-  value,
-  onChange,
-  className,
-  ...props
-}: TimeInputProps) {
+export function TimeInput(props: TimeInputProps) {
+  const { value, onChange, className, ...rest } = props
+
   const { tag } = useI18n()
   const messages = useMessages({ dictionary: commonMessages }).time
   const twelve = uses12h({ tag, preference: useClockPref() })
@@ -52,8 +49,11 @@ export function TimeInput({
     text: string
   }
 
-  const commit = ({ text }: CommitProps) =>
-    onChange(parseTime({ raw: text }) ?? text)
+  const commit = (props: CommitProps) => {
+    const { text } = props
+
+    return onChange(parseTime({ raw: text }) ?? text)
+  }
 
   useEffect(() => {
     if (!open) {
@@ -86,7 +86,7 @@ export function TimeInput({
     <Popover.Root open={open} onOpenChange={setOpen}>
       <div className={cn('relative', className)}>
         <Input
-          {...props}
+          {...rest}
           type="text"
           inputMode="text"
           autoComplete="off"
@@ -95,7 +95,7 @@ export function TimeInput({
           value={shown}
           onFocus={(event) => {
             setDraft(displayTime({ value, twelve }))
-            props.onFocus?.(event)
+            rest.onFocus?.(event)
           }}
           onChange={(event) => {
             setDraft(event.target.value)
@@ -108,7 +108,7 @@ export function TimeInput({
             }
 
             setDraft(null)
-            props.onBlur?.(event)
+            rest.onBlur?.(event)
           }}
           onKeyDown={(event) => {
             const isStepKey =
@@ -130,7 +130,7 @@ export function TimeInput({
               setDraft(displayTime({ value: next, twelve }))
             }
 
-            props.onKeyDown?.(event)
+            rest.onKeyDown?.(event)
           }}
           className="w-full pr-10 tabular-nums"
         />

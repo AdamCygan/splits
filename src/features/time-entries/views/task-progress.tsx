@@ -15,7 +15,9 @@ export interface TaskProgressProps {
  * i plakietka przekroczenia; pełny opis (ile SP, skąd budżet) w aria i podpowiedzi.
  * Przekroczenie jest bursztynowe, nie czerwone: to informacja, nie błąd.
  */
-export function TaskProgress({ entry, className }: TaskProgressProps) {
+export function TaskProgress(props: TaskProgressProps) {
+  const { entry, className } = props
+
   const messages = useMessages({ dictionary: entriesMessages }).progress
   const format = useFormat()
   const taskProgress = useTaskProgress({ entry })

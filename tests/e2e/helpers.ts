@@ -34,10 +34,11 @@ export interface SignInWithSamplesProps {
  * Loguje do nowego konta z przykładowymi danymi (endpoint testowy, ENABLE_TEST_ROUTES=1).
  * page.request dzieli ciasteczka ze stroną, więc /app odtworzy sesję z refresh tokenu.
  */
-export async function signInWithSamples({
-  page,
-  localeOrOptions = Locale.En,
-}: SignInWithSamplesProps): Promise<SampleAccount> {
+export async function signInWithSamples(
+  props: SignInWithSamplesProps,
+): Promise<SampleAccount> {
+  const { page, localeOrOptions = Locale.En } = props
+
   const isLocaleOrOptionsString = typeof localeOrOptions === 'string'
 
   const options = isLocaleOrOptionsString
@@ -71,9 +72,11 @@ export interface CreateSampleAccountProps {
  * Drugie konto z przykładowymi danymi w osobnym kontekście (bez ciasteczek strony), np. klient
  * oglądany w panelu admina. Jego logowanie to jedno zalogowane urządzenie.
  */
-export async function createSampleAccount({
-  options = {},
-}: CreateSampleAccountProps = {}): Promise<SampleAccount> {
+export async function createSampleAccount(
+  props: CreateSampleAccountProps = {},
+): Promise<SampleAccount> {
+  const { options = {} } = props
+
   const context = await request.newContext({
     baseURL: test.info().project.use.baseURL,
   })
@@ -107,7 +110,9 @@ export interface MailsToProps {
 }
 
 /** E-maile, które serwer testowy „wysłał” na adres (od najstarszego). */
-export async function mailsTo({ page, to }: MailsToProps) {
+export async function mailsTo(props: MailsToProps) {
+  const { page, to } = props
+
   const response = await page.request.get(
     `/api/v1/test/outbox?to=${encodeURIComponent(to)}`,
   )
@@ -121,7 +126,9 @@ export interface LastLinkProps {
 }
 
 /** Ścieżka z linkiem z ostatniego e-maila na adres (np. /confirm-email?token=…). */
-export async function lastLink({ page, to }: LastLinkProps) {
+export async function lastLink(props: LastLinkProps) {
+  const { page, to } = props
+
   const mail = (await mailsTo({ page, to }))
     .reverse()
     .find((sentEmail) => /token=/.test(sentEmail.text))
@@ -141,7 +148,9 @@ export interface LastCodeProps {
 }
 
 /** 6-cyfrowy kod z ostatniego e-maila na adres. */
-export async function lastCode({ page, to }: LastCodeProps) {
+export async function lastCode(props: LastCodeProps) {
+  const { page, to } = props
+
   const mail = (await mailsTo({ page, to })).at(-1)
   const code = mail && /^(\d{6})$/m.exec(mail.text)?.[1]
   if (!code) {
@@ -161,7 +170,9 @@ export interface SettleAnimationsProps {
  * Animacje bez końca (wskaźnik ładowania, pulsujący timer) i sterowane przewijaniem
  * (paski na landingu, animation-timeline: view()) są pomijane.
  */
-export async function settleAnimations({ page }: SettleAnimationsProps) {
+export async function settleAnimations(props: SettleAnimationsProps) {
+  const { page } = props
+
   await page.waitForFunction(() =>
     document.getAnimations().every((animation) => {
       const isSettledAnimation =
@@ -179,9 +190,11 @@ export interface ExpectNoA11yViolationsProps {
 }
 
 /** Zero naruszeń WCAG 2.2 A/AA wg axe. */
-export async function expectNoA11yViolations({
-  page,
-}: ExpectNoA11yViolationsProps) {
+export async function expectNoA11yViolations(
+  props: ExpectNoA11yViolationsProps,
+) {
+  const { page } = props
+
   await settleAnimations({ page })
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -199,7 +212,9 @@ export interface OpenTaskFiltersProps {
 }
 
 /** Na telefonie filtry zadań są zwinięte pod przyciskiem „Filters”: rozwija go, jeśli jest. */
-export async function openTaskFilters({ page }: OpenTaskFiltersProps) {
+export async function openTaskFilters(props: OpenTaskFiltersProps) {
+  const { page } = props
+
   const toggle = page.getByRole('button', { name: /^Filters/ })
   const isToggleVisible = await toggle.isVisible()
   if (isToggleVisible) {
@@ -213,7 +228,9 @@ interface CaseTitleProps<TCase> {
 }
 
 /** Tytuł przypadku jak w it.each: `%s` = wartość, `$pole` = pole obiektu. */
-function caseTitle<TCase>({ title, item }: CaseTitleProps<TCase>) {
+function caseTitle<TCase>(props: CaseTitleProps<TCase>) {
+  const { title, item } = props
+
   const isObject = typeof item === 'object' && item !== null
   if (isObject) {
     return title.replace(/\$(\w+)/g, (_unused, key: string) =>
@@ -232,7 +249,9 @@ export interface TestEachProps<TCase> {
  * Odpowiednik it.each dla Playwrighta (który go nie ma): osobny test na każdy przypadek,
  * więc raport pokazuje, która strona albo który wariant nie przeszedł.
  */
-export function testEach<TCase>({ cases }: TestEachProps<TCase>) {
+export function testEach<TCase>(props: TestEachProps<TCase>) {
+  const { cases } = props
+
   return (title: string, body: (item: TCase, page: Page) => Promise<void>) => {
     cases.forEach((item) => {
       test(caseTitle({ title, item }), async ({ page }) => body(item, page))
@@ -248,7 +267,9 @@ interface OpenAccountMenuProps {
  * Otwiera menu konta: na komputerze lista rozwijana (role menu), na telefonie okno od dołu.
  * Zwraca, czy to okno, żeby wybór pozycji działał w obu układach.
  */
-async function openAccountMenu({ page }: OpenAccountMenuProps) {
+async function openAccountMenu(props: OpenAccountMenuProps) {
+  const { page } = props
+
   await page
     .getByRole('button', { name: /^Account menu/ })
     .locator('visible=true')
@@ -269,10 +290,9 @@ export interface ChooseAccountActionProps {
 }
 
 /** Akcja z menu konta (np. „Log out”), w liście rozwijanej albo w oknie na telefonie. */
-export async function chooseAccountAction({
-  page,
-  name,
-}: ChooseAccountActionProps) {
+export async function chooseAccountAction(props: ChooseAccountActionProps) {
+  const { page, name } = props
+
   const { isSheet, sheet } = await openAccountMenu({ page })
   const item = isSheet
     ? sheet.getByRole('button', { name }).or(sheet.getByRole('link', { name }))
@@ -287,10 +307,9 @@ export interface ChooseAccountOptionProps {
 }
 
 /** Opcja z menu konta (motyw, format godziny, język) w obu układach. */
-export async function chooseAccountOption({
-  page,
-  name,
-}: ChooseAccountOptionProps) {
+export async function chooseAccountOption(props: ChooseAccountOptionProps) {
+  const { page, name } = props
+
   const { isSheet, sheet } = await openAccountMenu({ page })
   const option = isSheet
     ? sheet.locator('label').filter({ hasText: name })

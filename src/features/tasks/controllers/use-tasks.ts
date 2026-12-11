@@ -55,10 +55,9 @@ export interface TasksProps {
  * zadania z wycenami i liczby nad listą. Reguły (zakres dat, filtry, stan zadania)
  * są w domain/task-list i domain/task-groups.
  */
-export function useTasksViewModel({
-  sprint: initialSprint,
-  onSprintChange,
-}: TasksProps) {
+export function useTasksViewModel(props: TasksProps) {
+  const { sprint: initialSprint, onSprintChange } = props
+
   const settings = useQuery(settingsQuery).data
   const user = useQuery(meQuery).data
   const types = useQuery(taskTypesQuery).data ?? []

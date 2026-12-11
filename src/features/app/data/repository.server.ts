@@ -34,7 +34,9 @@ export interface GetBootstrapProps {
   scope: Scope
 }
 
-export async function getBootstrap({ scope }: GetBootstrapProps) {
+export async function getBootstrap(props: GetBootstrapProps) {
+  const { scope } = props
+
   const [user, settings, workspaces] = await Promise.all([
     currentUser({ userId: scope.userId }),
     readSettings({ transaction: database, scope }),

@@ -50,41 +50,57 @@ interface StartsWithProps {
   prefix: ReadonlyArray<number>
 }
 
-const startsWith = ({ bytes, prefix }: StartsWithProps) =>
-  prefix.every((byte, index) => bytes[index] === byte)
+const startsWith = (props: StartsWithProps) => {
+  const { bytes, prefix } = props
+
+  return prefix.every((byte, index) => bytes[index] === byte)
+}
 
 interface Uint16Props {
   bytes: Uint8Array
   at: number
 }
 
-const uint16 = ({ bytes, at }: Uint16Props) =>
-  ((bytes[at] ?? 0) << 8) | (bytes[at + 1] ?? 0)
+const uint16 = (props: Uint16Props) => {
+  const { bytes, at } = props
+
+  return ((bytes[at] ?? 0) << 8) | (bytes[at + 1] ?? 0)
+}
 
 interface Uint32Props {
   bytes: Uint8Array
   at: number
 }
 
-const uint32 = ({ bytes, at }: Uint32Props) =>
-  (((bytes[at] ?? 0) << 24) >>> 0) +
-  ((bytes[at + 1] ?? 0) << 16) +
-  ((bytes[at + 2] ?? 0) << 8) +
-  (bytes[at + 3] ?? 0)
+const uint32 = (props: Uint32Props) => {
+  const { bytes, at } = props
+
+  return (
+    (((bytes[at] ?? 0) << 24) >>> 0) +
+    ((bytes[at + 1] ?? 0) << 16) +
+    ((bytes[at + 2] ?? 0) << 8) +
+    (bytes[at + 3] ?? 0)
+  )
+}
 
 interface ChunkNameProps {
   bytes: Uint8Array
   at: number
 }
 
-const chunkName = ({ bytes, at }: ChunkNameProps) =>
-  String.fromCharCode(...bytes.subarray(at, at + 4))
+const chunkName = (props: ChunkNameProps) => {
+  const { bytes, at } = props
+
+  return String.fromCharCode(...bytes.subarray(at, at + 4))
+}
 
 interface ConcatProps {
   parts: ReadonlyArray<Uint8Array>
 }
 
-function concat({ parts }: ConcatProps) {
+function concat(props: ConcatProps) {
+  const { parts } = props
+
   const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0))
   let offset = 0
 
@@ -101,23 +117,33 @@ interface IsStartOfFrameProps {
 }
 
 /** Znaczniki SOF z wymiarami (bez DHT C4, JPG C8 i DAC CC, które dzielą ten zakres). */
-const isStartOfFrame = ({ marker }: IsStartOfFrameProps) =>
-  marker >= 0xc0 &&
-  marker <= 0xcf &&
-  marker !== 0xc4 &&
-  marker !== 0xc8 &&
-  marker !== 0xcc
+const isStartOfFrame = (props: IsStartOfFrameProps) => {
+  const { marker } = props
+
+  return (
+    marker >= 0xc0 &&
+    marker <= 0xcf &&
+    marker !== 0xc4 &&
+    marker !== 0xc8 &&
+    marker !== 0xcc
+  )
+}
 
 interface HasNoLengthProps {
   marker: number
 }
 
 /** Segmenty JPEG bez długości: SOI, EOI, RST0–7 i TEM. */
-const hasNoLength = ({ marker }: HasNoLengthProps) =>
-  marker === 0xd8 ||
-  marker === 0xd9 ||
-  marker === 0x01 ||
-  (marker >= 0xd0 && marker <= 0xd7)
+const hasNoLength = (props: HasNoLengthProps) => {
+  const { marker } = props
+
+  return (
+    marker === 0xd8 ||
+    marker === 0xd9 ||
+    marker === 0x01 ||
+    (marker >= 0xd0 && marker <= 0xd7)
+  )
+}
 
 interface JpegSegment {
   marker: number
@@ -130,7 +156,9 @@ interface JpegSegmentsProps {
 }
 
 /** Segmenty nagłówka JPEG aż do początku danych obrazu (SOS); null = plik uszkodzony. */
-function jpegSegments({ bytes }: JpegSegmentsProps) {
+function jpegSegments(props: JpegSegmentsProps) {
+  const { bytes } = props
+
   const segments: Array<JpegSegment> = []
   let at = 2
 
@@ -169,7 +197,9 @@ interface InspectJpegProps {
   bytes: Uint8Array
 }
 
-function inspectJpeg({ bytes }: InspectJpegProps): ScreenshotInfo | null {
+function inspectJpeg(props: InspectJpegProps): ScreenshotInfo | null {
+  const { bytes } = props
+
   const parsed = jpegSegments({ bytes })
   if (!parsed) {
     return null
@@ -196,7 +226,9 @@ interface InspectPngProps {
   bytes: Uint8Array
 }
 
-function inspectPng({ bytes }: InspectPngProps): ScreenshotInfo | null {
+function inspectPng(props: InspectPngProps): ScreenshotInfo | null {
+  const { bytes } = props
+
   const isHeaderFirst = chunkName({ bytes, at: 12 }) === 'IHDR'
   if (!isHeaderFirst) {
     return null
@@ -217,9 +249,11 @@ export interface InspectScreenshotProps {
 }
 
 /** Typ i wymiary obrazu z jego bajtów; null = to nie jest PNG ani JPEG (bez względu na nazwę). */
-export function inspectScreenshot({
-  bytes,
-}: InspectScreenshotProps): ScreenshotInfo | null {
+export function inspectScreenshot(
+  props: InspectScreenshotProps,
+): ScreenshotInfo | null {
+  const { bytes } = props
+
   const isPng = startsWith({ bytes, prefix: PNG_SIGNATURE })
   if (isPng) {
     return inspectPng({ bytes })
@@ -244,9 +278,11 @@ export interface ScreenshotProblemProps {
 }
 
 /** Czy plik nadaje się na zrzut: typ z bajtów, rozmiar i wymiary w limitach. */
-export function screenshotProblem({
-  bytes,
-}: ScreenshotProblemProps): ScreenshotRejection | ScreenshotAccepted {
+export function screenshotProblem(
+  props: ScreenshotProblemProps,
+): ScreenshotRejection | ScreenshotAccepted {
+  const { bytes } = props
+
   const isWrongSize =
     bytes.length === 0 || bytes.length > SCREENSHOT_LIMITS.maxBytes
   if (isWrongSize) {
@@ -279,7 +315,9 @@ interface StripJpegProps {
   bytes: Uint8Array
 }
 
-function stripJpeg({ bytes }: StripJpegProps) {
+function stripJpeg(props: StripJpegProps) {
+  const { bytes } = props
+
   const parsed = jpegSegments({ bytes })
   if (!parsed) {
     return bytes
@@ -314,7 +352,9 @@ interface StripPngProps {
   bytes: Uint8Array
 }
 
-function stripPng({ bytes }: StripPngProps) {
+function stripPng(props: StripPngProps) {
+  const { bytes } = props
+
   const parts: Array<Uint8Array> = [bytes.subarray(0, 8)]
   let at = 8
 
@@ -348,10 +388,9 @@ export interface StripScreenshotMetadataProps {
 }
 
 /** Zrzut bez metadanych (położenie, aparat, opisy); piksele zostają bez zmian. */
-export function stripScreenshotMetadata({
-  bytes,
-  type,
-}: StripScreenshotMetadataProps) {
+export function stripScreenshotMetadata(props: StripScreenshotMetadataProps) {
+  const { bytes, type } = props
+
   const isImagePng = type === ScreenshotType.ImagePng
 
   const stripped = isImagePng ? stripPng({ bytes }) : stripJpeg({ bytes })
@@ -366,11 +405,9 @@ export interface FittedSizeProps {
 }
 
 /** Wymiary zrzutu po zmniejszeniu w przeglądarce: dłuższy bok najwyżej `maxSide`. */
-export function fittedSize({
-  width,
-  height,
-  maxSide = 1600,
-}: FittedSizeProps): PixelSize {
+export function fittedSize(props: FittedSizeProps): PixelSize {
+  const { width, height, maxSide = 1600 } = props
+
   const scale = Math.min(1, maxSide / Math.max(width, height))
 
   const widthValue = Math.max(1, Math.round(width * scale))

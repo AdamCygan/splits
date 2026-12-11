@@ -85,7 +85,9 @@ interface LoadWorkspaceProps {
  * Po zmianie przestrzeni: dane poprzedniej znikają z pamięci, a start panelu (/bootstrap)
  * wypełnia ją danymi nowej. Ekrany przerysowują się (klucz = id przestrzeni w układzie panelu).
  */
-async function loadWorkspace({ client, state }: LoadWorkspaceProps) {
+async function loadWorkspace(props: LoadWorkspaceProps) {
+  const { client, state } = props
+
   await client.cancelQueries()
   client.removeQueries({
     predicate: (cachedQuery) => !KEEP.has(String(cachedQuery.queryKey[0])),
@@ -102,7 +104,9 @@ interface MarkPickedProps {
   day: string
 }
 
-function markPicked({ day }: MarkPickedProps) {
+function markPicked(props: MarkPickedProps) {
+  const { day } = props
+
   try {
     localStorage.setItem(PICKED_KEY, day)
   } catch {
@@ -166,7 +170,9 @@ interface BroadcastProps {
   id: string
 }
 
-function broadcast({ id }: BroadcastProps) {
+function broadcast(props: BroadcastProps) {
+  const { id } = props
+
   const lacksBroadcast = typeof BroadcastChannel === 'undefined'
   if (lacksBroadcast) {
     return
@@ -329,8 +335,11 @@ export function useWorkspaceActions() {
     },
   })
   const update = useDataMutation({
-    callback: ({ id, input }: WorkspaceUpdate) =>
-      workspacesApi.update(id, input),
+    callback: (props: WorkspaceUpdate) => {
+      const { id, input } = props
+
+      return workspacesApi.update(id, input)
+    },
     options: { invalidate: refresh, success: messages.saved },
   })
   const remove = useDataMutation({
@@ -360,8 +369,11 @@ export function useWorkspaceActions() {
     options: { invalidate: refresh },
   })
   const copy = useDataMutation({
-    callback: ({ to, from, kinds }: WorkspaceCopy) =>
-      workspacesApi.copy(to.id, { from, copy: kinds }),
+    callback: (props: WorkspaceCopy) => {
+      const { to, from, kinds } = props
+
+      return workspacesApi.copy(to.id, { from, copy: kinds })
+    },
     options: {
       invalidate: [],
       success: (_result, workspaceCopy) =>

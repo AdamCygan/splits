@@ -14,7 +14,9 @@ interface RunningMinutesProps {
   entry: TimeEntry | undefined
 }
 
-const runningMinutes = ({ entry }: RunningMinutesProps) => {
+const runningMinutes = (props: RunningMinutesProps) => {
+  const { entry } = props
+
   const startedAt = entry?.startedAt
   const isRunningWithStart = entry?.running && startedAt
 
@@ -33,7 +35,9 @@ export interface TaskProgressProps {
  * Postęp zadania w SP: cały przepracowany czas (wszystkie dni plus trwający timer)
  * względem budżetu (estymata albo skala SP). null = brak SP albo budżetu.
  */
-export function useTaskProgress({ entry }: TaskProgressProps) {
+export function useTaskProgress(props: TaskProgressProps) {
+  const { entry } = props
+
   const scale = useQuery(scaleQuery).data ?? []
   const ref = entry
     ? { title: entry.title, link: entry.link, taskTypeId: entry.taskTypeId }

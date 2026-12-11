@@ -19,11 +19,9 @@ export interface ActionsTableProps {
 }
 
 /** Wpisy dziennika zmian: kiedy, co, którego konta dotyczyło i kto to zrobił. */
-export function ActionsTable({
-  actions,
-  showTarget = true,
-  caption,
-}: ActionsTableProps) {
+export function ActionsTable(props: ActionsTableProps) {
+  const { actions, showTarget = true, caption } = props
+
   const messages = useMessages({ dictionary: adminMessages }).log
   const { tag } = useI18n()
 
@@ -31,11 +29,14 @@ export function ActionsTable({
     value: string
   }
 
-  const stamp = ({ value }: StampProps) =>
-    new Date(value).toLocaleString(tag, {
+  const stamp = (props: StampProps) => {
+    const { value } = props
+
+    return new Date(value).toLocaleString(tag, {
       dateStyle: 'medium',
       timeStyle: 'short',
     })
+  }
 
   return (
     <>
@@ -122,7 +123,9 @@ interface ActionLabelProps {
 }
 
 /** Co się stało (nazwa akcji) i szczegóły zmiany. */
-function ActionLabel({ action }: ActionLabelProps) {
+function ActionLabel(props: ActionLabelProps) {
+  const { action } = props
+
   const messages = useMessages({ dictionary: adminMessages }).log
 
   const actionAction = action.action
@@ -149,7 +152,9 @@ interface ActionTargetProps {
 }
 
 /** Konto jako link do jego strony; usunięte konto i akcje na wielu kontach bez linku. */
-function ActionTarget({ action }: ActionTargetProps) {
+function ActionTarget(props: ActionTargetProps) {
+  const { action } = props
+
   const messages = useMessages({ dictionary: adminMessages }).log
   if (!action.targetEmail) {
     return <>{messages.manyAccounts}</>

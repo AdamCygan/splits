@@ -18,12 +18,9 @@ export interface EditEntryDialogProps {
  * trwa — zmienia się tytuł, typ, link, SP czy notatka, a licznik biegnie dalej).
  * `duplicate`: ten sam formularz z danymi wpisu, ale zapis tworzy nowy wpis.
  */
-export function EditEntryDialog({
-  entry,
-  focusNotes = false,
-  duplicate = false,
-  onClose,
-}: EditEntryDialogProps) {
+export function EditEntryDialog(props: EditEntryDialogProps) {
+  const { entry, focusNotes = false, duplicate = false, onClose } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const app = useMessages({ dictionary: appMessages })
 

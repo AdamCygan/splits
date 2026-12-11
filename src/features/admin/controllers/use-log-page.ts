@@ -14,7 +14,9 @@ export interface LogPageOptions {
 const TYPE_DELAY = 300
 
 /** ViewModel dziennika zmian: filtry (admin, konto, działanie) w adresie i stronicowanie. */
-export function useLogPageViewModel({ filter, onFilter }: LogPageOptions) {
+export function useLogPageViewModel(props: LogPageOptions) {
+  const { filter, onFilter } = props
+
   const actions = useQuery(adminActionsQuery({ filter }))
   const [admin, setAdmin] = useState(filter.admin ?? '')
   const [target, setTarget] = useState(filter.target ?? '')
@@ -23,8 +25,13 @@ export function useLogPageViewModel({ filter, onFilter }: LogPageOptions) {
     patch: Partial<AdminActionFilter>
   }
 
-  const update = ({ patch }: UpdateProps) =>
-    onFilter(withoutEmpty({ value: { ...filter, ...patch, page: patch.page } }))
+  const update = (props: UpdateProps) => {
+    const { patch } = props
+
+    return onFilter(
+      withoutEmpty({ value: { ...filter, ...patch, page: patch.page } }),
+    )
+  }
 
   // Pola tekstowe trafiają do adresu chwilę po ostatnim wciśnięciu klawisza.
   const typed = {

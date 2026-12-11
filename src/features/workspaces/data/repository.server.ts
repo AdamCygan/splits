@@ -40,12 +40,15 @@ export interface WorkspacesOfProps {
 }
 
 /** Przestrzenie konta w kolejności z ustawień. */
-export const workspacesOf = ({ transaction, userId }: WorkspacesOfProps) =>
-  transaction
+export const workspacesOf = (props: WorkspacesOfProps) => {
+  const { transaction, userId } = props
+
+  return transaction
     .select()
     .from(schema.workspaces)
     .where(eq(schema.workspaces.userId, userId))
     .orderBy(asc(schema.workspaces.sortOrder), asc(schema.workspaces.createdAt))
+}
 
 export interface ResolveWorkspaceProps {
   userId: string
@@ -56,10 +59,9 @@ export interface ResolveWorkspaceProps {
  * Bieżąca przestrzeń żądania: ta z ciasteczka, jeśli należy do konta, inaczej pierwsza.
  * Konto bez przestrzeni (nie powinno się zdarzyć) dostaje nową, żeby aplikacja działała.
  */
-export async function resolveWorkspace({
-  userId,
-  requested,
-}: ResolveWorkspaceProps) {
+export async function resolveWorkspace(props: ResolveWorkspaceProps) {
+  const { userId, requested } = props
+
   const rows = await database
     .select({ id: schema.workspaces.id })
     .from(schema.workspaces)
@@ -107,7 +109,9 @@ interface AccountLocaleProps {
   userId: string
 }
 
-async function accountLocale({ transaction, userId }: AccountLocaleProps) {
+async function accountLocale(props: AccountLocaleProps) {
+  const { transaction, userId } = props
+
   const [userSetting] = await transaction
     .select({
       locale: schema.userSettings.locale,
@@ -131,9 +135,11 @@ export interface GetWorkspaceStateProps {
   scope: Scope
 }
 
-export async function getWorkspaceState({
-  scope,
-}: GetWorkspaceStateProps): Promise<WorkspaceState> {
+export async function getWorkspaceState(
+  props: GetWorkspaceStateProps,
+): Promise<WorkspaceState> {
+  const { scope } = props
+
   const [rows, [prefs]] = await Promise.all([
     workspacesOf({ transaction: database, userId: scope.userId }),
     database
@@ -161,7 +167,9 @@ interface OwnWorkspaceProps {
 }
 
 /** Przestrzeń konta albo 404 (cudza wygląda tak samo jak nieistniejąca). */
-async function ownWorkspace({ transaction, userId, id }: OwnWorkspaceProps) {
+async function ownWorkspace(props: OwnWorkspaceProps) {
+  const { transaction, userId, id } = props
+
   const [row] = await transaction
     .select()
     .from(schema.workspaces)
@@ -182,12 +190,9 @@ interface AssertNameFreeProps {
   exceptId?: string
 }
 
-async function assertNameFree({
-  transaction,
-  userId,
-  name,
-  exceptId,
-}: AssertNameFreeProps) {
+async function assertNameFree(props: AssertNameFreeProps) {
+  const { transaction, userId, name, exceptId } = props
+
   const exceptIdFilter = exceptId
     ? ne(schema.workspaces.id, exceptId)
     : undefined
@@ -216,7 +221,9 @@ export interface CreateWorkspaceProps {
  * Nowa przestrzeń: konfiguracja startowa w języku konta, potem wybrane rzeczy skopiowane
  * z innej przestrzeni (rodzaje pracy, statusy, skala SP…). Plan Free ma jedną przestrzeń.
  */
-export async function createWorkspace({ userId, input }: CreateWorkspaceProps) {
+export async function createWorkspace(props: CreateWorkspaceProps) {
+  const { userId, input } = props
+
   const row = await database.transaction(async (transaction) => {
     const user = await currentUser({ userId })
     const existing = await workspacesOf({ transaction, userId })
@@ -265,11 +272,9 @@ export interface UpdateWorkspaceProps {
   input: WorkspaceInput
 }
 
-export async function updateWorkspace({
-  userId,
-  id,
-  input,
-}: UpdateWorkspaceProps) {
+export async function updateWorkspace(props: UpdateWorkspaceProps) {
+  const { userId, id, input } = props
+
   const row = await database.transaction(async (transaction) => {
     await ownWorkspace({ transaction, userId, id })
     await assertNameFree({
@@ -296,10 +301,9 @@ export interface ReorderWorkspacesProps {
 }
 
 /** Nowa kolejność (skróty Alt+Shift+1…9 idą po niej). */
-export async function reorderWorkspaces({
-  userId,
-  ids,
-}: ReorderWorkspacesProps) {
+export async function reorderWorkspaces(props: ReorderWorkspacesProps) {
+  const { userId, ids } = props
+
   await database.transaction(async (transaction) => {
     for (const [key, id] of ids.entries()) {
       await transaction
@@ -328,7 +332,9 @@ export interface DeleteWorkspaceProps {
  * Usuwa przestrzeń z całą zawartością (projekty, sprinty, wpisy…). Ostatniej nie da się usunąć.
  * Działający timer albo przerwa w tej przestrzeni znikają razem z nią.
  */
-export async function deleteWorkspace({ userId, id }: DeleteWorkspaceProps) {
+export async function deleteWorkspace(props: DeleteWorkspaceProps) {
+  const { userId, id } = props
+
   await database.transaction(async (transaction) => {
     await ownWorkspace({ transaction, userId, id })
     const all = await workspacesOf({ transaction, userId })
@@ -351,12 +357,9 @@ export interface CopyToWorkspaceProps {
 }
 
 /** Kopiuje wybrane rzeczy z innej przestrzeni konta do `id` (łączy z tym, co już jest). */
-export async function copyToWorkspace({
-  userId,
-  id,
-  from,
-  kinds,
-}: CopyToWorkspaceProps) {
+export async function copyToWorkspace(props: CopyToWorkspaceProps) {
+  const { userId, id, from, kinds } = props
+
   const isMovedWorkspace = id === from
   if (isMovedWorkspace) {
     throw new ApiError('validation.invalid', ErrorCode.Validation, 'from')
@@ -380,10 +383,9 @@ export interface AssertOwnWorkspaceProps {
 }
 
 /** Ustawia bieżącą przestrzeń (sprawdza tylko, czy należy do konta; ciasteczko ustawia trasa). */
-export async function assertOwnWorkspace({
-  userId,
-  id,
-}: AssertOwnWorkspaceProps) {
+export async function assertOwnWorkspace(props: AssertOwnWorkspaceProps) {
+  const { userId, id } = props
+
   return toWorkspace(await ownWorkspace({ transaction: database, userId, id }))
 }
 
@@ -392,7 +394,9 @@ export interface UpdatePrefsProps {
   input: z.infer<typeof prefsInput>
 }
 
-export async function updatePrefs({ userId, input }: UpdatePrefsProps) {
+export async function updatePrefs(props: UpdatePrefsProps) {
+  const { userId, input } = props
+
   const noApply = input.apply === undefined
 
   const optionalWorkspaceApply = noApply
@@ -425,11 +429,11 @@ export interface ApplyTargetsProps {
  * Przestrzenie, do których trafia zmiana: bieżąca albo wszystkie przestrzenie konta
  * (bieżąca zawsze pierwsza, bo jej wynik wraca do klienta).
  */
-export async function applyTargets({
-  transaction,
-  scope,
-  applyTo,
-}: ApplyTargetsProps): Promise<Array<Scope>> {
+export async function applyTargets(
+  props: ApplyTargetsProps,
+): Promise<Array<Scope>> {
+  const { transaction, scope, applyTo } = props
+
   const isSingleWorkspace = applyTo !== ApplyPreference.All
   if (isSingleWorkspace) {
     return [scope]
@@ -451,7 +455,10 @@ export interface TargetIdsProps {
 }
 
 /** Id przestrzeni, do których trafia zmiana (bieżąca pierwsza). */
-export const targetIds = async ({ scope, applyTo }: TargetIdsProps) =>
-  (await applyTargets({ transaction: database, scope, applyTo })).map(
+export const targetIds = async (props: TargetIdsProps) => {
+  const { scope, applyTo } = props
+
+  return (await applyTargets({ transaction: database, scope, applyTo })).map(
     (scopedRow) => scopedRow.workspaceId,
   )
+}

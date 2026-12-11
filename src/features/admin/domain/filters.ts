@@ -25,10 +25,11 @@ interface OneOfProps<TValue extends string> {
   value: unknown
 }
 
-const oneOf = <TValue extends string>({
-  values,
-  value,
-}: OneOfProps<TValue>): TValue | undefined => {
+const oneOf = <TValue extends string>(
+  props: OneOfProps<TValue>,
+): TValue | undefined => {
+  const { values, value } = props
+
   const isValueInValues = values.includes(value as TValue)
 
   const allowedValue = isValueInValues ? (value as TValue) : undefined
@@ -40,7 +41,9 @@ interface TextProps {
   value: unknown
 }
 
-const text = ({ value }: TextProps) => {
+const text = (props: TextProps) => {
+  const { value } = props
+
   const hasText = typeof value === 'string' && value.trim()
 
   const cleanText = hasText ? value.trim().slice(0, 100) : undefined
@@ -53,7 +56,9 @@ interface PositiveProps {
   max: number
 }
 
-const positive = ({ value, max }: PositiveProps) => {
+const positive = (props: PositiveProps) => {
+  const { value, max } = props
+
   const count = Number(value)
 
   const isCountInRange = Number.isInteger(count) && count >= 1 && count <= max
@@ -71,9 +76,9 @@ export interface ParseUserSearchProps {
  * Filtry listy kont z adresu strony (?q=…&plan=pro&sort=entries). Nieznane wartości
  * pomijamy, więc link wklejony z błędem otwiera po prostu szerszą listę.
  */
-export function parseUserSearch({
-  search,
-}: ParseUserSearchProps): AdminUserFilter {
+export function parseUserSearch(props: ParseUserSearchProps): AdminUserFilter {
+  const { search } = props
+
   const filter: AdminUserFilter = {
     q: text({ value: search.q }),
     plan: oneOf({
@@ -114,9 +119,11 @@ export interface ParseActionSearchProps {
 }
 
 /** Filtry dziennika zmian z adresu strony (?action=user.blocked&admin=…). */
-export function parseActionSearch({
-  search,
-}: ParseActionSearchProps): AdminActionFilter {
+export function parseActionSearch(
+  props: ParseActionSearchProps,
+): AdminActionFilter {
+  const { search } = props
+
   return withoutEmpty({
     value: {
       admin: text({ value: search.admin }),
@@ -135,9 +142,11 @@ export interface WithoutEmptyProps<TValue extends object> {
 }
 
 /** Obiekt bez pól undefined (czytelny adres i stabilny klucz zapytania). */
-export function withoutEmpty<TValue extends object>({
-  value,
-}: WithoutEmptyProps<TValue>): TValue {
+export function withoutEmpty<TValue extends object>(
+  props: WithoutEmptyProps<TValue>,
+): TValue {
+  const { value } = props
+
   return Object.fromEntries(
     Object.entries(value).filter(([, entryValue]) => {
       const hasEntryValueAndIsNotEmpty =
@@ -153,10 +162,13 @@ export interface ActiveUserFiltersProps {
 }
 
 /** Ile filtrów (poza wyszukiwaniem, sortowaniem i stroną) zawęża listę. */
-export const activeUserFilters = ({ filter }: ActiveUserFiltersProps) =>
-  (
+export const activeUserFilters = (props: ActiveUserFiltersProps) => {
+  const { filter } = props
+
+  return (
     ['plan', 'status', 'payment', 'email', 'twoFactor', 'inactiveDays'] as const
   ).filter((key) => filter[key] !== undefined).length
+}
 
 export interface PageCountProps {
   total: number
@@ -164,5 +176,8 @@ export interface PageCountProps {
 }
 
 /** Liczba stron listy (co najmniej jedna). */
-export const pageCount = ({ total, pageSize }: PageCountProps) =>
-  Math.max(1, Math.ceil(total / pageSize))
+export const pageCount = (props: PageCountProps) => {
+  const { total, pageSize } = props
+
+  return Math.max(1, Math.ceil(total / pageSize))
+}

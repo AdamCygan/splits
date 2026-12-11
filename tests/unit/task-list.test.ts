@@ -20,29 +20,33 @@ interface RowProps {
   over: Partial<TaskRow>
 }
 
-const row = ({ over }: RowProps): TaskRowHolder => ({
-  row: {
-    key: over.title ?? 'x',
-    title: 'x',
-    link: null,
-    taskKey: null,
-    taskTypeId: 'task',
-    projectId: null,
-    storyPoints: null,
-    minutes: 60,
-    overtimeMinutes: 0,
-    overtimeNotes: [],
-    estimateMinutes: null,
-    extensionMinutes: 0,
-    extensionNotes: [],
-    sessions: 1,
-    days: 1,
-    first: '2026-11-20',
-    last: '2026-11-20',
-    running: false,
-    ...over,
-  },
-})
+const row = (props: RowProps): TaskRowHolder => {
+  const { over } = props
+
+  return {
+    row: {
+      key: over.title ?? 'x',
+      title: 'x',
+      link: null,
+      taskKey: null,
+      taskTypeId: 'task',
+      projectId: null,
+      storyPoints: null,
+      minutes: 60,
+      overtimeMinutes: 0,
+      overtimeNotes: [],
+      estimateMinutes: null,
+      extensionMinutes: 0,
+      extensionNotes: [],
+      sessions: 1,
+      days: 1,
+      first: '2026-11-20',
+      last: '2026-11-20',
+      running: false,
+      ...over,
+    },
+  }
+}
 
 describe('task list', () => {
   const items = [

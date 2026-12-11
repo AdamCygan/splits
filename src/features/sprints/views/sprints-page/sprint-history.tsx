@@ -18,7 +18,9 @@ export interface SprintHistoryProps {
 }
 
 /** Zakończone sprinty w tabeli (czas, SP, czas na SP, podział) ze średnią na SP. */
-export function SprintHistory({ viewModel }: SprintHistoryProps) {
+export function SprintHistory(props: SprintHistoryProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: panelMessages }).sprints
   const format = useFormat()
 
@@ -168,7 +170,9 @@ interface SprintRowProps {
 }
 
 /** Nazwa sprintu (link do raportu), daty i dni wolne. */
-function SprintName({ sprintStats, viewModel }: SprintRowProps) {
+function SprintName(props: SprintRowProps) {
+  const { sprintStats, viewModel } = props
+
   const off = useMessages({ dictionary: daysOffMessages })
   const format = useFormat()
   const { locale } = useI18n()
@@ -201,7 +205,9 @@ interface SprintStatsProps {
   sprintStats: SprintStats
 }
 
-function PerStoryPoint({ sprintStats }: SprintStatsProps) {
+function PerStoryPoint(props: SprintStatsProps) {
+  const { sprintStats } = props
+
   const format = useFormat()
   const perStoryPoint = sprintStats.minutesPerSp
   const hasNoPoints = perStoryPoint === null
@@ -212,7 +218,9 @@ function PerStoryPoint({ sprintStats }: SprintStatsProps) {
 }
 
 /** Podział czasu na rodzaje pracy: pasek i ten sam podział tekstem dla czytników ekranu. */
-function TypeSplit({ sprintStats, viewModel }: SprintRowProps) {
+function TypeSplit(props: SprintRowProps) {
+  const { sprintStats, viewModel } = props
+
   const format = useFormat()
 
   return (

@@ -9,7 +9,9 @@ export interface PromoVideoFilesProps {
  * kopie dla strony leżą w public/media jako timeblame-{lang}-*. Nowa nazwa pliku przy każdej
  * zmianie filmu: /media ma cache na 30 dni. Teksty (tytuł, opis, transkrypcja) są w słowniku marketing.
  */
-export function promoVideoFiles({ locale }: PromoVideoFilesProps) {
+export function promoVideoFiles(props: PromoVideoFilesProps) {
+  const { locale } = props
+
   const base = `/media/timeblame-${locale}`
 
   const src = `${base}-voice.mp4`

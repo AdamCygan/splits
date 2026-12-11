@@ -22,7 +22,9 @@ export interface SummaryDialogProps {
 }
 
 /** Podsumowanie zadania z wszystkich jego wpisów, według szablonu użytkownika. */
-export function SummaryDialog({ entry, type, onClose }: SummaryDialogProps) {
+export function SummaryDialog(props: SummaryDialogProps) {
+  const { entry, type, onClose } = props
+
   const messages = useMessages({ dictionary: entriesMessages }).taskSummary
   const app = useMessages({ dictionary: appMessages })
   const { locale } = useI18n()

@@ -90,19 +90,19 @@ export interface NoteMarkdownProps {
  * `headingLevel` to poziom, od którego zaczynają się nagłówki notatki (żeby nie łamać
  * struktury strony). Z `onChange` checkboxy da się odhaczać bez otwierania edytora.
  */
-export function NoteMarkdown({
-  text,
-  headingLevel = 4,
-  onChange,
-  className,
-}: NoteMarkdownProps) {
+export function NoteMarkdown(props: NoteMarkdownProps) {
+  const { text, headingLevel = 4, onChange, className } = props
+
   interface HeadingProps {
     depth: number
   }
 
-  const heading =
-    ({ depth }: HeadingProps) =>
-    ({ children }: PropsWithChildren) => {
+  const heading = (props: HeadingProps) => {
+    const { depth } = props
+
+    return (props: PropsWithChildren) => {
+      const { children } = props
+
       // # i ## to ten sam poziom (pasek wstawia ##), ### i dalej schodzą niżej.
       const level = Math.min(6, headingLevel + Math.max(0, depth - 2))
       const Tag = `h${level}` as 'h4'
@@ -122,6 +122,7 @@ export function NoteMarkdown({
         </Tag>
       )
     }
+  }
 
   const components: Components = {
     h1: heading({ depth: 1 }),
@@ -175,7 +176,9 @@ export function NoteMarkdown({
         {children}
       </ol>
     ),
-    li: (props) => <ListItem {...props} text={text} onTaskToggle={onChange} />,
+    li: (itemProps) => (
+      <ListItem {...itemProps} text={text} onTaskToggle={onChange} />
+    ),
     // Checkbox rysuje ListItem (z pozycją w tekście, żeby dało się go przełączyć).
     input: ({ type, ...rest }) => {
       const isCheckbox = type === 'checkbox'
@@ -242,13 +245,9 @@ export function NoteMarkdown({
   )
 }
 
-function ListItem({
-  node,
-  children,
-  className,
-  text,
-  onTaskToggle,
-}: ListItemProps) {
+function ListItem(props: ListItemProps) {
+  const { node, children, className, text, onTaskToggle } = props
+
   const tree = node as unknown as PositionedNode
   const isNotTaskItem = !className?.includes('task-list-item')
   if (isNotTaskItem) {
@@ -292,7 +291,9 @@ function ListItem({
  * Notatka z odhaczaniem checkboxów w miejscu: zmiana widać od razu, zapis idzie w tle,
  * a gdy się nie uda, wraca poprzedni stan.
  */
-export function CheckableNote({ text, onSave, ...rest }: CheckableNoteProps) {
+export function CheckableNote(props: CheckableNoteProps) {
+  const { text, onSave, ...rest } = props
+
   const [local, setLocal] = useState<PendingNote | null>(null)
   // Lokalna zmiana obowiązuje tylko, dopóki serwer nie odda nowej wersji notatki.
   const hasPendingEdit = local && local.base === text
@@ -320,7 +321,9 @@ interface HighlightedProps {
 }
 
 /** Blok kodu z kolorowaniem składni (linia po linii, bez końcowej pustej linii). */
-function highlighted({ code, language = '' }: HighlightedProps) {
+function highlighted(props: HighlightedProps) {
+  const { code, language = '' } = props
+
   const lines = code.replace(/\n$/, '').split('\n')
 
   return lines.map((line, index) => {

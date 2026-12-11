@@ -190,8 +190,11 @@ export interface QueryWordsProps {
 }
 
 /** Słowa zapytania bez wielkości liter i polskich znaków. */
-export const queryWords = ({ typed }: QueryWordsProps) =>
-  foldText({ text: typed }).split(/\s+/).filter(Boolean)
+export const queryWords = (props: QueryWordsProps) => {
+  const { typed } = props
+
+  return foldText({ text: typed }).split(/\s+/).filter(Boolean)
+}
 
 export interface MatchesWordsProps {
   command: Command
@@ -199,7 +202,9 @@ export interface MatchesWordsProps {
 }
 
 /** Czy polecenie pasuje do zapytania: każde słowo w nazwie, podpowiedzi albo synonimach. */
-export function matchesWords({ command, words }: MatchesWordsProps) {
+export function matchesWords(props: MatchesWordsProps) {
+  const { command, words } = props
+
   const hasNoWords = words.length === 0
   if (hasNoWords) {
     return !command.onlyWhenSearching
@@ -218,17 +223,22 @@ export interface OrderResultsProps {
 }
 
 /** Wyniki w stałej kolejności grup (ORDER), najwyżej `limit`. */
-export const orderResults = ({ list, limit = 60 }: OrderResultsProps) =>
-  ORDER.flatMap((group) =>
+export const orderResults = (props: OrderResultsProps) => {
+  const { list, limit = 60 } = props
+
+  return ORDER.flatMap((group) =>
     list.filter((command) => command.group === group),
   ).slice(0, limit)
+}
 
 export interface BuildCommandsProps {
   context: PaletteContext
 }
 
 /** Stałe polecenia palety: teraz trwa, nowy wpis, akcje, dni, strony, ustawienia, preferencje. */
-export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
+export function buildCommands(props: BuildCommandsProps): Array<Command> {
+  const { context } = props
+
   const { text, actions } = context
   const commands = text.commands
 
@@ -237,10 +247,12 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
     search?: Record<string, string>
   }
 
-  const go =
-    ({ to, search }: GoProps) =>
-    () =>
-      actions.go(to, search)
+  const go = (props: GoProps) => {
+    const { to, search } = props
+
+    return () => actions.go(to, search)
+  }
+
   const list: Array<Command> = []
 
   // Teraz trwa: timer, przerwa i wstrzymane zadania na samej górze.
@@ -619,12 +631,9 @@ export interface TaskCommandProps {
 }
 
 /** Zadanie jako polecenie: Enter otwiera stronę zadania, Ctrl+Enter kontynuuje pracę. */
-export function taskCommand({
-  context,
-  entry,
-  group,
-  meta = {},
-}: TaskCommandProps): Command {
+export function taskCommand(props: TaskCommandProps): Command {
+  const { context, entry, group, meta = {} } = props
+
   const commands = context.text.commands
 
   const id = `t-${taskGroupKey({ entry })}`
@@ -683,10 +692,9 @@ export interface TypedCommandsProps {
 }
 
 /** Polecenia z wpisanego tekstu: nowy wpis lub timer z tym tytułem i dzień, gdy to data. */
-export function typedCommands({
-  context,
-  typed,
-}: TypedCommandsProps): Array<Command> {
+export function typedCommands(props: TypedCommandsProps): Array<Command> {
+  const { context, typed } = props
+
   if (!typed) {
     return []
   }
@@ -698,10 +706,12 @@ export function typedCommands({
     search?: Record<string, string>
   }
 
-  const go =
-    ({ to, search }: GoParams) =>
-    () =>
-      context.actions.go(to, search)
+  const go = (props: GoParams) => {
+    const { to, search } = props
+
+    return () => context.actions.go(to, search)
+  }
+
   const list: Array<Command> = [
     {
       id: 'log-titled',

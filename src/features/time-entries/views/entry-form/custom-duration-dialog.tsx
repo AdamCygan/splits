@@ -19,11 +19,9 @@ export interface CustomDurationDialogProps {
 }
 
 /** Własny czas z menu kontekstowego typu: jedno pole, te same formaty co w formularzu. */
-export function CustomDurationDialog({
-  type,
-  onClose,
-  onApply,
-}: CustomDurationDialogProps) {
+export function CustomDurationDialog(props: CustomDurationDialogProps) {
+  const { type, onClose, onApply } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const app = useMessages({ dictionary: appMessages })
   const format = useFormat()

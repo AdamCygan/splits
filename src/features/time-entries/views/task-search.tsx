@@ -28,7 +28,9 @@ export interface TaskSearchProps {
  * Wyszukiwarka zadań nad formularzem: dowolne zadanie, także zakończone, po tytule albo
  * linku. Wybrane można kontynuować od razu (nowa sesja z timerem) albo wpisać w formularz.
  */
-export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
+export function TaskSearch(props: TaskSearchProps) {
+  const { isToday, onUse } = props
+
   const messages = useMessages({ dictionary: entriesMessages }).search
   const format = useFormat()
   const { locale } = useI18n()
@@ -50,15 +52,20 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
     taskSearchResult: TaskSearchResult
   }
 
-  const typeOf = ({ taskSearchResult }: TypeOfProps) =>
-    types.find((type) => type.id === taskSearchResult.entry.taskTypeId)
+  const typeOf = (props: TypeOfProps) => {
+    const { taskSearchResult } = props
+
+    return types.find((type) => type.id === taskSearchResult.entry.taskTypeId)
+  }
 
   interface MetaProps {
     taskSearchResult: TaskSearchResult
   }
 
-  const meta = ({ taskSearchResult }: MetaProps) =>
-    [
+  const meta = (props: MetaProps) => {
+    const { taskSearchResult } = props
+
+    return [
       typeOf({ taskSearchResult })?.name,
       fmt({
         template: messages.last,
@@ -77,12 +84,15 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
     ]
       .filter(Boolean)
       .join(', ')
+  }
 
   interface ChooseProps {
     taskSearchResult: TaskSearchResult | undefined
   }
 
-  const choose = ({ taskSearchResult }: ChooseProps) => {
+  const choose = (props: ChooseProps) => {
+    const { taskSearchResult } = props
+
     if (!taskSearchResult) {
       return
     }

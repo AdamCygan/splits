@@ -52,7 +52,9 @@ interface ProductOfProps {
   price: Stripe.Price
 }
 
-const productOf = ({ price }: ProductOfProps) => {
+const productOf = (props: ProductOfProps) => {
+  const { price } = props
+
   const product = price.product
   const isProductId = typeof product === 'string'
   const productId = isProductId ? product : product.id
@@ -64,7 +66,9 @@ interface FindPriceProps {
   lookupKey: string
 }
 
-async function findPrice({ lookupKey }: FindPriceProps) {
+async function findPrice(props: FindPriceProps) {
+  const { lookupKey } = props
+
   const list = await stripe.prices.list({ lookup_keys: [lookupKey], limit: 1 })
 
   return list.data[0] ?? null
@@ -115,7 +119,9 @@ interface AmountUsdProps {
   interval: BillingInterval
 }
 
-const amountUsd = ({ cents, interval }: AmountUsdProps) => {
+const amountUsd = (props: AmountUsdProps) => {
+  const { cents, interval } = props
+
   const isMonthly = interval === BillingInterval.Month
   const period = isMonthly ? 'miesiąc' : 'rok'
   const amount = `${(cents / 100).toFixed(0)} USD / ${period}`
@@ -128,7 +134,9 @@ interface EnsurePriceProps {
   interval: BillingInterval
 }
 
-async function ensurePrice({ productId, interval }: EnsurePriceProps) {
+async function ensurePrice(props: EnsurePriceProps) {
+  const { productId, interval } = props
+
   const lookupKey = LOOKUP_KEYS[interval]
   const amount = PRO_PRICES[interval] * 100
   const current = await findPrice({ lookupKey })
@@ -212,7 +220,9 @@ interface EnsurePortalProps {
   prices: ReadonlyArray<Stripe.Price>
 }
 
-async function ensurePortal({ productId, prices }: EnsurePortalProps) {
+async function ensurePortal(props: EnsurePortalProps) {
+  const { productId, prices } = props
+
   const configs = await stripe.billingPortal.configurations.list({ limit: 10 })
   const ours = configs.data.find(
     (configuration) =>

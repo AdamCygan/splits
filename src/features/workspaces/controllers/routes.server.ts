@@ -29,14 +29,17 @@ interface RememberProps {
 }
 
 /** Ciasteczko bieżącej przestrzeni: tylko dla serwera, ważne rok (każda przeglądarka osobno). */
-const remember = ({ context, id }: RememberProps) =>
-  setCookie(context, WORKSPACE_COOKIE, id, {
+const remember = (props: RememberProps) => {
+  const { context, id } = props
+
+  return setCookie(context, WORKSPACE_COOKIE, id, {
     path: '/',
     httpOnly: true,
     sameSite: 'Lax',
     secure: serverEnv.isProduction,
     maxAge: 60 * 60 * 24 * 365,
   })
+}
 
 export const workspaceRoutes = new Hono<AppEnv>()
   .get('/', async (context) =>

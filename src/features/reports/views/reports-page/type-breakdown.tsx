@@ -10,7 +10,9 @@ export interface TypeBreakdownProps {
 }
 
 /** Podział czasu na rodzaje pracy: pasek udziałów i lista; klik w rodzaj filtruje raport. */
-export function TypeBreakdown({ viewModel }: TypeBreakdownProps) {
+export function TypeBreakdown(props: TypeBreakdownProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: reportsMessages })
   const format = useFormat()
 

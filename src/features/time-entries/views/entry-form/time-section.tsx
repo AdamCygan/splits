@@ -16,7 +16,9 @@ export interface TimeSectionProps {
 }
 
 /** Czas wpisu: timer od teraz, godziny od–do albo czas trwania z szybkimi wartościami. */
-export function TimeSection({ viewModel }: TimeSectionProps) {
+export function TimeSection(props: TimeSectionProps) {
+  const { viewModel } = props
+
   const { messages, format, draft, minutes } = viewModel
   const timeId = viewModel.fieldId('time')
 

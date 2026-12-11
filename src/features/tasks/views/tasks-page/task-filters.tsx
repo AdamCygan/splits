@@ -27,7 +27,9 @@ export interface TaskFiltersProps {
  * Wyszukiwanie, filtry (rodzaj, wycena, okres lub sprint) i widok (grupowanie, stan,
  * sortowanie). Na telefonie wszystko poza wyszukiwaniem zwija się pod „Filtry (n)”.
  */
-export function TaskFilters({ viewModel }: TaskFiltersProps) {
+export function TaskFilters(props: TaskFiltersProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: panelMessages }).tasks
   const hidden = !viewModel.filtersOpen && 'max-sm:hidden'
 

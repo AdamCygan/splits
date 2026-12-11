@@ -7,34 +7,45 @@ interface AsciiProps {
   text: string
 }
 
-const ascii = ({ text }: AsciiProps) =>
-  [...text].map((char) => char.charCodeAt(0))
+const ascii = (props: AsciiProps) => {
+  const { text } = props
+
+  return [...text].map((char) => char.charCodeAt(0))
+}
 
 interface Be32Props {
   value: number
 }
 
-const be32 = ({ value }: Be32Props) => [
-  (value >>> 24) & 0xff,
-  (value >>> 16) & 0xff,
-  (value >>> 8) & 0xff,
-  value & 0xff,
-]
+const be32 = (props: Be32Props) => {
+  const { value } = props
+
+  return [
+    (value >>> 24) & 0xff,
+    (value >>> 16) & 0xff,
+    (value >>> 8) & 0xff,
+    value & 0xff,
+  ]
+}
 
 interface ChunkProps {
   name: string
   data: Array<number>
 }
 
-const chunk = ({ name, data }: ChunkProps) => [
-  ...be32({ value: data.length }),
-  ...ascii({ text: name }),
-  ...data,
-  0,
-  0,
-  0,
-  0,
-]
+const chunk = (props: ChunkProps) => {
+  const { name, data } = props
+
+  return [
+    ...be32({ value: data.length }),
+    ...ascii({ text: name }),
+    ...data,
+    0,
+    0,
+    0,
+    0,
+  ]
+}
 
 interface PngProps {
   width?: number
@@ -42,8 +53,10 @@ interface PngProps {
 }
 
 /** Najmniejszy „PNG” dla parsera nagłówków: IHDR, tekst z autorem, dane i koniec. */
-const png = ({ width = 1280, height = 800 }: PngProps = {}) =>
-  Uint8Array.from([
+const png = (props: PngProps = {}) => {
+  const { width = 1280, height = 800 } = props
+
+  return Uint8Array.from([
     0x89,
     0x50,
     0x4e,
@@ -68,6 +81,7 @@ const png = ({ width = 1280, height = 800 }: PngProps = {}) =>
     ...chunk({ name: 'IDAT', data: [1, 2, 3] }),
     ...chunk({ name: 'IEND', data: [] }),
   ])
+}
 
 interface Screenshot {
   id: string

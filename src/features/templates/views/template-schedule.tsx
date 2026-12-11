@@ -20,13 +20,9 @@ export interface ScheduleFieldsProps {
  * Powtarzanie szablonu (np. daily w poniedziałki o 10:00, w pozostałe dni o 9:30):
  * dni tygodnia od początku tygodnia z ustawień, ta sama godzina albo inna na każdy dzień.
  */
-export function ScheduleFields({
-  value,
-  onChange,
-  weekStartsOn,
-  errors,
-  durationMissing,
-}: ScheduleFieldsProps) {
+export function ScheduleFields(props: ScheduleFieldsProps) {
+  const { value, onChange, weekStartsOn, errors, durationMissing } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).templates
     .schedule
   const { locale } = useI18n()
@@ -168,14 +164,9 @@ interface TimeFieldProps {
   onChange: (value: string) => void
 }
 
-function TimeField({
-  id,
-  label,
-  ariaLabel,
-  value,
-  error,
-  onChange,
-}: TimeFieldProps) {
+function TimeField(props: TimeFieldProps) {
+  const { id, label, ariaLabel, value, error, onChange } = props
+
   const timeInputAriaInvalid = error ? true : undefined
   const timeInputAriaDescribedby = error ? `${id}-error` : undefined
 

@@ -57,7 +57,9 @@ interface SprintTrendProps {
 }
 
 /** Trend sprint po sprincie: SP i czas na SP (dwie skale, więc dwa wykresy). */
-function SprintTrend({ viewModel }: SprintTrendProps) {
+function SprintTrend(props: SprintTrendProps) {
+  const { viewModel } = props
+
   const charts = useMessages({ dictionary: reportsMessages }).charts
   const format = useFormat()
   const hasTooFewSprints = viewModel.stats.length < 2

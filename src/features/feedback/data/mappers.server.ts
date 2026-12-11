@@ -10,20 +10,24 @@ export interface ToFeedbackProps {
   screenshots?: Array<FeedbackScreenshot>
 }
 
-export const toFeedback = ({
-  row,
-  screenshots = [],
-}: ToFeedbackProps): Feedback => ({
-  id: row.id,
-  kind: row.kind as FeedbackKind,
-  message: row.message,
-  page: row.page,
-  status: row.status as FeedbackStatus,
-  reply: row.reply,
-  repliedAt: row.repliedAt?.toISOString() ?? null,
-  createdAt: row.createdAt.toISOString(),
-  screenshots,
-})
+export const toFeedback = (props: ToFeedbackProps): Feedback => {
+  const { row, screenshots = [] } = props
+
+  const repliedAt = row.repliedAt?.toISOString() ?? null
+  const createdAt = row.createdAt.toISOString()
+
+  return {
+    id: row.id,
+    kind: row.kind as FeedbackKind,
+    message: row.message,
+    page: row.page,
+    status: row.status as FeedbackStatus,
+    reply: row.reply,
+    repliedAt,
+    createdAt,
+    screenshots,
+  }
+}
 
 export interface ToAdminFeedbackProps {
   row: Row
@@ -31,19 +35,21 @@ export interface ToAdminFeedbackProps {
   screenshots?: Array<FeedbackScreenshot>
 }
 
-export const toAdminFeedback = ({
-  row,
-  user,
-  screenshots = [],
-}: ToAdminFeedbackProps): AdminFeedback => ({
-  ...toFeedback({ row, screenshots }),
-  userAgent: row.userAgent,
-  note: row.note,
-  updatedAt: row.updatedAt.toISOString(),
-  user: {
-    id: user.id,
-    email: user.email,
-    displayName: user.displayName,
-    plan: user.plan,
-  },
-})
+export const toAdminFeedback = (props: ToAdminFeedbackProps): AdminFeedback => {
+  const { row, user, screenshots = [] } = props
+
+  const updatedAt = row.updatedAt.toISOString()
+
+  return {
+    ...toFeedback({ row, screenshots }),
+    userAgent: row.userAgent,
+    note: row.note,
+    updatedAt,
+    user: {
+      id: user.id,
+      email: user.email,
+      displayName: user.displayName,
+      plan: user.plan,
+    },
+  }
+}

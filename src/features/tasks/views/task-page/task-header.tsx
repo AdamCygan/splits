@@ -19,7 +19,9 @@ export interface TaskHeaderProps {
 }
 
 /** Rodzaj, projekt, SP i stan zadania, tytuł z linkiem oraz akcje. */
-export function TaskHeader({ viewModel }: TaskHeaderProps) {
+export function TaskHeader(props: TaskHeaderProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: taskViewMessages })
   const tu = useMessages({ dictionary: entriesMessages }).unfinished
   const format = useFormat()

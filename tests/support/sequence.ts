@@ -7,10 +7,11 @@ export interface InSequenceProps<TItem, TResult> {
  * Kolejne wywołania jedno po drugim (kolejność ma znaczenie: limity, blokada logowania),
  * bez pętli w treści testu. Zwraca wyniki w tej samej kolejności.
  */
-export async function inSequence<TItem, TResult>({
-  items,
-  run,
-}: InSequenceProps<TItem, TResult>): Promise<Array<TResult>> {
+export async function inSequence<TItem, TResult>(
+  props: InSequenceProps<TItem, TResult>,
+): Promise<Array<TResult>> {
+  const { items, run } = props
+
   return items.reduce<Promise<Array<TResult>>>(
     async (done, item, index) => [...(await done), await run(item, index)],
     Promise.resolve([]),
@@ -22,5 +23,8 @@ export interface NumberedProps {
 }
 
 /** Liczby 1…count (numery kolejnych pozycji w testach). */
-export const numbered = ({ count }: NumberedProps) =>
-  Array.from({ length: count }, (_unused, index) => index + 1)
+export const numbered = (props: NumberedProps) => {
+  const { count } = props
+
+  return Array.from({ length: count }, (_unused, index) => index + 1)
+}

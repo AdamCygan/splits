@@ -16,8 +16,11 @@ interface IsoDateProps {
   date: Date
 }
 
-const isoDate = ({ date }: IsoDateProps) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+const isoDate = (props: IsoDateProps) => {
+  const { date } = props
+
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
 
 describe('pricing', () => {
   it('Should offer only Free and Pro', () => {

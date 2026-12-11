@@ -11,7 +11,9 @@ export interface GetScaleProps {
 }
 
 /** Skala story pointów konta, od najmniejszej wartości. */
-export async function getScale({ scope }: GetScaleProps) {
+export async function getScale(props: GetScaleProps) {
+  const { scope } = props
+
   const rows = await database
     .select()
     .from(schema.storyPointScale)
@@ -27,7 +29,9 @@ export interface ReplaceScaleProps {
 }
 
 /** Zastępuje całą skalę nowymi krokami (jedna transakcja). */
-export async function replaceScale({ scope, steps }: ReplaceScaleProps) {
+export async function replaceScale(props: ReplaceScaleProps) {
+  const { scope, steps } = props
+
   const rows = await database.transaction(async (transaction) => {
     await transaction
       .delete(schema.storyPointScale)

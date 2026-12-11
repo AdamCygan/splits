@@ -20,5 +20,8 @@ export interface AbsoluteUrlProps {
   path: string
 }
 
-export const absoluteUrl = ({ path }: AbsoluteUrlProps) =>
-  new URL(path, `${site.url}/`).toString()
+export const absoluteUrl = (props: AbsoluteUrlProps) => {
+  const { path } = props
+
+  return new URL(path, `${site.url}/`).toString()
+}

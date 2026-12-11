@@ -15,7 +15,9 @@ export interface ProfileCardProps {
 }
 
 /** Login (stały), wyświetlana nazwa (edycja z paskiem zapisu) i e-mail ze zmianą przez link. */
-export function ProfileCard({ user }: ProfileCardProps) {
+export function ProfileCard(props: ProfileCardProps) {
+  const { user } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).account
   const viewModel = useProfileViewModel({ user })
   const email = useEmailViewModel({ user })

@@ -36,7 +36,9 @@ interface FeedbackDialogProps {
   onClose: () => void
 }
 
-function FeedbackDialog({ initialKind, onClose }: FeedbackDialogProps) {
+function FeedbackDialog(props: FeedbackDialogProps) {
+  const { initialKind, onClose } = props
+
   const messages = useMessages({ dictionary: feedbackMessages }).dialog
   const app = useMessages({ dictionary: appMessages })
   const isDemo = useCurrentUser()?.isDemo === true
@@ -176,7 +178,9 @@ interface ScreenshotPickerProps {
 }
 
 /** Zrzuty ekranu: wybór plików (albo wklejenie), podglądy i usuwanie przed wysłaniem. */
-function ScreenshotPicker({ form }: ScreenshotPickerProps) {
+function ScreenshotPicker(props: ScreenshotPickerProps) {
+  const { form } = props
+
   const messages = useMessages({ dictionary: feedbackMessages }).dialog
     .screenshots
   const input = useRef<HTMLInputElement>(null)

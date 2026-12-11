@@ -17,10 +17,9 @@ export interface TwoFactorActionsOptions {
 }
 
 /** Wyłączenie 2FA i nowe kody zapasowe: oba wymagają hasła albo kodu z aplikacji. */
-export function useTwoFactorActions({
-  onDone,
-  onNewCodes,
-}: TwoFactorActionsOptions) {
+export function useTwoFactorActions(props: TwoFactorActionsOptions) {
+  const { onDone, onNewCodes } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).security
   const disable = useDataMutation({
     callback: (identity: IdentityInput) =>
@@ -60,10 +59,9 @@ export interface TwoFactorEnableInput {
  * Włączanie 2FA: nowy sekret przy każdym otwarciu (zapisuje się dopiero po poprawnym kodzie),
  * kod QR jako obrazek data: URL, potem potwierdzenie kodem z aplikacji (+ hasło).
  */
-export function useTwoFactorSetup({
-  hasPassword,
-  onEnabled,
-}: TwoFactorSetupOptions) {
+export function useTwoFactorSetup(props: TwoFactorSetupOptions) {
+  const { hasPassword, onEnabled } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).security
   const [secret, setSecret] = useState<TwoFactorSetup | null>(null)
   const [qrCode, setQr] = useState('')
@@ -75,7 +73,9 @@ export function useTwoFactorSetup({
     },
   })
   const enable = useDataMutation({
-    callback: ({ code, password }: TwoFactorEnableInput) => {
+    callback: (props: TwoFactorEnableInput) => {
+      const { code, password } = props
+
       const confirmPassword = hasPassword ? password : undefined
 
       return accountApi.twoFactorEnable({

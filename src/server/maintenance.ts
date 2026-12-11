@@ -20,9 +20,9 @@ export interface RunMaintenanceProps {
  *  - tokeny resetu hasła wygasłe ponad dobę temu,
  *  - znaczniki webhooków Stripe starsze niż 90 dni (Stripe ponawia zdarzenia najwyżej przez 3 dni).
  */
-export async function runMaintenance({
-  now = Date.now(),
-}: RunMaintenanceProps = {}) {
+export async function runMaintenance(props: RunMaintenanceProps = {}) {
+  const { now = Date.now() } = props
+
   const demo = await database
     .delete(users)
     .where(

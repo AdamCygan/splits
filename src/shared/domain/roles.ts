@@ -27,7 +27,9 @@ export interface HasRoleProps {
 }
 
 /** Czy suma ról zawiera daną rolę. */
-export function hasRole({ roles, role }: HasRoleProps) {
+export function hasRole(props: HasRoleProps) {
+  const { roles, role } = props
+
   return (roles & role) === role
 }
 
@@ -38,7 +40,9 @@ export interface ChangeRoleProps {
 }
 
 /** Suma ról z dodaną albo zdjętą rolą (klienta nie da się zdjąć). */
-export function withRole({ roles, role, enabled }: ChangeRoleProps) {
+export function withRole(props: ChangeRoleProps) {
+  const { roles, role, enabled } = props
+
   const isClientRemoval = role === Role.Client && !enabled
   if (isClientRemoval) {
     return roles
@@ -54,7 +58,9 @@ export interface RolesProps {
 }
 
 /** Poprawna suma ról: liczba całkowita z samych znanych bitów, zawsze z rolą klienta. */
-export function isValidRoles({ roles }: RolesProps) {
+export function isValidRoles(props: RolesProps) {
+  const { roles } = props
+
   const isKnownMask =
     Number.isInteger(roles) &&
     roles >= Role.Client &&
@@ -65,7 +71,9 @@ export function isValidRoles({ roles }: RolesProps) {
 }
 
 /** Nazwy ról z sumy, np. 5 → "client+admin". */
-export function rolesLabel({ roles }: RolesProps) {
+export function rolesLabel(props: RolesProps) {
+  const { roles } = props
+
   return everyRole
     .filter((role) => hasRole({ roles, role }))
     .map((role) => roleNames[role])
@@ -73,6 +81,8 @@ export function rolesLabel({ roles }: RolesProps) {
 }
 
 /** Skrót do najczęstszego sprawdzenia: konto administratora. */
-export function isAdmin({ roles }: RolesProps) {
+export function isAdmin(props: RolesProps) {
+  const { roles } = props
+
   return hasRole({ roles, role: Role.Admin })
 }

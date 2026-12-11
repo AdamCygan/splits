@@ -12,15 +12,20 @@ interface OwnTagProps {
   id: string
 }
 
-const ownTag = ({ scope, id }: OwnTagProps) =>
-  and(eq(schema.tags.id, id), inScope({ table: schema.tags, scope }))
+const ownTag = (props: OwnTagProps) => {
+  const { scope, id } = props
+
+  return and(eq(schema.tags.id, id), inScope({ table: schema.tags, scope }))
+}
 
 export interface ListTagsProps {
   scope: Scope
 }
 
 /** Tagi konta, alfabetycznie. */
-export async function listTags({ scope }: ListTagsProps) {
+export async function listTags(props: ListTagsProps) {
+  const { scope } = props
+
   const rows = await database
     .select()
     .from(schema.tags)
@@ -35,7 +40,9 @@ export interface CreateTagProps {
   input: TagInput
 }
 
-export async function createTag({ scope, input }: CreateTagProps) {
+export async function createTag(props: CreateTagProps) {
+  const { scope, input } = props
+
   const [created] = await database
     .insert(schema.tags)
     .values({ ...input, ...owner({ scope }) })
@@ -50,7 +57,9 @@ export interface UpdateTagProps {
   input: TagInput
 }
 
-export async function updateTag({ scope, id, input }: UpdateTagProps) {
+export async function updateTag(props: UpdateTagProps) {
+  const { scope, id, input } = props
+
   const [row] = await database
     .update(schema.tags)
     .set(input)
@@ -68,6 +77,8 @@ export interface RemoveTagProps {
   id: string
 }
 
-export async function removeTag({ scope, id }: RemoveTagProps) {
+export async function removeTag(props: RemoveTagProps) {
+  const { scope, id } = props
+
   await database.delete(schema.tags).where(ownTag({ scope, id }))
 }

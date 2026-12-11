@@ -24,7 +24,9 @@ export interface AskApplyProps {
  * Pyta (oknem), czy zmiana ma trafić tylko do bieżącej przestrzeni, czy do wszystkich.
  * null = użytkownik zrezygnował. Bez okna na stronie (np. w testach) zostaje bieżąca.
  */
-export function askApply({ kind }: AskApplyProps) {
+export function askApply(props: AskApplyProps) {
+  const { kind } = props
+
   return new Promise<ApplyTarget | null>((resolve) => {
     const detail: AskDetail = { kind, resolve, handled: false }
 
@@ -41,7 +43,9 @@ export interface ApplyRequestsProps {
 }
 
 /** Nasłuch pytań „gdzie zastosować” (okno w układzie panelu). */
-export function useApplyRequests({ onAsk }: ApplyRequestsProps) {
+export function useApplyRequests(props: ApplyRequestsProps) {
+  const { onAsk } = props
+
   useEffect(() => {
     const listener = (event: Event) => {
       const detail = (event as CustomEvent<AskDetail>).detail

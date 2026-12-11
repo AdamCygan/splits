@@ -12,12 +12,9 @@ export interface RequestOrigin {
  * (ochrona przed CSRF). Przeglądarki wysyłają Origin i Sec-Fetch-Site; brak obu oznacza
  * klienta spoza przeglądarki (testy, curl), który i tak nie ma cudzego ciasteczka.
  */
-export function sameOrigin({
-  origin,
-  fetchSite,
-  requestUrl,
-  appUrl,
-}: RequestOrigin) {
+export function sameOrigin(props: RequestOrigin) {
+  const { origin, fetchSite, requestUrl, appUrl } = props
+
   const isCrossSite = fetchSite === 'cross-site'
   if (isCrossSite) {
     return false

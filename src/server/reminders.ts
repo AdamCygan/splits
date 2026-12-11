@@ -23,7 +23,9 @@ interface MinutesOfProps {
   time: string
 }
 
-const minutesOf = ({ time }: MinutesOfProps) => {
+const minutesOf = (props: MinutesOfProps) => {
+  const { time } = props
+
   const [hours, minutes] = time.split(':').map(Number)
 
   return hours! * 60 + minutes!
@@ -40,9 +42,9 @@ export interface RunRemindersProps {
  * cel dnia to suma celów przestrzeni, w których dziś jest dzień roboczy (i nie dzień wolny),
  * a wpisany czas to suma ze wszystkich przestrzeni.
  */
-export async function runReminders({
-  now = new Date(),
-}: RunRemindersProps = {}) {
+export async function runReminders(props: RunRemindersProps = {}) {
+  const { now = new Date() } = props
+
   const rows = await database
     .select({
       user: users,

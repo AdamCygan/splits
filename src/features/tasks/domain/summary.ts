@@ -31,7 +31,9 @@ export interface SameTaskProps {
 }
 
 /** Wpisy należące do tego samego zadania: ten sam link, a bez linku ten sam tytuł i typ. */
-export function sameTask({ entry, otherEntry }: SameTaskProps) {
+export function sameTask(props: SameTaskProps) {
+  const { entry, otherEntry } = props
+
   const { link } = entry
   const otherLink = otherEntry.link
   const bothHaveLinks = link && otherLink
@@ -99,7 +101,9 @@ export interface MaxPointsProps {
 }
 
 /** SP zadania: największa wartość z jego wpisów, null gdy żaden wpis nie ma SP. */
-export function maxPoints({ entries }: MaxPointsProps): number | null {
+export function maxPoints(props: MaxPointsProps): number | null {
+  const { entries } = props
+
   return maxOf({ values: entries.map((part) => part.storyPoints) })
 }
 
@@ -108,7 +112,9 @@ export interface MaxEstimateProps {
 }
 
 /** Estymata zadania: największa podana w jego sesjach (null = żadna). */
-export function maxEstimate({ entries }: MaxEstimateProps): number | null {
+export function maxEstimate(props: MaxEstimateProps): number | null {
+  const { entries } = props
+
   return maxOf({ values: entries.map((part) => part.estimateMinutes) })
 }
 
@@ -116,7 +122,9 @@ export interface TaskStatsProps {
   entries: ReadonlyArray<TimeEntry>
 }
 
-export function taskStats({ entries }: TaskStatsProps): TaskStats {
+export function taskStats(props: TaskStatsProps): TaskStats {
+  const { entries } = props
+
   const sorted = [...entries].sort((left, right) =>
     (left.workDate + (left.startTime ?? '')).localeCompare(
       right.workDate + (right.startTime ?? ''),
@@ -186,10 +194,9 @@ export interface RenderSummaryProps {
 }
 
 /** Wypełnia {pola}; nieznane pola zostają bez zmian, żeby literówka była widoczna w podglądzie. */
-export function renderSummary({
-  template,
-  values,
-}: RenderSummaryProps): string {
+export function renderSummary(props: RenderSummaryProps): string {
+  const { template, values } = props
+
   return template.replace(/\{(\w+)\}/g, (match, name: string) => {
     const isNameInSUMMARYPLACEHOLDERS = (
       SUMMARY_PLACEHOLDERS as ReadonlyArray<string>
@@ -208,9 +215,11 @@ export interface UnknownPlaceholdersProps {
 }
 
 /** Pola z szablonu, których nie znamy (do ostrzeżenia w edytorze). */
-export function unknownPlaceholders({
-  template,
-}: UnknownPlaceholdersProps): Array<string> {
+export function unknownPlaceholders(
+  props: UnknownPlaceholdersProps,
+): Array<string> {
+  const { template } = props
+
   const names = [...template.matchAll(/\{(\w+)\}/g)].map(
     (regExpExecArray) => regExpExecArray[1]!,
   )
@@ -229,7 +238,9 @@ export interface TaskKeyOfProps {
   entry: Pick<TimeEntry, 'link'>
 }
 
-export const taskKeyOf = ({ entry }: TaskKeyOfProps) => {
+export const taskKeyOf = (props: TaskKeyOfProps) => {
+  const { entry } = props
+
   const taskKey = entry.link ? extractTaskKey({ url: entry.link }) : null
 
   return taskKey

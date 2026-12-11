@@ -9,11 +9,14 @@ export interface BreaksQueryProps {
   date: string
 }
 
-export const breaksQuery = ({ date }: BreaksQueryProps) =>
-  queryOptions({
+export const breaksQuery = (props: BreaksQueryProps) => {
+  const { date } = props
+
+  return queryOptions({
     queryKey: [...breakKeys.all, 'day', date],
     queryFn: () => unwrap({ promise: breaksApi.list(date) }),
   })
+}
 
 export const runningBreakQuery = queryOptions({
   queryKey: [...breakKeys.all, 'running'],

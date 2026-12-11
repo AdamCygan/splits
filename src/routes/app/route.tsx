@@ -118,7 +118,9 @@ interface DemoBannerProps {
 }
 
 /** Pasek konta demo: jasno mówi, że dane są przykładowe, i prowadzi do rejestracji. */
-function DemoBanner({ onRegister }: DemoBannerProps) {
+function DemoBanner(props: DemoBannerProps) {
+  const { onRegister } = props
+
   const messages = useMessages({ dictionary: panelMessages }).demo
 
   // Kolor marki zamiast granatu: baner demo nie może wyglądać jak pasek timera pod nim.

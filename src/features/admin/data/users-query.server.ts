@@ -48,8 +48,11 @@ interface EscapeLikeProps {
   value: string
 }
 
-const escapeLike = ({ value }: EscapeLikeProps) =>
-  value.replace(/[\\%_]/g, '\\$&')
+const escapeLike = (props: EscapeLikeProps) => {
+  const { value } = props
+
+  return value.replace(/[\\%_]/g, '\\$&')
+}
 
 /** Liczniki wpisów na konto: ile, ostatni dzień pracy i ostatnie dodanie wpisu (aktywność). */
 const entryStats = database
@@ -67,7 +70,9 @@ interface WhereOfProps {
   filter: UserFilter
 }
 
-function whereOf({ filter }: WhereOfProps): SQL | undefined {
+function whereOf(props: WhereOfProps): SQL | undefined {
+  const { filter } = props
+
   const pattern = filter.q ? `%${escapeLike({ value: filter.q })}%` : null
   const since = filter.inactiveDays
     ? new Date(Date.now() - filter.inactiveDays * DAY)
@@ -136,7 +141,9 @@ function whereOf({ filter }: WhereOfProps): SQL | undefined {
   )
 }
 
-function orderOf({ sort, dir }: UserFilter): Array<SQL> {
+function orderOf(props: UserFilter): Array<SQL> {
+  const { sort, dir } = props
+
   const column = {
     created: sql`${users.createdAt}`,
     name: sql`lower(${users.displayName})`,
@@ -169,7 +176,9 @@ export interface FindUsersProps {
 }
 
 /** Strona listy kont (albo całość do eksportu, gdy `page` = null) z liczbą wszystkich trafień. */
-export async function findUsers({ filter, page }: FindUsersProps) {
+export async function findUsers(props: FindUsersProps) {
+  const { filter, page } = props
+
   const where = whereOf({ filter })
   const base = database
     .select({
@@ -222,7 +231,9 @@ export interface DescribeProps {
 }
 
 /** Wiersze listy: konto + liczniki wpisów i najnowsza subskrypcja (jedno zapytanie na stronę). */
-export async function describe({ rows }: DescribeProps) {
+export async function describe(props: DescribeProps) {
+  const { rows } = props
+
   const ids = rows.map((statsRow) => statsRow.user.id)
   const subscriptionRows = ids.length
     ? await database
@@ -287,7 +298,9 @@ export interface DescribeOneProps {
 }
 
 /** Jedno konto w tym samym kształcie co wiersz listy. */
-export async function describeOne({ user }: DescribeOneProps) {
+export async function describeOne(props: DescribeOneProps) {
+  const { user } = props
+
   const [stats] = await database
     .select({
       entries: count(),

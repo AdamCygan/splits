@@ -19,11 +19,9 @@ export interface ApplyArchiveProps<TData> {
  * Archiwizacja i przywracanie (rodzaje pracy, statusy), które mogą trafić do wszystkich
  * przestrzeni: jak useArchive, ale najpierw ustala, gdzie zastosować zmianę.
  */
-export function useApplyArchive<TData>({
-  kind,
-  setArchived,
-  options,
-}: ApplyArchiveProps<TData>) {
+export function useApplyArchive<TData>(props: ApplyArchiveProps<TData>) {
+  const { kind, setArchived, options } = props
+
   const mutation = useApplyMutation({
     kind,
     callback: ({ id, archived }: ArchiveChange, apply) =>
@@ -43,10 +41,17 @@ export function useApplyArchive<TData>({
     },
   })
 
-  const archive = ({ id, name }: Named) =>
-    mutation.mutate({ id, name, archived: true })
-  const restore = ({ id, name }: Named) =>
-    mutation.mutate({ id, name, archived: false })
+  const archive = (props: Named) => {
+    const { id, name } = props
+
+    return mutation.mutate({ id, name, archived: true })
+  }
+
+  const restore = (props: Named) => {
+    const { id, name } = props
+
+    return mutation.mutate({ id, name, archived: false })
+  }
 
   return {
     pending: mutation.isPending,

@@ -20,7 +20,9 @@ export interface Base32EncodeProps {
   bytes: Buffer
 }
 
-export function base32Encode({ bytes }: Base32EncodeProps): string {
+export function base32Encode(props: Base32EncodeProps): string {
+  const { bytes } = props
+
   let bits = 0
   let value = 0
   let out = ''
@@ -47,7 +49,9 @@ export interface Base32DecodeProps {
   text: string
 }
 
-export function base32Decode({ text }: Base32DecodeProps): Buffer {
+export function base32Decode(props: Base32DecodeProps): Buffer {
+  const { text } = props
+
   const clean = text.replace(/[\s=-]/g, '').toUpperCase()
   let bits = 0
   let value = 0
@@ -80,7 +84,9 @@ export interface TotpAtProps {
   step: number
 }
 
-export function totpAt({ secret, step }: TotpAtProps): string {
+export function totpAt(props: TotpAtProps): string {
+  const { secret, step } = props
+
   const counter = Buffer.alloc(8)
 
   counter.writeBigUInt64BE(BigInt(step))
@@ -97,8 +103,11 @@ export interface CurrentStepProps {
   now?: number
 }
 
-export const currentStep = ({ now = Date.now() }: CurrentStepProps = {}) =>
-  Math.floor(now / 1000 / STEP_SECONDS)
+export const currentStep = (props: CurrentStepProps = {}) => {
+  const { now = Date.now() } = props
+
+  return Math.floor(now / 1000 / STEP_SECONDS)
+}
 
 export interface VerifyTotpProps {
   secret: string
@@ -111,12 +120,9 @@ export interface VerifyTotpProps {
  * Sprawdza kod z tolerancją ±1 krok (zegar telefonu się spieszy albo spóźnia).
  * Zwraca krok, na którym kod pasuje, albo null. `lastStep` blokuje ponowne użycie kodu.
  */
-export function verifyTotp({
-  secret,
-  code,
-  lastStep,
-  now = Date.now(),
-}: VerifyTotpProps): number | null {
+export function verifyTotp(props: VerifyTotpProps): number | null {
+  const { secret, code, lastStep, now = Date.now() } = props
+
   const clean = code.replace(/\s/g, '')
   const isMalformedCode = !/^\d{6}$/.test(clean)
   if (isMalformedCode) {
@@ -146,7 +152,9 @@ export interface OtpauthUrlProps {
   account: string
 }
 
-export function otpauthUrl({ secret, account }: OtpauthUrlProps) {
+export function otpauthUrl(props: OtpauthUrlProps) {
+  const { secret, account } = props
+
   const label = encodeURIComponent(`Timeblame:${account}`)
 
   return `otpauth://totp/${label}?secret=${secret}&issuer=Timeblame&algorithm=SHA1&digits=${DIGITS}&period=${STEP_SECONDS}`
@@ -162,7 +170,9 @@ export interface EncryptSecretProps {
   secret: string
 }
 
-export function encryptSecret({ secret }: EncryptSecretProps): string {
+export function encryptSecret(props: EncryptSecretProps): string {
+  const { secret } = props
+
   const initializationVector = randomBytes(12)
   const cipher = createCipheriv('aes-256-gcm', key(), initializationVector, {
     authTagLength: GCM_TAG_LENGTH,
@@ -178,7 +188,9 @@ export interface DecryptSecretProps {
   stored: string
 }
 
-export function decryptSecret({ stored }: DecryptSecretProps): string {
+export function decryptSecret(props: DecryptSecretProps): string {
+  const { stored } = props
+
   const [initializationVector, tag, data] = stored
     .split('.')
     .map((part) => Buffer.from(part, 'base64url'))

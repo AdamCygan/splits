@@ -26,7 +26,9 @@ interface WatchViolationsProps {
  * Naruszenia CSP zgłoszone przez przeglądarkę: komunikaty w konsoli i zdarzenia
  * securitypolicyviolation (np. zablokowane eval, którego Chrome nie wypisuje w konsoli).
  */
-function watchViolations({ page }: WatchViolationsProps) {
+function watchViolations(props: WatchViolationsProps) {
+  const { page } = props
+
   const found: Array<string> = []
 
   page.on('console', (message) => {
@@ -63,8 +65,11 @@ test.describe('security headers', () => {
       value: string | undefined
     }
 
-    const nonceOf = ({ value }: NonceOfProps) =>
-      /'nonce-([^']+)'/.exec(value ?? '')?.[1]
+    const nonceOf = (props: NonceOfProps) => {
+      const { value } = props
+
+      return /'nonce-([^']+)'/.exec(value ?? '')?.[1]
+    }
 
     expect(nonceOf({ value: policy })).not.toBe(
       nonceOf({

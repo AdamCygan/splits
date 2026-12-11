@@ -23,16 +23,18 @@ interface SegmentedProps<T extends string> {
  * Przełącznik segmentowy zbudowany na natywnych radio buttonach:
  * strzałki, Tab i czytniki ekranu działają bez dodatkowego JS.
  */
-export function Segmented<T extends string>({
-  label,
-  hideLabel = false,
-  value,
-  onChange,
-  options,
-  size = 'md',
-  className,
-  name,
-}: SegmentedProps<T>) {
+export function Segmented<T extends string>(props: SegmentedProps<T>) {
+  const {
+    label,
+    hideLabel = false,
+    value,
+    onChange,
+    options,
+    size = 'md',
+    className,
+    name,
+  } = props
+
   const id = useId()
   const groupName = name ?? id
 

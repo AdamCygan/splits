@@ -12,7 +12,9 @@ export interface DayTasksProps {
 }
 
 /** Zadania dnia od najdłuższego: czas, sesje z godzinami, SP i notatki z tego dnia. */
-export function DayTasks({ viewModel }: DayTasksProps) {
+export function DayTasks(props: DayTasksProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: dayViewMessages }).tasks
   const format = useFormat()
 
@@ -20,7 +22,9 @@ export function DayTasks({ viewModel }: DayTasksProps) {
     timeEntry: Pick<TimeEntry, 'startTime' | 'endTime'>
   }
 
-  const when = ({ timeEntry }: WhenProps) => {
+  const when = (props: WhenProps) => {
+    const { timeEntry } = props
+
     const endTime = timeEntry.endTime
     const startTime = timeEntry.startTime
     const hasStartTimeAndHasEndTime = startTime && endTime

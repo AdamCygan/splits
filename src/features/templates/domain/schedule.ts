@@ -27,10 +27,9 @@ export interface ScheduledOnProps {
  * Powtarzane szablony (np. daily) zaplanowane na `date`, od najwcześniejszego.
  * Koniec = start + czas trwania szablonu (najpóźniej 23:59).
  */
-export function scheduledOn({
-  templates,
-  date,
-}: ScheduledOnProps): Array<ScheduledMeeting> {
+export function scheduledOn(props: ScheduledOnProps): Array<ScheduledMeeting> {
+  const { templates, date } = props
+
   const day = weekday({ value: date })
 
   return templates
@@ -62,7 +61,9 @@ export interface IsLoggedProps {
 }
 
 /** Czy spotkanie z szablonu jest już wpisane tego dnia (ten sam typ i tytuł). */
-export function isLogged({ entries, template }: IsLoggedProps) {
+export function isLogged(props: IsLoggedProps) {
+  const { entries, template } = props
+
   const title = template.title.trim().toLocaleLowerCase()
 
   return entries.some((part) => {
@@ -79,7 +80,9 @@ export interface SameTimeProps {
 }
 
 /** Godzina wspólna dla wszystkich dni harmonogramu; null = dni mają różne godziny. */
-export function sameTime({ schedule }: SameTimeProps): string | null {
+export function sameTime(props: SameTimeProps): string | null {
+  const { schedule } = props
+
   const times = new Set(schedule.map((slot) => slot.time))
 
   const hasOneTime = times.size === 1
@@ -98,10 +101,9 @@ export interface ScheduleRunsProps {
  * Harmonogram do krótkiego opisu: kolejne dni tygodnia (od `weekStartsOn`) z tą samą
  * godziną łączą się w jeden przedział, np. pn 10:00, wt–pt 9:30.
  */
-export function scheduleRuns({
-  schedule,
-  weekStartsOn,
-}: ScheduleRunsProps): Array<ScheduleRun> {
+export function scheduleRuns(props: ScheduleRunsProps): Array<ScheduleRun> {
+  const { schedule, weekStartsOn } = props
+
   const order = Array.from(
     { length: 7 },
     (_unused, index) => (weekStartsOn + index) % 7,

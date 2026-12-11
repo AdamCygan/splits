@@ -15,7 +15,9 @@ export interface ReportFiltersProps {
 }
 
 /** Okres (sprinty i kalendarz, własne daty), rodzaj pracy i eksport CSV. */
-export function ReportFilters({ viewModel }: ReportFiltersProps) {
+export function ReportFilters(props: ReportFiltersProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: reportsMessages })
 
   const fieldError = viewModel.customValid ? null : messages.rangeError

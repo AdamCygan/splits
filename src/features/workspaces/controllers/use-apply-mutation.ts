@@ -38,11 +38,11 @@ export interface ApplyMutationProps<TVars, TData> {
  * pracy…). `mutate` najpierw ustala, gdzie ją zastosować (zapamiętany wybór albo pytanie),
  * a anulowane pytanie nic nie zapisuje. Komunikat po zapisie mówi, gdy zmiana poszła wszędzie.
  */
-export function useApplyMutation<TVars, TData>({
-  kind,
-  callback,
-  options,
-}: ApplyMutationProps<TVars, TData>) {
+export function useApplyMutation<TVars, TData>(
+  props: ApplyMutationProps<TVars, TData>,
+) {
+  const { kind, callback, options } = props
+
   const messages = useMessages({ dictionary: workspacesMessages }).apply
   const target = useApplyTarget()
   const { success, onSuccess, asks } = options
@@ -67,8 +67,11 @@ export function useApplyMutation<TVars, TData>({
     : undefined
 
   const inner = useDataMutation({
-    callback: ({ variables, apply }: Applied<TVars>) =>
-      callback(variables, apply),
+    callback: (props: Applied<TVars>) => {
+      const { variables, apply } = props
+
+      return callback(variables, apply)
+    },
     options: {
       invalidate: options.invalidate,
       success: successText,

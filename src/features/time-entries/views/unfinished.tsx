@@ -23,7 +23,9 @@ export interface UnfinishedTasksProps {
  * „Dokończ to, co zacząłeś”: niezakończone zadania z poprzednich dni na górze Dziś.
  * „Kontynuuj” startuje nową sesję (jak „Wznów”), „Zakończone” zdejmuje zadanie z listy.
  */
-export function UnfinishedTasks({ today }: UnfinishedTasksProps) {
+export function UnfinishedTasks(props: UnfinishedTasksProps) {
+  const { today } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const tasks = useQuery(unfinishedQuery).data ?? []
   const resume = useResumeTask()
@@ -75,13 +77,9 @@ interface UnfinishedRowProps {
   onFinish: () => void
 }
 
-function UnfinishedRow({
-  task,
-  today,
-  busy,
-  onContinue,
-  onFinish,
-}: UnfinishedRowProps) {
+function UnfinishedRow(props: UnfinishedRowProps) {
+  const { task, today, busy, onContinue, onFinish } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
   const types = useQuery(taskTypesQuery).data ?? []

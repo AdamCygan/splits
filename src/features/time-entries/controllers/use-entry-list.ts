@@ -67,7 +67,9 @@ export interface EntryListViewModelProps {
  * i numer ticketu, okna (edycja, kopia, przedłużenie, podsumowanie, usuwanie) oraz akcje
  * timera. Widoki kart i sesji tylko wywołują `open(...)` i akcje.
  */
-export function useEntryListViewModel({ entries }: EntryListViewModelProps) {
+export function useEntryListViewModel(props: EntryListViewModelProps) {
+  const { entries } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const types = useQuery(taskTypesQuery).data ?? []
   const projects = useQuery(projectsQuery).data ?? []

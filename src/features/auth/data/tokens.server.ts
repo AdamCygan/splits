@@ -34,10 +34,9 @@ export interface SignAccessTokenProps {
  * Access token z identyfikatorem sesji (rodziny refresh tokenów) w `sid`: dzięki temu
  * trasy konta wiedzą, które urządzenie jest bieżące, bez dostępu do refresh tokenu.
  */
-export async function signAccessToken({
-  userId,
-  sessionId,
-}: SignAccessTokenProps) {
+export async function signAccessToken(props: SignAccessTokenProps) {
+  const { userId, sessionId } = props
+
   const expiresAt = new Date(Date.now() + ACCESS_TOKEN_MINUTES * 60_000)
   const token = await new SignJWT({ sid: sessionId })
     .setProtectedHeader({ alg: 'HS256' })
@@ -62,9 +61,11 @@ export interface VerifyAccessTokenProps {
 }
 
 /** Użytkownik i sesja z ważnego access tokenu albo null. */
-export async function verifyAccessToken({
-  token,
-}: VerifyAccessTokenProps): Promise<AccessClaims | null> {
+export async function verifyAccessToken(
+  props: VerifyAccessTokenProps,
+): Promise<AccessClaims | null> {
+  const { token } = props
+
   try {
     const { payload } = await jwtVerify(token, secret, {
       issuer: ISSUER,
@@ -94,8 +95,11 @@ export interface Sha256Props {
   value: string
 }
 
-export const sha = ({ value }: Sha256Props) =>
-  createHash('sha256').update(value).digest('hex')
+export const sha = (props: Sha256Props) => {
+  const { value } = props
+
+  return createHash('sha256').update(value).digest('hex')
+}
 
 export const randomToken = () => randomBytes(32).toString('base64url')
 
@@ -112,12 +116,9 @@ export interface IssueRefreshTokenProps {
   familyId?: string
 }
 
-export async function issueRefreshToken({
-  transaction,
-  userId,
-  meta,
-  familyId = randomUUID(),
-}: IssueRefreshTokenProps) {
+export async function issueRefreshToken(props: IssueRefreshTokenProps) {
+  const { transaction, userId, meta, familyId = randomUUID() } = props
+
   const token = randomToken()
 
   await transaction.insert(refreshTokens).values({
@@ -155,11 +156,11 @@ export interface RotateRefreshTokenProps {
  * Rotacja: stary token zostaje unieważniony, a w jego miejsce powstaje nowy z tej samej rodziny.
  * Użycie już unieważnionego tokenu = ktoś go skopiował, więc unieważniamy całą rodzinę.
  */
-export async function rotateRefreshToken({
-  transaction,
-  token,
-  meta,
-}: RotateRefreshTokenProps): Promise<RotateResult> {
+export async function rotateRefreshToken(
+  props: RotateRefreshTokenProps,
+): Promise<RotateResult> {
+  const { transaction, token, meta } = props
+
   const [row] = await transaction
     .select()
     .from(refreshTokens)
@@ -231,10 +232,9 @@ export interface RevokeFamilyProps {
   familyId: string
 }
 
-export async function revokeFamily({
-  transaction,
-  familyId,
-}: RevokeFamilyProps) {
+export async function revokeFamily(props: RevokeFamilyProps) {
+  const { transaction, familyId } = props
+
   await transaction
     .update(refreshTokens)
     .set({ revokedAt: new Date() })
@@ -251,7 +251,9 @@ export interface RevokeTokenProps {
   token: string
 }
 
-export async function revokeToken({ transaction, token }: RevokeTokenProps) {
+export async function revokeToken(props: RevokeTokenProps) {
+  const { transaction, token } = props
+
   const [row] = await transaction
     .select({ familyId: refreshTokens.familyId })
     .from(refreshTokens)
@@ -268,11 +270,9 @@ export interface RevokeOtherSessionsProps {
 }
 
 /** Po zmianie hasła: wylogowanie ze wszystkich innych urządzeń (zostaje bieżąca sesja). */
-export async function revokeOtherSessions({
-  transaction,
-  userId,
-  keepFamily,
-}: RevokeOtherSessionsProps) {
+export async function revokeOtherSessions(props: RevokeOtherSessionsProps) {
+  const { transaction, userId, keepFamily } = props
+
   const keepFamilyFilter = keepFamily
     ? ne(refreshTokens.familyId, keepFamily)
     : undefined
@@ -299,7 +299,9 @@ export interface SignMfaTokenProps {
  * Bilet drugiego kroku logowania (5 min): hasło albo Google już przeszło, brakuje kodu 2FA.
  * Nie daje dostępu do API (inny `aud` niż access token).
  */
-export async function signMfaToken({ userId }: SignMfaTokenProps) {
+export async function signMfaToken(props: SignMfaTokenProps) {
+  const { userId } = props
+
   return new SignJWT({})
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(userId)
@@ -314,9 +316,11 @@ export interface VerifyMfaTokenProps {
   token: string
 }
 
-export async function verifyMfaToken({
-  token,
-}: VerifyMfaTokenProps): Promise<string | null> {
+export async function verifyMfaToken(
+  props: VerifyMfaTokenProps,
+): Promise<string | null> {
+  const { token } = props
+
   try {
     const { payload } = await jwtVerify(token, secret, {
       issuer: ISSUER,
@@ -341,10 +345,9 @@ export interface RevokeAllSessionsProps {
 }
 
 /** Unieważnia wszystkie sesje użytkownika (wszystkie rodziny refresh tokenów). */
-export async function revokeAllSessions({
-  transaction,
-  userId,
-}: RevokeAllSessionsProps) {
+export async function revokeAllSessions(props: RevokeAllSessionsProps) {
+  const { transaction, userId } = props
+
   await transaction
     .update(refreshTokens)
     .set({ revokedAt: new Date() })

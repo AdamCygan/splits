@@ -31,7 +31,9 @@ const SEARCH_DELAY = 300
  * ViewModel listy kont: liczby, filtry i sortowanie w adresie strony, stronicowanie
  * i eksport CSV (z serwera całość z filtrami, CSV składany w przeglądarce).
  */
-export function useUsersPageViewModel({ filter, onFilter }: UsersPageOptions) {
+export function useUsersPageViewModel(props: UsersPageOptions) {
+  const { filter, onFilter } = props
+
   const messages = useMessages({ dictionary: adminMessages })
   const format = useFormat()
   const errorText = useErrorText()

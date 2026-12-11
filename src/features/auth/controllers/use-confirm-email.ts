@@ -8,9 +8,9 @@ export interface ConfirmEmailViewModelProps {
 }
 
 /** ViewModel strony /confirm-email: potwierdza token raz i zwraca stan do wyświetlenia. */
-export function useConfirmEmailViewModel({
-  token,
-}: ConfirmEmailViewModelProps) {
+export function useConfirmEmailViewModel(props: ConfirmEmailViewModelProps) {
+  const { token } = props
+
   const errorText = useErrorText()
   const initialState: ConfirmState = token
     ? { status: 'checking' }

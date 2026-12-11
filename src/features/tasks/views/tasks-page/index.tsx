@@ -21,7 +21,9 @@ import { TaskGrouping } from '#/features/tasks/domain/task-list'
  * Strona Zadania (widok w MVVM): sprint, liczby, filtry i lista zadań w grupach.
  * Stan i dane: `useTasksViewModel`; reguły listy: domain/task-list.
  */
-export function TasksPage({ sprint, onSprintChange }: TasksProps = {}) {
+export function TasksPage(props: TasksProps = {}) {
+  const { sprint, onSprintChange } = props
+
   const messages = useMessages({ dictionary: panelMessages }).tasks
   const viewModel = useTasksViewModel({ sprint, onSprintChange })
 
@@ -69,7 +71,9 @@ interface SprintBannerProps {
 }
 
 /** Wybrany sprint: nazwa, daty, dzień sprintu, cel i postęp czasu. */
-function SprintBanner({ viewModel }: SprintBannerProps) {
+function SprintBanner(props: SprintBannerProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: panelMessages }).tasks
   const { locale } = useI18n()
   const { sprint, today } = viewModel
@@ -110,7 +114,9 @@ interface TaskStatsProps {
 }
 
 /** Liczby nad listą: zadania (zakończone), SP (wobec pojemności), czas, ponad wycenę. */
-function TaskStats({ viewModel }: TaskStatsProps) {
+function TaskStats(props: TaskStatsProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: panelMessages }).tasks
   const format = useFormat()
   const { totals, sprint } = viewModel
@@ -178,7 +184,9 @@ interface TaskListProps {
 }
 
 /** Lista w grupach (rodzaj, dzień albo jedna), ładowanie, pusty stan i „Pokaż więcej”. */
-function TaskList({ viewModel }: TaskListProps) {
+function TaskList(props: TaskListProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: panelMessages }).tasks
   const format = useFormat()
   const { locale } = useI18n()
@@ -228,7 +236,9 @@ function TaskList({ viewModel }: TaskListProps) {
     key: string
   }
 
-  const groupTitle = ({ key }: GroupTitleProps) => {
+  const groupTitle = (props: GroupTitleProps) => {
+    const { key } = props
+
     const isKindGrouping = viewModel.grouping === TaskGrouping.Kind
     const isDayGrouping = viewModel.grouping === TaskGrouping.Day
 

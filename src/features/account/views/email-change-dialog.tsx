@@ -13,7 +13,9 @@ export interface EmailChangeDialogProps {
 }
 
 /** Nowy adres + potwierdzenie tożsamości; serwer wysyła link na nowy adres. */
-export function EmailChangeDialog({ viewModel }: EmailChangeDialogProps) {
+export function EmailChangeDialog(props: EmailChangeDialogProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: settingsMessages })
   const app = useMessages({ dictionary: appMessages })
 

@@ -59,7 +59,9 @@ interface DemoLinkProps {
 }
 
 /** Przyciski „załóż konto” i „demo”: te same w hero, pod cennikiem i na końcu strony. */
-function DemoLink({ label, dark }: DemoLinkProps) {
+function DemoLink(props: DemoLinkProps) {
+  const { label, dark } = props
+
   const buttonClassName = dark
     ? `${callToAction} border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white`
     : callToAction
@@ -86,10 +88,13 @@ interface ProductSrcSetProps {
   format: 'avif' | 'webp'
 }
 
-const productSrcSet = ({ locale, format }: ProductSrcSetProps) =>
-  [640, 960, 1440]
+const productSrcSet = (props: ProductSrcSetProps) => {
+  const { locale, format } = props
+
+  return [640, 960, 1440]
     .map((width) => `/product-timeblame-${locale}-${width}.${format} ${width}w`)
     .join(', ')
+}
 
 function LandingPage() {
   const { locale } = useI18n()

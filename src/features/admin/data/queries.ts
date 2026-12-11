@@ -26,41 +26,53 @@ export interface AdminUsersQueryProps {
   filter: AdminUserFilter
 }
 
-export const adminUsersQuery = ({ filter }: AdminUsersQueryProps) =>
-  queryOptions({
+export const adminUsersQuery = (props: AdminUsersQueryProps) => {
+  const { filter } = props
+
+  return queryOptions({
     queryKey: adminKeys.users(filter),
     queryFn: () => unwrap({ promise: adminApi.users(filter) }),
     placeholderData: keepPreviousData,
   })
+}
 
 export interface AdminUserQueryProps {
   id: string
 }
 
-export const adminUserQuery = ({ id }: AdminUserQueryProps) =>
-  queryOptions({
+export const adminUserQuery = (props: AdminUserQueryProps) => {
+  const { id } = props
+
+  return queryOptions({
     queryKey: adminKeys.user(id),
     queryFn: () => unwrap({ promise: adminApi.user(id) }),
     retry: false,
   })
+}
 
 export interface AdminInvoicesQueryProps {
   id: string
 }
 
-export const adminInvoicesQuery = ({ id }: AdminInvoicesQueryProps) =>
-  queryOptions({
+export const adminInvoicesQuery = (props: AdminInvoicesQueryProps) => {
+  const { id } = props
+
+  return queryOptions({
     queryKey: adminKeys.invoices(id),
     queryFn: () => unwrap({ promise: adminApi.invoices(id) }),
   })
+}
 
 export interface AdminActionsQueryProps {
   filter: AdminActionFilter
 }
 
-export const adminActionsQuery = ({ filter }: AdminActionsQueryProps) =>
-  queryOptions({
+export const adminActionsQuery = (props: AdminActionsQueryProps) => {
+  const { filter } = props
+
+  return queryOptions({
     queryKey: adminKeys.actions(filter),
     queryFn: () => unwrap({ promise: adminApi.actions(filter) }),
     placeholderData: keepPreviousData,
   })
+}

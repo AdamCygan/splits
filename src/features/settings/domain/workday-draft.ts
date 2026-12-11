@@ -9,7 +9,9 @@ export interface TimeZonesProps {
 }
 
 /** Lista stref IANA z przeglądarki; na starszych silnikach przynajmniej bieżąca i UTC. */
-export function timeZones({ current }: TimeZonesProps) {
+export function timeZones(props: TimeZonesProps) {
+  const { current } = props
+
   // Starsze przeglądarki (Safari < 15.4) nie mają supportedValuesOf.
   const formatter = Intl as unknown as IntlWithSupportedValues
   const list = formatter.supportedValuesOf?.('timeZone') ?? []
@@ -30,9 +32,17 @@ export interface ToDraftProps {
   userSettings: UserSettings
 }
 
-export const toDraft = ({ userSettings }: ToDraftProps): Draft => ({
-  ...userSettings,
-  targetHours: String(userSettings.workdayTargetMinutes / 60),
-  reminderOn: userSettings.dailyReminderAt !== null,
-  reminderTime: userSettings.dailyReminderAt ?? '17:00',
-})
+export const toDraft = (props: ToDraftProps): Draft => {
+  const { userSettings } = props
+
+  const targetHours = String(userSettings.workdayTargetMinutes / 60)
+  const reminderOn = userSettings.dailyReminderAt !== null
+  const reminderTime = userSettings.dailyReminderAt ?? '17:00'
+
+  return {
+    ...userSettings,
+    targetHours,
+    reminderOn,
+    reminderTime,
+  }
+}

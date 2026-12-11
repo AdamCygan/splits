@@ -10,7 +10,9 @@ export interface SecurityTxtProps {
 }
 
 /** Treść security.txt: kontakt w sprawie podatności (adres z site.supportEmail). */
-export function securityTxt({ now, contactEmail }: SecurityTxtProps) {
+export function securityTxt(props: SecurityTxtProps) {
+  const { now, contactEmail } = props
+
   const expires = new Date(now.getTime() + DAYS_VALID * 86_400_000)
 
   return [

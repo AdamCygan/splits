@@ -26,25 +26,30 @@ interface TypeProps {
   patch?: Partial<TaskType>
 }
 
-const type = ({ patch = {} }: TypeProps = {}): TaskType => ({
-  id: 'task',
-  kind: WorkKind.Task,
-  name: 'Task',
-  color: '#4040ff',
-  isSystem: true,
-  titleLabel: 'Title',
-  defaultTitle: '',
-  linkRequirement: FieldRequirement.Optional,
-  linkLabel: '',
-  descriptionRequirement: FieldRequirement.Optional,
-  storyPointsRequirement: FieldRequirement.Required,
-  defaultStoryPoints: 3,
-  defaultTimeInput: TimeInputMode.Range,
-  countsAsFocusWork: true,
-  sortOrder: 0,
-  archivedAt: null,
-  ...patch,
-})
+const type = (props: TypeProps = {}): TaskType => {
+  const { patch = {} } = props
+
+  return {
+    id: 'task',
+    kind: WorkKind.Task,
+    name: 'Task',
+    color: '#4040ff',
+    isSystem: true,
+    titleLabel: 'Title',
+    defaultTitle: '',
+    linkRequirement: FieldRequirement.Optional,
+    linkLabel: '',
+    descriptionRequirement: FieldRequirement.Optional,
+    storyPointsRequirement: FieldRequirement.Required,
+    defaultStoryPoints: 3,
+    defaultTimeInput: TimeInputMode.Range,
+    countsAsFocusWork: true,
+    sortOrder: 0,
+    archivedAt: null,
+    ...patch,
+  }
+}
+
 const meeting = type({
   patch: {
     id: 'meeting',
@@ -59,30 +64,34 @@ interface EntryProps {
   patch?: Partial<TimeEntry>
 }
 
-const entry = ({ patch = {} }: EntryProps = {}): TimeEntry => ({
-  id: 'e1',
-  finishedAt: null,
-  taskTypeId: 'task',
-  projectId: 'p1',
-  title: 'PAY-142 Payment gateway',
-  link: 'https://acme.atlassian.net/browse/PAY-142',
-  storyPoints: 5,
-  workDate: '2026-11-26',
-  startTime: '09:00',
-  endTime: '10:30',
-  durationMinutes: 90,
-  note: 'Retry logic',
-  overtimeMinutes: 30,
-  overtimeNote: 'Release',
-  estimateMinutes: 240,
-  extensionMinutes: null,
-  extensionNote: null,
-  running: false,
-  paused: false,
-  startedAt: null,
-  createdAt: '2026-11-26T10:30:00.000Z',
-  ...patch,
-})
+const entry = (props: EntryProps = {}): TimeEntry => {
+  const { patch = {} } = props
+
+  return {
+    id: 'e1',
+    finishedAt: null,
+    taskTypeId: 'task',
+    projectId: 'p1',
+    title: 'PAY-142 Payment gateway',
+    link: 'https://acme.atlassian.net/browse/PAY-142',
+    storyPoints: 5,
+    workDate: '2026-11-26',
+    startTime: '09:00',
+    endTime: '10:30',
+    durationMinutes: 90,
+    note: 'Retry logic',
+    overtimeMinutes: 30,
+    overtimeNote: 'Release',
+    estimateMinutes: 240,
+    extensionMinutes: null,
+    extensionNote: null,
+    running: false,
+    paused: false,
+    startedAt: null,
+    createdAt: '2026-11-26T10:30:00.000Z',
+    ...patch,
+  }
+}
 
 describe('entry form model', () => {
   it('Should start a new draft from the work type and the current time', () => {

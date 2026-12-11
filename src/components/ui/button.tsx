@@ -40,20 +40,16 @@ const buttonVariants = cva(
   },
 )
 
-function Button({
-  className,
-  variant,
-  size,
-  asChild = false,
-  ...props
-}: ButtonProps) {
+function Button(props: ButtonProps) {
+  const { className, variant, size, asChild = false, ...rest } = props
+
   const Component = asChild ? Slot.Root : 'button'
 
   return (
     <Component
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
-      {...props}
+      {...rest}
     />
   )
 }

@@ -7,10 +7,13 @@ interface SwitcherProps {
 }
 
 /** Przełącznik przestrzeni: w bocznym menu na komputerze, w górnym pasku na telefonie. */
-const switcher = ({ page }: SwitcherProps) =>
-  page
+const switcher = (props: SwitcherProps) => {
+  const { page } = props
+
+  return page
     .getByRole('button', { name: /^Workspace .+ \(switch\)$/ })
     .filter({ visible: true })
+}
 
 test.describe('workspaces', () => {
   test('Should keep a second job apart and switch between jobs from the menu, the keyboard and the daily question', async ({

@@ -9,7 +9,9 @@ export interface TaskStatsProps {
 }
 
 /** Czas (wobec estymaty albo na SP), sesje, dni i przerwania w pracy nad zadaniem. */
-export function TaskStats({ viewModel }: TaskStatsProps) {
+export function TaskStats(props: TaskStatsProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: taskViewMessages }).stats
   const format = useFormat()
   const { locale } = useI18n()
@@ -22,12 +24,15 @@ export function TaskStats({ viewModel }: TaskStatsProps) {
     isoDate: string
   }
 
-  const dateShort = ({ isoDate }: DateShortProps) =>
-    formatDate({
+  const dateShort = (props: DateShortProps) => {
+    const { isoDate } = props
+
+    return formatDate({
       locale,
       date: isoDate,
       options: { day: 'numeric', month: 'short' },
     })
+  }
 
   const hasEstimate = estimate !== null
 

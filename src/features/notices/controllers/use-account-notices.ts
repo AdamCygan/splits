@@ -17,9 +17,11 @@ export interface AccountNoticesViewModelProps {
  * ViewModel komunikatów o koncie: które pokazać i akcje (nowy link potwierdzający,
  * przejście do Stripe po aktualizację karty).
  */
-export function useAccountNoticesViewModel({
-  user,
-}: AccountNoticesViewModelProps) {
+export function useAccountNoticesViewModel(
+  props: AccountNoticesViewModelProps,
+) {
+  const { user } = props
+
   const messages = useMessages({ dictionary: panelMessages }).notices
   const billing = useQuery({ ...billingQuery, enabled: !user.isDemo }).data
   const resend = useDataMutation({

@@ -13,7 +13,9 @@ export interface EstimateCellProps {
 }
 
 /** Wycena słowami z ikoną; szczegóły (przedział SP albo własna estymata) w dymku. */
-export function EstimateCell({ row, estimate }: EstimateCellProps) {
+export function EstimateCell(props: EstimateCellProps) {
+  const { row, estimate } = props
+
   const messages = useMessages({ dictionary: panelMessages }).tasks
   const format = useFormat()
   if (!estimate) {

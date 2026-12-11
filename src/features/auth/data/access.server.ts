@@ -12,7 +12,9 @@ export interface CutAccessProps {
   userId: string
 }
 
-export function cutAccess({ userId }: CutAccessProps) {
+export function cutAccess(props: CutAccessProps) {
+  const { userId } = props
+
   cutOff.set(userId, Date.now() + ACCESS_TOKEN_MINUTES * 60_000)
 }
 
@@ -20,7 +22,9 @@ export interface RestoreAccessProps {
   userId: string
 }
 
-export function restoreAccess({ userId }: RestoreAccessProps) {
+export function restoreAccess(props: RestoreAccessProps) {
+  const { userId } = props
+
   cutOff.delete(userId)
 }
 
@@ -28,7 +32,9 @@ export interface IsCutOffProps {
   userId: string
 }
 
-export function isCutOff({ userId }: IsCutOffProps) {
+export function isCutOff(props: IsCutOffProps) {
+  const { userId } = props
+
   const until = cutOff.get(userId)
   const hasNoCutOff = until === undefined
   if (hasNoCutOff) {

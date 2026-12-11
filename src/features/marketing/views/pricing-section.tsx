@@ -41,7 +41,9 @@ const AMOUNTS: Readonly<Record<TileId, number>> = {
  * funkcje, różnią się tylko płatnością; roczny jest wyróżniony (2 miesiące gratis).
  * headingLevel: 3 pod nagłówkiem sekcji (landing), 2 gdy cennik jest całą stroną.
  */
-export function PricingSection({ headingLevel = 3 }: PricingSectionProps) {
+export function PricingSection(props: PricingSectionProps) {
+  const { headingLevel = 3 } = props
+
   const isSectionHeading = headingLevel === 2
 
   const PlanHeading = isSectionHeading ? 'h2' : 'h3'

@@ -5,7 +5,9 @@ export interface ToUserProps {
   userRow: typeof schema.users.$inferSelect
 }
 
-export const toUser = ({ userRow }: ToUserProps): User => {
+export const toUser = (props: ToUserProps): User => {
+  const { userRow } = props
+
   const hasEmailVerifiedAtOrIsDemo =
     userRow.emailVerifiedAt !== null || userRow.isDemo
 

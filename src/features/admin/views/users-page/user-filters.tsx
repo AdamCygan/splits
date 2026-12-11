@@ -14,7 +14,9 @@ export interface UserFiltersProps {
 }
 
 /** Wyszukiwanie i filtry listy kont (wszystkie w adresie strony) oraz eksport CSV. */
-export function UserFilters({ viewModel }: UserFiltersProps) {
+export function UserFilters(props: UserFiltersProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: adminMessages }).filters
   const plans = useMessages({ dictionary: adminMessages }).plans
   const format = useFormat()
@@ -25,10 +27,11 @@ export function UserFilters({ viewModel }: UserFiltersProps) {
     value: string
   }
 
-  const select = <TKey extends keyof AdminUserFilter>({
-    key,
-    value,
-  }: SelectProps<TKey>) => {
+  const select = <TKey extends keyof AdminUserFilter>(
+    props: SelectProps<TKey>,
+  ) => {
+    const { key, value } = props
+
     const isEmpty = value === ''
 
     const filterValue = isEmpty ? undefined : value

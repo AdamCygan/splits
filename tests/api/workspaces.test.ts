@@ -97,7 +97,9 @@ interface TwoWorkspacesProps {
 }
 
 /** Konto Pro z drugą przestrzenią „Globex”; bieżąca zostaje pierwsza. */
-async function twoWorkspaces({ copy = [] }: TwoWorkspacesProps = {}) {
+async function twoWorkspaces(props: TwoWorkspacesProps = {}) {
+  const { copy = [] } = props
+
   const account = await registered({ locale: Locale.En, pro: true })
   const { apiClient } = account
   const first = (await apiClient.get<WorkspaceState>('/workspaces')).body
@@ -121,15 +123,20 @@ interface UseProps {
   id: string
 }
 
-const use = ({ apiClient, id }: UseProps) =>
-  apiClient.put<WorkspaceState>('/workspaces/current', { id })
+const use = (props: UseProps) => {
+  const { apiClient, id } = props
+
+  return apiClient.put<WorkspaceState>('/workspaces/current', { id })
+}
 
 interface StartTimerProps {
   apiClient: ApiClient
   title: string
 }
 
-async function startTimer({ apiClient, title }: StartTimerProps) {
+async function startTimer(props: StartTimerProps) {
+  const { apiClient, title } = props
+
   const types = await apiClient.get<Array<TaskType>>('/task-types')
   const response = await apiClient.post<StartStopBody>('/time-entries/timer', {
     taskTypeId: types.body.find((taskType) => taskType.kind === 'meeting')!.id,

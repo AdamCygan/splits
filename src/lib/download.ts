@@ -5,7 +5,9 @@ export interface DownloadFileProps {
 }
 
 /** Zapisuje treść jako plik u użytkownika (link `download` z adresem blob). */
-export function downloadFile({ name, parts, type }: DownloadFileProps) {
+export function downloadFile(props: DownloadFileProps) {
+  const { name, parts, type } = props
+
   const url = URL.createObjectURL(new Blob(parts, { type }))
   const element = document.createElement('a')
 

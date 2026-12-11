@@ -16,7 +16,9 @@ export interface TimeGoalsProps {
  * Cele czasowe bieżącego sprintu: pasek postępu na rodzaj pracy, ile zostało
  * i czy tempo się zgadza (cel rozłożony równo na dni sprintu).
  */
-export function TimeGoals({ progress, types }: TimeGoalsProps) {
+export function TimeGoals(props: TimeGoalsProps) {
+  const { progress, types } = props
+
   const messages = useMessages({ dictionary: panelMessages }).sprints.timeGoals
   const format = useFormat()
 

@@ -16,7 +16,9 @@ export interface ConfirmEmailPageProps {
  * Strona z linku w e-mailu: potwierdzenie adresu po rejestracji albo nowego adresu po
  * zmianie w ustawieniach. Działa też bez logowania (link otwarty na innym urządzeniu).
  */
-export function ConfirmEmailPage({ token }: ConfirmEmailPageProps) {
+export function ConfirmEmailPage(props: ConfirmEmailPageProps) {
+  const { token } = props
+
   const messages = useMessages({ dictionary: authMessages }).confirmEmail
   const viewModel = useConfirmEmailViewModel({ token })
   const { state } = viewModel
@@ -68,7 +70,9 @@ interface NextStepProps {
 }
 
 /** Dalej: do aplikacji (albo do ustawień po nowy link), a bez sesji do logowania. */
-function NextStep({ viewModel, failed = false }: NextStepProps) {
+function NextStep(props: NextStepProps) {
+  const { viewModel, failed = false } = props
+
   const messages = useMessages({ dictionary: authMessages }).confirmEmail
   const className = cn(buttonVariants({ size: 'lg' }), 'mt-8 h-11 text-base')
   if (!viewModel.signedIn) {

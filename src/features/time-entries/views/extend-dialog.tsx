@@ -24,7 +24,9 @@ export interface ExtendDialogProps {
 }
 
 /** „Przedłużyło się”: spotkanie trwało dłużej niż plan; dopisujemy ile i dlaczego. */
-export function ExtendDialog({ entry, onClose }: ExtendDialogProps) {
+export function ExtendDialog(props: ExtendDialogProps) {
+  const { entry, onClose } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const app = useMessages({ dictionary: appMessages })
   const format = useFormat()

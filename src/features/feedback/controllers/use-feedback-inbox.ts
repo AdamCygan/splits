@@ -18,15 +18,21 @@ export interface FeedbackInboxOptions {
 }
 
 /** ViewModel skrzynki zgłoszeń: filtry w adresie, stronicowanie, liczniki otwartych. */
-export function useFeedbackInbox({ filter, onFilter }: FeedbackInboxOptions) {
+export function useFeedbackInbox(props: FeedbackInboxOptions) {
+  const { filter, onFilter } = props
+
   const inbox = useQuery(adminFeedbackQuery({ filter }))
 
   interface UpdateProps {
     patch: Partial<AdminFeedbackFilter>
   }
 
-  const update = ({ patch }: UpdateProps) =>
-    onFilter({ ...filter, ...patch, page: patch.page })
+  const update = (props: UpdateProps) => {
+    const { patch } = props
+
+    return onFilter({ ...filter, ...patch, page: patch.page })
+  }
+
   const data = inbox.data
 
   const items = data?.items ?? []
@@ -61,7 +67,9 @@ export interface UpdateFeedbackProps {
 }
 
 /** Zapis stanu, odpowiedzi i notatki jednego zgłoszenia. */
-export function useUpdateFeedback({ report }: UpdateFeedbackProps) {
+export function useUpdateFeedback(props: UpdateFeedbackProps) {
+  const { report } = props
+
   const messages = useMessages({ dictionary: feedbackMessages }).admin
 
   return useDataMutation({

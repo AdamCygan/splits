@@ -38,14 +38,18 @@ export interface StackOrderProps<
   types: ReadonlyArray<T>
 }
 
-export function stackOrder<T extends Pick<TaskType, 'kind' | 'sortOrder'>>({
-  types,
-}: StackOrderProps<T>): Array<T> {
+export function stackOrder<T extends Pick<TaskType, 'kind' | 'sortOrder'>>(
+  props: StackOrderProps<T>,
+): Array<T> {
+  const { types } = props
+
   interface RankProps {
     key: string
   }
 
-  const rank = ({ key }: RankProps) => {
+  const rank = (props: RankProps) => {
+    const { key } = props
+
     const index = KIND_ORDER.indexOf(key as (typeof KIND_ORDER)[number])
 
     const isUnknownKind = index === -1
@@ -75,8 +79,11 @@ interface MondayOfProps {
 }
 
 /** Poniedziałek tygodnia, w którym jest `date`. */
-const mondayOf = ({ date }: MondayOfProps) =>
-  addDays({ value: date, days: -((weekday({ value: date }) + 6) % 7) })
+const mondayOf = (props: MondayOfProps) => {
+  const { date } = props
+
+  return addDays({ value: date, days: -((weekday({ value: date }) + 6) % 7) })
+}
 
 export interface TimeBucketsProps {
   entries: ReadonlyArray<
@@ -90,11 +97,9 @@ export interface TimeBucketsProps {
  * Czas w okresie podzielony na dni (do 31 dni) albo tygodnie (dłuższe okresy),
  * z rozbiciem na typy pracy. Puste dni też są kubełkami, żeby oś czasu była ciągła.
  */
-export function timeBuckets({
-  entries,
-  from,
-  to,
-}: TimeBucketsProps): TimeBuckets {
+export function timeBuckets(props: TimeBucketsProps): TimeBuckets {
+  const { entries, from, to } = props
+
   const days = diffDays({ from, to }) + 1
   const isLongerThanMonth = days > 31
 
@@ -147,7 +152,9 @@ export interface HourHeatmapProps {
  * Kiedy pracujesz: minuty w siatce dzień tygodnia (0 = poniedziałek) × godzina.
  * Liczą się tylko wpisy z godzinami od–do, rozłożone na pełne godziny, w które wpadają.
  */
-export function hourHeatmap({ entries }: HourHeatmapProps): HourHeatmap {
+export function hourHeatmap(props: HourHeatmapProps): HourHeatmap {
+  const { entries } = props
+
   const cells = Array.from({ length: 7 }, () => Array<number>(24).fill(0))
 
   for (const part of entries) {
@@ -212,10 +219,11 @@ export interface EstimateMissesProps {
 }
 
 /** Zadania z estymatą, od największego rozjazdu (ponad albo poniżej). */
-export function estimateMisses({
-  rows,
-  limit = 8,
-}: EstimateMissesProps): Array<EstimateMiss> {
+export function estimateMisses(
+  props: EstimateMissesProps,
+): Array<EstimateMiss> {
+  const { rows, limit = 8 } = props
+
   return rows
     .flatMap((row) => {
       const estimateMinutes = row.estimateMinutes
@@ -245,7 +253,9 @@ export interface HourTicksProps {
 }
 
 /** „Ładne” wartości osi Y w godzinach: 0 i 3–4 równe kroki do co najmniej `max` minut. */
-export function hourTicks({ maxMinutes }: HourTicksProps): Array<number> {
+export function hourTicks(props: HourTicksProps): Array<number> {
+  const { maxMinutes } = props
+
   const hours = Math.max(1, maxMinutes / 60)
   const step =
     [1, 2, 4, 5, 8, 10, 20, 25, 40, 50, 100].find(

@@ -10,7 +10,9 @@ export interface InterruptedProps {
 }
 
 /** Co wpisało się między sesje: zbiorczo wg zadania, a pod spodem każda luka po kolei. */
-export function Interrupted({ viewModel }: InterruptedProps) {
+export function Interrupted(props: InterruptedProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: taskViewMessages }).interrupted
   const format = useFormat()
   const { locale } = useI18n()

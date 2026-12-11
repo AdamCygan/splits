@@ -14,7 +14,9 @@ export interface ClientIpProps {
  * Przy liście adresów (X-Forwarded-For) bierzemy pierwszy. Wartość, która nie jest adresem IP,
  * jest odrzucana, żeby nie trafiała do kluczy limitów ani do listy sesji.
  */
-export function clientIp({ request, headerName }: ClientIpProps) {
+export function clientIp(props: ClientIpProps) {
+  const { request, headerName } = props
+
   const raw = request.header(headerName)?.split(',')[0]?.trim()
 
   const isValidIp = raw && isIP(raw)

@@ -18,13 +18,9 @@ export interface CreateAccountDataProps {
  * Dane startowe nowego konta: ustawienia konta i pierwsza przestrzeń z konfiguracją
  * (te same dane, które widział tryb demo).
  */
-export async function createAccountData({
-  transaction,
-  userId,
-  locale,
-  timezone,
-  withSamples = false,
-}: CreateAccountDataProps) {
+export async function createAccountData(props: CreateAccountDataProps) {
+  const { transaction, userId, locale, timezone, withSamples = false } = props
+
   await transaction.insert(schema.userSettings).values({
     userId,
     weekStartsOn: 1,
@@ -61,21 +57,20 @@ export interface SeedWorkspaceDataProps {
 }
 
 /** Konfiguracja startowa przestrzeni: ustawienia dnia, skala SP, rodzaje pracy, statusy, kadencja. */
-export async function seedWorkspaceData({
-  transaction,
-  scope,
-  locale,
-  timezone,
-  withSamples = false,
-}: SeedWorkspaceDataProps) {
+export async function seedWorkspaceData(props: SeedWorkspaceDataProps) {
+  const { transaction, scope, locale, timezone, withSamples = false } = props
+
   const workspace = seedWorkspace({ locale, withSamples, timezone })
 
   interface OwnProps<T extends object> {
     rows: Array<T>
   }
 
-  const own = <T extends object>({ rows }: OwnProps<T>) =>
-    rows.map((row) => ({ ...row, ...owner({ scope }) }))
+  const own = <T extends object>(props: OwnProps<T>) => {
+    const { rows } = props
+
+    return rows.map((row) => ({ ...row, ...owner({ scope }) }))
+  }
 
   await transaction.insert(schema.workspaceSettings).values({
     ...owner({ scope }),

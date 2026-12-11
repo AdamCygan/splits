@@ -17,7 +17,9 @@ export interface RecordListProps {
   className?: string
 }
 
-export function RecordList({ label, children, className }: RecordListProps) {
+export function RecordList(props: RecordListProps) {
+  const { label, children, className } = props
+
   return (
     <ul
       aria-label={label}
@@ -33,7 +35,9 @@ export interface RecordCardProps {
   className?: string
 }
 
-export function RecordCard({ children, className }: RecordCardProps) {
+export function RecordCard(props: RecordCardProps) {
+  const { children, className } = props
+
   return <li className={cn('px-5 py-4', className)}>{children}</li>
 }
 
@@ -43,7 +47,9 @@ export interface FactsProps {
 }
 
 /** Wartości rekordu w dwóch kolumnach: podpis nad wartością. */
-export function Facts({ children, className }: FactsProps) {
+export function Facts(props: FactsProps) {
+  const { children, className } = props
+
   return (
     <dl className={cn('mt-3 grid grid-cols-2 gap-x-4 gap-y-3', className)}>
       {children}
@@ -57,7 +63,9 @@ export interface FactProps {
   className?: string
 }
 
-export function Fact({ label, children, className }: FactProps) {
+export function Fact(props: FactProps) {
+  const { label, children, className } = props
+
   return (
     <div className={cn('min-w-0', className)}>
       <dt className="text-xs text-ink-soft">{label}</dt>
@@ -81,13 +89,11 @@ export interface SortPickerProps<TColumn extends string> {
 }
 
 /** Sortowanie listy kart na telefonie; w tabeli robią to nagłówki kolumn. */
-export function SortPicker<TColumn extends string>({
-  options,
-  column,
-  direction,
-  onSort,
-  className,
-}: SortPickerProps<TColumn>) {
+export function SortPicker<TColumn extends string>(
+  props: SortPickerProps<TColumn>,
+) {
+  const { options, column, direction, onSort, className } = props
+
   const messages = useMessages({ dictionary: commonMessages }).sort
   const isAscending = direction === SortDir.Asc
   const Icon = isAscending ? ArrowUp : ArrowDown
@@ -96,8 +102,11 @@ export function SortPicker<TColumn extends string>({
     value: string
   }
 
-  const findOption = ({ value }: FindOptionProps) =>
-    options.find((option) => option.value === value)
+  const findOption = (props: FindOptionProps) => {
+    const { value } = props
+
+    return options.find((option) => option.value === value)
+  }
 
   const buttonAriaLabel = isAscending ? messages.ascending : messages.descending
 

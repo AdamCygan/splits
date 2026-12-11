@@ -20,6 +20,8 @@ export interface ToCsvProps {
 }
 
 /** Wiersze jako CSV (RFC 4180: przecinki, CRLF, nowa linia na końcu). */
-export function toCsv({ rows }: ToCsvProps) {
+export function toCsv(props: ToCsvProps) {
+  const { rows } = props
+
   return `${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`
 }

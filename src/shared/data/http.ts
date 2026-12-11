@@ -16,8 +16,11 @@ export interface GetProps<T> {
   schema: z.ZodType<T>
 }
 
-export const get = <T>({ path, schema }: GetProps<T>) =>
-  apiRequest({ path: `${base}${path}`, options: { schema } })
+export const get = <T>(props: GetProps<T>) => {
+  const { path, schema } = props
+
+  return apiRequest({ path: `${base}${path}`, options: { schema } })
+}
 
 export interface SendProps<T> {
   method:
@@ -27,15 +30,23 @@ export interface SendProps<T> {
   body?: unknown
 }
 
-export const send = <T>({ method, path, schema, body }: SendProps<T>) =>
-  apiRequest({ path: `${base}${path}`, options: { method, schema, body } })
+export const send = <T>(props: SendProps<T>) => {
+  const { method, path, schema, body } = props
+
+  return apiRequest({
+    path: `${base}${path}`,
+    options: { method, schema, body },
+  })
+}
 
 export interface QueryStringProps {
   params: Record<string, string | number | undefined>
 }
 
 /** Parametry zapytania bez pustych wartości („?a=1&b=x” albo pusty tekst). */
-export const queryString = ({ params }: QueryStringProps) => {
+export const queryString = (props: QueryStringProps) => {
+  const { params } = props
+
   const query = new URLSearchParams()
 
   for (const [key, value] of Object.entries(params)) {
@@ -61,13 +72,9 @@ export interface ArchiveProps<T> {
 }
 
 /** Archiwizacja i przywracanie zasobu (typy pracy, statusy, projekty). */
-export const archive = <T>({
-  resource,
-  id,
-  archived,
-  schema,
-  apply,
-}: ArchiveProps<T>) => {
+export const archive = <T>(props: ArchiveProps<T>) => {
+  const { resource, id, archived, schema, apply } = props
+
   const archiveAction = archived ? 'archive' : 'restore'
 
   return send({
@@ -86,10 +93,9 @@ export interface WithApplyProps {
 }
 
 /** Adres z ?apply=all, gdy zmiana ma trafić do wszystkich przestrzeni. */
-export const withApply = ({
-  path,
-  apply = ApplyPreference.This,
-}: WithApplyProps) => {
+export const withApply = (props: WithApplyProps) => {
+  const { path, apply = ApplyPreference.This } = props
+
   const isAllApply = apply === ApplyPreference.All
   const hasQuery = path.includes('?')
 

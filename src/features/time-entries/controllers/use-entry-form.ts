@@ -81,13 +81,9 @@ export function useEntryFormReady() {
  * zapis i start timera. Widok dostaje gotowe wartości i akcje, nie liczy niczego sam.
  * Przejścia stanu są czystymi funkcjami w `model.ts`.
  */
-export function useEntryFormViewModel({
-  workDate,
-  entry = null,
-  onSaved,
-  prefill,
-  copyOf = null,
-}: EntryFormProps) {
+export function useEntryFormViewModel(props: EntryFormProps) {
+  const { workDate, entry = null, onSaved, prefill, copyOf = null } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
   const userId = useId()
@@ -284,7 +280,9 @@ export function useEntryFormViewModel({
     issue: EntryIssue
   }
 
-  const messageFor = ({ issue }: MessageForProps): string => {
+  const messageFor = (props: MessageForProps): string => {
+    const { issue } = props
+
     const group = messages.issues[
       issue.field as keyof typeof messages.issues
     ] as Record<string, string> | undefined
@@ -325,8 +323,11 @@ export function useEntryFormViewModel({
     currentDraft: Draft
   }
 
-  const typeOf = ({ currentDraft }: TypeOfProps) =>
-    types.find((candidate) => candidate.id === currentDraft.taskTypeId)
+  const typeOf = (props: TypeOfProps) => {
+    const { currentDraft } = props
+
+    return types.find((candidate) => candidate.id === currentDraft.taskTypeId)
+  }
 
   const quickLog = (next: TaskType, value: number | TimerMode.Timer) => {
     setDraft((currentDraft) =>

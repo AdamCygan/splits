@@ -20,7 +20,9 @@ export interface RegisterNonceStoreProps {
   store: NonceStore
 }
 
-export function registerNonceStore({ store }: RegisterNonceStoreProps) {
+export function registerNonceStore(props: RegisterNonceStoreProps) {
+  const { store } = props
+
   ;(globalThis as WithNonceStore)[KEY] = store
 }
 

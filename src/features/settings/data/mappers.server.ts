@@ -8,20 +8,23 @@ export interface ToSettingsProps {
 }
 
 /** Ustawienia widziane przez aplikację: konta (język, strefa…) i dnia pracy w bieżącej przestrzeni. */
-export const toSettings = ({
-  userSettingRow,
-  workspaceSettingRow,
-}: ToSettingsProps): UserSettings => ({
-  workdayTargetMinutes: workspaceSettingRow.workdayTargetMinutes,
-  workingDays: [...workspaceSettingRow.workingDays].sort(
+export const toSettings = (props: ToSettingsProps): UserSettings => {
+  const { userSettingRow, workspaceSettingRow } = props
+
+  const workingDays = [...workspaceSettingRow.workingDays].sort(
     (left, right) => left - right,
-  ),
-  weekStartsOn: userSettingRow.weekStartsOn,
-  timeRoundingMinutes:
-    workspaceSettingRow.timeRoundingMinutes as UserSettings['timeRoundingMinutes'],
-  timezone: userSettingRow.timezone,
-  locale: userSettingRow.locale as Locale,
-  dailyReminderAt: userSettingRow.dailyReminderAt,
-  summaryTemplate: workspaceSettingRow.summaryTemplate,
-  breakMinutes: workspaceSettingRow.breakMinutes,
-})
+  )
+
+  return {
+    workdayTargetMinutes: workspaceSettingRow.workdayTargetMinutes,
+    workingDays,
+    weekStartsOn: userSettingRow.weekStartsOn,
+    timeRoundingMinutes:
+      workspaceSettingRow.timeRoundingMinutes as UserSettings['timeRoundingMinutes'],
+    timezone: userSettingRow.timezone,
+    locale: userSettingRow.locale as Locale,
+    dailyReminderAt: userSettingRow.dailyReminderAt,
+    summaryTemplate: workspaceSettingRow.summaryTemplate,
+    breakMinutes: workspaceSettingRow.breakMinutes,
+  }
+}

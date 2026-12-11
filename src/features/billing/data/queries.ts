@@ -20,10 +20,13 @@ export interface CheckoutSyncQueryProps {
 }
 
 /** Potwierdzenie płatności po powrocie ze Stripe (raz na sesję Checkout). */
-export const checkoutSyncQuery = ({ sessionId }: CheckoutSyncQueryProps) =>
-  queryOptions({
+export const checkoutSyncQuery = (props: CheckoutSyncQueryProps) => {
+  const { sessionId } = props
+
+  return queryOptions({
     queryKey: ['billing', 'sync', sessionId],
     queryFn: () => unwrap({ promise: billingApi.sync(sessionId) }),
     retry: 2,
     staleTime: Infinity,
   })
+}

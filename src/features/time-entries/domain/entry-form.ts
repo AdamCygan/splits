@@ -67,7 +67,9 @@ export interface NowRoundedProps {
 }
 
 /** Teraz, zaokrąglone w dół do 5 minut (minuty od północy, czas lokalny przeglądarki). */
-export function nowRounded({ at = new Date() }: NowRoundedProps = {}) {
+export function nowRounded(props: NowRoundedProps = {}) {
+  const { at = new Date() } = props
+
   return Math.floor((at.getHours() * 60 + at.getMinutes()) / 5) * 5
 }
 
@@ -76,7 +78,9 @@ export interface SpDefaultProps {
 }
 
 /** SP zaznaczone na start dla typu pracy; '' = bez SP. */
-export function spDefault({ type }: SpDefaultProps) {
+export function spDefault(props: SpDefaultProps) {
+  const { type } = props
+
   const ignoresStoryPoints =
     !type || type.storyPointsRequirement === FieldRequirement.Hidden
   if (ignoresStoryPoints) {
@@ -99,11 +103,9 @@ export interface InitialDraftProps {
 }
 
 /** Szkic z istniejącego wpisu (edycja) albo pusty dla typu pracy (nowy wpis). */
-export function initialDraft({
-  entry,
-  type,
-  now = nowRounded(),
-}: InitialDraftProps): Draft {
+export function initialDraft(props: InitialDraftProps): Draft {
+  const { entry, type, now = nowRounded() } = props
+
   if (entry) {
     const link = entry.link ?? ''
     const modeValue = entry.running
@@ -187,7 +189,9 @@ export interface CopyDraftProps {
  * Szkic kopii: opis zadania, notatka i czas; bez nadgodzin i przedłużenia (dotyczą
  * oryginału). Wpis z godzinami dostaje kolejny przedział: od końca oryginału, tyle samo.
  */
-export function copyDraft({ source }: CopyDraftProps): Draft {
+export function copyDraft(props: CopyDraftProps): Draft {
+  const { source } = props
+
   const base = initialDraft({ entry: source, type: undefined })
   const timed = source.startTime !== null && source.endTime !== null
   const start = timed ? toMinutes({ time: source.endTime! }) : 0
@@ -217,7 +221,9 @@ export interface DraftMinutesProps {
 }
 
 /** Minuty z bieżącego trybu czasu (null = jeszcze nie da się policzyć). */
-export function draftMinutes({ draft }: DraftMinutesProps) {
+export function draftMinutes(props: DraftMinutesProps) {
+  const { draft } = props
+
   const isTimerMode = draft.mode === TimerMode.Timer
   if (isTimerMode) {
     return null
@@ -240,9 +246,11 @@ export interface OvertimeOfProps {
  * Nadgodziny z formularza. Wyłączone albo timer = brak nadgodzin.
  * Puste pole czasu przy włączonych nadgodzinach = cały czas wpisu.
  */
-export function overtimeOf({
-  draft,
-}: OvertimeOfProps): Pick<TimeEntryInput, 'overtimeMinutes' | 'overtimeNote'> {
+export function overtimeOf(
+  props: OvertimeOfProps,
+): Pick<TimeEntryInput, 'overtimeMinutes' | 'overtimeNote'> {
+  const { draft } = props
+
   const skipsOvertime = !draft.overtime || draft.mode === TimerMode.Timer
   if (skipsOvertime) {
     return { overtimeMinutes: null, overtimeNote: null }
@@ -264,11 +272,9 @@ export interface ToInputProps {
 }
 
 /** Szkic → dane do API (walidacja w domain/entries sprawdza je tak samo jak serwer). */
-export function toInput({
-  draft,
-  workDate,
-  spRequirement,
-}: ToInputProps): TimeEntryInput {
+export function toInput(props: ToInputProps): TimeEntryInput {
+  const { draft, workDate, spRequirement } = props
+
   const minutes = draftMinutes({ draft }) ?? 0
 
   const projectId = draft.projectId || null
@@ -325,7 +331,9 @@ export interface ToTimerInputProps {
 }
 
 /** Dane wpisu → start timera (bez końca, czasu trwania, nadgodzin i przedłużenia). */
-export function toTimerInput({ input }: ToTimerInputProps): TimerStartInput {
+export function toTimerInput(props: ToTimerInputProps): TimerStartInput {
+  const { input } = props
+
   const {
     endTime: _end,
     durationMinutes: _min,
@@ -350,12 +358,9 @@ export interface WithTypeProps {
 }
 
 /** Zmiana typu pracy: tryb czasu z typu (gdy nic jeszcze nie wpisano) i domyślne SP (nowy wpis). */
-export function withType({
-  draft,
-  next,
-  editing,
-  previous,
-}: WithTypeProps): Draft {
+export function withType(props: WithTypeProps): Draft {
+  const { draft, next, editing, previous } = props
+
   // Tytuł wpisany ręcznie zostaje; pusty albo domyślny z poprzedniego typu zmienia się na domyślny nowego.
   const isTitleTyped =
     draft.title.trim() !== '' && draft.title !== previous?.defaultTitle
@@ -393,7 +398,9 @@ export interface WithModeProps {
  * Zmiana sposobu podania czasu: timer zaczyna od teraz (albo od startu edytowanego
  * wpisu), a „czas trwania” przejmuje policzone już minuty z godzin.
  */
-export function withMode({ draft, mode, options }: WithModeProps): Draft {
+export function withMode(props: WithModeProps): Draft {
+  const { draft, mode, options } = props
+
   const minutes = draftMinutes({ draft })
 
   const isTimerAndNotTimer =
@@ -430,12 +437,9 @@ export interface WithQuickLogProps {
 }
 
 /** Szybki wpis z menu typu: typ i czas trwania (albo timer od teraz). */
-export function withQuickLog({
-  draft,
-  type,
-  minutes,
-  options,
-}: WithQuickLogProps): Draft {
+export function withQuickLog(props: WithQuickLogProps): Draft {
+  const { draft, type, minutes, options } = props
+
   const typed = withType({
     draft,
     next: type,
@@ -467,11 +471,9 @@ export interface WithPrefillProps {
  * Wybór z wyszukiwarki lub palety. Całe zadanie: tytuł, typ, link, projekt, SP
  * i estymata (czas zostaje). Sam tytuł i tryb (z palety): timer tylko, gdy wolno.
  */
-export function withPrefill({
-  draft,
-  prefill,
-  options,
-}: WithPrefillProps): Draft {
+export function withPrefill(props: WithPrefillProps): Draft {
+  const { draft, prefill, options } = props
+
   const entry = prefill.entry
   if (!entry) {
     const isTimerAndNoTimerAllowed =
@@ -527,7 +529,9 @@ export interface AfterSaveProps {
  * Szkic po zapisie nowego wpisu: zostaje typ, projekt i tryb, a następny wpis
  * z godzinami zaczyna się tam, gdzie skończył się poprzedni (+30 min).
  */
-export function afterSave({ draft, type }: AfterSaveProps): Draft {
+export function afterSave(props: AfterSaveProps): Draft {
+  const { draft, type } = props
+
   const fresh = initialDraft({ entry: null, type })
   const continues = draft.mode === TimeInputMode.Range && draft.end !== ''
 
@@ -554,7 +558,9 @@ export interface AfterTimerStartProps {
 }
 
 /** Szkic po starcie timera: zostaje typ i projekt, następny wpis jako czas trwania. */
-export function afterTimerStart({ draft, type }: AfterTimerStartProps): Draft {
+export function afterTimerStart(props: AfterTimerStartProps): Draft {
+  const { draft, type } = props
+
   return {
     ...initialDraft({ entry: null, type }),
     taskTypeId: draft.taskTypeId,
@@ -569,10 +575,11 @@ export interface TimeModesForProps {
 }
 
 /** Dostępne sposoby podania czasu: timer tylko dla nowego wpisu dziś albo działającego. */
-export function timeModesFor({
-  entry,
-  timerAllowed,
-}: TimeModesForProps): ReadonlyArray<DraftMode> {
+export function timeModesFor(
+  props: TimeModesForProps,
+): ReadonlyArray<DraftMode> {
+  const { entry, timerAllowed } = props
+
   if (entry) {
     const timeModes = entry.running
       ? [TimerMode.Timer, TimeInputMode.Range]
@@ -594,10 +601,9 @@ export interface ScaleWithValueProps {
 }
 
 /** Skala z dodaną wartością wpisu, gdy skala zmieniła się po jego zapisaniu. */
-export function scaleWithValue({
-  scale,
-  points,
-}: ScaleWithValueProps): Array<SpScaleStep> {
+export function scaleWithValue(props: ScaleWithValueProps): Array<SpScaleStep> {
+  const { scale, points } = props
+
   const isKnownPoints =
     points === null ||
     scale.some((spScaleStep) => spScaleStep.points === points)

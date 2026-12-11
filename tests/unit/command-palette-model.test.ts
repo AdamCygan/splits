@@ -15,55 +15,66 @@ interface ContextProps {
   patch?: Partial<PaletteContext>
 }
 
-const context = ({ patch = {} }: ContextProps = {}): PaletteContext => ({
-  text: appMessages[Locale.En],
-  settingsText: settingsMessages[Locale.En],
-  feedbackLabel: 'Report a problem or idea',
-  locale: Locale.En,
-  today: '2026-11-26',
-  isPro: false,
-  workspaces: {
-    items: [
-      { id: 'w1', name: 'Acme', shortcut: 'Alt+Shift+1' },
-      { id: 'w2', name: 'Globex', shortcut: 'Alt+Shift+2' },
-    ],
-    currentId: 'w1',
-    switchLabel: 'Switch to {name}',
-    createLabel: 'New workspace',
-  },
-  running: null,
-  paused: [],
-  runningBreak: null,
-  templates: [],
-  currentSprint: undefined,
-  typeOf: () => undefined,
-  formatMinutes: (minutes) => `${minutes}m`,
-  formatDay: (isoDate) => isoDate,
-  actions: {
-    go: vi.fn(),
-    pause: vi.fn(),
-    stop: vi.fn(),
-    resume: vi.fn(),
-    startBreak: vi.fn(),
-    endBreak: vi.fn(),
-    setTheme: vi.fn(),
-    setClock: vi.fn(),
-    setLocale: vi.fn(),
-    signOut: vi.fn(),
-    showShortcuts: vi.fn(),
-    switchWorkspace: vi.fn(),
-    newWorkspace: vi.fn(),
-  },
-  ...patch,
-})
+const context = (props: ContextProps = {}): PaletteContext => {
+  const { patch = {} } = props
+
+  const typeOf = () => undefined
+  const formatMinutes: PaletteContext['formatMinutes'] = (minutes) =>
+    `${minutes}m`
+  const formatDay: PaletteContext['formatDay'] = (isoDate) => isoDate
+
+  return {
+    text: appMessages[Locale.En],
+    settingsText: settingsMessages[Locale.En],
+    feedbackLabel: 'Report a problem or idea',
+    locale: Locale.En,
+    today: '2026-11-26',
+    isPro: false,
+    workspaces: {
+      items: [
+        { id: 'w1', name: 'Acme', shortcut: 'Alt+Shift+1' },
+        { id: 'w2', name: 'Globex', shortcut: 'Alt+Shift+2' },
+      ],
+      currentId: 'w1',
+      switchLabel: 'Switch to {name}',
+      createLabel: 'New workspace',
+    },
+    running: null,
+    paused: [],
+    runningBreak: null,
+    templates: [],
+    currentSprint: undefined,
+    typeOf,
+    formatMinutes,
+    formatDay,
+    actions: {
+      go: vi.fn(),
+      pause: vi.fn(),
+      stop: vi.fn(),
+      resume: vi.fn(),
+      startBreak: vi.fn(),
+      endBreak: vi.fn(),
+      setTheme: vi.fn(),
+      setClock: vi.fn(),
+      setLocale: vi.fn(),
+      signOut: vi.fn(),
+      showShortcuts: vi.fn(),
+      switchWorkspace: vi.fn(),
+      newWorkspace: vi.fn(),
+    },
+    ...patch,
+  }
+}
 
 interface SearchProps {
   paletteContext: PaletteContext
   typed: string
 }
 
-const search = ({ paletteContext, typed }: SearchProps) =>
-  orderResults({
+const search = (props: SearchProps) => {
+  const { paletteContext, typed } = props
+
+  return orderResults({
     list: [
       ...buildCommands({ context: paletteContext }).filter((command) =>
         matchesWords({ command, words: queryWords({ typed }) }),
@@ -71,6 +82,7 @@ const search = ({ paletteContext, typed }: SearchProps) =>
       ...typedCommands({ context: paletteContext, typed }),
     ],
   }).map((command) => command.id)
+}
 
 describe('command palette model', () => {
   it('Should show only everyday commands without a query', () => {

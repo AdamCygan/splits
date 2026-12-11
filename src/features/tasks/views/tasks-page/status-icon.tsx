@@ -7,7 +7,9 @@ export interface StatusIconProps {
 }
 
 /** Stan zadania jako ikona z tekstem dla czytników ekranu. */
-export function StatusIcon({ state, label }: StatusIconProps) {
+export function StatusIcon(props: StatusIconProps) {
+  const { state, label } = props
+
   const isDone = state === TaskStatus.Done
   const isRunning = state === TaskStatus.Running
 

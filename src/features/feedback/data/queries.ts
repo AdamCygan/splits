@@ -22,12 +22,15 @@ export interface AdminFeedbackQueryProps {
   filter: AdminFeedbackFilter
 }
 
-export const adminFeedbackQuery = ({ filter }: AdminFeedbackQueryProps) =>
-  queryOptions({
+export const adminFeedbackQuery = (props: AdminFeedbackQueryProps) => {
+  const { filter } = props
+
+  return queryOptions({
     queryKey: feedbackKeys.admin(filter),
     queryFn: () => unwrap({ promise: feedbackApi.admin.list(filter) }),
     placeholderData: keepPreviousData,
   })
+}
 
 /** Ile zgłoszeń czeka (nowe + w toku), odświeżane co minutę. */
 export const adminFeedbackOpenQuery = queryOptions({

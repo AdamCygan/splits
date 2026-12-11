@@ -46,10 +46,13 @@ interface FieldsProps {
   input: TimeEntryInput
 }
 
-const fields = ({ input }: FieldsProps) =>
-  validateEntry({ input, type }).map(
+const fields = (props: FieldsProps) => {
+  const { input } = props
+
+  return validateEntry({ input, type }).map(
     (entryIssue) => `${entryIssue.field}:${entryIssue.code}`,
   )
+}
 
 describe('overtime validation', () => {
   it('Should accept overtime that is part of the entry, up to the whole entry', () => {
@@ -102,20 +105,27 @@ interface EntryProps {
   over: Partial<TimeEntry>
 }
 
-const entry = ({ over }: EntryProps): TimeEntry => ({
-  id: `e${count++}`,
-  ...base,
-  finishedAt: null,
-  overtimeMinutes: null,
-  overtimeNote: null,
-  estimateMinutes: null,
-  extensionMinutes: null,
-  extensionNote: null,
-  paused: false,
-  startedAt: null,
-  createdAt: `2026-11-12T10:00:0${count % 10}Z`,
-  ...over,
-})
+const entry = (props: EntryProps): TimeEntry => {
+  const { over } = props
+
+  const id = `e${count++}`
+  const createdAt = `2026-11-12T10:00:0${count % 10}Z`
+
+  return {
+    id,
+    ...base,
+    finishedAt: null,
+    overtimeMinutes: null,
+    overtimeNote: null,
+    estimateMinutes: null,
+    extensionMinutes: null,
+    extensionNote: null,
+    paused: false,
+    startedAt: null,
+    createdAt,
+    ...over,
+  }
+}
 
 describe('overtime in reports and summaries', () => {
   const entries = [

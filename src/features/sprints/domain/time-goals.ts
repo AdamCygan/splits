@@ -13,24 +13,26 @@ export interface GoalDraftsProps {
   minutesLabel: (minutes: number) => string
 }
 
-export const goalDrafts = ({
-  goals,
-  minutesLabel,
-}: GoalDraftsProps): Array<GoalDraft> =>
-  goals.map((sprintTimeGoal) => ({
+export const goalDrafts = (props: GoalDraftsProps): Array<GoalDraft> => {
+  const { goals, minutesLabel } = props
+
+  return goals.map((sprintTimeGoal) => ({
     key: crypto.randomUUID(),
     taskTypeId: sprintTimeGoal.taskTypeId,
     time: minutesLabel(sprintTimeGoal.minutes),
   }))
+}
 
 export interface GoalsFromDraftsProps {
   rows: ReadonlyArray<GoalDraft>
 }
 
 /** Cele do zapisu albo null, gdy któryś wiersz jest niepoprawny. */
-export function goalsFromDrafts({
-  rows,
-}: GoalsFromDraftsProps): Array<SprintTimeGoal> | null {
+export function goalsFromDrafts(
+  props: GoalsFromDraftsProps,
+): Array<SprintTimeGoal> | null {
+  const { rows } = props
+
   const goals = rows.map((goalDraft) => ({
     taskTypeId: goalDraft.taskTypeId,
     minutes: parseDuration({ raw: goalDraft.time }) ?? 0,

@@ -47,24 +47,33 @@ interface FieldsProps {
   input: TimeEntryInput
 }
 
-const fields = ({ input }: FieldsProps) =>
-  validateEntry({ input, type }).map(
+const fields = (props: FieldsProps) => {
+  const { input } = props
+
+  return validateEntry({ input, type }).map(
     (entryIssue) => `${entryIssue.field}:${entryIssue.code}`,
   )
+}
 
 interface EntryProps {
   over: Partial<TimeEntry>
 }
 
-const entry = ({ over }: EntryProps): TimeEntry => ({
-  ...meeting,
-  id: crypto.randomUUID(),
-  finishedAt: null,
-  paused: false,
-  startedAt: null,
-  createdAt: '2026-11-12T10:00:00Z',
-  ...over,
-})
+const entry = (props: EntryProps): TimeEntry => {
+  const { over } = props
+
+  const id = crypto.randomUUID()
+
+  return {
+    ...meeting,
+    id,
+    finishedAt: null,
+    paused: false,
+    startedAt: null,
+    createdAt: '2026-11-12T10:00:00Z',
+    ...over,
+  }
+}
 
 describe('extension (a meeting that ran over)', () => {
   it('Should be part of the entry time and always come with a reason', () => {

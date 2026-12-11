@@ -23,7 +23,9 @@ export interface DayViewModelProps {
  * ViewModel podsumowania dnia: wpisy i przerwy (bez działających), dzień wolny,
  * sumy z domain/day-summary, nawigacja dzień w przód/tył i otwieranie zadań.
  */
-export function useDayViewModel({ date }: DayViewModelProps) {
+export function useDayViewModel(props: DayViewModelProps) {
+  const { date } = props
+
   const navigate = useNavigate()
   const settings = useQuery(settingsQuery).data
   const types = useQuery(taskTypesQuery).data ?? []

@@ -7,7 +7,14 @@ export interface ScopeOfProps {
 }
 
 /** Konto i bieżąca przestrzeń żądania (ustawia middleware przestrzeni). */
-export const scopeOf = ({ context }: ScopeOfProps): Scope => ({
-  userId: context.get('userId'),
-  workspaceId: context.get('workspaceId'),
-})
+export const scopeOf = (props: ScopeOfProps): Scope => {
+  const { context } = props
+
+  const userId = context.get('userId')
+  const workspaceId = context.get('workspaceId')
+
+  return {
+    userId,
+    workspaceId,
+  }
+}

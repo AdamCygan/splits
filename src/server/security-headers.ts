@@ -19,7 +19,9 @@ interface OriginProps {
   url: string | undefined
 }
 
-const origin = ({ url }: OriginProps) => {
+const origin = (props: OriginProps) => {
+  const { url } = props
+
   if (!url) {
     return null
   }
@@ -36,7 +38,9 @@ export interface PosthogAssetsOriginProps {
 }
 
 /** Skrypty rozszerzeń PostHoga (ankiety, nagrania) leżą pod osobnym hostem „-assets”. */
-export function posthogAssetsOrigin({ host }: PosthogAssetsOriginProps) {
+export function posthogAssetsOrigin(props: PosthogAssetsOriginProps) {
+  const { host } = props
+
   const match = /^https:\/\/(eu|us)\.i\.posthog\.com$/.exec(host)
 
   const assetsOrigin = match ? `https://${match[1]}-assets.i.posthog.com` : null
@@ -44,11 +48,9 @@ export function posthogAssetsOrigin({ host }: PosthogAssetsOriginProps) {
   return assetsOrigin
 }
 
-export function contentSecurityPolicy({
-  nonce,
-  apiUrl,
-  posthogHost,
-}: CspOptions): string {
+export function contentSecurityPolicy(props: CspOptions): string {
+  const { nonce, apiUrl, posthogHost } = props
+
   const api = origin({ url: apiUrl })
   const posthog = origin({ url: posthogHost })
   const posthogAssets = posthog ? posthogAssetsOrigin({ host: posthog }) : null

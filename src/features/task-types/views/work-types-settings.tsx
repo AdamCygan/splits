@@ -217,7 +217,9 @@ interface WorkTypeDialogProps {
   onClose: () => void
 }
 
-function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
+function WorkTypeDialog(props: WorkTypeDialogProps) {
+  const { type, onClose } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).workTypes
   const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
@@ -265,7 +267,9 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
     error: string | null
   }
 
-  const show = ({ error }: ShowProps) => {
+  const show = (props: ShowProps) => {
+    const { error } = props
+
     const visibleError = submitted ? error : null
 
     return visibleError
@@ -557,7 +561,9 @@ interface EntryPreviewProps {
 }
 
 /** Podgląd formularza wpisu na żywo — widać od razu, co zobaczy użytkownik przy logowaniu czasu. */
-function EntryPreview({ draft, scale }: EntryPreviewProps) {
+function EntryPreview(props: EntryPreviewProps) {
+  const { draft, scale } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).workTypes
   const app = useMessages({ dictionary: appMessages })
 
@@ -566,7 +572,9 @@ function EntryPreview({ draft, scale }: EntryPreviewProps) {
     requirement: FieldRequirement
   }
 
-  const label = ({ text, requirement }: LabelProps) => {
+  const label = (props: LabelProps) => {
+    const { text, requirement } = props
+
     const isRequiredRequirement = requirement === FieldRequirement.Required
     const isOptionalRequirement = requirement === FieldRequirement.Optional
 

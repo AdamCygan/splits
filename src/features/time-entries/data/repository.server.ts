@@ -88,7 +88,9 @@ export interface UserTimezoneProps {
   scope: Pick<Scope, 'userId'>
 }
 
-export async function userTimezone({ transaction, scope }: UserTimezoneProps) {
+export async function userTimezone(props: UserTimezoneProps) {
+  const { transaction, scope } = props
+
   const [userSetting] = await transaction
     .select({ timezone: schema.userSettings.timezone })
     .from(schema.userSettings)
@@ -102,7 +104,9 @@ export interface CleanProps {
 }
 
 /** Puste teksty zapisujemy jako null. */
-export const clean = ({ input }: CleanProps) => {
+export const clean = (props: CleanProps) => {
+  const { input } = props
+
   const trimmedEndNote = input.note?.trimEnd() ?? ''
   const hasNote = trimmedEndNote.trim() !== ''
 
@@ -144,12 +148,9 @@ export interface CheckProps {
 }
 
 /** Te same reguły co formularz (validateEntry) plus własność typu i projektu. */
-export async function check({
-  transaction,
-  scope,
-  input,
-  timezone,
-}: CheckProps) {
+export async function check(props: CheckProps) {
+  const { transaction, scope, input, timezone } = props
+
   const type = await ownTaskType({ transaction, scope, id: input.taskTypeId })
   if (!type) {
     throw new ApiError('type.unknown', ErrorCode.Validation, 'taskTypeId')
@@ -189,8 +190,11 @@ export interface MineProps {
   scope: Scope
 }
 
-export const mine = ({ scope }: MineProps) =>
-  inScope({ table: schema.timeEntries, scope })
+export const mine = (props: MineProps) => {
+  const { scope } = props
+
+  return inScope({ table: schema.timeEntries, scope })
+}
 
 export interface CheckNewEntryDateProps {
   transaction: Tx
@@ -203,12 +207,9 @@ export interface CheckNewEntryDateProps {
  * Nowy wpis: timer działa tylko dziś, a plan Free dopisuje wpisy z ostatnich dni z FREE_LIMITS
  * (tyle historii widać w raportach Free). Edycja starszych wpisów zostaje możliwa.
  */
-export async function checkNewEntryDate({
-  transaction,
-  scope,
-  input,
-  timezone,
-}: CheckNewEntryDateProps) {
+export async function checkNewEntryDate(props: CheckNewEntryDateProps) {
+  const { transaction, scope, input, timezone } = props
+
   const today = todayIn({ timeZone: timezone })
   const runsOnOtherDay = input.running && input.workDate !== today
   if (runsOnOtherDay) {
@@ -236,7 +237,9 @@ export interface SameTaskAsProps {
 }
 
 /** Wpisy tego samego zadania — to samo co sameTask(): ten sam link, a bez linku typ i tytuł. */
-export function sameTaskAs({ ref }: SameTaskAsProps) {
+export function sameTaskAs(props: SameTaskAsProps) {
+  const { ref } = props
+
   const link = ref.link?.trim()
 
   const linkFilter = link
@@ -264,12 +267,9 @@ export interface StopRunningProps {
  * Zatrzymuje działający timer (poza `exceptId`); w bazie pilnuje tego unikalny indeks.
  * Start innego zadania przerywa bieżące, więc zostaje ono wstrzymane i czeka na „Wznów”.
  */
-export async function stopRunning({
-  transaction,
-  scope,
-  timezone,
-  exceptId,
-}: StopRunningProps) {
+export async function stopRunning(props: StopRunningProps) {
+  const { transaction, scope, timezone, exceptId } = props
+
   const [running] = await transaction
     .select()
     .from(schema.timeEntries)
@@ -296,12 +296,9 @@ export interface StopProps {
   paused?: boolean
 }
 
-export async function stop({
-  transaction,
-  entry,
-  timezone,
-  paused = false,
-}: StopProps) {
+export async function stop(props: StopProps) {
+  const { transaction, entry, timezone, paused = false } = props
+
   const values = stoppedValues({
     entry: { ...entry, startedAt: entry.startedAt?.toISOString() ?? null },
     today: todayIn({ timeZone: timezone }),
@@ -324,12 +321,9 @@ export interface SetFinishedProps {
 }
 
 /** Oznacza zadanie (wszystkie sesje) jako zakończone albo otwiera je z powrotem. */
-export async function setFinished({
-  transaction,
-  scope,
-  ref,
-  finished,
-}: SetFinishedProps) {
+export async function setFinished(props: SetFinishedProps) {
+  const { transaction, scope, ref, finished } = props
+
   const finishedAt = finished ? new Date() : null
 
   const rows = await transaction
@@ -351,11 +345,9 @@ export interface ClearPausedProps {
 }
 
 /** Zadanie znowu ruszyło albo jest skończone: znika z listy wstrzymanych. */
-export async function clearPaused({
-  transaction,
-  scope,
-  ref,
-}: ClearPausedProps) {
+export async function clearPaused(props: ClearPausedProps) {
+  const { transaction, scope, ref } = props
+
   await transaction
     .update(schema.timeEntries)
     .set({ paused: false })
@@ -375,7 +367,9 @@ export interface TimerStartProps {
 }
 
 /** Godzina startu bez zmian = ten sam moment; nowa godzina = przeliczamy od „teraz”. */
-export function timerStart({ input, previous, timezone }: TimerStartProps) {
+export function timerStart(props: TimerStartProps) {
+  const { input, previous, timezone } = props
+
   const { startTime } = input
   const isNotTimer = !input.running || !startTime
   if (isNotTimer) {
@@ -398,7 +392,9 @@ export interface OwnEntryProps {
   id: string
 }
 
-export async function ownEntry({ transaction, scope, id }: OwnEntryProps) {
+export async function ownEntry(props: OwnEntryProps) {
+  const { transaction, scope, id } = props
+
   const [entry] = await transaction
     .select()
     .from(schema.timeEntries)
@@ -419,12 +415,9 @@ export interface StartTimerProps {
 }
 
 /** Nowy działający wpis; poprzedni timer zostaje wstrzymany, a to zadanie znika z wstrzymanych. */
-export async function startTimer({
-  transaction,
-  scope,
-  input,
-  timezone,
-}: StartTimerProps) {
+export async function startTimer(props: StartTimerProps) {
+  const { transaction, scope, input, timezone } = props
+
   await check({ transaction, scope, input, timezone })
   await checkNewEntryDate({ transaction, scope, input, timezone })
   const stopped = await stopRunning({ transaction, scope, timezone })
@@ -457,7 +450,9 @@ export interface TimerResultProps {
   timerRows: TimerRows
 }
 
-export const timerResult = ({ timerRows }: TimerResultProps) => {
+export const timerResult = (props: TimerResultProps) => {
+  const { timerRows } = props
+
   const stopped = timerRows.stopped ? toEntry(timerRows.stopped) : null
 
   const started = toEntry(timerRows.started)
@@ -475,12 +470,15 @@ export interface EntriesOnProps {
 }
 
 /** Wpisy z jednego dnia, najnowsze najpierw (świeży wpis jest na górze listy). */
-export const entriesOn = ({ transaction, scope, date }: EntriesOnProps) =>
-  transaction
+export const entriesOn = (props: EntriesOnProps) => {
+  const { transaction, scope, date } = props
+
+  return transaction
     .select()
     .from(schema.timeEntries)
     .where(and(mine({ scope }), eq(schema.timeEntries.workDate, date)))
     .orderBy(desc(schema.timeEntries.createdAt))
+}
 
 export interface PausedOnProps {
   transaction: Tx
@@ -489,7 +487,9 @@ export interface PausedOnProps {
 }
 
 /** Wstrzymane danego dnia: jedna pozycja na zadanie, najświeższe najpierw, najwyżej 5. */
-export async function pausedOn({ transaction, scope, date }: PausedOnProps) {
+export async function pausedOn(props: PausedOnProps) {
+  const { transaction, scope, date } = props
+
   const rows = await transaction
     .select()
     .from(schema.timeEntries)
@@ -529,11 +529,9 @@ export interface ResumeEntryProps {
  * Wznów: nowa sesja (nowy odcinek czasu) z tym samym tytułem, linkiem, typem, projektem i SP.
  * Działający timer innego zadania zostaje wstrzymany. Używa tego też koniec przerwy.
  */
-export async function resumeEntry({
-  transaction,
-  account,
-  id,
-}: ResumeEntryProps) {
+export async function resumeEntry(props: ResumeEntryProps) {
+  const { transaction, account, id } = props
+
   // Koniec przerwy może wznowić zadanie z innej przestrzeni: liczy się przestrzeń wpisu.
   const [found] = await transaction
     .select({ workspaceId: schema.timeEntries.workspaceId })
@@ -588,7 +586,9 @@ export interface GetRunningEntryProps {
   scope: Scope
 }
 
-export async function getRunningEntry({ scope }: GetRunningEntryProps) {
+export async function getRunningEntry(props: GetRunningEntryProps) {
+  const { scope } = props
+
   const [row] = await database
     .select()
     .from(schema.timeEntries)
@@ -604,7 +604,9 @@ export interface GetPausedTodayProps {
 }
 
 /** Wstrzymane dziś zadania (jedna pozycja na zadanie, najświeższe najpierw, najwyżej 5). */
-export async function getPausedToday({ scope }: GetPausedTodayProps) {
+export async function getPausedToday(props: GetPausedTodayProps) {
+  const { scope } = props
+
   const today = todayIn({
     timeZone: await userTimezone({ transaction: database, scope }),
   })
@@ -624,7 +626,9 @@ export interface SearchAllProps {
  * i przedłużeń), każde słowo osobno. Filtr w SQL (ILIKE po kolumnach użytkownika),
  * ranking i fragment notatki w domenie.
  */
-export async function searchAll({ scope, query }: SearchAllProps) {
+export async function searchAll(props: SearchAllProps) {
+  const { scope, query } = props
+
   const words = searchWords({ query }).filter(
     (searchWord) => searchWord.length >= 2,
   )
@@ -699,7 +703,9 @@ export interface SearchTasksProps {
 }
 
 /** Wyszukiwarka zadań (także zakończonych) po tytule albo linku, do kontynuacji pracy. */
-export async function searchTasks({ scope, pattern }: SearchTasksProps) {
+export async function searchTasks(props: SearchTasksProps) {
+  const { scope, pattern } = props
+
   const rows = await database
     .select()
     .from(schema.timeEntries)
@@ -725,7 +731,9 @@ export interface GetUnfinishedTasksProps {
   scope: Scope
 }
 
-export async function getUnfinishedTasks({ scope }: GetUnfinishedTasksProps) {
+export async function getUnfinishedTasks(props: GetUnfinishedTasksProps) {
+  const { scope } = props
+
   const today = todayIn({
     timeZone: await userTimezone({ transaction: database, scope }),
   })
@@ -784,7 +792,9 @@ export interface FinishTaskProps {
 }
 
 /** Zadanie zakończone (`finished: true`) albo z powrotem w toku. */
-export async function finishTask({ scope, input }: FinishTaskProps) {
+export async function finishTask(props: FinishTaskProps) {
+  const { scope, input } = props
+
   const updated = await database.transaction((transaction) =>
     setFinished({
       transaction,
@@ -806,7 +816,9 @@ export interface GetTaskSessionsProps {
   ref: z.infer<typeof taskRefInput>
 }
 
-export async function getTaskSessions({ scope, ref }: GetTaskSessionsProps) {
+export async function getTaskSessions(props: GetTaskSessionsProps) {
+  const { scope, ref } = props
+
   const rows = await database
     .select()
     .from(schema.timeEntries)
@@ -838,12 +850,11 @@ interface PauseRunningForProps {
  * Spotkanie trwające (daily kliknięte o 9:30): zadanie zostaje wstrzymane od początku spotkania.
  * Konto ma jeden timer, więc dotyczy to też timera z innej przestrzeni.
  */
-async function pauseRunningFor({
-  transaction,
-  scope,
-  input,
-  timezone,
-}: PauseRunningForProps): Promise<InterruptedTask | null> {
+async function pauseRunningFor(
+  props: PauseRunningForProps,
+): Promise<InterruptedTask | null> {
+  const { transaction, scope, input, timezone } = props
+
   const [running] = await transaction
     .select()
     .from(schema.timeEntries)
@@ -936,7 +947,9 @@ export interface CreateEntryProps {
   input: z.infer<typeof entryInput>
 }
 
-export async function createEntry({ scope, input }: CreateEntryProps) {
+export async function createEntry(props: CreateEntryProps) {
+  const { scope, input } = props
+
   const result = await database.transaction(async (transaction) => {
     const timezone = await userTimezone({ transaction, scope })
     if (input.running) {
@@ -974,7 +987,9 @@ export interface StartTimerForProps {
   input: TimeEntryInput
 }
 
-export async function startTimerFor({ scope, input }: StartTimerForProps) {
+export async function startTimerFor(props: StartTimerForProps) {
+  const { scope, input } = props
+
   const result = await database.transaction(async (transaction) =>
     startTimer({
       transaction,
@@ -993,7 +1008,9 @@ export interface StopEntryProps {
 }
 
 /** Koniec pracy nad zadaniem: zatrzymany wpis nie trafia do wstrzymanych. */
-export async function stopEntry({ scope, id }: StopEntryProps) {
+export async function stopEntry(props: StopEntryProps) {
+  const { scope, id } = props
+
   const row = await database.transaction(async (transaction) => {
     const entry = await ownEntry({ transaction, scope, id })
     if (!entry.running) {
@@ -1016,7 +1033,9 @@ export interface PauseEntryProps {
 }
 
 /** Przerwa: sesja się kończy, a zadanie czeka na pasku z przyciskiem „Wznów”. */
-export async function pauseEntry({ scope, id }: PauseEntryProps) {
+export async function pauseEntry(props: PauseEntryProps) {
+  const { scope, id } = props
+
   const row = await database.transaction(async (transaction) => {
     const entry = await ownEntry({ transaction, scope, id })
     if (!entry.running) {
@@ -1043,7 +1062,9 @@ export interface ResumeTaskProps {
  * Wznów: nowa sesja (nowy odcinek czasu) z tym samym tytułem, linkiem, typem, projektem i SP.
  * Działający timer innego zadania zostaje wstrzymany, więc można swobodnie skakać między zadaniami.
  */
-export async function resumeTask({ scope, id }: ResumeTaskProps) {
+export async function resumeTask(props: ResumeTaskProps) {
+  const { scope, id } = props
+
   const result = await database.transaction((transaction) =>
     resumeEntry({ transaction, account: scope, id }),
   )
@@ -1057,7 +1078,9 @@ export interface DismissPausedProps {
 }
 
 /** Zadanie skończone: znika z paska wstrzymanych (zalogowany czas zostaje). */
-export async function dismissPaused({ scope, id }: DismissPausedProps) {
+export async function dismissPaused(props: DismissPausedProps) {
+  const { scope, id } = props
+
   await database.transaction(async (transaction) => {
     const entry = await ownEntry({ transaction, scope, id })
 
@@ -1076,7 +1099,9 @@ export interface DeleteTaskProps {
  * Edycja zadania z raportu: tytuł, link, projekt i SP zmieniają się we wszystkich wpisach
  * zadania naraz (zadanie = wpisy z tym samym linkiem, a bez linku z tym samym typem i tytułem).
  */
-export async function deleteTask({ scope, input }: DeleteTaskProps) {
+export async function deleteTask(props: DeleteTaskProps) {
+  const { scope, input } = props
+
   const eqs = input.date ? [eq(schema.timeEntries.workDate, input.date)] : []
 
   const deleted = await database
@@ -1096,7 +1121,9 @@ export interface UpdateTaskProps {
   input: z.infer<typeof taskUpdateInput>
 }
 
-export async function updateTask({ scope, input }: UpdateTaskProps) {
+export async function updateTask(props: UpdateTaskProps) {
+  const { scope, input } = props
+
   const rows = await database.transaction(async (transaction) => {
     const timezone = await userTimezone({ transaction, scope })
     const found = await transaction
@@ -1161,7 +1188,9 @@ export interface UpdateNoteProps {
 }
 
 /** Sama notatka (np. odhaczony checkbox na liście), bez walidacji całego wpisu. */
-export async function updateNote({ scope, id, note }: UpdateNoteProps) {
+export async function updateNote(props: UpdateNoteProps) {
+  const { scope, id, note } = props
+
   const row = await database.transaction(async (transaction) => {
     const entry = await ownEntry({ transaction, scope, id })
     if (!note) {
@@ -1193,7 +1222,9 @@ export interface UpdateEntryProps {
   input: z.infer<typeof entryInput>
 }
 
-export async function updateEntry({ scope, id, input }: UpdateEntryProps) {
+export async function updateEntry(props: UpdateEntryProps) {
+  const { scope, id, input } = props
+
   const row = await database.transaction(async (transaction) => {
     const entry = await ownEntry({ transaction, scope, id })
     const timezone = await userTimezone({ transaction, scope })
@@ -1244,13 +1275,11 @@ interface TrimNeighboursOfProps {
  * Nowe godziny edytowanego wpisu przycinają sąsiadów z tego samego dnia, na których zaczyna
  * nachodzić (trimNeighbours). Działający wpis kończy się „teraz”.
  */
-async function trimNeighboursOf({
-  transaction,
-  scope,
-  id,
-  input,
-  timezone,
-}: TrimNeighboursOfProps): Promise<Array<TrimmedNeighbour>> {
+async function trimNeighboursOf(
+  props: TrimNeighboursOfProps,
+): Promise<Array<TrimmedNeighbour>> {
+  const { transaction, scope, id, input, timezone } = props
+
   const { startTime } = input
   const endTime = input.running
     ? nowTimeIn({ timeZone: timezone })
@@ -1297,7 +1326,9 @@ export interface DeleteEntryProps {
   id: string
 }
 
-export async function deleteEntry({ scope, id }: DeleteEntryProps) {
+export async function deleteEntry(props: DeleteEntryProps) {
+  const { scope, id } = props
+
   const [row] = await database
     .delete(schema.timeEntries)
     .where(and(eq(schema.timeEntries.id, id), mine({ scope })))
@@ -1315,7 +1346,9 @@ export interface ListEntriesOnProps {
 }
 
 /** Wpisy z jednego dnia, od najnowszych. */
-export async function listEntriesOn({ scope, date }: ListEntriesOnProps) {
+export async function listEntriesOn(props: ListEntriesOnProps) {
+  const { scope, date } = props
+
   return (await entriesOn({ transaction: database, scope, date })).map(toEntry)
 }
 
@@ -1329,11 +1362,9 @@ export interface ListEntriesInRangeProps {
  * Wpisy z zakresu dni (raporty). Plan Free widzi tylko ostatnie dni z FREE_LIMITS
  * (jak w cenniku): pilnowane tutaj, nie tylko w interfejsie.
  */
-export async function listEntriesInRange({
-  scope,
-  requestedFrom,
-  to,
-}: ListEntriesInRangeProps) {
+export async function listEntriesInRange(props: ListEntriesInRangeProps) {
+  const { scope, requestedFrom, to } = props
+
   const [user] = await database
     .select({ plan: schema.users.plan, roles: schema.users.roles })
     .from(schema.users)

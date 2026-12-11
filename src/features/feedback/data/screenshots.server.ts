@@ -35,13 +35,17 @@ interface ToScreenshotProps {
   row: MetaRow
 }
 
-const toScreenshot = ({ row }: ToScreenshotProps): FeedbackScreenshot => ({
-  id: row.id,
-  contentType: row.contentType as FeedbackScreenshot['contentType'],
-  width: row.width,
-  height: row.height,
-  byteSize: row.byteSize,
-})
+const toScreenshot = (props: ToScreenshotProps): FeedbackScreenshot => {
+  const { row } = props
+
+  return {
+    id: row.id,
+    contentType: row.contentType as FeedbackScreenshot['contentType'],
+    width: row.width,
+    height: row.height,
+    byteSize: row.byteSize,
+  }
+}
 
 export interface AddScreenshotProps {
   userId: string
@@ -53,11 +57,11 @@ export interface AddScreenshotProps {
  * Zrzut do własnego zgłoszenia, tuż po jego wysłaniu (najwyżej 3). Typ i wymiary sprawdzamy
  * z bajtów, a zapisujemy obraz bez metadanych (np. położenia GPS z aparatu w telefonie).
  */
-export async function addScreenshot({
-  userId,
-  feedbackId,
-  bytes,
-}: AddScreenshotProps): Promise<FeedbackScreenshot> {
+export async function addScreenshot(
+  props: AddScreenshotProps,
+): Promise<FeedbackScreenshot> {
+  const { userId, feedbackId, bytes } = props
+
   const checked = screenshotProblem({ bytes })
   const isRejected = 'problem' in checked
   if (isRejected) {
@@ -113,7 +117,9 @@ export interface ScreenshotsOfProps {
 }
 
 /** Opisy zrzutów (bez bajtów) do listy zgłoszeń, pogrupowane po zgłoszeniu. */
-export async function screenshotsOf({ feedbackIds }: ScreenshotsOfProps) {
+export async function screenshotsOf(props: ScreenshotsOfProps) {
+  const { feedbackIds } = props
+
   const byReport = new Map<string, Array<FeedbackScreenshot>>()
   const hasNone = feedbackIds.length === 0
   if (hasNone) {
@@ -143,11 +149,9 @@ export interface ReadScreenshotProps {
 }
 
 /** Bajty zrzutu: autor zgłoszenia (`authorId`) albo admin (`authorId` = null). */
-export async function readScreenshot({
-  feedbackId,
-  screenshotId,
-  authorId,
-}: ReadScreenshotProps) {
+export async function readScreenshot(props: ReadScreenshotProps) {
+  const { feedbackId, screenshotId, authorId } = props
+
   const authorIdFilter = authorId ? eq(feedback.userId, authorId) : undefined
 
   const [row] = await database

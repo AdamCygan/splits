@@ -12,7 +12,9 @@ export interface NewWorkspaceRequestsProps {
 }
 
 /** Nasłuch na prośby o otwarcie okna nowej przestrzeni. */
-export function useNewWorkspaceRequests({ onOpen }: NewWorkspaceRequestsProps) {
+export function useNewWorkspaceRequests(props: NewWorkspaceRequestsProps) {
+  const { onOpen } = props
+
   useEffect(() => {
     window.addEventListener(OPEN_EVENT, onOpen)
 

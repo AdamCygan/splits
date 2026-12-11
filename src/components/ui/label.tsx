@@ -3,10 +3,9 @@ import { Label as LabelPrimitive } from 'radix-ui'
 
 import { cn } from '#/lib/utils'
 
-function Label({
-  className,
-  ...props
-}: React.ComponentProps<typeof LabelPrimitive.Root>) {
+function Label(props: React.ComponentProps<typeof LabelPrimitive.Root>) {
+  const { className, ...rest } = props
+
   return (
     <LabelPrimitive.Root
       data-slot="label"
@@ -14,7 +13,7 @@ function Label({
         'flex items-center gap-2 text-sm leading-none font-medium select-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50',
         className,
       )}
-      {...props}
+      {...rest}
     />
   )
 }

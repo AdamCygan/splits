@@ -14,7 +14,9 @@ export interface TaskTimelineProps {
  * Oś dnia: sesje zadania w kolorze rodzaju, inna praca na szaro, luki widać jako puste
  * miejsca. Zakres osi: od najwcześniejszego do najpóźniejszego wpisu z godzinami tego dnia.
  */
-export function TaskTimeline({ viewModel }: TaskTimelineProps) {
+export function TaskTimeline(props: TaskTimelineProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: taskViewMessages }).timeline
   const format = useFormat()
   if (!viewModel.insights) {

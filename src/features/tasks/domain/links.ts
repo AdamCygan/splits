@@ -3,7 +3,9 @@ export interface LinkHostProps {
 }
 
 /** Host adresu do krótkiego podpisu linku („jira.example.com”); „Link”, gdy adres jest zły. */
-export function linkHost({ link }: LinkHostProps) {
+export function linkHost(props: LinkHostProps) {
+  const { link } = props
+
   try {
     return new URL(link).hostname
   } catch {
@@ -17,5 +19,8 @@ export interface LinkLabelProps {
 }
 
 /** Podpis linku zadania: numer ticketu (PAY-142, !477), a bez niego host. */
-export const linkLabel = ({ link, taskKey }: LinkLabelProps) =>
-  taskKey ?? linkHost({ link })
+export const linkLabel = (props: LinkLabelProps) => {
+  const { link, taskKey } = props
+
+  return taskKey ?? linkHost({ link })
+}

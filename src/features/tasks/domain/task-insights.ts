@@ -58,7 +58,9 @@ interface IntervalProps {
   timeEntry: Pick<TimeEntry, 'startTime' | 'endTime'>
 }
 
-const interval = ({ timeEntry }: IntervalProps) => {
+const interval = (props: IntervalProps) => {
+  const { timeEntry } = props
+
   const endTime = timeEntry.endTime
   const startTime = timeEntry.startTime
   const hasStartTimeAndHasEndTime = startTime && endTime
@@ -83,10 +85,9 @@ export interface TaskInsightsProps {
  * zadania, `sameDays` to wszystkie wpisy z dni, w których przy nim pracowałeś (także inne
  * zadania): z nich wiadomo, co wcisnęło się między sesje.
  */
-export function taskInsights({
-  sessions,
-  sameDays,
-}: TaskInsightsProps): TaskInsights | null {
+export function taskInsights(props: TaskInsightsProps): TaskInsights | null {
+  const { sessions, sameDays } = props
+
   const hasNoSessions = sessions.length === 0
   if (hasNoSessions) {
     return null
@@ -271,7 +272,9 @@ export function taskDayTimeline<
     TimeEntry,
     'id' | 'workDate' | 'startTime' | 'endTime' | 'durationMinutes'
   >,
->({ date, sessions, sameDays }: TaskDayTimelineProps<TEntry>) {
+>(props: TaskDayTimelineProps<TEntry>) {
+  const { date, sessions, sameDays } = props
+
   const own = new Set(sessions.map((session) => session.id))
   const segments: Array<TaskDaySegment<TEntry>> = sameDays.flatMap(
     (sameDay) => {
@@ -349,7 +352,9 @@ export interface TaskNotesProps {
 }
 
 /** Notatki z sesji zadania (notatka, powód nadgodzin, powód przedłużenia), od najstarszej. */
-export function taskNotes({ sessions }: TaskNotesProps) {
+export function taskNotes(props: TaskNotesProps) {
+  const { sessions } = props
+
   return sessions.flatMap((session) =>
     (
       [

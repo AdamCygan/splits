@@ -299,7 +299,9 @@ test.describe('today: log time with notes', () => {
       title: string
     }
 
-    const startTimer = async ({ title }: StartTimerProps) => {
+    const startTimer = async (props: StartTimerProps) => {
+      const { title } = props
+
       await form
         .locator('label')
         .filter({ hasText: /^Timer$/ })

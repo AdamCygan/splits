@@ -43,10 +43,13 @@ export interface ApplyPreferenceProps {
 }
 
 /** Zapisany wybór dla rodzaju zmian; brak = pytaj. */
-export const applyPreference = ({
-  prefs,
-  kind,
-}: ApplyPreferenceProps): ApplyPreference => prefs[kind] ?? ApplyPreference.Ask
+export const applyPreference = (
+  props: ApplyPreferenceProps,
+): ApplyPreference => {
+  const { prefs, kind } = props
+
+  return prefs[kind] ?? ApplyPreference.Ask
+}
 
 export interface ResolveApplyProps {
   prefs: ApplyPreferences
@@ -58,11 +61,9 @@ export interface ResolveApplyProps {
  * Gdzie trafi zmiana bez pytania. Jedna przestrzeń = zawsze tylko ta; 'ask' zwraca null,
  * czyli trzeba zapytać.
  */
-export function resolveApply({
-  prefs,
-  kind,
-  workspaceCount,
-}: ResolveApplyProps): ApplyTarget | null {
+export function resolveApply(props: ResolveApplyProps): ApplyTarget | null {
+  const { prefs, kind, workspaceCount } = props
+
   const isSingleWorkspace = workspaceCount <= 1
   if (isSingleWorkspace) {
     return ApplyPreference.This
@@ -109,7 +110,9 @@ export interface CopyNeedsProps {
 }
 
 /** Szablony wskazują rodzaje pracy, więc bez nich kopiują się tylko te, które pasują nazwą. */
-export const copyNeeds = ({ kinds }: CopyNeedsProps) => {
+export const copyNeeds = (props: CopyNeedsProps) => {
+  const { kinds } = props
+
   const needsWorkTypes =
     kinds.includes(CopyKind.Templates) && !kinds.includes(CopyKind.WorkTypes)
 
@@ -124,7 +127,9 @@ export interface DefaultWorkspaceNameProps {
   locale: Locale
 }
 
-export const defaultWorkspaceName = ({ locale }: DefaultWorkspaceNameProps) => {
+export const defaultWorkspaceName = (props: DefaultWorkspaceNameProps) => {
+  const { locale } = props
+
   const isPl = locale === Locale.Pl
 
   const localizedName = isPl ? 'Moja przestrzeń' : 'My workspace'
@@ -147,10 +152,9 @@ export interface WorkspaceDisplayNameProps {
  * interfejsu (konto założone po polsku, a otwarte po angielsku, pokaże „My workspace”).
  * Nazwy wpisane przez użytkownika zostają bez zmian.
  */
-export const workspaceDisplayName = ({
-  name,
-  locale,
-}: WorkspaceDisplayNameProps) => {
+export const workspaceDisplayName = (props: WorkspaceDisplayNameProps) => {
+  const { name, locale } = props
+
   const isNameInDEFAULTNAMES = DEFAULT_NAMES.has(name)
 
   const displayName = isNameInDEFAULTNAMES
@@ -170,7 +174,9 @@ export interface WorkspaceShortcutProps {
 }
 
 /** Skrót klawiszowy przestrzeni na liście (pierwsze dziewięć): Alt+Shift+1…9. */
-export const workspaceShortcut = ({ index }: WorkspaceShortcutProps) => {
+export const workspaceShortcut = (props: WorkspaceShortcutProps) => {
+  const { index } = props
+
   const hasShortcut = index >= 0 && index < 9
 
   const shortcut = hasShortcut ? `Alt+Shift+${index + 1}` : null
@@ -184,10 +190,9 @@ export interface WorkspaceForDigitProps<T> {
 }
 
 /** Przestrzeń dla skrótu Alt+Shift+cyfra (cyfra 1–9). */
-export const workspaceForDigit = <T>({
-  list,
-  digit,
-}: WorkspaceForDigitProps<T>) => {
+export const workspaceForDigit = <T>(props: WorkspaceForDigitProps<T>) => {
+  const { list, digit } = props
+
   const isWorkspaceDigit = digit >= 1 && digit <= 9
 
   const workspace = isWorkspaceDigit ? (list[digit - 1] ?? null) : null
@@ -208,7 +213,9 @@ export interface ShouldAskTodayProps {
   input: AskTodayInput
 }
 
-export function shouldAskToday({ input }: ShouldAskTodayProps) {
+export function shouldAskToday(props: ShouldAskTodayProps) {
+  const { input } = props
+
   return (
     input.workspaceCount > 1 && input.askDaily && input.pickedOn !== input.today
   )
@@ -220,7 +227,9 @@ export interface UniqueNameProps {
 }
 
 /** Unikalna nazwa kopii: „Acme (2)”, „Acme (3)”… */
-export function uniqueName({ name, taken }: UniqueNameProps) {
+export function uniqueName(props: UniqueNameProps) {
+  const { name, taken } = props
+
   const used = new Set(
     taken.map((existingName) => existingName.trim().toLowerCase()),
   )

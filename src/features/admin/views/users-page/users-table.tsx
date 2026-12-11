@@ -31,7 +31,9 @@ export interface UsersTableProps {
 }
 
 /** Lista kont z sortowaniem po kolumnach; nazwa konta prowadzi do jego strony. */
-export function UsersTable({ viewModel }: UsersTableProps) {
+export function UsersTable(props: UsersTableProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: adminMessages })
   const format = useFormat()
   const columns = messages.columns
@@ -158,7 +160,9 @@ interface UserRowProps {
   me: boolean
 }
 
-function UserRow({ user, me }: UserRowProps) {
+function UserRow(props: UserRowProps) {
+  const { user, me } = props
+
   const messages = useMessages({ dictionary: adminMessages })
   const format = useFormat()
   const { locale } = useI18n()
@@ -167,7 +171,9 @@ function UserRow({ user, me }: UserRowProps) {
     value: string | null
   }
 
-  const day = ({ value }: DayProps) => {
+  const day = (props: DayProps) => {
+    const { value } = props
+
     const dayText = value
       ? formatDate({ locale, date: new Date(value) })
       : messages.never
@@ -203,7 +209,9 @@ function UserRow({ user, me }: UserRowProps) {
 }
 
 /** Konto na telefonie: nazwa z odznakami, e-mail, plan, daty i liczba wpisów. */
-function UserCard({ user, me }: UserRowProps) {
+function UserCard(props: UserRowProps) {
+  const { user, me } = props
+
   const messages = useMessages({ dictionary: adminMessages })
   const format = useFormat()
   const { locale } = useI18n()
@@ -213,7 +221,9 @@ function UserCard({ user, me }: UserRowProps) {
     value: string | null
   }
 
-  const day = ({ value }: DayParams) => {
+  const day = (props: DayParams) => {
+    const { value } = props
+
     const dayText = value
       ? formatDate({ locale, date: new Date(value) })
       : messages.never
@@ -244,7 +254,9 @@ function UserCard({ user, me }: UserRowProps) {
 }
 
 /** Nazwa konta (link do jego strony) z odznakami i adresem e-mail. */
-function UserHeading({ user, me }: UserRowProps) {
+function UserHeading(props: UserRowProps) {
+  const { user, me } = props
+
   const messages = useMessages({ dictionary: adminMessages })
 
   const ownerView = user.isOwner ? (
@@ -301,14 +313,9 @@ interface SortHeaderProps {
 }
 
 /** Nagłówek kolumny z przyciskiem sortowania i aria-sort. */
-function SortHeader({
-  viewModel,
-  column,
-  label,
-  numeric,
-  first,
-  last,
-}: SortHeaderProps) {
+function SortHeader(props: SortHeaderProps) {
+  const { viewModel, column, label, numeric, first, last } = props
+
   const messages = useMessages({ dictionary: adminMessages }).columns
   const active = viewModel.sort.sort === column
   const isAsc = viewModel.sort.dir === SortDir.Asc

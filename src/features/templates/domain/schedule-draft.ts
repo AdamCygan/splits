@@ -22,7 +22,9 @@ export interface ScheduleDraftProps {
   schedule: TemplateSchedule
 }
 
-export function scheduleDraft({ schedule }: ScheduleDraftProps): ScheduleDraft {
+export function scheduleDraft(props: ScheduleDraftProps): ScheduleDraft {
+  const { schedule } = props
+
   const hasSchedule = schedule.length > 0
 
   const shared = hasSchedule ? sameTime({ schedule }) : DEFAULT_TIME
@@ -50,9 +52,11 @@ export interface ScheduleFromDraftProps {
   draft: ScheduleDraft
 }
 
-export function scheduleFromDraft({
-  draft,
-}: ScheduleFromDraftProps): TemplateSchedule {
+export function scheduleFromDraft(
+  props: ScheduleFromDraftProps,
+): TemplateSchedule {
+  const { draft } = props
+
   if (!draft.enabled) {
     return []
   }
@@ -81,10 +85,9 @@ export interface ScheduleErrorsProps {
   scheduleErrorMessages: ScheduleErrorMessages
 }
 
-export function scheduleErrors({
-  draft,
-  scheduleErrorMessages,
-}: ScheduleErrorsProps) {
+export function scheduleErrors(props: ScheduleErrorsProps) {
+  const { draft, scheduleErrorMessages } = props
+
   if (!draft.enabled) {
     return { days: null, time: null, dayTimes: {} }
   }
@@ -93,7 +96,12 @@ export function scheduleErrors({
     time: string | undefined
   }
 
-  const ok = ({ time }: OkProps) => !!time && /^\d{2}:\d{2}$/.test(time)
+  const ok = (props: OkProps) => {
+    const { time } = props
+
+    return !!time && /^\d{2}:\d{2}$/.test(time)
+  }
+
   const isEach = draft.mode === ScheduleMode.Each
 
   const dayTimes: Partial<Record<number, string>> = isEach

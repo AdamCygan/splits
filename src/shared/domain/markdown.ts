@@ -24,7 +24,9 @@ interface LineRangeProps {
 }
 
 /** Początek i koniec linii obejmujących zaznaczenie. */
-function lineRange({ value, start, end }: LineRangeProps) {
+function lineRange(props: LineRangeProps) {
+  const { value, start, end } = props
+
   const from = value.lastIndexOf('\n', start - 1) + 1
   // Zaznaczenie kończące się tuż po nowej linii nie obejmuje kolejnej linii.
   const endsWithNewline = end > start && value[end - 1] === '\n'
@@ -49,11 +51,9 @@ export interface ToggleWrapProps {
  * Otacza zaznaczenie znacznikami (`**`, `_`, `` ` ``); bez zaznaczenia wstawia `placeholder`
  * i go zaznacza. Gdy zaznaczenie już jest otoczone tymi znacznikami, zdejmuje je.
  */
-export function toggleWrap({
-  textState,
-  marker,
-  placeholder,
-}: ToggleWrapProps): TextState {
+export function toggleWrap(props: ToggleWrapProps): TextState {
+  const { textState, marker, placeholder } = props
+
   const { value, start, end } = textState
   const markerLength = marker.length
   const before = value.slice(start - markerLength, start)
@@ -117,10 +117,9 @@ export interface ToggleLinePrefixProps {
  * Przełącza prefiks linii (`## `, `- `, `- [ ] `, `1. `) dla wszystkich zaznaczonych linii.
  * Gdy wszystkie już go mają, zdejmuje; inny prefiks listy/nagłówka zamienia na nowy.
  */
-export function toggleLinePrefix({
-  textState,
-  prefix,
-}: ToggleLinePrefixProps): TextState {
+export function toggleLinePrefix(props: ToggleLinePrefixProps): TextState {
+  const { textState, prefix } = props
+
   const { from, to } = lineRange({
     value: textState.value,
     start: textState.start,
@@ -193,10 +192,9 @@ export interface InsertCodeBlockProps {
 }
 
 /** Blok kodu wokół zaznaczonych linii (albo pusty blok z kursorem w środku). */
-export function insertCodeBlock({
-  textState,
-  language = '',
-}: InsertCodeBlockProps): TextState {
+export function insertCodeBlock(props: InsertCodeBlockProps): TextState {
+  const { textState, language = '' } = props
+
   const { value, start, end } = textState
   const isCollapsed = start === end
   if (isCollapsed) {
@@ -243,9 +241,9 @@ export interface ContinueListProps {
  * Enter w liście: nowa pozycja z tym samym znacznikiem (numer +1, pusty checkbox).
  * Enter w pustej pozycji kończy listę. `null` = zwykły Enter.
  */
-export function continueList({
-  textState,
-}: ContinueListProps): TextState | null {
+export function continueList(props: ContinueListProps): TextState | null {
+  const { textState } = props
+
   const { value, start, end } = textState
   const hasSelection = start !== end
   if (hasSelection) {
@@ -319,7 +317,11 @@ interface MarkerWidthProps {
 }
 
 /** Szerokość znacznika z odstępem: zagnieżdżona pozycja zaczyna się pod tekstem rodzica. */
-const markerWidth = ({ marker }: MarkerWidthProps) => marker.length + 1
+const markerWidth = (props: MarkerWidthProps) => {
+  const { marker } = props
+
+  return marker.length + 1
+}
 
 export interface IndentListProps {
   textState: TextState
@@ -331,10 +333,9 @@ export interface IndentListProps {
  * wraca poziom wyżej. Wcięcie liczy się od znacznika rodzica (`- ` = 2, `1. ` = 3 spacje),
  * tak jak wymaga Markdown. `null` = w zaznaczeniu nie ma pozycji listy (Tab przenosi fokus).
  */
-export function indentList({
-  textState,
-  direction,
-}: IndentListProps): TextState | null {
+export function indentList(props: IndentListProps): TextState | null {
+  const { textState, direction } = props
+
   const { value } = textState
   const { from, to } = lineRange({
     value,
@@ -355,7 +356,9 @@ export function indentList({
     upTo: Array<string>
   }
 
-  const previous = ({ upTo }: PreviousProps) => {
+  const previous = (props: PreviousProps) => {
+    const { upTo } = props
+
     const items: Array<ListMarker> = []
 
     for (let index = upTo.length - 1; index >= 0; index--) {
@@ -430,10 +433,9 @@ export interface ToggleTaskAtProps {
  * Przełącza checkbox pozycji listy zaczynającej się na `offset` (pozycja z parsera Markdown).
  * Zwraca `null`, gdy w tym miejscu nie ma checkboxa.
  */
-export function toggleTaskAt({
-  text,
-  offset,
-}: ToggleTaskAtProps): string | null {
+export function toggleTaskAt(props: ToggleTaskAtProps): string | null {
+  const { text, offset } = props
+
   const match = /^[ \t>]*(?:[-*+]|\d+[.)])[ \t]+\[( |x|X)\]/.exec(
     text.slice(offset),
   )
@@ -454,7 +456,9 @@ export interface NotePlainTextProps {
 }
 
 /** Notatka jako zwykły tekst (krótkie podglądy, czytniki ekranu w skrótach). */
-export function notePlainText({ text }: NotePlainTextProps): string {
+export function notePlainText(props: NotePlainTextProps): string {
+  const { text } = props
+
   return text
     .replace(/^```[^\n]*\n?/gm, '')
     .replace(/^\s{0,3}#{1,6}\s+/gm, '')

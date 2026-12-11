@@ -44,7 +44,9 @@ export interface SaveWorkTypeOptions {
 }
 
 /** Zapis rodzaju pracy (nowy albo zmiana); krok konfiguracji „rodzaje pracy” zaliczony. */
-export function useSaveWorkType({ type, onSaved }: SaveWorkTypeOptions) {
+export function useSaveWorkType(props: SaveWorkTypeOptions) {
+  const { type, onSaved } = props
+
   const messages = useMessages({ dictionary: settingsMessages }).workTypes
   const app = useMessages({ dictionary: appMessages })
 

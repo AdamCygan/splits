@@ -9,7 +9,9 @@ export interface ReportStatsProps {
 }
 
 /** Liczby okresu: czas (z nadgodzinami i przedłużeniami), SP, zadania, czas na SP, estymaty. */
-export function ReportStats({ viewModel }: ReportStatsProps) {
+export function ReportStats(props: ReportStatsProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: reportsMessages })
   const format = useFormat()
   const { totals } = viewModel

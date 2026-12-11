@@ -10,7 +10,9 @@ export interface TypeShareProps {
 }
 
 /** Udział rodzajów pracy: poziome paski od największego, z czasem i procentem. */
-export function TypeShare({ viewModel }: TypeShareProps) {
+export function TypeShare(props: TypeShareProps) {
+  const { viewModel } = props
+
   const messages = useMessages({ dictionary: dayViewMessages }).types
   const format = useFormat()
   const { summary } = viewModel

@@ -16,30 +16,36 @@ interface MakeTimeEntryProps {
   over: Partial<TimeEntry>
 }
 
-const makeTimeEntry = ({ over }: MakeTimeEntryProps): TimeEntry => ({
-  id: `e${++count}`,
-  finishedAt: null,
-  taskTypeId: 'task',
-  projectId: null,
-  title: 'PAY-1 Checkout',
-  link: null,
-  storyPoints: 3,
-  workDate: '2026-11-20',
-  startTime: null,
-  endTime: null,
-  durationMinutes: 60,
-  note: null,
-  overtimeMinutes: null,
-  overtimeNote: null,
-  estimateMinutes: null,
-  extensionMinutes: null,
-  extensionNote: null,
-  running: false,
-  paused: false,
-  startedAt: null,
-  createdAt: '2026-11-20T08:00:00Z',
-  ...over,
-})
+const makeTimeEntry = (props: MakeTimeEntryProps): TimeEntry => {
+  const { over } = props
+
+  const id = `e${++count}`
+
+  return {
+    id,
+    finishedAt: null,
+    taskTypeId: 'task',
+    projectId: null,
+    title: 'PAY-1 Checkout',
+    link: null,
+    storyPoints: 3,
+    workDate: '2026-11-20',
+    startTime: null,
+    endTime: null,
+    durationMinutes: 60,
+    note: null,
+    overtimeMinutes: null,
+    overtimeNote: null,
+    estimateMinutes: null,
+    extensionMinutes: null,
+    extensionNote: null,
+    running: false,
+    paused: false,
+    startedAt: null,
+    createdAt: '2026-11-20T08:00:00Z',
+    ...over,
+  }
+}
 
 interface BreakEntryProps {
   startTime: string
@@ -47,20 +53,23 @@ interface BreakEntryProps {
   minutes: number
 }
 
-const breakEntry = ({
-  startTime,
-  endTime,
-  minutes,
-}: BreakEntryProps): WorkBreak => ({
-  id: `b${++count}`,
-  workDate: '2026-11-20',
-  startTime,
-  endTime,
-  durationMinutes: minutes,
-  running: false,
-  startedAt: null,
-  resumeEntryId: null,
-})
+const breakEntry = (props: BreakEntryProps): WorkBreak => {
+  const { startTime, endTime, minutes } = props
+
+  const id = `b${++count}`
+
+  return {
+    id,
+    workDate: '2026-11-20',
+    startTime,
+    endTime,
+    durationMinutes: minutes,
+    running: false,
+    startedAt: null,
+    resumeEntryId: null,
+  }
+}
+
 const types = [
   {
     id: 'task',

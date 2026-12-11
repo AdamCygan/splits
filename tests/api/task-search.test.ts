@@ -30,7 +30,9 @@ describe('task search', () => {
       daysAgo: number
     }
 
-    const log = ({ title, link, daysAgo }: LogProps) => {
+    const log = (props: LogProps) => {
+      const { title, link, daysAgo } = props
+
       const isRequiredStoryPointsRequirement =
         task.storyPointsRequirement === 'required'
 
@@ -110,7 +112,9 @@ describe('task search', () => {
       daysAgo: number
     }
 
-    const log = ({ title, note, daysAgo }: LogParams) => {
+    const log = (props: LogParams) => {
+      const { title, note, daysAgo } = props
+
       const needsStoryPoints = task.storyPointsRequirement === 'required'
 
       const requiredStoryPoints = needsStoryPoints ? 3 : null

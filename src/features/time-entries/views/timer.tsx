@@ -218,7 +218,9 @@ interface PausedBarProps {
 }
 
 /** Nic nie działa, ale są wstrzymane zadania: „Wznów” albo „Gotowe” jednym kliknięciem. */
-function PausedBar({ paused }: PausedBarProps) {
+function PausedBar(props: PausedBarProps) {
+  const { paused } = props
+
   const messages = useMessages({ dictionary: entriesMessages })
   const format = useFormat()
   const types = useQuery(taskTypesQuery).data ?? []
@@ -305,7 +307,9 @@ interface RunningProgressProps {
 }
 
 /** „≈ 1,9 z 5 SP” na pasku timera: ile zadania już zrobione wg przepracowanego czasu. */
-function RunningProgress({ entry }: RunningProgressProps) {
+function RunningProgress(props: RunningProgressProps) {
+  const { entry } = props
+
   const messages = useMessages({ dictionary: entriesMessages }).progress
   const format = useFormat()
   const taskProgress = useTaskProgress({ entry })

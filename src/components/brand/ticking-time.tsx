@@ -9,7 +9,9 @@ export interface TickingTimeProps {
  * Czas HH:MM:SS. Font Timeblame ma cyfry proporcjonalne, więc każda cyfra
  * dostaje pole o stałej szerokości: tykający timer nie "skacze".
  */
-export function TickingTime({ seconds, className }: TickingTimeProps) {
+export function TickingTime(props: TickingTimeProps) {
+  const { seconds, className } = props
+
   const hours = Math.floor(seconds / 3600)
   const minutes = Math.floor((seconds % 3600) / 60)
   const secondsPart = seconds % 60

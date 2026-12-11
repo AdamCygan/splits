@@ -13,7 +13,9 @@ export interface LoginFormProps {
   redirectTo?: string
 }
 
-export function LoginForm({ redirectTo }: LoginFormProps) {
+export function LoginForm(props: LoginFormProps) {
+  const { redirectTo } = props
+
   const messages = useMessages({ dictionary: authMessages })
   const { form, formError } = useLogin({ redirectTo })
 
