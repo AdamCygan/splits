@@ -1,6 +1,6 @@
-import { entriesApi } from '../data/api'
+import { entriesApi } from '../data/client/api'
 import { useDataMutation } from '#/shared/data/mutations'
-import { entryKeys } from '../data/queries'
+import { entryKeys } from '#/features/time-entries/data/client/query-keys'
 
 export interface NoteUpdate {
   id: string

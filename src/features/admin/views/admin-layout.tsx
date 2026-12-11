@@ -4,10 +4,10 @@ import { useMessages } from '#/i18n/context'
 import { adminMessages } from '#/i18n/messages/admin'
 import { feedbackMessages } from '#/i18n/messages/feedback'
 import { fmt } from '#/i18n/format'
-import { adminFeedbackOpenQuery } from '#/features/feedback/data/queries'
+import { adminFeedbackOpenQuery } from '#/features/feedback/data/client/queries'
 import { failureOf } from '#/lib/api-client'
 import { TwoFactorRequired } from './two-factor-required'
-import { adminStatsQuery } from '../data/queries'
+import { adminStatsQuery } from '../data/client/queries'
 import { ErrorReason } from '#/shared/domain/error-reason'
 
 /**

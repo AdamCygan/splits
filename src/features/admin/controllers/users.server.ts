@@ -8,14 +8,14 @@ import {
   listInput,
   patchInput,
   deleteInput,
-} from '../data/users.server'
+} from '../data/server/users.server'
 import { Hono } from 'hono'
 import type { AppEnv } from '#/server/http/context'
 import { ApiError, invalid } from '#/server/http/errors'
 import { body, parse } from '#/server/http/inputs'
-import { isOwner } from '#/features/auth/data/repository.server'
-import { findUser } from '../data/shared.server'
-import { userFilterInput } from '../data/users-query.server'
+import { isOwner } from '#/features/auth/data/server/repository.server'
+import { findUser } from '../data/server/accounts.server'
+import { userFilterInput } from '../data/server/users-query.server'
 import { ErrorCode } from '#/shared/domain/error-code'
 import { isAdmin } from '#/shared/domain/roles'
 import { ErrorReason } from '#/shared/domain/error-reason'

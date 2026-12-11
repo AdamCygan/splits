@@ -1,5 +1,4 @@
-import { entriesApi } from '../data/api'
-import { entryKeys } from '../data/queries'
+import { entriesApi } from '../data/client/api'
 import type { TimeEntry } from '#/features/time-entries/data/dto'
 import { elapsedSeconds } from '#/features/time-entries/domain/entries'
 import { useFormat, useMessages } from '#/i18n/context'
@@ -8,6 +7,7 @@ import { entriesMessages } from '#/i18n/messages/entries'
 import { useDataMutation } from '#/shared/data/mutations'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { entryKeys } from '#/features/time-entries/data/client/query-keys'
 
 export interface ElapsedProps {
   entry: TimeEntry | null | undefined

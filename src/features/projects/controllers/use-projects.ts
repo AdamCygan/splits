@@ -6,11 +6,11 @@ import { appMessages } from '#/i18n/messages/app'
 import { settingsMessages } from '#/i18n/messages/settings'
 import { useArchive } from '#/shared/controllers/use-archive'
 import { useDataMutation } from '#/shared/data/mutations'
-import { keys } from '#/shared/data/query-keys'
 import { splitArchived } from '#/shared/domain/archive'
-import { projectsApi } from '../data/api'
+import { projectsApi } from '../data/client/api'
 import type { Project, ProjectInput } from '../data/dto'
-import { projectsQuery } from '../data/queries'
+import { projectsQuery } from '../data/client/queries'
+import { projectKeys } from '#/features/projects/data/client/query-keys'
 
 /** Archiwizacja projektu i czy plan Free pozwala dodać kolejny aktywny projekt. */
 export function useProjects() {
@@ -22,7 +22,7 @@ export function useProjects() {
   const archive = useArchive({
     setArchived: projectsApi.setArchived,
     options: {
-      invalidate: keys.projects,
+      invalidate: projectKeys.all,
       messages,
     },
   })
@@ -56,7 +56,7 @@ export function useSaveProject(props: SaveProjectOptions) {
       return request
     },
     options: {
-      invalidate: [keys.projects],
+      invalidate: [projectKeys.all],
       success: successMessage,
       onSuccess: onSaved,
     },

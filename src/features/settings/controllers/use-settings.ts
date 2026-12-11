@@ -1,4 +1,4 @@
-import { settingsQuery } from '../data/queries'
+import { settingsQuery } from '../data/client/queries'
 import { useQuery } from '@tanstack/react-query'
 
 /** Hook pomocniczy do innych sekcji: bieżące ustawienia (np. dni robocze dla sprintów). */

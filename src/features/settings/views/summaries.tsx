@@ -18,7 +18,7 @@ import {
 import { useI18n, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { settingsMessages } from '#/i18n/messages/settings'
-import { settingsQuery } from '../data/queries'
+import { settingsQuery } from '../data/client/queries'
 import { QueryView, SaveBar, SectionHeader, SettingsCard } from './ui'
 import { useUnsavedWarning } from '#/shared/controllers/use-unsaved-warning'
 import { useSaveSummaryTemplate } from '../controllers/use-save-settings'

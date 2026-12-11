@@ -1,10 +1,10 @@
-import { entriesApi } from '../data/api'
-import { entryKeys } from '../data/queries'
+import { entriesApi } from '../data/client/api'
 import type { TaskRef, TimeEntry } from '#/features/time-entries/data/dto'
 import { useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { entriesMessages } from '#/i18n/messages/entries'
 import { useDataMutation } from '#/shared/data/mutations'
+import { entryKeys } from '#/features/time-entries/data/client/query-keys'
 
 export interface RefOfProps {
   timeEntry: TimeEntry

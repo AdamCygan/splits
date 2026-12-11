@@ -2,14 +2,14 @@ import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { entriesMessages } from '#/i18n/messages/entries'
 import { useDataMutation } from '#/shared/data/mutations'
-import { entriesApi } from '../data/api'
+import { entriesApi } from '../data/client/api'
 import type {
   TaskRef,
   TaskUpdateInput,
   TimeEntry,
   TimeEntryInput,
 } from '../data/dto'
-import { entryKeys } from '../data/queries'
+import { entryKeys } from '#/features/time-entries/data/client/query-keys'
 
 export interface UpdateTaskOptions {
   task: TaskRef

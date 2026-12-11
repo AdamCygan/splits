@@ -7,13 +7,13 @@ import { Dialog, DialogContent, DialogSize } from '#/components/ui/dialog'
 import type { TaskType } from '#/features/task-types/data/dto'
 import type { TimeEntry } from '#/features/time-entries/data/dto'
 import { renderSummary, taskStats } from '#/features/tasks/domain/summary'
-import { settingsQuery } from '#/features/settings/data/queries'
+import { settingsQuery } from '#/features/settings/data/client/queries'
 import { useI18n, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { appMessages } from '#/i18n/messages/app'
 import { entriesMessages } from '#/i18n/messages/entries'
 import { defaultSummaryTemplate, summaryValues } from '../domain/summary'
-import { taskSessionsQuery } from '../data/queries'
+import { taskSessionsQuery } from '../data/client/queries'
 
 export interface SummaryDialogProps {
   entry: TimeEntry

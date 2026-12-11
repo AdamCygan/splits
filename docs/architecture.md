@@ -11,7 +11,7 @@ jako jeden obraz. Jeden język, jeden zestaw typów i jedno wdrożenie zamiast d
   Import jest dynamiczny, więc kod serwera (baza, hasła, tokeny) nie trafia do bundla przeglądarki.
 - Kod jest podzielony **per funkcja** (`src/features/<obszar>`), a w środku na warstwy — patrz
   „Warstwy funkcji” niżej. Trasy API to `controllers/routes.server.ts` (tylko HTTP: wejście,
-  ciasteczka, odpowiedź), zapytania i transakcje to `data/*.server.ts` (repozytoria Drizzle).
+  ciasteczka, odpowiedź), zapytania i transakcje to `data/server/*.server.ts` (repozytoria Drizzle).
 - Reguły biznesowe są w `domain/` każdej funkcji (wspólne w `src/shared/domain`) i **te same funkcje**
   sprawdzają formularz w przeglądarce i dane na serwerze (np. `validateEntry`, `validateScale`,
   `missingCadenceSprints`).
@@ -52,12 +52,15 @@ Każda funkcja (`account`, `auth`, `billing`, `time-entries`, `sprints`, `projec
 src/features/billing/
 ├── domain/        # plans.ts: plany, ceny, limity Free, enumy — czyste funkcje z testami
 ├── data/
-│   ├── dto.ts                 # typy DTO + schematy Zod odpowiedzi API (wspólne: klient i serwer)
-│   ├── api.ts                 # klient HTTP tej funkcji (billingApi)
-│   ├── queries.ts             # zapytania TanStack Query
-│   ├── repository.server.ts   # baza: zapytania i transakcje (Drizzle), Stripe
-│   ├── inputs.server.ts       # schematy wejścia API
-│   └── mappers.server.ts      # wiersz bazy → DTO
+│   ├── dto.ts                     # typy DTO + schematy Zod odpowiedzi API (wspólne: klient i serwer)
+│   ├── client/                    # kod przeglądarki
+│   │   ├── api.ts                 # klient HTTP tej funkcji (billingApi)
+│   │   ├── queries.ts             # zapytania TanStack Query
+│   │   └── query-keys.ts          # klucze TanStack Query (billingKeys) dla zapytań i mutacji
+│   └── server/                    # kod serwera (każdy plik *.server.ts)
+│       ├── repository.server.ts   # baza: zapytania i transakcje (Drizzle), Stripe
+│       ├── inputs.server.ts       # schematy wejścia API
+│       └── mappers.server.ts      # wiersz bazy → DTO
 ├── controllers/
 │   ├── use-billing.ts         # view-model: mutacje, przekierowania, stan ekranu
 │   └── routes.server.ts       # trasy Hono: parsowanie, limity, ciasteczka, odpowiedź
@@ -66,13 +69,14 @@ src/features/billing/
 
 Zależności idą w jedną stronę: `views → controllers → data / domain`. ESLint pilnuje granic:
 
-- widok nie importuje `data/api` ani `useDataMutation` (wywołania API i mutacje są w kontrolerach),
+- widok nie importuje `data/client/api` ani `useDataMutation` (wywołania API i mutacje są w kontrolerach),
+- `data/client/` nie importuje `data/server/`, a w `data/server/` są tylko pliki `*.server.ts`,
 - `domain/` nie importuje Reacta, sieci, kontrolerów ani widoków (wolno tylko typy z `data/dto`),
-- trasy (`controllers/*.server.ts`) nie importują Drizzle ani `#/server/db` — bazę obsługuje `data/`,
+- trasy (`controllers/*.server.ts`) nie importują Drizzle ani `#/server/db` — bazę obsługuje `data/server/`,
 - kod przeglądarki nie importuje `*.server.ts` ani `#/server/*`.
 
 Wspólne rzeczy bez jednej funkcji są w `src/shared` (`domain`: daty, liczby, tekst, CSV, markdown;
-`data`: pomocnicze HTTP, klucze zapytań, mutacje; `controllers`: archiwizacja, ostrzeżenie o zmianach).
+`data`: pomocnicze HTTP, mutacje; `controllers`: archiwizacja, ostrzeżenie o zmianach).
 `src/server` to platforma: aplikacja Hono, baza, middleware HTTP, e-mail, zadania w tle.
 
 Większe ekrany mają view-model (`use-x.ts` w `controllers/`), który zwraca jeden obiekt `vm`,

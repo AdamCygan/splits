@@ -11,7 +11,7 @@ import {
   workspaceCopyInput,
   workspaceCreateInput,
   workspaceInput,
-} from '../data/inputs.server'
+} from '../data/server/inputs.server'
 import {
   assertOwnWorkspace,
   copyToWorkspace,
@@ -21,7 +21,7 @@ import {
   reorderWorkspaces,
   updatePrefs,
   updateWorkspace,
-} from '../data/repository.server'
+} from '../data/server/repository.server'
 
 interface RememberProps {
   context: Parameters<typeof setCookie>[0]

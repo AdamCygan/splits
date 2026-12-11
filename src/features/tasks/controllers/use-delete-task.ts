@@ -1,10 +1,10 @@
-import { entriesApi } from '#/features/time-entries/data/api'
+import { entriesApi } from '#/features/time-entries/data/client/api'
 import type { TaskRef } from '#/features/time-entries/data/dto'
-import { entryKeys } from '#/features/time-entries/data/queries'
 import { useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { entriesMessages } from '#/i18n/messages/entries'
 import { useDataMutation } from '#/shared/data/mutations'
+import { entryKeys } from '#/features/time-entries/data/client/query-keys'
 
 export interface DeleteTaskOptions {
   /** Tylko sesje z tego dnia; null = całe zadanie z historii. */

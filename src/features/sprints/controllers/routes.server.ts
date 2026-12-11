@@ -4,12 +4,12 @@ import {
   inTargets,
   mirrored,
   removedEverywhere,
-} from '#/features/workspaces/data/sync.server'
+} from '#/features/workspaces/data/server/sync.server'
 import { scopeOf } from '#/server/http/scope'
 import { Hono } from 'hono'
 import type { AppEnv } from '#/server/http/context'
 import { body } from '#/server/http/inputs'
-import { cadenceInput, sprintInput } from '../data/inputs.server'
+import { cadenceInput, sprintInput } from '../data/server/inputs.server'
 import {
   createSprint,
   getCadenceFor,
@@ -18,7 +18,7 @@ import {
   removeSprint,
   saveCadence,
   updateSprint,
-} from '../data/repository.server'
+} from '../data/server/repository.server'
 
 export const sprintRoutes = new Hono<AppEnv>()
   .get('/cadence', async (context) =>

@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { resolveApply } from '../domain/workspaces'
 import type { ApplyKind, ApplyTarget } from '../domain/workspaces'
-import { workspacesQuery } from '../data/queries'
+import { workspacesQuery } from '../data/client/queries'
 import { ApplyPreference } from '#/shared/domain/apply'
 
 const ASK_EVENT = 'ph:apply-ask'

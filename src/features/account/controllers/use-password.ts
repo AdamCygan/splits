@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { accountApi } from '#/features/account/data/api'
+import { accountApi } from '#/features/account/data/client/api'
 import { passwordSchema } from '#/features/auth/domain/validation'
 import { useMessages } from '#/i18n/context'
 import { authMessages } from '#/i18n/messages/auth'

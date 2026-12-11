@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { getCurrentUser } from '#/features/auth/data/session'
+import { getCurrentUser } from '#/features/auth/data/client/session'
 
 interface SetupCache {
   key: string

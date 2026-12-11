@@ -5,7 +5,7 @@ import {
   useResumeTask,
   useStopTimer,
 } from '../controllers/use-timer'
-import { entriesQuery, pausedQuery, runningQuery } from '../data/queries'
+import { entriesQuery, pausedQuery, runningQuery } from '../data/client/queries'
 import { formatClock } from '../domain/clock'
 import { BreakBar } from './breaks'
 import { EditEntryDialog } from './edit-entry-dialog'
@@ -13,10 +13,10 @@ import { useTaskProgress } from '../controllers/use-task-progress'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '#/components/ui/button'
 import { useStartBreak } from '#/features/breaks/controllers/use-breaks'
-import { breakKeys, runningBreakQuery } from '#/features/breaks/data/queries'
+import { runningBreakQuery } from '#/features/breaks/data/client/queries'
 import { taskGroupKey } from '#/features/reports/domain/report'
-import { settingsQuery } from '#/features/settings/data/queries'
-import { taskTypesQuery } from '#/features/task-types/data/queries'
+import { settingsQuery } from '#/features/settings/data/client/queries'
+import { taskTypesQuery } from '#/features/task-types/data/client/queries'
 import type { TimeEntry } from '#/features/time-entries/data/dto'
 import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
@@ -25,6 +25,7 @@ import { cn } from '#/lib/utils'
 import { todayIn } from '#/shared/domain/dates'
 import { Check, Coffee, Pause, Pencil, Play, Square } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { breakKeys } from '#/features/breaks/data/client/query-keys'
 
 /**
  * Pasek timera na każdej stronie panelu. Gdy timer działa: licznik, „Wstrzymaj” i „Stop”,

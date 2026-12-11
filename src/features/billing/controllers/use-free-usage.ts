@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { projectsQuery } from '#/features/projects/data/queries'
-import { statusesQuery } from '#/features/task-statuses/data/queries'
-import { taskTypesQuery } from '#/features/task-types/data/queries'
-import { templatesQuery } from '#/features/templates/data/queries'
+import { projectsQuery } from '#/features/projects/data/client/queries'
+import { statusesQuery } from '#/features/task-statuses/data/client/queries'
+import { taskTypesQuery } from '#/features/task-types/data/client/queries'
+import { templatesQuery } from '#/features/templates/data/client/queries'
 import { splitArchived } from '#/shared/domain/archive'
 import { freeUsage } from '../domain/plans'
 

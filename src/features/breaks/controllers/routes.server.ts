@@ -7,11 +7,11 @@ import {
   addBreak,
   removeBreak,
   updateBreak,
-} from '../data/repository.server'
+} from '../data/server/repository.server'
 import { Hono } from 'hono'
 import type { AppEnv } from '#/server/http/context'
 import { body, dateQuery, parse } from '#/server/http/inputs'
-import { breakEndInput, breakInput } from '../data/inputs.server'
+import { breakEndInput, breakInput } from '../data/server/inputs.server'
 
 export const breakRoutes = new Hono<AppEnv>()
   /** Przerwy z dnia (?date=), od najwcześniejszej. */

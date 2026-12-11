@@ -22,7 +22,7 @@ import { fmt, formatDate } from '#/i18n/format'
 import { appMessages } from '#/i18n/messages/app'
 import { settingsMessages } from '#/i18n/messages/settings'
 import { describeDevice } from '#/lib/user-agent'
-import { meQuery, securityQuery } from '../data/queries'
+import { meQuery, securityQuery } from '../data/client/queries'
 import { mutationFieldError } from '#/shared/data/mutations'
 import {
   useDevices,

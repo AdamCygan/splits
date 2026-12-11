@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { encryptSecret, newTotpSecret } from '#/features/auth/data/totp.server'
+import {
+  encryptSecret,
+  newTotpSecret,
+} from '#/features/auth/data/server/totp.server'
 import { database } from './db/client'
 import { subscriptions, users } from './db/schema'
 import { outbox } from './email'
@@ -15,7 +18,7 @@ import {
 import {
   createAccount,
   openSession,
-} from '#/features/auth/data/repository.server'
+} from '#/features/auth/data/server/repository.server'
 import { Role, withRole } from '#/shared/domain/roles'
 import { PlanCode } from '#/features/auth/data/dto'
 import { Locale } from '#/i18n/config'

@@ -5,8 +5,8 @@ import {
   REFRESH_COOKIE,
   REFRESH_COOKIE_PATH,
   REFRESH_TOKEN_DAYS,
-} from '../data/tokens.server'
-import type { OpenedSession } from '../data/repository.server'
+} from '../data/server/tokens.server'
+import type { OpenedSession } from '../data/server/repository.server'
 import { serverEnv } from '#/server/env'
 import { clientIp } from '#/server/http/client-ip'
 import type { Context } from 'hono'

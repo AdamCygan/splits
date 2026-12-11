@@ -1,6 +1,6 @@
-import { authApi } from '../data/api'
+import { authApi } from '../data/client/api'
 import type { ApiFailure } from '#/lib/api-client'
-import { refreshSession } from '../data/session'
+import { refreshSession } from '../data/client/session'
 import type { EmailConfirmationKind } from '#/features/auth/data/dto'
 
 /** Stan potwierdzania adresu poza samym wynikiem (EmailConfirmationKind). */

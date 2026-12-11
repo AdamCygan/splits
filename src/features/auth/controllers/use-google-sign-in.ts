@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { authApi } from '../data/api'
+import { authApi } from '../data/client/api'
 
 /** Czy serwer ma skonfigurowane logowanie Google (GOOGLE_CLIENT_ID i GOOGLE_CLIENT_SECRET). */
 export function useGoogleAvailable() {

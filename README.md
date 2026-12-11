@@ -28,11 +28,12 @@ time-tracker/
 │   ├── routes/                 # routing plikowy: _marketing, _auth, app/, api/v1/$ (całe API)
 │   ├── features/<obszar>/      # każda funkcja w warstwach (clean architecture):
 │   │   ├── domain/             #   czyste reguły, enumy, walidacje (bez Reacta i sieci, z testami)
-│   │   ├── data/               #   dto.ts (typy + Zod), api.ts (klient), queries.ts,
-│   │   │                       #   *.server.ts: repozytoria (Drizzle, transakcje), wejścia, mapery
+│   │   ├── data/               #   dto.ts (typy + Zod),
+│   │   │                       #   client/: api.ts, queries.ts, query-keys.ts (TanStack Query),
+│   │   │                       #   server/: *.server.ts (repozytoria Drizzle, wejścia, mapery)
 │   │   ├── controllers/        #   use-*.ts (view-modele), routes.server.ts (trasy Hono)
 │   │   └── views/              #   komponenty React: tylko wyświetlanie
-│   ├── shared/                 # wspólne: domain (daty, liczby, CSV), data (HTTP, klucze, mutacje)
+│   ├── shared/                 # wspólne: domain (daty, liczby, CSV), data (HTTP, mutacje)
 │   ├── server/                 # platforma serwera: app.ts (Hono), db/, http/, e-mail, zadania
 │   ├── i18n/messages/          # teksty EN/PL
 │   └── config/                 # site.ts (marka), legal.ts (dane do regulaminu)

@@ -6,10 +6,10 @@ import {
   markSetupStep,
   SetupStep,
 } from '#/features/settings/controllers/setup-progress'
-import { keys } from '#/shared/data/query-keys'
-import { sprintsApi } from '../data/api'
+import { sprintsApi } from '../data/client/api'
 import type { Sprint, SprintInput } from '../data/dto'
 import { ApplyKind } from '#/features/workspaces/domain/workspaces'
+import { sprintKeys } from '#/features/sprints/data/client/query-keys'
 
 /** Zapis kadencji sprintów (albo jej wyłączenie, gdy null). */
 export function useSaveCadence() {
@@ -20,7 +20,7 @@ export function useSaveCadence() {
     kind: ApplyKind.Sprints,
     callback: sprintsApi.setCadence,
     options: {
-      invalidate: [keys.cadence, keys.sprints],
+      invalidate: [sprintKeys.cadence, sprintKeys.all],
       success: (result) => {
         const savedLabel = result ? messages.scheduleSaved : app.status.saved
 
@@ -45,7 +45,7 @@ export function useRemoveSprint(props: RemoveSprintProps) {
     kind: ApplyKind.Sprints,
     callback: (id: string, apply) => sprintsApi.remove(id, apply),
     options: {
-      invalidate: [keys.sprints],
+      invalidate: [sprintKeys.all],
       success: messages.deleted,
       onSuccess: onRemoved,
     },
@@ -77,7 +77,7 @@ export function useSaveSprint(props: SaveSprintOptions) {
       return request
     },
     options: {
-      invalidate: [keys.sprints],
+      invalidate: [sprintKeys.all],
       success: successMessage,
       onSuccess: onSaved,
     },

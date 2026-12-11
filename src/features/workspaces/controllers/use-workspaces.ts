@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { appApi } from '#/features/app/data/api'
-import { primeCache } from '#/features/app/data/bootstrap'
-import { useCurrentUser } from '#/features/auth/data/session'
+import { appApi } from '#/features/app/data/client/api'
+import { primeCache } from '#/features/app/data/client/bootstrap'
+import { useCurrentUser } from '#/features/auth/data/client/session'
 import { FREE_LIMITS, hasProAccess } from '#/features/billing/domain/plans'
-import { settingsQuery } from '#/features/settings/data/queries'
+import { settingsQuery } from '#/features/settings/data/client/queries'
 import { useI18n, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { workspacesMessages } from '#/i18n/messages/workspaces'
@@ -14,7 +14,7 @@ import { unwrap } from '#/lib/api-client'
 import { useErrorText } from '#/lib/use-error-text'
 import { useDataMutation } from '#/shared/data/mutations'
 import { todayIn } from '#/shared/domain/dates'
-import { workspacesApi } from '../data/api'
+import { workspacesApi } from '../data/client/api'
 import type {
   Workspace,
   WorkspaceCreateInput,
@@ -22,12 +22,8 @@ import type {
   WorkspacePrefs,
   WorkspaceState,
 } from '../data/dto'
-import {
-  runningElsewhereQuery,
-  workspaceKeys,
-  workspacesQuery,
-} from '../data/queries'
-import { runningQuery } from '#/features/time-entries/data/queries'
+import { runningElsewhereQuery, workspacesQuery } from '../data/client/queries'
+import { runningQuery } from '#/features/time-entries/data/client/queries'
 import {
   shouldAskToday,
   workspaceForDigit,
@@ -35,6 +31,7 @@ import {
   workspaceShortcut,
 } from '../domain/workspaces'
 import type { CopyKind } from '../domain/workspaces'
+import { workspaceKeys } from '#/features/workspaces/data/client/query-keys'
 
 /** Klucze, które przeżywają zmianę przestrzeni (konto i sam start panelu). */
 const KEEP = new Set(['me', 'bootstrap', 'workspaces'])

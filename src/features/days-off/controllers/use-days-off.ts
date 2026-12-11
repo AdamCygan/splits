@@ -1,10 +1,10 @@
 import { useApplyMutation } from '#/features/workspaces/controllers/use-apply-mutation'
 import { useFormat, useMessages } from '#/i18n/context'
 import { daysOffMessages } from '#/i18n/messages/days-off'
-import { keys } from '#/shared/data/query-keys'
-import { daysOffApi } from '../data/api'
+import { daysOffApi } from '../data/client/api'
 import type { DayOff, DayOffInput } from '../data/dto'
 import { ApplyKind } from '#/features/workspaces/domain/workspaces'
+import { dayOffKeys } from '#/features/days-off/data/client/query-keys'
 
 export interface DateRange {
   from: string
@@ -41,7 +41,7 @@ export function useSaveDaysOff(props: SaveDaysOffOptions) {
       return daysOffApi.set(input, apply)
     },
     options: {
-      invalidate: [keys.daysOff],
+      invalidate: [dayOffKeys.all],
       success: (saved: Array<DayOff>) => {
         const noSaved = saved.length === 0
 
@@ -69,6 +69,6 @@ export function useRemoveDaysOff(props: RemoveDaysOffOptions) {
     kind: ApplyKind.DaysOff,
     callback: (range: DateRange, apply) =>
       daysOffApi.remove(range.from, range.to, apply),
-    options: { invalidate: [keys.daysOff], success, onSuccess: onRemoved },
+    options: { invalidate: [dayOffKeys.all], success, onSuccess: onRemoved },
   })
 }

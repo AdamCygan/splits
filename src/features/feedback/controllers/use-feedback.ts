@@ -6,10 +6,10 @@ import { feedbackMessages } from '#/i18n/messages/feedback'
 import { success } from '#/lib/result'
 import { useDataMutation } from '#/shared/data/mutations'
 import type { FeedbackInput } from '../data/dto'
-import { feedbackApi } from '../data/api'
+import { feedbackApi } from '../data/client/api'
 import { SCREENSHOT_LIMITS } from '../domain/screenshot'
 import { compressScreenshot } from './compress-screenshot'
-import { feedbackKeys, myFeedbackQuery } from '../data/queries'
+import { myFeedbackQuery } from '../data/client/queries'
 import {
   browserLabel,
   feedbackMessageError,
@@ -17,6 +17,7 @@ import {
   feedbackUserAgent,
 } from '../domain/feedback'
 import type { FeedbackKind } from '../domain/feedback'
+import { feedbackKeys } from '#/features/feedback/data/client/query-keys'
 
 export interface FeedbackFormOptions {
   initialKind: FeedbackKind

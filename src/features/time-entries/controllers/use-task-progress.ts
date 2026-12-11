@@ -1,7 +1,7 @@
-import { entriesApi } from '../data/api'
-import { taskQueryKey } from '../data/queries'
+import { entriesApi } from '../data/client/api'
+import { taskQueryKey } from '../data/client/queries'
 import { useQuery } from '@tanstack/react-query'
-import { scaleQuery } from '#/features/story-points/data/queries'
+import { scaleQuery } from '#/features/story-points/data/client/queries'
 import {
   earnedPoints,
   taskBudget,

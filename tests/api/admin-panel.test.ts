@@ -5,8 +5,8 @@ import type Stripe from 'stripe'
 import {
   encryptSecret,
   newTotpSecret,
-} from '../../src/features/auth/data/totp.server'
-import { setStripeClient } from '../../src/features/billing/data/stripe.server'
+} from '../../src/features/auth/data/server/totp.server'
+import { setStripeClient } from '../../src/features/billing/data/server/stripe.server'
 import { database } from '#/server/db/client'
 import { payments, subscriptions, users } from '#/server/db/schema'
 import { outbox } from '#/server/email'

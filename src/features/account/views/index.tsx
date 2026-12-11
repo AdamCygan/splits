@@ -1,6 +1,6 @@
 import { useMessages } from '#/i18n/context'
 import { settingsMessages } from '#/i18n/messages/settings'
-import { meQuery } from '../data/queries'
+import { meQuery } from '../data/client/queries'
 import {
   DemoNotice,
   QueryView,

@@ -4,7 +4,7 @@ import { eq, sql } from 'drizzle-orm'
 import {
   planForPrice,
   setStripeClient,
-} from '../../src/features/billing/data/stripe.server'
+} from '../../src/features/billing/data/server/stripe.server'
 import { database } from '#/server/db/client'
 import { payments, users } from '#/server/db/schema'
 import { client, lastDeleteCode, registered } from './helpers'

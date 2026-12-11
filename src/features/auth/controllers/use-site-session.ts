@@ -4,7 +4,7 @@ import {
   signOut,
   useCurrentUser,
   wasSignedInHere,
-} from '#/features/auth/data/session'
+} from '#/features/auth/data/client/session'
 
 /**
  * Sesja na stronie publicznej: pytamy serwer tylko w przeglądarce, która była zalogowana

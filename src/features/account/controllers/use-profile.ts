@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { accountApi } from '#/features/account/data/api'
+import { accountApi } from '#/features/account/data/client/api'
 import type { ProfileInput } from '#/features/account/data/dto'
 import type { User } from '#/features/auth/data/dto'
-import { setCurrentUser } from '#/features/auth/data/session'
+import { setCurrentUser } from '#/features/auth/data/client/session'
 import { useMessages } from '#/i18n/context'
 import { settingsMessages } from '#/i18n/messages/settings'
-import { keys } from '#/shared/data/query-keys'
 import { mutationFieldError, useDataMutation } from '#/shared/data/mutations'
 import { useUnsavedWarning } from '#/shared/controllers/use-unsaved-warning'
 import { isDisplayName } from '../domain/account-forms'
+import { accountKeys } from '#/features/account/data/client/query-keys'
 
 export interface ProfileViewModelProps {
   user: User
@@ -25,7 +25,7 @@ export function useProfileViewModel(props: ProfileViewModelProps) {
   const save = useDataMutation({
     callback: (input: ProfileInput) => accountApi.updateProfile(input),
     options: {
-      invalidate: [keys.me],
+      invalidate: [accountKeys.me],
       success: messages.profileSaved,
       onSuccess: (updated) => {
         setCurrentUser({ user: updated })

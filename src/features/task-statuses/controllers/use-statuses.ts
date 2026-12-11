@@ -7,11 +7,11 @@ import { appMessages } from '#/i18n/messages/app'
 import { settingsMessages } from '#/i18n/messages/settings'
 import { useApplyArchive } from '#/features/workspaces/controllers/use-apply-archive'
 import { useDataMutation } from '#/shared/data/mutations'
-import { keys } from '#/shared/data/query-keys'
-import { statusesApi } from '../data/api'
+import { statusesApi } from '../data/client/api'
 import type { TaskStatus, TaskStatusInput } from '../data/dto'
 import { ApplyKind } from '#/features/workspaces/domain/workspaces'
 import type { Named } from '#/shared/domain/named'
+import { taskStatusKeys } from '#/features/task-statuses/data/client/query-keys'
 
 export interface StatusesProps {
   activeCount: number
@@ -24,13 +24,13 @@ export function useStatuses(props: StatusesProps) {
   const messages = useMessages({ dictionary: settingsMessages }).statuses
   const reorder = useDataMutation({
     callback: (ids: Array<string>) => statusesApi.reorder(ids),
-    options: { invalidate: [keys.statuses] },
+    options: { invalidate: [taskStatusKeys.all] },
   })
   const makeDefault = useApplyMutation({
     kind: ApplyKind.Statuses,
     callback: ({ id }: Named, apply) => statusesApi.setDefault(id, apply),
     options: {
-      invalidate: [keys.statuses],
+      invalidate: [taskStatusKeys.all],
       success: (_result, status) =>
         fmt({
           template: messages.defaultSet,
@@ -42,7 +42,7 @@ export function useStatuses(props: StatusesProps) {
     kind: ApplyKind.Statuses,
     setArchived: statusesApi.setArchived,
     options: {
-      invalidate: keys.statuses,
+      invalidate: taskStatusKeys.all,
       messages,
     },
   })
@@ -76,7 +76,7 @@ export function useSaveStatus(props: SaveStatusOptions) {
       return request
     },
     options: {
-      invalidate: [keys.statuses],
+      invalidate: [taskStatusKeys.all],
       success: successMessage,
       onSuccess: onSaved,
     },

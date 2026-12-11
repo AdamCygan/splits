@@ -2,12 +2,12 @@ import {
   MirrorKind,
   applyOf,
   mirrored,
-} from '#/features/workspaces/data/sync.server'
+} from '#/features/workspaces/data/server/sync.server'
 import { scopeOf } from '#/server/http/scope'
 import { Hono } from 'hono'
 import type { AppEnv } from '#/server/http/context'
 import { body, idsInput } from '#/server/http/inputs'
-import { statusInput } from '../data/inputs.server'
+import { statusInput } from '../data/server/inputs.server'
 import {
   createStatus,
   getStatuses,
@@ -15,7 +15,7 @@ import {
   setDefaultStatus,
   setStatusArchived,
   updateStatus,
-} from '../data/repository.server'
+} from '../data/server/repository.server'
 
 export const statusRoutes = new Hono<AppEnv>()
   .get('/', async (context) =>

@@ -8,14 +8,17 @@ import {
   adminFeedbackChangeInput,
   adminFeedbackFilterInput,
   feedbackInput,
-} from '../data/inputs.server'
+} from '../data/server/inputs.server'
 import {
   createFeedback,
   listFeedback,
   listMyFeedback,
   updateFeedback,
-} from '../data/repository.server'
-import { addScreenshot, readScreenshot } from '../data/screenshots.server'
+} from '../data/server/repository.server'
+import {
+  addScreenshot,
+  readScreenshot,
+} from '../data/server/screenshots.server'
 
 /**
  * Obraz zrzutu: typ ustalony przy zapisie z bajtów. Nagłówki API (CSP z sandboxem, nosniff)

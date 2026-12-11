@@ -3,7 +3,7 @@ import type { FormEvent, KeyboardEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { selectable } from '#/shared/domain/archive'
-import { entriesApi } from '../data/api'
+import { entriesApi } from '../data/client/api'
 import type { TaskType } from '#/features/task-types/data/dto'
 import type {
   TimeEntry,
@@ -21,16 +21,15 @@ import type { EntryIssue } from '#/features/time-entries/domain/entries'
 import { extractTaskKey } from '#/features/task-types/domain/rules'
 import { suggestPoints } from '#/features/story-points/domain/sp-scale'
 import { mutationFieldError, useDataMutation } from '#/shared/data/mutations'
-import { projectsQuery } from '#/features/projects/data/queries'
-import { scaleQuery } from '#/features/story-points/data/queries'
-import { settingsQuery } from '#/features/settings/data/queries'
-import { taskTypesQuery } from '#/features/task-types/data/queries'
+import { projectsQuery } from '#/features/projects/data/client/queries'
+import { scaleQuery } from '#/features/story-points/data/client/queries'
+import { settingsQuery } from '#/features/settings/data/client/queries'
+import { taskTypesQuery } from '#/features/task-types/data/client/queries'
 import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import type { SavedEntry } from '../data/dto'
 import type { R } from '#/shared/data/http'
 import { entriesMessages } from '#/i18n/messages/entries'
-import { entryKeys } from '../data/queries'
 import {
   afterSave,
   afterTimerStart,
@@ -49,6 +48,7 @@ import {
 } from '../domain/entry-form'
 import type { Draft, DraftMode, EntryPrefill } from '../domain/entry-form'
 import { TimeInputMode } from '#/features/settings/data/dto'
+import { entryKeys } from '#/features/time-entries/data/client/query-keys'
 
 export interface EntryFormProps {
   workDate: string

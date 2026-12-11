@@ -3,13 +3,14 @@ import { useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { feedbackMessages } from '#/i18n/messages/feedback'
 import { useDataMutation } from '#/shared/data/mutations'
-import { feedbackApi } from '../data/api'
+import { feedbackApi } from '../data/client/api'
 import type {
   AdminFeedback,
   AdminFeedbackChange,
   AdminFeedbackFilter,
 } from '../data/dto'
-import { adminFeedbackQuery, feedbackKeys } from '../data/queries'
+import { adminFeedbackQuery } from '../data/client/queries'
+import { feedbackKeys } from '#/features/feedback/data/client/query-keys'
 
 export interface FeedbackInboxOptions {
   /** Filtry z adresu strony. */

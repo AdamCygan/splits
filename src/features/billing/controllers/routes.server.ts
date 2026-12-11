@@ -7,15 +7,15 @@ import {
   openPortal,
   checkoutInput,
   syncInput,
-} from '../data/repository.server'
+} from '../data/server/repository.server'
 import { serverEnv } from '#/server/env'
-import { stripe } from '../data/stripe.server'
+import { stripe } from '../data/server/stripe.server'
 import type Stripe from 'stripe'
 import { Hono } from 'hono'
 import type { AppEnv } from '#/server/http/context'
 import { ApiError } from '#/server/http/errors'
 import { body } from '#/server/http/inputs'
-import { currentUser } from '#/features/account/data/repository.server'
+import { currentUser } from '#/features/account/data/server/repository.server'
 import { ErrorCode } from '#/shared/domain/error-code'
 import { ErrorReason } from '#/shared/domain/error-reason'
 

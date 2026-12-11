@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { currentStep, totpAt } from '../../src/features/auth/data/totp.server'
+import {
+  currentStep,
+  totpAt,
+} from '../../src/features/auth/data/server/totp.server'
 import { outbox } from '#/server/email'
 import { serverEnv } from '#/server/env'
 import {

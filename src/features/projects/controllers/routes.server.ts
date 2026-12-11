@@ -2,13 +2,13 @@ import { scopeOf } from '#/server/http/scope'
 import { Hono } from 'hono'
 import type { AppEnv } from '#/server/http/context'
 import { body } from '#/server/http/inputs'
-import { projectInput } from '../data/inputs.server'
+import { projectInput } from '../data/server/inputs.server'
 import {
   createProject,
   listProjects,
   setProjectArchived,
   updateProject,
-} from '../data/repository.server'
+} from '../data/server/repository.server'
 
 export const projectRoutes = new Hono<AppEnv>()
   .get('/', async (context) =>

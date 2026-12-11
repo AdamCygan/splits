@@ -1,11 +1,11 @@
-import { applyOf } from '#/features/workspaces/data/sync.server'
-import { targetIds } from '#/features/workspaces/data/repository.server'
+import { applyOf } from '#/features/workspaces/data/server/sync.server'
+import { targetIds } from '#/features/workspaces/data/server/repository.server'
 import { scopeOf } from '#/server/http/scope'
 import { Hono } from 'hono'
 import type { AppEnv } from '#/server/http/context'
 import { body } from '#/server/http/inputs'
-import { settingsInput } from '../data/inputs.server'
-import { getSettings, updateSettings } from '../data/repository.server'
+import { settingsInput } from '../data/server/inputs.server'
+import { getSettings, updateSettings } from '../data/server/repository.server'
 
 export const settingsRoutes = new Hono<AppEnv>()
   .get('/', async (context) =>

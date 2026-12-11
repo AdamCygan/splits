@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { invoicesQuery } from '#/features/billing/data/queries'
-import { billingQuery } from '../data/queries'
+import { invoicesQuery } from '#/features/billing/data/client/queries'
+import { billingQuery } from '../data/client/queries'
 
 export interface InvoicesViewModelProps {
   isDemo: boolean

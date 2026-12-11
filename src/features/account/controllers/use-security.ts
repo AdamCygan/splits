@@ -3,11 +3,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useMessages } from '#/i18n/context'
 import { settingsMessages } from '#/i18n/messages/settings'
 import { useDataMutation } from '#/shared/data/mutations'
-import { keys } from '#/shared/data/query-keys'
-import { accountApi } from '../data/api'
+import { accountApi } from '../data/client/api'
 import type { IdentityInput } from '../data/dto'
-import { sessionsQuery } from '../data/queries'
+import { sessionsQuery } from '../data/client/queries'
 import type { TwoFactorSetup } from '#/features/account/data/dto'
+import { accountKeys } from '#/features/account/data/client/query-keys'
 
 export interface TwoFactorActionsOptions {
   /** Po wyłączeniu 2FA albo wygenerowaniu kodów (czyszczenie formularza). */
@@ -25,7 +25,7 @@ export function useTwoFactorActions(props: TwoFactorActionsOptions) {
     callback: (identity: IdentityInput) =>
       accountApi.twoFactorDisable(identity),
     options: {
-      invalidate: [keys.security],
+      invalidate: [accountKeys.security],
       success: messages.disabled,
       onSuccess: onDone,
     },
@@ -34,7 +34,7 @@ export function useTwoFactorActions(props: TwoFactorActionsOptions) {
     callback: (identity: IdentityInput) =>
       accountApi.newRecoveryCodes(identity),
     options: {
-      invalidate: [keys.security],
+      invalidate: [accountKeys.security],
       onSuccess: (result) => {
         onDone()
         onNewCodes(result.recoveryCodes)
@@ -85,7 +85,7 @@ export function useTwoFactorSetup(props: TwoFactorSetupOptions) {
       })
     },
     options: {
-      invalidate: [keys.security, keys.sessions],
+      invalidate: [accountKeys.security, accountKeys.sessions],
       success: messages.enabled,
       onSuccess: (result) => onEnabled(result.recoveryCodes),
     },
@@ -115,14 +115,14 @@ export function useDevices() {
   const revoke = useDataMutation({
     callback: (id: string) => accountApi.revokeSession(id),
     options: {
-      invalidate: [keys.sessions],
+      invalidate: [accountKeys.sessions],
       success: messages.signedOut,
     },
   })
   const others = useDataMutation({
     callback: () => accountApi.revokeOtherSessions(),
     options: {
-      invalidate: [keys.sessions],
+      invalidate: [accountKeys.sessions],
       success: messages.othersSignedOut,
     },
   })

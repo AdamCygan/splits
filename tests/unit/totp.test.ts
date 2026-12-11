@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeSessions } from '../../src/features/auth/data/sessions.server'
+import { activeSessions } from '../../src/features/auth/data/server/sessions.server'
 import {
   base32Decode,
   base32Encode,
@@ -9,7 +9,7 @@ import {
   newRecoveryCodes,
   totpAt,
   verifyTotp,
-} from '../../src/features/auth/data/totp.server'
+} from '../../src/features/auth/data/server/totp.server'
 
 // Wektor testowy z RFC 6238 (SHA-1): sekret "12345678901234567890".
 const SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'

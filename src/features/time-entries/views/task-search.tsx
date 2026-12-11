@@ -11,13 +11,13 @@ import type {
   TaskSearchResult,
   TimeEntry,
 } from '#/features/time-entries/data/dto'
-import { taskTypesQuery } from '#/features/task-types/data/queries'
+import { taskTypesQuery } from '#/features/task-types/data/client/queries'
 import { useFormat, useI18n, useMessages } from '#/i18n/context'
 import { fmt, formatDate } from '#/i18n/format'
 import { entriesMessages } from '#/i18n/messages/entries'
 import { cn } from '#/lib/utils'
 import { useResumeTask } from '../controllers/use-timer'
-import { taskSearchQuery } from '../data/queries'
+import { taskSearchQuery } from '../data/client/queries'
 
 export interface TaskSearchProps {
   isToday: boolean

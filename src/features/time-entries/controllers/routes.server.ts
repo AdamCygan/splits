@@ -20,7 +20,7 @@ import {
   updateNote,
   updateEntry,
   deleteEntry,
-} from '../data/repository.server'
+} from '../data/server/repository.server'
 import { Hono } from 'hono'
 import type { TimeEntryInput } from '#/features/time-entries/data/dto'
 import {
@@ -39,7 +39,7 @@ import {
   noteInput,
   taskFinishInput,
   timerInput,
-} from '../data/inputs.server'
+} from '../data/server/inputs.server'
 
 export const entryRoutes = new Hono<AppEnv>()
   .get('/', async (context) => {

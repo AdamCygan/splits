@@ -23,7 +23,7 @@ import { fmt } from '#/i18n/format'
 import { appMessages } from '#/i18n/messages/app'
 import { settingsMessages } from '#/i18n/messages/settings'
 import { mutationFieldError } from '#/shared/data/mutations'
-import { statusesQuery } from '../data/queries'
+import { statusesQuery } from '../data/client/queries'
 import { usePalette, withCurrent } from '#/features/settings/domain/palette'
 import {
   QueryView,

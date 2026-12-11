@@ -1,5 +1,5 @@
 import { useSaveWorkday } from '../controllers/use-save-settings'
-import { settingsQuery } from '../data/queries'
+import { settingsQuery } from '../data/client/queries'
 import { BREAK_OPTIONS, timeZones, toDraft } from '../domain/workday-draft'
 import type { Draft } from '../domain/workday-draft'
 import { QueryView, SaveBar, SectionHeader, SettingsCard } from './ui'

@@ -2,7 +2,7 @@ import { useMessages } from '#/i18n/context'
 import { panelMessages } from '#/i18n/messages/panel'
 import { downloadFile } from '#/lib/download'
 import { useDataMutation } from '#/shared/data/mutations'
-import { accountApi } from '../data/api'
+import { accountApi } from '../data/client/api'
 
 export interface ExportFileNameProps {
   now?: Date

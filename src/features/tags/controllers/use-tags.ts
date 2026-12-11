@@ -2,10 +2,10 @@ import { useApplyMutation } from '#/features/workspaces/controllers/use-apply-mu
 import { useMessages } from '#/i18n/context'
 import { appMessages } from '#/i18n/messages/app'
 import { settingsMessages } from '#/i18n/messages/settings'
-import { keys } from '#/shared/data/query-keys'
-import { tagsApi } from '../data/api'
+import { tagsApi } from '../data/client/api'
 import type { Tag, TagInput } from '../data/dto'
 import { ApplyKind } from '#/features/workspaces/domain/workspaces'
+import { tagKeys } from '#/features/tags/data/client/query-keys'
 
 export interface TagActionsOptions {
   onCreated: () => void
@@ -21,7 +21,7 @@ export function useTagActions(props: TagActionsOptions) {
     kind: ApplyKind.Tags,
     callback: (input: TagInput, apply) => tagsApi.create(input, apply),
     options: {
-      invalidate: [keys.tags],
+      invalidate: [tagKeys.all],
       success: messages.tagCreated,
       onSuccess: onCreated,
     },
@@ -30,7 +30,7 @@ export function useTagActions(props: TagActionsOptions) {
     kind: ApplyKind.Tags,
     callback: (id: string, apply) => tagsApi.remove(id, apply),
     options: {
-      invalidate: [keys.tags],
+      invalidate: [tagKeys.all],
       success: messages.tagDeleted,
       onSuccess: onRemoved,
     },
@@ -54,7 +54,7 @@ export function useSaveTag(props: SaveTagOptions) {
     kind: ApplyKind.Tags,
     callback: (input: TagInput, apply) => tagsApi.update(tag.id, input, apply),
     options: {
-      invalidate: [keys.tags],
+      invalidate: [tagKeys.all],
       success: app.status.saved,
       onSuccess: onSaved,
     },

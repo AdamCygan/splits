@@ -2,10 +2,10 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { adminApi } from '../data/api'
+import { adminApi } from '../data/client/api'
 import type { AdminUserChange } from '#/features/admin/data/dto'
 import { PlanCode } from '#/features/auth/data/dto'
-import { useCurrentUser } from '#/features/auth/data/session'
+import { useCurrentUser } from '#/features/auth/data/client/session'
 import { mutationFieldError, useDataMutation } from '#/shared/data/mutations'
 import { useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
@@ -15,12 +15,12 @@ import { pageCount } from '../domain/filters'
 import {
   adminActionsQuery,
   adminInvoicesQuery,
-  adminKeys,
   adminUserQuery,
-} from '../data/queries'
+} from '../data/client/queries'
 import { Role, isAdmin, withRole } from '#/shared/domain/roles'
 import type { UserDialog } from '#/features/admin/domain/admin'
 import { PLAN_NAMES } from '#/features/billing/domain/plans'
+import { adminKeys } from '#/features/admin/data/client/query-keys'
 
 /** Okno potwierdzenia na stronie konta (jedno naraz). */
 /** Najmniejsza długość powodu wyłączenia 2FA (jak na serwerze). */

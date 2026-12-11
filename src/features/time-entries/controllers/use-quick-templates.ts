@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { entriesApi } from '../data/api'
+import { entriesApi } from '../data/client/api'
 import type { QuickTemplate } from '#/features/templates/data/dto'
 import { nowTimeIn } from '#/shared/domain/dates'
 import type { ScheduledMeeting } from '#/features/templates/domain/schedule'
@@ -12,17 +12,18 @@ import {
   TemplatePlanKind,
 } from '#/features/templates/domain/templates'
 import type { TemplateChoice } from '#/features/templates/domain/templates'
-import { projectsQuery } from '#/features/projects/data/queries'
-import { settingsQuery } from '#/features/settings/data/queries'
-import { taskTypesQuery } from '#/features/task-types/data/queries'
-import { templatesQuery } from '#/features/templates/data/queries'
+import { projectsQuery } from '#/features/projects/data/client/queries'
+import { settingsQuery } from '#/features/settings/data/client/queries'
+import { taskTypesQuery } from '#/features/task-types/data/client/queries'
+import { templatesQuery } from '#/features/templates/data/client/queries'
 import { useDataMutation } from '#/shared/data/mutations'
 import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { entriesMessages } from '#/i18n/messages/entries'
-import { entryKeys, runningQuery } from '../data/queries'
+import { runningQuery } from '../data/client/queries'
 import type { SavedEntry } from '../data/dto'
 import type { R } from '#/shared/data/http'
+import { entryKeys } from '#/features/time-entries/data/client/query-keys'
 
 interface Picking {
   template: QuickTemplate

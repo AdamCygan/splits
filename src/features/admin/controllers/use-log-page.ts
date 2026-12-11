@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { AdminActionFilter } from '#/features/admin/data/dto'
 import { pageCount, withoutEmpty } from '../domain/filters'
-import { adminActionsQuery } from '../data/queries'
+import { adminActionsQuery } from '../data/client/queries'
 import { useDebouncedFilter } from '#/shared/controllers/use-debounced-filter'
 
 export interface LogPageOptions {

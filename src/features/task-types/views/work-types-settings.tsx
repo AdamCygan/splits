@@ -1,5 +1,5 @@
 import { useSaveWorkType, useWorkTypes } from '../controllers/use-work-types'
-import { taskTypesQuery } from '../data/queries'
+import { taskTypesQuery } from '../data/client/queries'
 import { blankType } from '../domain/work-type-draft'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '#/components/ui/button'
@@ -23,7 +23,7 @@ import {
   SectionHeader,
   SettingsCard,
 } from '#/features/settings/views/ui'
-import { scaleQuery } from '#/features/story-points/data/queries'
+import { scaleQuery } from '#/features/story-points/data/client/queries'
 import type { TaskType, TaskTypeInput } from '#/features/task-types/data/dto'
 import { LIMITS } from '#/features/task-types/domain/rules'
 import { useFormat, useMessages } from '#/i18n/context'

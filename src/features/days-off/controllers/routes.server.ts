@@ -1,16 +1,19 @@
-import { applyOf, inTargets } from '#/features/workspaces/data/sync.server'
+import {
+  applyOf,
+  inTargets,
+} from '#/features/workspaces/data/server/sync.server'
 import { scopeOf } from '#/server/http/scope'
 import { Hono } from 'hono'
 import type { AppEnv } from '#/server/http/context'
 import { invalid } from '#/server/http/errors'
 import { body, parse, rangeQuery } from '#/server/http/inputs'
 import { diffDays } from '#/shared/domain/dates'
-import { dayOffInput } from '../data/inputs.server'
+import { dayOffInput } from '../data/server/inputs.server'
 import {
   listDaysOff,
   removeDaysOff,
   setDaysOff,
-} from '../data/repository.server'
+} from '../data/server/repository.server'
 
 /** Najdłuższy zakres w jednym zapisie (rok urlopu z zapasem). */
 const MAX_RANGE_DAYS = 366

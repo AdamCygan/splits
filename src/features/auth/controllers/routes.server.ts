@@ -1,4 +1,4 @@
-import type { GoogleClaims } from '../data/repository.server'
+import type { GoogleClaims } from '../data/server/repository.server'
 import {
   endSession,
   registerAccount,
@@ -13,7 +13,7 @@ import {
   lower,
   signInWithGoogle,
   refreshSession,
-} from '../data/repository.server'
+} from '../data/server/repository.server'
 import {
   demoInput,
   emailInput,
@@ -22,8 +22,8 @@ import {
   registerInput,
   resetInput,
   tokenInput,
-} from '../data/inputs.server'
-import { REFRESH_COOKIE, randomToken } from '../data/tokens.server'
+} from '../data/server/inputs.server'
+import { REFRESH_COOKIE, randomToken } from '../data/server/tokens.server'
 import {
   GOOGLE_COOKIE_PATH,
   clearSessionCookies,

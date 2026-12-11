@@ -7,7 +7,7 @@ import {
   errorMessages,
 } from '#/components/form/form-field'
 import { Button } from '#/components/ui/button'
-import { authApi } from '#/features/auth/data/api'
+import { authApi } from '#/features/auth/data/client/api'
 import { forgotPasswordSchema } from '#/features/auth/domain/validation'
 import { useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'

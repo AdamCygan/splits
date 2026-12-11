@@ -1,19 +1,20 @@
 import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useCurrentUser } from '#/features/auth/data/session'
+import { useCurrentUser } from '#/features/auth/data/client/session'
 import { track } from '#/integrations/posthog/analytics'
 import { unwrap } from '#/lib/api-client'
 import { useFailureHandler } from '#/shared/data/failures'
 import type { R } from '#/shared/data/http'
-import { keys } from '#/shared/data/query-keys'
-import { billingApi } from '../data/api'
+import { billingApi } from '../data/client/api'
 import type { BillingStatus } from '../data/dto'
-import { billingKeys, billingQuery, checkoutSyncQuery } from '../data/queries'
+import { billingQuery, checkoutSyncQuery } from '../data/client/queries'
 import type { BillingInterval } from '../domain/plans'
 import { isAdmin } from '#/shared/domain/roles'
 import { PlanCode } from '#/features/auth/data/dto'
 import type { RedirectUrl } from '#/features/billing/data/dto'
+import { accountKeys } from '#/features/account/data/client/query-keys'
+import { billingKeys } from '#/features/billing/data/client/query-keys'
 
 interface StripeRedirectProps<T> {
   open: (argument: T) => R<RedirectUrl>
@@ -106,7 +107,7 @@ export function useCheckoutReturn(props: CheckoutReturnProps) {
       return
     }
 
-    void queryClient.invalidateQueries({ queryKey: keys.me })
+    void queryClient.invalidateQueries({ queryKey: accountKeys.me })
     void queryClient.invalidateQueries({ queryKey: billingKeys.status })
     track({ event: 'checkout_completed', properties: { plan: sync.data.plan } })
     void navigate({ to: '/app/settings/plan', search: {}, replace: true })

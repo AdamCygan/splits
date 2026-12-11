@@ -22,7 +22,7 @@ import { useEffect } from 'react'
 import { Toaster } from 'sonner'
 import { Logo, LogoMark } from '#/components/brand/logo'
 import { AccountMenu } from '#/components/layout/account-menu'
-import { useBootstrap } from '#/features/app/data/bootstrap'
+import { useBootstrap } from '#/features/app/data/client/bootstrap'
 import {
   CommandPalette,
   openCommandPalette,
@@ -32,7 +32,7 @@ import {
   onSessionExpired,
   signOut,
   useCurrentUser,
-} from '#/features/auth/data/session'
+} from '#/features/auth/data/client/session'
 import { useMessages } from '#/i18n/context'
 import { appMessages } from '#/i18n/messages/app'
 import { commonMessages } from '#/i18n/messages/common'
@@ -63,7 +63,8 @@ export const Route = createFileRoute('/app')({
   head: () => ({ meta: [{ name: 'robots', content: 'noindex, nofollow' }] }),
   beforeLoad: async ({ location }) => {
     // Import dynamiczny: moduł sesji (z Zod) nie trafia do bundla strony głównej.
-    const { ensureSession } = await import('#/features/auth/data/session')
+    const { ensureSession } =
+      await import('#/features/auth/data/client/session')
     const isSignedOut = !(await ensureSession())
     if (isSignedOut) {
       throw redirect({ to: '/login', search: { redirect: location.href } })

@@ -167,7 +167,7 @@ const serverOnly = {
 const viewImports = [
   serverOnly,
   {
-    regex: String.raw`/data/api$`,
+    regex: String.raw`/data/client/api$`,
     message:
       'Views do not call the API: use a controller (controllers/use-*.ts).',
   },

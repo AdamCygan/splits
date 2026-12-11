@@ -1,4 +1,4 @@
-import { actionsInput, listActions } from '../data/actions.server'
+import { actionsInput, listActions } from '../data/server/actions.server'
 import { Hono } from 'hono'
 import type { AppEnv } from '#/server/http/context'
 import { parse } from '#/server/http/inputs'

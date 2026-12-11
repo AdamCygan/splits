@@ -3,7 +3,7 @@ import {
   useSaveCadence,
   useSaveSprint,
 } from '../controllers/use-sprint-settings'
-import { cadenceQuery, sprintsQuery } from '../data/queries'
+import { cadenceQuery, sprintsQuery } from '../data/client/queries'
 import { PRESETS, toDraft, LengthChoice } from '../domain/cadence-draft'
 import { goalDrafts, goalsFromDrafts } from '../domain/time-goals'
 import { TimeGoalsField } from './sprint-time-goals'
@@ -19,7 +19,7 @@ import {
 import { ConfirmDialog, Dialog, DialogContent } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { Segmented } from '#/components/ui/segmented'
-import { settingsQuery } from '#/features/settings/data/queries'
+import { settingsQuery } from '#/features/settings/data/client/queries'
 import {
   QueryView,
   SaveBar,
@@ -33,7 +33,7 @@ import {
   sprintWorkingDays,
   SprintPhase,
 } from '#/features/sprints/domain/sprints'
-import { taskTypesQuery } from '#/features/task-types/data/queries'
+import { taskTypesQuery } from '#/features/task-types/data/client/queries'
 import { LIMITS } from '#/features/task-types/domain/rules'
 import { useFormat, useI18n, useMessages } from '#/i18n/context'
 import { fmt, formatDateRange } from '#/i18n/format'

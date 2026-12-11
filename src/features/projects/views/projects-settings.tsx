@@ -25,8 +25,8 @@ import { fmt } from '#/i18n/format'
 import { appMessages } from '#/i18n/messages/app'
 import { settingsMessages } from '#/i18n/messages/settings'
 import { mutationFieldError } from '#/shared/data/mutations'
-import { projectsQuery } from '../data/queries'
-import { tagsQuery } from '#/features/tags/data/queries'
+import { projectsQuery } from '../data/client/queries'
+import { tagsQuery } from '#/features/tags/data/client/queries'
 import { usePalette, withCurrent } from '#/features/settings/domain/palette'
 import {
   QueryView,

@@ -1,20 +1,20 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { accountApi } from '#/features/account/data/api'
+import { accountApi } from '#/features/account/data/client/api'
 import type { User } from '#/features/auth/data/dto'
 import { useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { settingsMessages } from '#/i18n/messages/settings'
-import { keys } from '#/shared/data/query-keys'
 import { mutationFieldError, useDataMutation } from '#/shared/data/mutations'
-import { securityQuery } from '../data/queries'
+import { securityQuery } from '../data/client/queries'
 import {
   EMPTY_EMAIL_CHANGE,
   emailChangeInput,
   isEmail,
 } from '../domain/account-forms'
 import type { EmailChangeDraft } from '../domain/account-forms'
+import { accountKeys } from '#/features/account/data/client/query-keys'
 
 export interface EmailViewModelProps {
   user: User
@@ -46,7 +46,7 @@ export function useEmailViewModel(props: EmailViewModelProps) {
   const cancel = useDataMutation({
     callback: () => accountApi.cancelEmailChange(),
     options: {
-      invalidate: [keys.security],
+      invalidate: [accountKeys.security],
       success: messages.pendingCanceled,
     },
   })
@@ -54,7 +54,7 @@ export function useEmailViewModel(props: EmailViewModelProps) {
     callback: (input: EmailChangeDraft) =>
       accountApi.changeEmail(emailChangeInput({ draft: input })),
     options: {
-      invalidate: [keys.security],
+      invalidate: [accountKeys.security],
       success: (_result, input) =>
         fmt({
           template: messages.emailSent,

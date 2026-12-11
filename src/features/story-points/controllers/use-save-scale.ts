@@ -5,9 +5,9 @@ import {
 } from '#/features/settings/controllers/setup-progress'
 import { useMessages } from '#/i18n/context'
 import { settingsMessages } from '#/i18n/messages/settings'
-import { keys } from '#/shared/data/query-keys'
-import { spScaleApi } from '../data/api'
+import { spScaleApi } from '../data/client/api'
 import { ApplyKind } from '#/features/workspaces/domain/workspaces'
+import { storyPointKeys } from '#/features/story-points/data/client/query-keys'
 
 /** Zapis całej skali story pointów (limity czasu dla każdej wartości). */
 export function useSaveScale() {
@@ -17,7 +17,7 @@ export function useSaveScale() {
     kind: ApplyKind.StoryPoints,
     callback: spScaleApi.replace,
     options: {
-      invalidate: [keys.scale],
+      invalidate: [storyPointKeys.scale],
       success: messages.saved,
       onSuccess: () => markSetupStep({ step: SetupStep.StoryPoints }),
     },

@@ -1,22 +1,22 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { entriesApi } from '../data/api'
+import { entriesApi } from '../data/client/api'
 import type { TimeEntry } from '#/features/time-entries/data/dto'
 import { extractTaskKey } from '#/features/task-types/domain/rules'
 import { dayTaskGroups } from '#/features/tasks/domain/task-groups'
 import type { DayTaskGroup } from '#/features/tasks/domain/task-groups'
-import { projectsQuery } from '#/features/projects/data/queries'
-import { taskTypesQuery } from '#/features/task-types/data/queries'
+import { projectsQuery } from '#/features/projects/data/client/queries'
+import { taskTypesQuery } from '#/features/task-types/data/client/queries'
 import { useDataMutation } from '#/shared/data/mutations'
 import { useMessages } from '#/i18n/context'
 import { entriesMessages } from '#/i18n/messages/entries'
-import { entryKeys } from '../data/queries'
 import { useUpdateNote } from './use-update-note'
 import { usePauseTimer, useResumeTask, useStopTimer } from './use-timer'
 import {
   WorkKind,
   FieldRequirement,
 } from '#/features/task-types/domain/work-types'
+import { entryKeys } from '#/features/time-entries/data/client/query-keys'
 
 /** Okno otwierane z listy dnia. */
 export enum EntryDialogKind {

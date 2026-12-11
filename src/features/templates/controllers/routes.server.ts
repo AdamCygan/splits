@@ -2,14 +2,14 @@ import { scopeOf } from '#/server/http/scope'
 import { Hono } from 'hono'
 import type { AppEnv } from '#/server/http/context'
 import { body, idsInput } from '#/server/http/inputs'
-import { templateInput } from '../data/inputs.server'
+import { templateInput } from '../data/server/inputs.server'
 import {
   createTemplate,
   getTemplates,
   removeTemplate,
   reorderTemplates,
   updateTemplate,
-} from '../data/repository.server'
+} from '../data/server/repository.server'
 
 export const templateRoutes = new Hono<AppEnv>()
   .get('/', async (context) =>

@@ -11,7 +11,8 @@ import { isAdmin } from '#/shared/domain/roles'
  */
 export const Route = createFileRoute('/app/admin')({
   beforeLoad: async () => {
-    const { getCurrentUser } = await import('#/features/auth/data/session')
+    const { getCurrentUser } =
+      await import('#/features/auth/data/client/session')
     const isNotAdmin = !isAdmin({ roles: getCurrentUser()?.roles ?? 0 })
     if (isNotAdmin) {
       throw redirect({ to: '/app' })

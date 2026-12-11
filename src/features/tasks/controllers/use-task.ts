@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { entriesApi } from '#/features/time-entries/data/api'
+import { entriesApi } from '#/features/time-entries/data/client/api'
 import type { TaskRef, TimeEntry } from '#/features/time-entries/data/dto'
 import { maxEstimate, maxPoints } from '#/features/tasks/domain/summary'
 import { taskInsights } from '#/features/tasks/domain/task-insights'
-import { projectsQuery } from '#/features/projects/data/queries'
-import { taskTypesQuery } from '#/features/task-types/data/queries'
+import { projectsQuery } from '#/features/projects/data/client/queries'
+import { taskTypesQuery } from '#/features/task-types/data/client/queries'
 import {
   taskQueryKey,
   rangeEntriesQuery,
-} from '#/features/time-entries/data/queries'
+} from '#/features/time-entries/data/client/queries'
 import { useResumeTask } from '#/features/time-entries/controllers/use-timer'
 import { useFinishTask } from '#/features/time-entries/controllers/use-unfinished'
 import { useUpdateNote } from '#/features/time-entries/controllers/use-update-note'

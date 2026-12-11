@@ -1,8 +1,12 @@
-import { authApi } from '../data/api'
+import { authApi } from '../data/client/api'
 import type { Locale } from '#/i18n/config'
 import { track } from '#/integrations/posthog/analytics'
 import type { ApiFailure } from '#/lib/api-client'
-import { ensureSession, getCurrentUser, startSession } from '../data/session'
+import {
+  ensureSession,
+  getCurrentUser,
+  startSession,
+} from '../data/client/session'
 
 let starting: Promise<ApiFailure | null> | null = null
 

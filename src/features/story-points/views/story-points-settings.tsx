@@ -1,5 +1,5 @@
 import { useSaveScale } from '../controllers/use-save-scale'
-import { scaleQuery } from '../data/queries'
+import { scaleQuery } from '../data/client/queries'
 import { parseRow, toRows } from '../domain/scale-rows'
 import type { Row } from '../domain/scale-rows'
 import { Button } from '#/components/ui/button'

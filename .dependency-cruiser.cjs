@@ -77,13 +77,31 @@ module.exports = {
       comment:
         'Widok tylko wyświetla: wywołania API są w kontrolerach (controllers/use-*.ts).',
       from: { path: '^src/features/[^/]+/views/' },
-      to: { path: String.raw`/data/api\.ts$` },
+      to: { path: String.raw`/data/client/api\.ts$` },
+    },
+    {
+      name: 'data-server-files-are-server-only',
+      severity: 'error',
+      comment:
+        'data/server/ to kod serwera (baza, Stripe, sesje): każdy plik ma końcówkę .server.ts.',
+      from: {
+        path: String.raw`^src/features/[^/]+/data/server/(?!.*\.server\.ts$)`,
+      },
+      to: {},
+    },
+    {
+      name: 'data-client-does-not-import-data-server',
+      severity: 'error',
+      comment:
+        'data/client/ (API, zapytania, klucze TanStack Query) trafia do przeglądarki: nie sięga do data/server/.',
+      from: { path: '^src/features/[^/]+/data/client/' },
+      to: { path: '/data/server/' },
     },
     {
       name: 'controllers-do-not-query-the-database',
       severity: 'error',
       comment:
-        'Trasy API (controllers/*.server.ts) nie piszą zapytań: baza i transakcje są w data/*.server.ts.',
+        'Trasy API (controllers/*.server.ts) nie piszą zapytań: baza i transakcje są w data/server/*.server.ts.',
       from: {
         path: String.raw`^src/features/[^/]+/controllers/.*\.server\.ts$`,
       },

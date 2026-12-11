@@ -15,9 +15,9 @@ import {
   revokeOwnSession,
   sendDeleteCode,
   currentUser,
-} from '../data/repository.server'
+} from '../data/server/repository.server'
 import { Hono } from 'hono'
-import { newRecoveryCodes } from '#/features/auth/data/totp.server'
+import { newRecoveryCodes } from '#/features/auth/data/server/totp.server'
 import type { AppEnv } from '#/server/http/context'
 import { body } from '#/server/http/inputs'
 import {
@@ -27,11 +27,11 @@ import {
   passwordChangeInput,
   profileInput,
   totpEnableInput,
-} from '../data/inputs.server'
+} from '../data/server/inputs.server'
 import { rateLimit } from '#/server/http/rate-limit'
 import { clearSessionCookies } from '#/features/auth/controllers/http.server'
-import { toUser } from '#/features/auth/data/mappers.server'
-import { securityStatus } from '../data/notifications.server'
+import { toUser } from '#/features/auth/data/server/mappers.server'
+import { securityStatus } from '../data/server/notifications.server'
 
 export const accountRoutes = new Hono<AppEnv>()
   .get('/', async (context) =>

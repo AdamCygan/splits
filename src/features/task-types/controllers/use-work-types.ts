@@ -1,5 +1,5 @@
 import { useApplyMutation } from '#/features/workspaces/controllers/use-apply-mutation'
-import { useCurrentUser } from '#/features/auth/data/session'
+import { useCurrentUser } from '#/features/auth/data/client/session'
 import { FREE_LIMITS, hasProAccess } from '#/features/billing/domain/plans'
 import {
   markSetupStep,
@@ -9,10 +9,10 @@ import { useMessages } from '#/i18n/context'
 import { appMessages } from '#/i18n/messages/app'
 import { settingsMessages } from '#/i18n/messages/settings'
 import { useApplyArchive } from '#/features/workspaces/controllers/use-apply-archive'
-import { keys } from '#/shared/data/query-keys'
-import { taskTypesApi } from '../data/api'
+import { taskTypesApi } from '../data/client/api'
 import type { TaskType, TaskTypeInput } from '../data/dto'
 import { ApplyKind } from '#/features/workspaces/domain/workspaces'
+import { taskTypeKeys } from '#/features/task-types/data/client/query-keys'
 
 /** Archiwizacja rodzajów pracy i limit własnych rodzajów w planie Free. */
 export function useWorkTypes() {
@@ -22,7 +22,7 @@ export function useWorkTypes() {
     kind: ApplyKind.WorkTypes,
     setArchived: taskTypesApi.setArchived,
     options: {
-      invalidate: keys.taskTypes,
+      invalidate: taskTypeKeys.all,
       messages,
     },
   })
@@ -62,7 +62,7 @@ export function useSaveWorkType(props: SaveWorkTypeOptions) {
       return request
     },
     options: {
-      invalidate: [keys.taskTypes],
+      invalidate: [taskTypeKeys.all],
       success: successMessage,
       onSuccess: () => {
         markSetupStep({ step: SetupStep.WorkTypes })

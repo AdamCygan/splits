@@ -24,14 +24,14 @@ import {
 } from '#/features/time-entries/domain/entries'
 import { maxEstimate, maxPoints } from '#/features/tasks/domain/summary'
 import { mutationFieldError } from '#/shared/data/mutations'
-import { projectsQuery } from '#/features/projects/data/queries'
-import { scaleQuery } from '#/features/story-points/data/queries'
-import { taskTypesQuery } from '#/features/task-types/data/queries'
+import { projectsQuery } from '#/features/projects/data/client/queries'
+import { scaleQuery } from '#/features/story-points/data/client/queries'
+import { taskTypesQuery } from '#/features/task-types/data/client/queries'
 import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { appMessages } from '#/i18n/messages/app'
 import { entriesMessages } from '#/i18n/messages/entries'
-import { taskSessionsQuery } from '../data/queries'
+import { taskSessionsQuery } from '../data/client/queries'
 import { EntryForm } from './entry-form'
 import {
   useRemoveSession,

@@ -11,7 +11,7 @@ import {
   disableAnalytics,
   initAnalytics,
 } from '#/integrations/posthog/analytics'
-import { persistConsent } from '../data/consent'
+import { persistConsent } from '../data/client/consent'
 import { Consent } from '../domain/consent'
 
 interface ConsentState {

@@ -7,12 +7,12 @@ import {
   DayBlockKind,
 } from '#/features/day/domain/day-summary'
 import type { DayBlock } from '#/features/day/domain/day-summary'
-import { daysOffQuery } from '#/features/days-off/data/queries'
-import { projectsQuery } from '#/features/projects/data/queries'
-import { settingsQuery } from '#/features/settings/data/queries'
-import { taskTypesQuery } from '#/features/task-types/data/queries'
-import { breaksQuery } from '#/features/breaks/data/queries'
-import { rangeEntriesQuery } from '#/features/time-entries/data/queries'
+import { daysOffQuery } from '#/features/days-off/data/client/queries'
+import { projectsQuery } from '#/features/projects/data/client/queries'
+import { settingsQuery } from '#/features/settings/data/client/queries'
+import { taskTypesQuery } from '#/features/task-types/data/client/queries'
+import { breaksQuery } from '#/features/breaks/data/client/queries'
+import { rangeEntriesQuery } from '#/features/time-entries/data/client/queries'
 import { useUpdateNote } from '#/features/time-entries/controllers/use-update-note'
 
 export interface DayViewModelProps {

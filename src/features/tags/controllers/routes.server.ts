@@ -3,18 +3,18 @@ import {
   applyOf,
   mirrored,
   removedEverywhere,
-} from '#/features/workspaces/data/sync.server'
+} from '#/features/workspaces/data/server/sync.server'
 import { scopeOf } from '#/server/http/scope'
 import { Hono } from 'hono'
 import type { AppEnv } from '#/server/http/context'
 import { body } from '#/server/http/inputs'
-import { tagInput } from '../data/inputs.server'
+import { tagInput } from '../data/server/inputs.server'
 import {
   createTag,
   listTags,
   removeTag,
   updateTag,
-} from '../data/repository.server'
+} from '../data/server/repository.server'
 
 export const tagRoutes = new Hono<AppEnv>()
   .get('/', async (context) =>

@@ -9,10 +9,10 @@ import { useMessages } from '#/i18n/context'
 import { appMessages } from '#/i18n/messages/app'
 import { settingsMessages } from '#/i18n/messages/settings'
 import { useDataMutation } from '#/shared/data/mutations'
-import { keys } from '#/shared/data/query-keys'
-import { templatesApi } from '../data/api'
+import { templatesApi } from '../data/client/api'
 import type { QuickTemplate, QuickTemplateInput } from '../data/dto'
-import { templatesQuery } from '../data/queries'
+import { templatesQuery } from '../data/client/queries'
+import { templateKeys } from '#/features/templates/data/client/query-keys'
 
 export interface TemplatesProps {
   onRemoved: () => void
@@ -27,12 +27,12 @@ export function useTemplates(props: TemplatesProps) {
   const isFree = useFreePlan()
   const reorder = useDataMutation({
     callback: (ids: Array<string>) => templatesApi.reorder(ids),
-    options: { invalidate: [keys.templates] },
+    options: { invalidate: [templateKeys.all] },
   })
   const remove = useDataMutation({
     callback: (id: string) => templatesApi.remove(id),
     options: {
-      invalidate: [keys.templates],
+      invalidate: [templateKeys.all],
       success: messages.deleted,
       onSuccess: onRemoved,
     },
@@ -71,7 +71,7 @@ export function useSaveTemplate(props: SaveTemplateOptions) {
       return request
     },
     options: {
-      invalidate: [keys.templates],
+      invalidate: [templateKeys.all],
       success: successMessage,
       onSuccess: () => {
         markSetupStep({ step: SetupStep.Templates })

@@ -8,15 +8,15 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { entriesApi } from '#/features/time-entries/data/api'
+import { entriesApi } from '#/features/time-entries/data/client/api'
 import { addDays, todayIn } from '#/shared/domain/dates'
 import { aggregateTasks } from '#/features/tasks/domain/task-groups'
-import { signOut, useCurrentUser } from '#/features/auth/data/session'
+import { signOut, useCurrentUser } from '#/features/auth/data/client/session'
 import { hasProAccess } from '#/features/billing/domain/plans'
-import { settingsQuery } from '#/features/settings/data/queries'
-import { sprintsQuery } from '#/features/sprints/data/queries'
-import { taskTypesQuery } from '#/features/task-types/data/queries'
-import { templatesQuery } from '#/features/templates/data/queries'
+import { settingsQuery } from '#/features/settings/data/client/queries'
+import { sprintsQuery } from '#/features/sprints/data/client/queries'
+import { taskTypesQuery } from '#/features/task-types/data/client/queries'
+import { templatesQuery } from '#/features/templates/data/client/queries'
 import {
   useEndBreak,
   useStartBreak,
@@ -27,12 +27,11 @@ import {
   useStopTimer,
 } from '#/features/time-entries/controllers/use-timer'
 import {
-  entryKeys,
   pausedQuery,
   rangeEntriesQuery,
   runningQuery,
-} from '#/features/time-entries/data/queries'
-import { runningBreakQuery } from '#/features/breaks/data/queries'
+} from '#/features/time-entries/data/client/queries'
+import { runningBreakQuery } from '#/features/breaks/data/client/queries'
 import { useFormat, useI18n, useMessages } from '#/i18n/context'
 import { appMessages } from '#/i18n/messages/app'
 import { settingsMessages } from '#/i18n/messages/settings'
@@ -53,6 +52,7 @@ import type { Command, PaletteContext } from './commands'
 import { OPEN_EVENT } from '../domain/open'
 import { feedbackMessages } from '#/i18n/messages/feedback'
 import { Group } from '#/features/commands/controllers/commands'
+import { entryKeys } from '#/features/time-entries/data/client/query-keys'
 
 /** Aktywna opcja zapamiętana razem z listą wyników, do której należy. */
 interface Selection {
@@ -149,7 +149,7 @@ export function useCommandPaletteViewModel() {
   const hasOpenAndHasSearching = open && searching
 
   const found = useQuery({
-    queryKey: [...entryKeys.all, 'search-all', debounced],
+    queryKey: entryKeys.searchAll(debounced),
     queryFn: () => unwrap({ promise: entriesApi.searchAll(debounced) }),
     enabled: hasOpenAndHasSearching,
     staleTime: 30_000,

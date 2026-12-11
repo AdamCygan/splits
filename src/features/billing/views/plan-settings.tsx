@@ -14,14 +14,14 @@ import {
 } from '#/features/billing/domain/plans'
 import { ProgressBar, ProgressTone } from '#/components/ui/progress-bar'
 import { useFreeUsage } from '../controllers/use-free-usage'
-import { billingQuery } from '#/features/billing/data/queries'
+import { billingQuery } from '#/features/billing/data/client/queries'
 import { useI18n, useMessages } from '#/i18n/context'
 import { fmt, formatDate } from '#/i18n/format'
 import { billingMessages } from '#/i18n/messages/billing'
 import { marketingMessages } from '#/i18n/messages/marketing'
 import { settingsMessages } from '#/i18n/messages/settings'
 import { cn } from '#/lib/utils'
-import { meQuery } from '#/features/account/data/queries'
+import { meQuery } from '#/features/account/data/client/queries'
 import { useBillingPortal, useCheckoutReturn } from '../controllers/use-billing'
 import {
   DemoNotice,

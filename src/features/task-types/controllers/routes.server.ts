@@ -2,19 +2,19 @@ import {
   MirrorKind,
   applyOf,
   mirrored,
-} from '#/features/workspaces/data/sync.server'
+} from '#/features/workspaces/data/server/sync.server'
 import { scopeOf } from '#/server/http/scope'
 import { Hono } from 'hono'
 import type { AppEnv } from '#/server/http/context'
 import { body } from '#/server/http/inputs'
-import { taskTypeInput } from '../data/inputs.server'
+import { taskTypeInput } from '../data/server/inputs.server'
 import {
   cleanType,
   createTaskType,
   listTaskTypes,
   setTaskTypeArchived,
   updateTaskType,
-} from '../data/repository.server'
+} from '../data/server/repository.server'
 
 export const taskTypeRoutes = new Hono<AppEnv>()
   .get('/', async (context) =>

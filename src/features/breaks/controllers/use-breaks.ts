@@ -1,19 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
-import { breaksApi } from '#/features/breaks/data/api'
+import { breaksApi } from '#/features/breaks/data/client/api'
 import type { WorkBreak, WorkBreakInput } from '#/features/breaks/data/dto'
 import {
-  breakKeys,
   breaksQuery,
   runningBreakQuery,
-} from '#/features/breaks/data/queries'
-import { settingsQuery } from '#/features/settings/data/queries'
-import { entryKeys } from '#/features/time-entries/data/queries'
+} from '#/features/breaks/data/client/queries'
+import { settingsQuery } from '#/features/settings/data/client/queries'
 import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { entriesMessages } from '#/i18n/messages/entries'
 import { useDataMutation } from '#/shared/data/mutations'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { breakKeys } from '#/features/breaks/data/client/query-keys'
+import { entryKeys } from '#/features/time-entries/data/client/query-keys'
 
 interface BreakSecondsProps {
   running: WorkBreak | null | undefined

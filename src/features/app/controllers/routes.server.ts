@@ -1,5 +1,5 @@
 import { scopeOf } from '#/server/http/scope'
-import { getBootstrap } from '../data/repository.server'
+import { getBootstrap } from '../data/server/repository.server'
 import { Hono } from 'hono'
 import type { AppEnv } from '#/server/http/context'
 
