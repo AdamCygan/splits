@@ -12,9 +12,11 @@ export function useConfirmEmailViewModel({
   token,
 }: ConfirmEmailViewModelProps) {
   const errorText = useErrorText()
-  const [state, setState] = useState<ConfirmState>(
-    token ? { status: 'checking' } : { status: 'missing' },
-  )
+  const initialState: ConfirmState = token
+    ? { status: 'checking' }
+    : { status: 'missing' }
+
+  const [state, setState] = useState<ConfirmState>(initialState)
 
   useEffect(() => {
     if (!token) {
@@ -35,8 +37,9 @@ export function useConfirmEmailViewModel({
   }, [token])
 
   const signedIn = 'signedIn' in state && state.signedIn
-  const errorTextValue =
-    state.status === 'failed' ? errorText(state.error) : null
+  const isFailed = state.status === 'failed'
+
+  const errorTextValue = isFailed ? errorText(state.error) : null
 
   return {
     state,

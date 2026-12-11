@@ -100,18 +100,16 @@ export async function revokeUserSession({
 
   await database.transaction(async (transaction) => {
     await revokeSession({ transaction, userId: user.id, familyId: sessionId })
+    const deviceItem = device
+      ? `${device.browser}, ${device.operatingSystem}`
+      : null
+
     await log({
       transaction,
       admin,
       target: user,
       action: AdminActionKind.SessionRevoked,
-      detail:
-        [
-          device ? `${device.browser}, ${device.operatingSystem}` : null,
-          session.ip,
-        ]
-          .filter(Boolean)
-          .join(' · ') || null,
+      detail: [deviceItem, session.ip].filter(Boolean).join(' · ') || null,
     })
   })
 

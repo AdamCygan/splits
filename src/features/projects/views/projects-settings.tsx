@@ -49,6 +49,11 @@ function Projects() {
   const [editing, setEditing] = useState<Project | 'new' | null>(null)
   const { archive, atLimit } = useProjects()
 
+  const buttonAriaDescribedby = atLimit ? 'project-limit' : undefined
+  const isNewEditing = editing === 'new'
+
+  const projectDialogProject = isNewEditing ? null : editing
+
   return (
     <SettingsCard
       title={messages.title}
@@ -56,7 +61,7 @@ function Projects() {
         <Button
           onClick={() => setEditing('new')}
           disabled={atLimit}
-          aria-describedby={atLimit ? 'project-limit' : undefined}
+          aria-describedby={buttonAriaDescribedby}
         >
           <Plus aria-hidden className="size-4" />
           {messages.add}
@@ -68,49 +73,53 @@ function Projects() {
         {(projects) => {
           const { active, archived } = splitArchived({ items: projects })
 
+          const noActive = active.length === 0
+
+          const activeView = noActive ? (
+            <p className="text-ink-soft">{messages.empty}</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {active.map((project) => (
+                <li
+                  key={project.id}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"
+                >
+                  <ColorDot color={project.color} className="size-4" />
+                  <h3 className="min-w-0 flex-1 font-semibold">
+                    {project.name}{' '}
+                    {project.key && <Badge tone="muted">{project.key}</Badge>}
+                  </h3>
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setEditing(project)}
+                    >
+                      <Pencil aria-hidden className="size-4" />
+                      {app.actions.edit}
+                      <span className="sr-only">: {project.name}</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => archive.archive(project)}
+                    >
+                      <Archive aria-hidden className="size-4" />
+                      {app.actions.archive}
+                      <span className="sr-only">: {project.name}</span>
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )
+
+          const hasArchived = archived.length > 0
+
           return (
             <>
-              {active.length === 0 ? (
-                <p className="text-ink-soft">{messages.empty}</p>
-              ) : (
-                <ul className="divide-y divide-line">
-                  {active.map((project) => (
-                    <li
-                      key={project.id}
-                      className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"
-                    >
-                      <ColorDot color={project.color} className="size-4" />
-                      <h3 className="min-w-0 flex-1 font-semibold">
-                        {project.name}{' '}
-                        {project.key && (
-                          <Badge tone="muted">{project.key}</Badge>
-                        )}
-                      </h3>
-                      <div className="flex gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setEditing(project)}
-                        >
-                          <Pencil aria-hidden className="size-4" />
-                          {app.actions.edit}
-                          <span className="sr-only">: {project.name}</span>
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => archive.archive(project)}
-                        >
-                          <Archive aria-hidden className="size-4" />
-                          {app.actions.archive}
-                          <span className="sr-only">: {project.name}</span>
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {archived.length > 0 && (
+              {activeView}
+              {hasArchived && (
                 <details className="mt-4">
                   <summary className="w-fit cursor-pointer rounded-md text-sm font-medium">
                     {fmt({
@@ -146,7 +155,7 @@ function Projects() {
       </QueryView>
       {editing && (
         <ProjectDialog
-          project={editing === 'new' ? null : editing}
+          project={projectDialogProject}
           onClose={() => setEditing(null)}
         />
       )}
@@ -187,17 +196,32 @@ function ProjectDialog({ project, onClose }: ProjectDialogProps) {
     }
   }
 
+  const dialogContentTitle = project
+    ? fmt({
+        template: messages.dialog.editTitle,
+        variables: { name: project.name },
+      })
+    : messages.dialog.addTitle
+  const pendingText = save.isPending
+    ? app.actions.saving
+    : project
+      ? app.actions.save
+      : messages.add
+  const fieldError = submitted
+    ? nameOk
+      ? mutationFieldError({ error: save.error, field: 'name' })
+      : messages.nameError
+    : null
+  const keyFieldError = submitted
+    ? keyOk
+      ? mutationFieldError({ error: save.error, field: 'key' })
+      : messages.keyError
+    : null
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        title={
-          project
-            ? fmt({
-                template: messages.dialog.editTitle,
-                variables: { name: project.name },
-              })
-            : messages.dialog.addTitle
-        }
+        title={dialogContentTitle}
         closeLabel={app.actions.close}
         footer={
           <>
@@ -210,11 +234,7 @@ function ProjectDialog({ project, onClose }: ProjectDialogProps) {
               disabled={save.isPending}
               aria-busy={save.isPending}
             >
-              {save.isPending
-                ? app.actions.saving
-                : project
-                  ? app.actions.save
-                  : messages.add}
+              {pendingText}
             </Button>
           </>
         }
@@ -225,16 +245,7 @@ function ProjectDialog({ project, onClose }: ProjectDialogProps) {
           onSubmit={onSubmit}
           className="space-y-6"
         >
-          <Field
-            label={messages.fields.name}
-            error={
-              submitted
-                ? nameOk
-                  ? mutationFieldError({ error: save.error, field: 'name' })
-                  : messages.nameError
-                : null
-            }
-          >
+          <Field label={messages.fields.name} error={fieldError}>
             {(fieldProps) => (
               <Input
                 {...fieldProps}
@@ -250,13 +261,7 @@ function ProjectDialog({ project, onClose }: ProjectDialogProps) {
           <Field
             label={messages.fields.key}
             hint={messages.fields.keyHint}
-            error={
-              submitted
-                ? keyOk
-                  ? mutationFieldError({ error: save.error, field: 'key' })
-                  : messages.keyError
-                : null
-            }
+            error={keyFieldError}
           >
             {(fieldProps) => (
               <Input
@@ -311,11 +316,19 @@ function Tags() {
   const nameOk =
     draft.name.trim().length > 0 && draft.name.length <= LIMITS.tagName
 
+  const fieldError = submitted
+    ? nameOk
+      ? mutationFieldError({ error: create.error, field: 'name' })
+      : messages.tagNameError
+    : null
+
   return (
     <SettingsCard title={messages.tagsTitle} lead={messages.tagsLead}>
       <QueryView query={tagsQuery}>
-        {(tags) =>
-          tags.length === 0 ? (
+        {(tags) => {
+          const noTags = tags.length === 0
+
+          const tagsView = noTags ? (
             <p className="text-ink-soft">{messages.tagsEmpty}</p>
           ) : (
             <ul className="flex flex-wrap gap-2">
@@ -354,7 +367,9 @@ function Tags() {
               ))}
             </ul>
           )
-        }
+
+          return tagsView
+        }}
       </QueryView>
 
       <form
@@ -369,16 +384,7 @@ function Tags() {
           }
         }}
       >
-        <Field
-          label={messages.tagName}
-          error={
-            submitted
-              ? nameOk
-                ? mutationFieldError({ error: create.error, field: 'name' })
-                : messages.tagNameError
-              : null
-          }
-        >
+        <Field label={messages.tagName} error={fieldError}>
           {(fieldProps) => (
             <Input
               {...fieldProps}
@@ -443,6 +449,13 @@ function TagDialog({ tag, onClose }: TagDialogProps) {
   const nameOk =
     draft.name.trim().length > 0 && draft.name.length <= LIMITS.tagName
 
+  const saveLabel = save.isPending ? app.actions.saving : app.actions.save
+  const fieldError = submitted
+    ? nameOk
+      ? mutationFieldError({ error: save.error, field: 'name' })
+      : messages.tagNameError
+    : null
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
@@ -458,7 +471,7 @@ function TagDialog({ tag, onClose }: TagDialogProps) {
               {app.actions.cancel}
             </Button>
             <Button type="submit" form="tag-form" disabled={save.isPending}>
-              {save.isPending ? app.actions.saving : app.actions.save}
+              {saveLabel}
             </Button>
           </>
         }
@@ -476,16 +489,7 @@ function TagDialog({ tag, onClose }: TagDialogProps) {
             }
           }}
         >
-          <Field
-            label={messages.tagName}
-            error={
-              submitted
-                ? nameOk
-                  ? mutationFieldError({ error: save.error, field: 'name' })
-                  : messages.tagNameError
-                : null
-            }
-          >
+          <Field label={messages.tagName} error={fieldError}>
             {(fieldProps) => (
               <Input
                 {...fieldProps}

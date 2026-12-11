@@ -11,17 +11,13 @@ export interface KbdProps {
  * mały znacznik w tekście (podpowiedzi pod paletą poleceń).
  */
 export function Kbd({ children, variant = 'inline', className }: KbdProps) {
+  const isKey = variant === 'key'
+
+  const keyClasses = isKey
+    ? 'inline-grid min-w-14 place-items-center rounded-md border border-b-[3px] border-line bg-surface px-2 py-0.5 text-xs font-semibold'
+    : 'rounded border border-line px-1 text-[0.6875rem]'
+
   return (
-    <kbd
-      className={cn(
-        'font-sans',
-        variant === 'key'
-          ? 'inline-grid min-w-14 place-items-center rounded-md border border-b-[3px] border-line bg-surface px-2 py-0.5 text-xs font-semibold'
-          : 'rounded border border-line px-1 text-[0.6875rem]',
-        className,
-      )}
-    >
-      {children}
-    </kbd>
+    <kbd className={cn('font-sans', keyClasses, className)}>{children}</kbd>
   )
 }

@@ -14,13 +14,16 @@ interface RunningMinutesProps {
   entry: TimeEntry | undefined
 }
 
-const runningMinutes = ({ entry }: RunningMinutesProps) =>
-  entry?.running && entry.startedAt
-    ? Math.max(
-        0,
-        Math.floor((Date.now() - Date.parse(entry.startedAt)) / 60_000),
-      )
+const runningMinutes = ({ entry }: RunningMinutesProps) => {
+  const startedAt = entry?.startedAt
+  const isRunningWithStart = entry?.running && startedAt
+
+  const liveMinutes = isRunningWithStart
+    ? Math.max(0, Math.floor((Date.now() - Date.parse(startedAt)) / 60_000))
     : 0
+
+  return liveMinutes
+}
 
 export interface TaskProgressProps {
   entry: TimeEntry | undefined
@@ -35,8 +38,10 @@ export function useTaskProgress({ entry }: TaskProgressProps) {
   const ref = entry
     ? { title: entry.title, link: entry.link, taskTypeId: entry.taskTypeId }
     : null
+  const queryKey = ref ? taskQueryKey({ ref }) : ['none']
+
   const sessions = useQuery({
-    queryKey: ref ? taskQueryKey({ ref }) : ['none'],
+    queryKey,
     queryFn: () => unwrap({ promise: entriesApi.forTask(ref!) }),
     enabled: !!ref,
   }).data
@@ -45,7 +50,9 @@ export function useTaskProgress({ entry }: TaskProgressProps) {
     return null
   }
 
-  const all = [...sessions, ...(entry.running ? [entry] : [])]
+  const runningEntries = entry.running ? [entry] : []
+
+  const all = [...sessions, ...runningEntries]
   const storyPoints = maxPoints({ entries: all })
   const estimate = maxEstimate({ entries: all })
   const budget = taskBudget({ storyPoints, estimateMinutes: estimate, scale })

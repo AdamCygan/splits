@@ -52,8 +52,13 @@ interface ProductOfProps {
   price: Stripe.Price
 }
 
-const productOf = ({ price }: ProductOfProps) =>
-  typeof price.product === 'string' ? price.product : price.product.id
+const productOf = ({ price }: ProductOfProps) => {
+  const product = price.product
+  const isProductId = typeof product === 'string'
+  const productId = isProductId ? product : product.id
+
+  return productId
+}
 
 interface FindPriceProps {
   lookupKey: string
@@ -78,6 +83,10 @@ async function ensureProduct() {
     }
   }
 
+  const isDeployed = appUrl.startsWith('https://')
+  const productImages = isDeployed
+    ? { images: [`${appUrl}/icon-maskable-512.png`] }
+    : {}
   const details = {
     name: PRODUCT.name,
     description: PRODUCT.description,
@@ -85,9 +94,7 @@ async function ensureProduct() {
     statement_descriptor: PRODUCT.statementDescriptor,
     metadata: PRODUCT.metadata,
     // Stripe pobiera obrazek z publicznego adresu, więc tylko dla wdrożonej strony.
-    ...(appUrl.startsWith('https://')
-      ? { images: [`${appUrl}/icon-maskable-512.png`] }
-      : {}),
+    ...productImages,
   }
   if (productId) {
     await stripe.products.update(productId, details)
@@ -108,8 +115,13 @@ interface AmountUsdProps {
   interval: BillingInterval
 }
 
-const amountUsd = ({ cents, interval }: AmountUsdProps) =>
-  `${(cents / 100).toFixed(0)} USD / ${interval === BillingInterval.Month ? 'miesiąc' : 'rok'}`
+const amountUsd = ({ cents, interval }: AmountUsdProps) => {
+  const isMonthly = interval === BillingInterval.Month
+  const period = isMonthly ? 'miesiąc' : 'rok'
+  const amount = `${(cents / 100).toFixed(0)} USD / ${period}`
+
+  return amount
+}
 
 interface EnsurePriceProps {
   productId: string
@@ -207,15 +219,18 @@ async function ensurePortal({ productId, prices }: EnsurePortalProps) {
       configuration.metadata?.app === 'timeblame' ||
       configuration.metadata?.app === 'splits',
   )
+  const hasPublicUrl = appUrl.startsWith('https://')
+  const legalLinks = hasPublicUrl
+    ? {
+        privacy_policy_url: `${appUrl}/privacy`,
+        terms_of_service_url: `${appUrl}/terms`,
+      }
+    : {}
+  const returnUrl = appUrl ? `${appUrl}/app/settings/plan` : undefined
   const params: Stripe.BillingPortal.ConfigurationCreateParams = {
     business_profile: {
       headline: 'Timeblame: manage your plan',
-      ...(appUrl.startsWith('https://')
-        ? {
-            privacy_policy_url: `${appUrl}/privacy`,
-            terms_of_service_url: `${appUrl}/terms`,
-          }
-        : {}),
+      ...legalLinks,
     },
     features: {
       invoice_history: { enabled: true },
@@ -236,7 +251,7 @@ async function ensurePortal({ productId, prices }: EnsurePortalProps) {
         ],
       },
     },
-    default_return_url: appUrl ? `${appUrl}/app/settings/plan` : undefined,
+    default_return_url: returnUrl,
     metadata: { app: 'timeblame' },
   }
   if (ours) {

@@ -18,6 +18,16 @@ export function AdminLogPage({ filter, onFilter }: AdminLogPageProps) {
   const format = useFormat()
   const viewModel = useLogPageViewModel({ filter, onFilter })
 
+  const noItems = viewModel.items.length === 0
+
+  const pendingView = viewModel.pending ? (
+    <div aria-hidden className="m-5 h-32 animate-pulse rounded-lg bg-muted" />
+  ) : noItems ? (
+    <p className="px-5 py-8 text-ink-soft sm:px-6">{messages.empty}</p>
+  ) : (
+    <ActionsTable actions={viewModel.items} caption={messages.title} />
+  )
+
   return (
     <>
       <SectionHeader title={messages.title} lead={messages.lead} />
@@ -65,16 +75,7 @@ export function AdminLogPage({ filter, onFilter }: AdminLogPageProps) {
         </Field>
       </div>
       <div className="overflow-hidden rounded-2xl border border-line bg-surface">
-        {viewModel.pending ? (
-          <div
-            aria-hidden
-            className="m-5 h-32 animate-pulse rounded-lg bg-muted"
-          />
-        ) : viewModel.items.length === 0 ? (
-          <p className="px-5 py-8 text-ink-soft sm:px-6">{messages.empty}</p>
-        ) : (
-          <ActionsTable actions={viewModel.items} caption={messages.title} />
-        )}
+        {pendingView}
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm sm:px-6">
           <p role="status" className="text-ink-soft">
             {format.plural(messages.total, viewModel.total)}

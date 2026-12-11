@@ -27,14 +27,22 @@ export function EditEntryDialog({
   const messages = useMessages({ dictionary: entriesMessages })
   const app = useMessages({ dictionary: appMessages })
 
+  const dialogContentTitle = duplicate
+    ? messages.form.duplicateTitle
+    : messages.form.editTitle
+  const dialogContentDescription = duplicate
+    ? messages.form.duplicateLead
+    : entry.title
+  const saveLabel = duplicate ? messages.form.duplicateSave : app.actions.save
+  const entryFormEntry = duplicate ? null : entry
+  const entryFormCopyOf = duplicate ? entry : null
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         size="lg"
-        title={
-          duplicate ? messages.form.duplicateTitle : messages.form.editTitle
-        }
-        description={duplicate ? messages.form.duplicateLead : entry.title}
+        title={dialogContentTitle}
+        description={dialogContentDescription}
         closeLabel={app.actions.close}
         footer={
           <>
@@ -42,7 +50,7 @@ export function EditEntryDialog({
               {app.actions.cancel}
             </Button>
             <Button type="submit" form="edit-entry-form">
-              {duplicate ? messages.form.duplicateSave : app.actions.save}
+              {saveLabel}
             </Button>
           </>
         }
@@ -51,8 +59,8 @@ export function EditEntryDialog({
           formId="edit-entry-form"
           hideSubmit
           workDate={entry.workDate}
-          entry={duplicate ? null : entry}
-          copyOf={duplicate ? entry : null}
+          entry={entryFormEntry}
+          copyOf={entryFormCopyOf}
           focusNotes={focusNotes}
           onSaved={onClose}
         />

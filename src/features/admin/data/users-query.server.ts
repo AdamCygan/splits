@@ -73,51 +73,66 @@ function whereOf({ filter }: WhereOfProps): SQL | undefined {
     ? new Date(Date.now() - filter.inactiveDays * DAY)
     : null
 
+  const planFilter = filter.plan ? eq(users.plan, filter.plan) : undefined
+  const isBlocked = filter.status === AccountStatusFilter.Blocked
+
+  const blockedFilter = isBlocked ? isNotNull(users.disabledAt) : undefined
+  const isActive = filter.status === AccountStatusFilter.Active
+
+  const activeFilter = isActive ? isNull(users.disabledAt) : undefined
+  const isUnverifiedEmail = filter.email === 'unverified'
+
+  const unverifiedEmailFilter = isUnverifiedEmail
+    ? isNull(users.emailVerifiedAt)
+    : undefined
+  const isOnTwoFactor = filter.twoFactor === TwoFactorFilter.On
+
+  const onTwoFactorFilter = isOnTwoFactor
+    ? isNotNull(users.totpEnabledAt)
+    : undefined
+  const isOffTwoFactor = filter.twoFactor === TwoFactorFilter.Off
+
+  const offTwoFactorFilter = isOffTwoFactor
+    ? isNull(users.totpEnabledAt)
+    : undefined
+  const isProblemPayment = filter.payment === 'problem'
+
+  const problemPaymentFilter = isProblemPayment
+    ? inArray(
+        users.id,
+        database
+          .select({ id: subscriptions.userId })
+          .from(subscriptions)
+          .where(inArray(subscriptions.status, [...PAYMENT_PROBLEM_STATUSES])),
+      )
+    : undefined
+  const sinceFilter = since
+    ? and(
+        lt(users.createdAt, since),
+        or(isNull(entryStats.lastActiveAt), lt(entryStats.lastActiveAt, since)),
+      )
+    : undefined
+  const patternFilter = pattern
+    ? or(
+        ilike(users.email, pattern),
+        ilike(users.username, pattern),
+        ilike(users.displayName, pattern),
+      )
+    : undefined
+
   return and(
     // Konta demo tylko po wybraniu filtra „demo”, żeby nie zaśmiecały listy klientów.
     eq(users.isDemo, filter.status === AccountStatusFilter.Demo),
-    filter.plan ? eq(users.plan, filter.plan) : undefined,
-    filter.status === AccountStatusFilter.Blocked
-      ? isNotNull(users.disabledAt)
-      : undefined,
-    filter.status === AccountStatusFilter.Active
-      ? isNull(users.disabledAt)
-      : undefined,
-    filter.email === 'unverified' ? isNull(users.emailVerifiedAt) : undefined,
-    filter.twoFactor === TwoFactorFilter.On
-      ? isNotNull(users.totpEnabledAt)
-      : undefined,
-    filter.twoFactor === TwoFactorFilter.Off
-      ? isNull(users.totpEnabledAt)
-      : undefined,
-    filter.payment === 'problem'
-      ? inArray(
-          users.id,
-          database
-            .select({ id: subscriptions.userId })
-            .from(subscriptions)
-            .where(
-              inArray(subscriptions.status, [...PAYMENT_PROBLEM_STATUSES]),
-            ),
-        )
-      : undefined,
+    planFilter,
+    blockedFilter,
+    activeFilter,
+    unverifiedEmailFilter,
+    onTwoFactorFilter,
+    offTwoFactorFilter,
+    problemPaymentFilter,
     // Nieaktywny = konto starsze niż okres i bez nowego wpisu w tym okresie.
-    since
-      ? and(
-          lt(users.createdAt, since),
-          or(
-            isNull(entryStats.lastActiveAt),
-            lt(entryStats.lastActiveAt, since),
-          ),
-        )
-      : undefined,
-    pattern
-      ? or(
-          ilike(users.email, pattern),
-          ilike(users.username, pattern),
-          ilike(users.displayName, pattern),
-        )
-      : undefined,
+    sinceFilter,
+    patternFilter,
   )
 }
 
@@ -133,12 +148,14 @@ function orderOf({ sort, dir }: UserFilter): Array<SQL> {
   }[sort]
 
   // Puste wartości (nigdy) zawsze na końcu; remis rozstrzyga data założenia.
-  return [
-    dir === SortDir.Asc
-      ? sql`${column} asc nulls last`
-      : sql`${column} desc nulls last`,
-    dir === SortDir.Asc ? asc(users.createdAt) : desc(users.createdAt),
-  ]
+  const isAsc = dir === SortDir.Asc
+
+  const ascItem = isAsc
+    ? sql`${column} asc nulls last`
+    : sql`${column} desc nulls last`
+  const createdOrder = isAsc ? asc(users.createdAt) : desc(users.createdAt)
+
+  return [ascItem, createdOrder]
 }
 
 export interface PageRequest {
@@ -165,15 +182,17 @@ export async function findUsers({ filter, page }: FindUsersProps) {
     .leftJoin(entryStats, eq(entryStats.userId, users.id))
     .where(where)
     .orderBy(...orderOf(filter))
+  const pageItem = page
+    ? base.limit(page.size).offset((page.number - 1) * page.size)
+    : base.limit(10_000)
+
   const [[total], rows] = await Promise.all([
     database
       .select({ count: count() })
       .from(users)
       .leftJoin(entryStats, eq(entryStats.userId, users.id))
       .where(where),
-    page
-      ? base.limit(page.size).offset((page.number - 1) * page.size)
-      : base.limit(10_000),
+    pageItem,
   ])
 
   const totalValue = total?.count ?? 0

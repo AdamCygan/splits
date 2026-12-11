@@ -22,6 +22,103 @@ export function SprintHistory({ viewModel }: SprintHistoryProps) {
   const messages = useMessages({ dictionary: panelMessages }).sprints
   const format = useFormat()
 
+  const noPastStats = viewModel.pastStats.length === 0
+
+  const pastStatsView = noPastStats ? (
+    <p className="px-5 py-6 text-ink-soft sm:px-6">{messages.emptyHistory}</p>
+  ) : (
+    <>
+      <RecordList label={messages.history}>
+        {viewModel.pastStats.map((sprintStats) => (
+          <RecordCard key={sprintStats.sprint.id}>
+            <SprintName sprintStats={sprintStats} viewModel={viewModel} />
+            <Facts className="grid-cols-3 text-sm">
+              <Fact label={messages.columns.hours}>
+                {format.minutes(sprintStats.minutes)}
+              </Fact>
+              <Fact label={messages.columns.points}>
+                {format.number(sprintStats.storyPoints)}
+              </Fact>
+              <Fact label={messages.columns.perSp}>
+                <PerStoryPoint sprintStats={sprintStats} />
+              </Fact>
+              <Fact label={messages.columns.split} className="col-span-3">
+                <TypeSplit sprintStats={sprintStats} viewModel={viewModel} />
+              </Fact>
+            </Facts>
+          </RecordCard>
+        ))}
+      </RecordList>
+      {/* relative: ukryte podpisy (sr-only) w komórkach nie wypychają strony w bok. */}
+      <div
+        className="relative hidden overflow-x-auto sm:block"
+        role="region"
+        tabIndex={0}
+        aria-label={messages.tableRegion}
+      >
+        <table className="w-full min-w-[40rem] text-[0.9375rem]">
+          <thead>
+            <tr className="text-left text-sm text-ink-soft">
+              <th scope="col" className="px-5 py-3 font-medium sm:px-6">
+                {messages.columns.sprint}
+              </th>
+              <th scope="col" className="px-3 py-3 text-right font-medium">
+                {messages.columns.hours}
+              </th>
+              <th scope="col" className="px-3 py-3 text-right font-medium">
+                {messages.columns.points}
+              </th>
+              <th scope="col" className="px-3 py-3 text-right font-medium">
+                {messages.columns.perSp}
+              </th>
+              <th scope="col" className="w-[32%] px-5 py-3 font-medium sm:px-6">
+                {messages.columns.split}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {viewModel.pastStats.map((sprintStats) => {
+              return (
+                <tr
+                  key={sprintStats.sprint.id}
+                  className="border-t border-line"
+                >
+                  <th
+                    scope="row"
+                    className="px-5 py-3 text-left font-normal sm:px-6"
+                  >
+                    <SprintName
+                      sprintStats={sprintStats}
+                      viewModel={viewModel}
+                    />
+                  </th>
+                  <td className="px-3 py-3 text-right tabular-nums">
+                    {format.minutes(sprintStats.minutes)}
+                  </td>
+                  <td className="px-3 py-3 text-right tabular-nums">
+                    {format.number(sprintStats.storyPoints)}
+                  </td>
+                  <td className="px-3 py-3 text-right font-semibold tabular-nums">
+                    <PerStoryPoint sprintStats={sprintStats} />
+                  </td>
+                  <td className="px-5 py-3 sm:px-6">
+                    <TypeSplit
+                      sprintStats={sprintStats}
+                      viewModel={viewModel}
+                    />
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+
+  const average = viewModel.average
+  const hasAverageAndHasAveraged = average !== null && viewModel.averaged > 0
+
   return (
     <section
       aria-labelledby="sprint-history"
@@ -36,7 +133,7 @@ export function SprintHistory({ viewModel }: SprintHistoryProps) {
             {messages.historyLead}
           </p>
         </div>
-        {viewModel.average !== null && viewModel.averaged > 0 && (
+        {hasAverageAndHasAveraged && (
           <div className="text-right">
             <p className="text-sm text-ink-soft">
               {fmt({
@@ -45,14 +142,14 @@ export function SprintHistory({ viewModel }: SprintHistoryProps) {
               })}
             </p>
             <p className="type-heading text-2xl tabular-nums">
-              {format.minutes(viewModel.average)}
+              {format.minutes(average)}
               <span className="text-base font-normal text-ink-soft"> / SP</span>
             </p>
             <p className="text-sm text-ink-soft">
               {fmt({
                 template: messages.averageHint,
                 variables: {
-                  time: format.minutes(viewModel.average * 5),
+                  time: format.minutes(average * 5),
                 },
               })}
             </p>
@@ -60,105 +157,7 @@ export function SprintHistory({ viewModel }: SprintHistoryProps) {
         )}
       </header>
 
-      {viewModel.pastStats.length === 0 ? (
-        <p className="px-5 py-6 text-ink-soft sm:px-6">
-          {messages.emptyHistory}
-        </p>
-      ) : (
-        <>
-          <RecordList label={messages.history}>
-            {viewModel.pastStats.map((sprintStats) => (
-              <RecordCard key={sprintStats.sprint.id}>
-                <SprintName sprintStats={sprintStats} viewModel={viewModel} />
-                <Facts className="grid-cols-3 text-sm">
-                  <Fact label={messages.columns.hours}>
-                    {format.minutes(sprintStats.minutes)}
-                  </Fact>
-                  <Fact label={messages.columns.points}>
-                    {format.number(sprintStats.storyPoints)}
-                  </Fact>
-                  <Fact label={messages.columns.perSp}>
-                    <PerStoryPoint sprintStats={sprintStats} />
-                  </Fact>
-                  <Fact label={messages.columns.split} className="col-span-3">
-                    <TypeSplit
-                      sprintStats={sprintStats}
-                      viewModel={viewModel}
-                    />
-                  </Fact>
-                </Facts>
-              </RecordCard>
-            ))}
-          </RecordList>
-          {/* relative: ukryte podpisy (sr-only) w komórkach nie wypychają strony w bok. */}
-          <div
-            className="relative hidden overflow-x-auto sm:block"
-            role="region"
-            tabIndex={0}
-            aria-label={messages.tableRegion}
-          >
-            <table className="w-full min-w-[40rem] text-[0.9375rem]">
-              <thead>
-                <tr className="text-left text-sm text-ink-soft">
-                  <th scope="col" className="px-5 py-3 font-medium sm:px-6">
-                    {messages.columns.sprint}
-                  </th>
-                  <th scope="col" className="px-3 py-3 text-right font-medium">
-                    {messages.columns.hours}
-                  </th>
-                  <th scope="col" className="px-3 py-3 text-right font-medium">
-                    {messages.columns.points}
-                  </th>
-                  <th scope="col" className="px-3 py-3 text-right font-medium">
-                    {messages.columns.perSp}
-                  </th>
-                  <th
-                    scope="col"
-                    className="w-[32%] px-5 py-3 font-medium sm:px-6"
-                  >
-                    {messages.columns.split}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {viewModel.pastStats.map((sprintStats) => {
-                  return (
-                    <tr
-                      key={sprintStats.sprint.id}
-                      className="border-t border-line"
-                    >
-                      <th
-                        scope="row"
-                        className="px-5 py-3 text-left font-normal sm:px-6"
-                      >
-                        <SprintName
-                          sprintStats={sprintStats}
-                          viewModel={viewModel}
-                        />
-                      </th>
-                      <td className="px-3 py-3 text-right tabular-nums">
-                        {format.minutes(sprintStats.minutes)}
-                      </td>
-                      <td className="px-3 py-3 text-right tabular-nums">
-                        {format.number(sprintStats.storyPoints)}
-                      </td>
-                      <td className="px-3 py-3 text-right font-semibold tabular-nums">
-                        <PerStoryPoint sprintStats={sprintStats} />
-                      </td>
-                      <td className="px-5 py-3 sm:px-6">
-                        <TypeSplit
-                          sprintStats={sprintStats}
-                          viewModel={viewModel}
-                        />
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+      {pastStatsView}
     </section>
   )
 }
@@ -175,6 +174,8 @@ function SprintName({ sprintStats, viewModel }: SprintRowProps) {
   const { locale } = useI18n()
   const daysOff = viewModel.availability(sprintStats.sprint).off
 
+  const hasDaysOff = daysOff > 0
+
   return (
     <>
       <Link
@@ -190,7 +191,7 @@ function SprintName({ sprintStats, viewModel }: SprintRowProps) {
           from: sprintStats.sprint.startsOn,
           to: sprintStats.sprint.endsOn,
         })}
-        {daysOff > 0 && `, ${format.plural(off.sprint.short, daysOff)}`}
+        {hasDaysOff && `, ${format.plural(off.sprint.short, daysOff)}`}
       </span>
     </>
   )
@@ -205,7 +206,9 @@ function PerStoryPoint({ sprintStats }: SprintStatsProps) {
   const perStoryPoint = sprintStats.minutesPerSp
   const hasNoPoints = perStoryPoint === null
 
-  return <>{hasNoPoints ? '–' : format.minutes(perStoryPoint)}</>
+  const noPointsText = hasNoPoints ? '–' : format.minutes(perStoryPoint)
+
+  return <>{noPointsText}</>
 }
 
 /** Podział czasu na rodzaje pracy: pasek i ten sam podział tekstem dla czytników ekranu. */

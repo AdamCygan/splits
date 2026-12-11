@@ -30,8 +30,8 @@ export function AccountSettings() {
         lead={messages.sections.account.text}
       />
       <QueryView query={meQuery} skeletonRows={3}>
-        {(user) =>
-          user.isDemo ? (
+        {(user) => {
+          const sections = user.isDemo ? (
             <>
               <DemoNotice />
               <LanguageCard />
@@ -46,7 +46,9 @@ export function AccountSettings() {
               <DeleteAccountCard user={user} />
             </>
           )
-        }
+
+          return sections
+        }}
       </QueryView>
     </div>
   )

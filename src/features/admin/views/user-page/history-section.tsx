@@ -10,19 +10,23 @@ export function HistorySection({ viewModel }: SectionProps) {
   const messages = useMessages({ dictionary: adminMessages })
   const copy = messages.user.history
 
+  const noHistory = viewModel.history.length === 0
+
+  const historyView = noHistory ? (
+    <p className="text-sm text-ink-soft">{copy.empty}</p>
+  ) : (
+    <div className="-mx-5 sm:-mx-6">
+      <ActionsTable
+        actions={viewModel.history}
+        showTarget={false}
+        caption={messages.log.title}
+      />
+    </div>
+  )
+
   return (
     <Panel title={copy.title}>
-      {viewModel.history.length === 0 ? (
-        <p className="text-sm text-ink-soft">{copy.empty}</p>
-      ) : (
-        <div className="-mx-5 sm:-mx-6">
-          <ActionsTable
-            actions={viewModel.history}
-            showTarget={false}
-            caption={messages.log.title}
-          />
-        </div>
-      )}
+      {historyView}
       <div className="mt-3 flex justify-end">
         <Pagination
           page={viewModel.historyPage}

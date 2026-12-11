@@ -29,8 +29,49 @@ export function AccountSection({ viewModel }: SectionProps) {
     value: string | null
   }
 
-  const day = ({ value }: DayProps) =>
-    value ? formatDate({ locale, date: new Date(value) }) : messages.never
+  const day = ({ value }: DayProps) => {
+    const dayText = value
+      ? formatDate({ locale, date: new Date(value) })
+      : messages.never
+
+    return dayText
+  }
+
+  const lastEntryOnLine = user.lastEntryOn
+    ? formatDate({ locale, date: user.lastEntryOn })
+    : messages.never
+  const isOwnerAndNoSelf = user.isOwner && !viewModel.self
+
+  const selfLabel = isOwnerAndNoSelf ? account.owner : account.self
+  const disabledAtView = user.disabledAt ? (
+    <Badge tone="warning">
+      {fmt({
+        template: account.blockedSince,
+        variables: { date: day({ value: user.disabledAt }) },
+      })}
+    </Badge>
+  ) : (
+    account.blockHint
+  )
+  const blockButton = user.disabledAt ? (
+    <Button
+      variant="outline"
+      disabled={viewModel.busy}
+      onClick={viewModel.unblock}
+    >
+      {account.unblock}
+    </Button>
+  ) : (
+    <Button
+      variant="outline"
+      disabled={viewModel.busy}
+      onClick={() => viewModel.openDialog(UserDialog.Block)}
+    >
+      {account.block}
+    </Button>
+  )
+
+  const notIsDemoAndNoLocked = !user.isDemo && !viewModel.locked
 
   return (
     <Panel title={account.title}>
@@ -41,12 +82,7 @@ export function AccountSection({ viewModel }: SectionProps) {
             [account.lastLogin, day({ value: user.lastLoginAt })],
             [account.lastActive, day({ value: user.lastActiveAt })],
             [account.entries, format.number(user.entries, 0)],
-            [
-              account.lastEntry,
-              user.lastEntryOn
-                ? formatDate({ locale, date: user.lastEntryOn })
-                : messages.never,
-            ],
+            [account.lastEntry, lastEntryOnLine],
           ] as const
         ).map(([label, value]) => (
           <div key={label}>
@@ -58,7 +94,7 @@ export function AccountSection({ viewModel }: SectionProps) {
 
       {viewModel.locked && (
         <p className="mt-5 rounded-lg border border-line bg-muted/50 px-3.5 py-3 text-sm">
-          {user.isOwner && !viewModel.self ? account.owner : account.self}
+          {selfLabel}
         </p>
       )}
       {user.isDemo && (
@@ -70,37 +106,42 @@ export function AccountSection({ viewModel }: SectionProps) {
       {!user.isDemo && (
         <div className="mt-5 border-t border-line pt-5">
           <Field label={account.plan} hint={account.planHint}>
-            {(control) => (
-              <div className="flex max-w-md gap-2">
-                <div className="flex-1">
-                  <Select
-                    {...control}
-                    value={viewModel.plan}
-                    onChange={(event) =>
-                      viewModel.setPlan(event.target.value as PlanCode)
-                    }
+            {(control) => {
+              const hasBusyOrNoPlanChanged =
+                viewModel.busy || !viewModel.planChanged
+
+              return (
+                <div className="flex max-w-md gap-2">
+                  <div className="flex-1">
+                    <Select
+                      {...control}
+                      value={viewModel.plan}
+                      onChange={(event) =>
+                        viewModel.setPlan(event.target.value as PlanCode)
+                      }
+                    >
+                      {PLANS.map((plan) => (
+                        <option key={plan} value={plan}>
+                          {messages.plans[plan]}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <Button
+                    className="h-11"
+                    disabled={hasBusyOrNoPlanChanged}
+                    onClick={viewModel.savePlan}
                   >
-                    {PLANS.map((plan) => (
-                      <option key={plan} value={plan}>
-                        {messages.plans[plan]}
-                      </option>
-                    ))}
-                  </Select>
+                    {account.savePlan}
+                  </Button>
                 </div>
-                <Button
-                  className="h-11"
-                  disabled={viewModel.busy || !viewModel.planChanged}
-                  onClick={viewModel.savePlan}
-                >
-                  {account.savePlan}
-                </Button>
-              </div>
-            )}
+              )
+            }}
           </Field>
         </div>
       )}
 
-      {!user.isDemo && !viewModel.locked && (
+      {notIsDemoAndNoLocked && (
         <div className="mt-5 border-t border-line pt-5">
           <Switch
             label={account.role}
@@ -114,35 +155,8 @@ export function AccountSection({ viewModel }: SectionProps) {
 
       {!viewModel.locked && (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-          <p className="max-w-[46ch] text-sm text-ink-soft">
-            {user.disabledAt ? (
-              <Badge tone="warning">
-                {fmt({
-                  template: account.blockedSince,
-                  variables: { date: day({ value: user.disabledAt }) },
-                })}
-              </Badge>
-            ) : (
-              account.blockHint
-            )}
-          </p>
-          {user.disabledAt ? (
-            <Button
-              variant="outline"
-              disabled={viewModel.busy}
-              onClick={viewModel.unblock}
-            >
-              {account.unblock}
-            </Button>
-          ) : (
-            <Button
-              variant="outline"
-              disabled={viewModel.busy}
-              onClick={() => viewModel.openDialog(UserDialog.Block)}
-            >
-              {account.block}
-            </Button>
-          )}
+          <p className="max-w-[46ch] text-sm text-ink-soft">{disabledAtView}</p>
+          {blockButton}
         </div>
       )}
     </Panel>

@@ -26,16 +26,20 @@ export function readBreakDraft({
   to,
 }: BreakDraft): BreakDraftResult {
   const hasTimes = from.trim() !== '' || to.trim() !== ''
-  const between =
-    TIME_RE.test(from) && TIME_RE.test(to)
-      ? minutesBetween({ start: from, end: to })
-      : null
+  const matchesTIMEREAndMatchesTIMERE = TIME_RE.test(from) && TIME_RE.test(to)
+
+  const between = matchesTIMEREAndMatchesTIMERE
+    ? minutesBetween({ start: from, end: to })
+    : null
   const minutes = hasTimes ? between : parseDuration({ raw: duration })
+  const isGapMissing = between === null || between < 1
+  const isDurationOutOfRange = minutes === null || minutes < 1 || minutes > 1440
+
   const error = hasTimes
-    ? between === null || between < 1
+    ? isGapMissing
       ? 'times'
       : null
-    : minutes === null || minutes < 1 || minutes > 1440
+    : isDurationOutOfRange
       ? 'duration'
       : null
 

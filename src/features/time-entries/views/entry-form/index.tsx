@@ -68,6 +68,17 @@ function EntryFormView(props: EntryFormProps) {
     return <p className="text-ink-soft">{messages.form.noTypes}</p>
   }
 
+  const startsTimerView = viewModel.startsTimer ? (
+    <Timer aria-hidden className="size-4" />
+  ) : (
+    <Check aria-hidden className="size-4" />
+  )
+  const pendingText = viewModel.pending
+    ? messages.form.saving
+    : viewModel.startsTimer
+      ? messages.form.startTimer
+      : messages.form.save
+
   return (
     <>
       <form
@@ -96,16 +107,8 @@ function EntryFormView(props: EntryFormProps) {
               disabled={viewModel.pending}
               aria-busy={viewModel.pending}
             >
-              {viewModel.startsTimer ? (
-                <Timer aria-hidden className="size-4" />
-              ) : (
-                <Check aria-hidden className="size-4" />
-              )}
-              {viewModel.pending
-                ? messages.form.saving
-                : viewModel.startsTimer
-                  ? messages.form.startTimer
-                  : messages.form.save}
+              {startsTimerView}
+              {pendingText}
             </Button>
           </div>
         )}

@@ -47,6 +47,55 @@ export function TaskCard({ task, viewModel }: TaskCardProps) {
   const format = useFormat()
   const { latest, running, paused, type, project } = task
 
+  const buttonVariant = paused ? 'default' : 'ghost'
+  const buttonClassName = paused ? 'ml-2.5' : undefined
+  const startAgainLabel = paused
+    ? messages.timer.resume
+    : messages.timer.startAgain
+
+  const runningView = running ? (
+    <>
+      <Button
+        size="sm"
+        className="ml-2.5"
+        disabled={viewModel.timerBusy}
+        onClick={() => viewModel.pause(running)}
+      >
+        <Pause aria-hidden className="size-3.5" fill="currentColor" />
+        {messages.timer.pause}
+        <span className="sr-only">: {latest.title}</span>
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={viewModel.timerBusy}
+        onClick={() => viewModel.stop(running)}
+      >
+        <Square aria-hidden className="size-3.5" fill="currentColor" />
+        {messages.timer.stop}
+        <span className="sr-only">: {latest.title}</span>
+      </Button>
+    </>
+  ) : (
+    <Button
+      variant={buttonVariant}
+      size="sm"
+      className={buttonClassName}
+      disabled={viewModel.timerBusy}
+      onClick={() => viewModel.resume(latest)}
+    >
+      <Play aria-hidden className="size-4" />
+      {startAgainLabel}
+      <span className="sr-only">: {latest.title}</span>
+    </Button>
+  )
+
+  const storyPoints = task.storyPoints
+  const hasStoryPoints = storyPoints !== null
+  const estimateMinutes = task.estimateMinutes
+  const hasEstimateMinutes = estimateMinutes !== null
+  const notIsMeetingAndHasStoryPoints = !task.isMeeting && storyPoints !== null
+
   return (
     <li className="px-5 py-4 sm:px-6">
       <div className="flex items-start gap-3">
@@ -70,20 +119,20 @@ export function TaskCard({ task, viewModel }: TaskCardProps) {
           </div>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
             <span>{type?.name}</span>
-            {task.storyPoints !== null && (
+            {hasStoryPoints && (
               <>
                 <span aria-hidden>·</span>
-                <span>{format.sp(task.storyPoints)}</span>
+                <span>{format.sp(storyPoints)}</span>
               </>
             )}
-            {task.estimateMinutes !== null && (
+            {hasEstimateMinutes && (
               <>
                 <span aria-hidden>·</span>
                 <span>
                   {fmt({
                     template: messages.list.estimate,
                     variables: {
-                      time: format.minutes(task.estimateMinutes),
+                      time: format.minutes(estimateMinutes),
                     },
                   })}
                 </span>
@@ -111,7 +160,7 @@ export function TaskCard({ task, viewModel }: TaskCardProps) {
               </a>
             )}
           </p>
-          {!task.isMeeting && task.storyPoints !== null && (
+          {notIsMeetingAndHasStoryPoints && (
             <TaskProgress entry={running ?? latest} />
           )}
 
@@ -134,46 +183,7 @@ export function TaskCard({ task, viewModel }: TaskCardProps) {
           </ol>
 
           <div className="mt-3 -ml-2.5 flex flex-wrap gap-1">
-            {running ? (
-              <>
-                <Button
-                  size="sm"
-                  className="ml-2.5"
-                  disabled={viewModel.timerBusy}
-                  onClick={() => viewModel.pause(running)}
-                >
-                  <Pause aria-hidden className="size-3.5" fill="currentColor" />
-                  {messages.timer.pause}
-                  <span className="sr-only">: {latest.title}</span>
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={viewModel.timerBusy}
-                  onClick={() => viewModel.stop(running)}
-                >
-                  <Square
-                    aria-hidden
-                    className="size-3.5"
-                    fill="currentColor"
-                  />
-                  {messages.timer.stop}
-                  <span className="sr-only">: {latest.title}</span>
-                </Button>
-              </>
-            ) : (
-              <Button
-                variant={paused ? 'default' : 'ghost'}
-                size="sm"
-                className={paused ? 'ml-2.5' : undefined}
-                disabled={viewModel.timerBusy}
-                onClick={() => viewModel.resume(latest)}
-              >
-                <Play aria-hidden className="size-4" />
-                {paused ? messages.timer.resume : messages.timer.startAgain}
-                <span className="sr-only">: {latest.title}</span>
-              </Button>
-            )}
+            {runningView}
             <Button
               variant="ghost"
               size="sm"

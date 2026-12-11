@@ -38,9 +38,11 @@ async function confirm({ token }: ConfirmProps): Promise<ConfirmState> {
   // Zalogowany użytkownik od razu widzi nowy adres i znika prośba o potwierdzenie.
   const signedIn = await refreshSession()
 
-  return result.ok
+  const confirmState: ConfirmState = result.ok
     ? { status: result.value.kind, signedIn }
     : { status: 'failed', error: result.error, signedIn }
+
+  return confirmState
 }
 
 export interface ConfirmEmailOnceProps {

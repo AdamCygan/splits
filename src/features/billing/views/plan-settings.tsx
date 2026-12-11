@@ -46,18 +46,22 @@ export function PlanSettings({ checkoutSession }: PlanSettingsProps) {
       />
       {checkoutSession && <CheckoutReturn sessionId={checkoutSession} />}
       <QueryView query={meQuery} skeletonRows={3}>
-        {(user) => (
-          <>
-            {user.isDemo && <DemoNotice />}
-            <PlanDetails
-              planId={
-                isAdmin({ roles: user.roles }) ? PlanCode.Lifetime : user.plan
-              }
-              admin={isAdmin({ roles: user.roles })}
-            />
-            <InvoicesCard isDemo={user.isDemo} />
-          </>
-        )}
+        {(user) => {
+          const isAdminUser = isAdmin({ roles: user.roles })
+
+          const planDetailsPlanId = isAdminUser ? PlanCode.Lifetime : user.plan
+
+          return (
+            <>
+              {user.isDemo && <DemoNotice />}
+              <PlanDetails
+                planId={planDetailsPlanId}
+                admin={isAdmin({ roles: user.roles })}
+              />
+              <InvoicesCard isDemo={user.isDemo} />
+            </>
+          )
+        }}
       </QueryView>
     </div>
   )
@@ -78,24 +82,24 @@ function CheckoutReturn({ sessionId }: CheckoutReturnProps) {
     return null
   }
 
+  const paidClasses = paid
+    ? 'border-[color-mix(in_oklab,var(--success,#16794a)_35%,transparent)] bg-[color-mix(in_oklab,var(--success,#16794a)_8%,var(--surface))]'
+    : 'border-line bg-muted/50'
+  const paidView = paid ? (
+    <>
+      <h2 className="type-heading text-xl">{messages.thanksTitle}</h2>
+      <p className="mt-1 text-ink-soft">{messages.thanksText}</p>
+    </>
+  ) : (
+    <p>{messages.pending}</p>
+  )
+
   return (
     <section
       role="status"
-      className={cn(
-        'rounded-2xl border p-5',
-        paid
-          ? 'border-[color-mix(in_oklab,var(--success,#16794a)_35%,transparent)] bg-[color-mix(in_oklab,var(--success,#16794a)_8%,var(--surface))]'
-          : 'border-line bg-muted/50',
-      )}
+      className={cn('rounded-2xl border p-5', paidClasses)}
     >
-      {paid ? (
-        <>
-          <h2 className="type-heading text-xl">{messages.thanksTitle}</h2>
-          <p className="mt-1 text-ink-soft">{messages.thanksText}</p>
-        </>
-      ) : (
-        <p>{messages.pending}</p>
-      )}
+      {paidView}
     </section>
   )
 }
@@ -113,13 +117,16 @@ function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
   const billing = useQuery(billingQuery).data
   const portal = useBillingPortal()
   const isFree = planId === PlanCode.Free
+  const isLifetimePlanId = planId === PlanCode.Lifetime
+
   const name = admin
     ? 'Admin'
-    : planId === PlanCode.Lifetime
+    : isLifetimePlanId
       ? 'Lifetime'
       : planById({ id: planId }).name
-  const featureList =
-    pricing.features[planId === PlanCode.Free ? 'free' : 'pro']
+  const featureListKey = isFree ? 'free' : 'pro'
+
+  const featureList = pricing.features[featureListKey]
   const subscription = billing?.subscription
 
   interface DayProps {
@@ -137,38 +144,51 @@ function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
       },
     })
 
+  const badgeTone = isFree ? 'muted' : 'success'
+  const interval = subscription?.interval
+  const isMonth = interval === BillingInterval.Month
+
+  const billedLabel = isMonth ? copy.billedMonthly : copy.billedYearly
+  const status = subscription?.status
+  const isPastDue = status === 'past_due'
+
+  const cancelsAtPeriodEnd = subscription?.cancelAtPeriodEnd
+  const periodEndTemplate = cancelsAtPeriodEnd ? copy.endsOn : copy.renewsOn
+
+  const renewalText = isPastDue
+    ? copy.pastDue
+    : subscription?.currentPeriodEnd
+      ? fmt({
+          template: periodEndTemplate,
+          variables: {
+            date: day({ isoDate: subscription.currentPeriodEnd }),
+          },
+        })
+      : null
+  const lifetimeNoteLabel = admin ? copy.adminNote : copy.lifetimeNote
+  const manageLabel = portal.opening ? copy.opening : copy.manage
+
+  const hasSubscriptionAndIsProPlanId = subscription && planId === PlanCode.Pro
+  const hasIntervalAndIsNotPastDue =
+    subscription?.interval && subscription.status !== 'past_due'
+
   return (
     <>
       <SettingsCard
         title={messages.current}
-        actions={<Badge tone={isFree ? 'muted' : 'success'}>{name}</Badge>}
+        actions={<Badge tone={badgeTone}>{name}</Badge>}
       >
-        {subscription && planId === PlanCode.Pro && (
+        {hasSubscriptionAndIsProPlanId && (
           <p
             className={cn(
               'mb-4 text-sm font-medium',
               subscription.status === 'past_due' && 'text-destructive',
             )}
           >
-            {subscription.interval && subscription.status !== 'past_due' && (
-              <span className="block text-ink-soft">
-                {subscription.interval === BillingInterval.Month
-                  ? copy.billedMonthly
-                  : copy.billedYearly}
-              </span>
+            {hasIntervalAndIsNotPastDue && (
+              <span className="block text-ink-soft">{billedLabel}</span>
             )}
-            {subscription.status === 'past_due'
-              ? copy.pastDue
-              : subscription.currentPeriodEnd
-                ? fmt({
-                    template: subscription.cancelAtPeriodEnd
-                      ? copy.endsOn
-                      : copy.renewsOn,
-                    variables: {
-                      date: day({ isoDate: subscription.currentPeriodEnd }),
-                    },
-                  })
-                : null}
+            {renewalText}
           </p>
         )}
         <ul className="space-y-2">
@@ -182,9 +202,9 @@ function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
             </li>
           ))}
         </ul>
-        {planId === PlanCode.Lifetime && (
+        {isLifetimePlanId && (
           <p className="mt-6 border-t border-line pt-5 text-ink-soft">
-            {admin ? copy.adminNote : copy.lifetimeNote}
+            {lifetimeNoteLabel}
           </p>
         )}
       </SettingsCard>
@@ -238,7 +258,7 @@ function PlanDetails({ planId, admin = false }: PlanDetailsProps) {
             onClick={portal.open}
           >
             <ExternalLink aria-hidden className="size-4" />
-            {portal.opening ? copy.opening : copy.manage}
+            {manageLabel}
           </Button>
         </SettingsCard>
       )}
@@ -262,35 +282,44 @@ function FreeUsageCard() {
   return (
     <SettingsCard title={messages.title} lead={messages.lead}>
       <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-        {rows?.map((row) => (
-          <div
-            key={row.key}
-            className="grid grid-cols-[1fr_auto] items-baseline gap-x-3"
-          >
-            <dt className="text-sm">{messages.rows[row.key]}</dt>
-            <dd
-              className={cn(
-                'text-sm font-medium tabular-nums',
-                row.full && 'font-semibold',
-              )}
+        {rows?.map((row) => {
+          const noLimit = row.limit === 0
+
+          const limitText = noLimit
+            ? messages.none
+            : fmt({
+                template: messages.count,
+                variables: { used: row.used, limit: row.limit },
+              })
+          const progressBarTone = row.full ? 'warn' : 'ink'
+
+          const hasLimit = row.limit > 0
+
+          return (
+            <div
+              key={row.key}
+              className="grid grid-cols-[1fr_auto] items-baseline gap-x-3"
             >
-              {row.limit === 0
-                ? messages.none
-                : fmt({
-                    template: messages.count,
-                    variables: { used: row.used, limit: row.limit },
-                  })}
-            </dd>
-            {row.limit > 0 && (
-              <dd className="col-span-2 mt-2">
-                <ProgressBar
-                  value={(row.used / row.limit) * 100}
-                  tone={row.full ? 'warn' : 'ink'}
-                />
+              <dt className="text-sm">{messages.rows[row.key]}</dt>
+              <dd
+                className={cn(
+                  'text-sm font-medium tabular-nums',
+                  row.full && 'font-semibold',
+                )}
+              >
+                {limitText}
               </dd>
-            )}
-          </div>
-        ))}
+              {hasLimit && (
+                <dd className="col-span-2 mt-2">
+                  <ProgressBar
+                    value={(row.used / row.limit) * 100}
+                    tone={progressBarTone}
+                  />
+                </dd>
+              )}
+            </div>
+          )
+        })}
         {[
           [
             messages.history,

@@ -28,7 +28,6 @@ export interface HasRoleProps {
 
 /** Czy suma ról zawiera daną rolę. */
 export function hasRole({ roles, role }: HasRoleProps) {
-   
   return (roles & role) === role
 }
 
@@ -45,8 +44,9 @@ export function withRole({ roles, role, enabled }: ChangeRoleProps) {
     return roles
   }
 
-   
-  return enabled ? roles | role : roles & ~role
+  const nextRoles = enabled ? roles | role : roles & ~role
+
+  return nextRoles
 }
 
 export interface RolesProps {

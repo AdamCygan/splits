@@ -181,7 +181,11 @@ test.describe('high-contrast mode', () => {
     const outline = await page.evaluate(() => {
       const element = document.activeElement
 
-      return element ? getComputedStyle(element).outlineStyle : 'none'
+      const outlineStyle = element
+        ? getComputedStyle(element).outlineStyle
+        : 'none'
+
+      return outlineStyle
     })
 
     expect(outline).not.toBe('none')
@@ -189,7 +193,11 @@ test.describe('high-contrast mode', () => {
     const selectedBackground = await page.evaluate(() => {
       const active = document.querySelector('[data-status="active"]')
 
-      return active ? getComputedStyle(active).backgroundColor : ''
+      const backgroundColor = active
+        ? getComputedStyle(active).backgroundColor
+        : ''
+
+      return backgroundColor
     })
 
     expect(selectedBackground).not.toMatch(
@@ -231,16 +239,16 @@ test.describe('focus is not hidden under sticky bars', () => {
           }
 
           // Ukryte pole (np. checkbox w etykiecie) sprawdzamy po widocznej etykiecie.
-          const label =
-            element.closest('label') ??
-            (element.id
-              ? document.querySelector(`label[for="${element.id}"]`)
-              : null)
-          const target =
+          const labelFor = element.id
+            ? document.querySelector(`label[for="${element.id}"]`)
+            : null
+
+          const label = element.closest('label') ?? labelFor
+          const hasHiddenLabel =
             element.classList.contains('sr-only') &&
             label instanceof HTMLElement
-              ? label
-              : element
+
+          const target = hasHiddenLabel ? label : element
           const boundingClientRect = target.getBoundingClientRect()
           const isHidden =
             boundingClientRect.width === 0 || boundingClientRect.height === 0
@@ -251,16 +259,20 @@ test.describe('focus is not hidden under sticky bars', () => {
           const centerX = boundingClientRect.left + boundingClientRect.width / 2
           const centerY = boundingClientRect.top + boundingClientRect.height / 2
           const top = document.elementFromPoint(centerX, centerY)
-          const covered =
+          const isCoveredByOther =
             !!top && !target.contains(top) && !top.contains(target)
-              ? !!top.closest(
-                  'header, nav, [role="region"], [data-sonner-toaster]',
-                )
-              : false
 
-          return covered
+          const covered = isCoveredByOther
+            ? !!top.closest(
+                'header, nav, [role="region"], [data-sonner-toaster]',
+              )
+            : false
+
+          const coveredDescription = covered
             ? `${element.tagName} "${(element.getAttribute('aria-label') ?? element.textContent).trim().slice(0, 40)}" under ${top?.closest('header, nav, [role="region"]')?.getAttribute('aria-label') ?? top?.tagName}`
             : null
+
+          return coveredDescription
         })
       },
     })

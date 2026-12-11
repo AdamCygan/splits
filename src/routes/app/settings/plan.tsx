@@ -11,12 +11,20 @@ interface PlanSearch {
 }
 
 export const Route = createFileRoute('/app/settings/plan')({
-  validateSearch: (search: Record<string, unknown>): PlanSearch =>
-    search.checkout === 'success' &&
-    typeof search.session_id === 'string' &&
-    /^cs_\w+$/.test(search.session_id)
-      ? { checkout: 'success', session_id: search.session_id }
-      : {},
+  validateSearch: (search: Record<string, unknown>): PlanSearch => {
+    const { checkout: rawCheckout, session_id: rawSessionId } = search
+
+    const isCheckoutReturn =
+      rawCheckout === 'success' &&
+      typeof rawSessionId === 'string' &&
+      /^cs_\w+$/.test(rawSessionId)
+
+    const validSearch: PlanSearch = isCheckoutReturn
+      ? { checkout: 'success', session_id: rawSessionId }
+      : {}
+
+    return validSearch
+  },
   head: () => ({
     meta: [
       {

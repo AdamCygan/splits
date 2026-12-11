@@ -28,9 +28,11 @@ export function useElapsed({ entry }: ElapsedProps) {
     return () => window.clearInterval(id)
   }, [active])
 
-  return entry?.running
+  const elapsed = entry?.running
     ? elapsedSeconds({ startedAt: entry.startedAt, now })
     : 0
+
+  return elapsed
 }
 
 /** Zatrzymanie timera z komunikatem o zalogowanym czasie. */

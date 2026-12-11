@@ -21,8 +21,8 @@ export interface SprintsApi {
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const sprintsApi: SprintsApi = {
   getCadence: () => get({ path: '/sprints/cadence', schema: cadenceSchema }),
-  setCadence: (input, apply) =>
-    input
+  setCadence: (input, apply) => {
+    const request = input
       ? send({
           method: HttpMethod.PUT,
           path: withApply({ path: '/sprints/cadence', apply }),
@@ -33,7 +33,10 @@ export const sprintsApi: SprintsApi = {
           method: HttpMethod.DELETE,
           path: withApply({ path: '/sprints/cadence', apply }),
           schema: cadenceSchema,
-        }),
+        })
+
+    return request
+  },
   list: () => get({ path: '/sprints', schema: z.array(sprintSchema) }),
   create: (input, apply) =>
     send({

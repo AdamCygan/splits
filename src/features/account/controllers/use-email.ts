@@ -90,6 +90,12 @@ export function useEmailViewModel({ user }: EmailViewModelProps) {
   const resendValue = () => resend.mutate(undefined)
   const cancelPending = () => cancel.mutate(undefined)
 
+  const email = submitted
+    ? emailValid
+      ? mutationFieldError({ error: change.error, field: 'email' })
+      : messages.emailError
+    : null
+
   return {
     email: user.email,
     verified,
@@ -102,11 +108,7 @@ export function useEmailViewModel({ user }: EmailViewModelProps) {
     resending: resend.isPending,
     canceling: cancel.isPending,
     errors: {
-      email: submitted
-        ? emailValid
-          ? mutationFieldError({ error: change.error, field: 'email' })
-          : messages.emailError
-        : null,
+      email,
       password: mutationFieldError({ error: change.error, field: 'password' }),
       code: mutationFieldError({ error: change.error, field: 'code' }),
     },

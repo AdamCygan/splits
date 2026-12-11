@@ -12,13 +12,25 @@ interface TaskSearch {
 }
 
 export const Route = createFileRoute('/app/task')({
-  validateSearch: (search: Record<string, unknown>): TaskSearch => ({
-    type: typeof search.type === 'string' ? search.type : '',
-    title: typeof search.title === 'string' ? search.title : '',
-    ...(typeof search.link === 'string' && search.link
-      ? { link: search.link }
-      : {}),
-  }),
+  validateSearch: (search: Record<string, unknown>): TaskSearch => {
+    const { type: rawType, title: rawTitle, link: rawLink } = search
+
+    const isTypeString = typeof rawType === 'string'
+
+    const type = isTypeString ? rawType : ''
+    const isTitleString = typeof rawTitle === 'string'
+
+    const title = isTitleString ? rawTitle : ''
+    const isLinkStringAndHasLink = typeof rawLink === 'string' && rawLink
+
+    const optionalLink = isLinkStringAndHasLink ? { link: rawLink } : {}
+
+    return {
+      type,
+      title,
+      ...optionalLink,
+    }
+  },
   head: () => ({
     meta: [
       { title: `${taskViewMessages[getLocale()].seoTitle} | ${site.name}` },
@@ -39,16 +51,18 @@ function TaskRoute() {
         title: search.title,
         link: search.link ?? null,
       }}
-      onRename={(ref) =>
-        void navigate({
+      onRename={(ref) => {
+        const optionalLink = ref.link ? { link: ref.link } : {}
+
+        return void navigate({
           search: {
             type: ref.taskTypeId,
             title: ref.title,
-            ...(ref.link ? { link: ref.link } : {}),
+            ...optionalLink,
           },
           replace: true,
         })
-      }
+      }}
     />
   )
 }

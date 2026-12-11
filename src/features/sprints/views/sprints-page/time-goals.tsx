@@ -39,6 +39,38 @@ export function TimeGoals({ progress, types }: TimeGoalsProps) {
             },
           })
 
+          const isDone = goalProgress.status === GoalPace.Done
+          const isMinutesOverGoal = goalProgress.minutes > goalProgress.goal
+          const isOnTrack = goalProgress.status === GoalPace.OnTrack
+
+          const paceText = isOnTrack
+            ? messages.onTrack
+            : fmt({
+                template: messages.behind,
+                variables: {
+                  time: format.minutes(
+                    goalProgress.expected - goalProgress.minutes,
+                  ),
+                },
+              })
+
+          const doneText = isDone
+            ? isMinutesOverGoal
+              ? fmt({
+                  template: messages.over,
+                  variables: {
+                    time: format.minutes(
+                      goalProgress.minutes - goalProgress.goal,
+                    ),
+                  },
+                })
+              : messages.done
+            : `${fmt({ template: messages.left, variables: { time: format.minutes(goalProgress.left) } })}; ${
+                paceText
+              }`
+
+          const isNotDone = goalProgress.status !== GoalPace.Done
+
           return (
             <li key={goalProgress.taskTypeId}>
               <p className="flex items-baseline justify-between gap-3 text-[0.9375rem]">
@@ -71,7 +103,7 @@ export function TimeGoals({ progress, types }: TimeGoalsProps) {
                   }}
                 />
                 {/* Gdzie powinno być przy równym tempie. */}
-                {goalProgress.status !== GoalPace.Done && (
+                {isNotDone && (
                   <span
                     aria-hidden
                     className="absolute inset-y-0 w-0.5 bg-ink"
@@ -81,31 +113,7 @@ export function TimeGoals({ progress, types }: TimeGoalsProps) {
                   />
                 )}
               </div>
-              <p className="mt-1 text-sm text-ink-soft">
-                {goalProgress.status === GoalPace.Done
-                  ? goalProgress.minutes > goalProgress.goal
-                    ? fmt({
-                        template: messages.over,
-                        variables: {
-                          time: format.minutes(
-                            goalProgress.minutes - goalProgress.goal,
-                          ),
-                        },
-                      })
-                    : messages.done
-                  : `${fmt({ template: messages.left, variables: { time: format.minutes(goalProgress.left) } })}; ${
-                      goalProgress.status === GoalPace.OnTrack
-                        ? messages.onTrack
-                        : fmt({
-                            template: messages.behind,
-                            variables: {
-                              time: format.minutes(
-                                goalProgress.expected - goalProgress.minutes,
-                              ),
-                            },
-                          })
-                    }`}
-              </p>
+              <p className="mt-1 text-sm text-ink-soft">{doneText}</p>
             </li>
           )
         })}

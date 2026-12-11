@@ -48,15 +48,20 @@ export function useSaveWorkType({ type, onSaved }: SaveWorkTypeOptions) {
   const messages = useMessages({ dictionary: settingsMessages }).workTypes
   const app = useMessages({ dictionary: appMessages })
 
+  const successMessage = type ? app.status.saved : messages.created
+
   return useApplyMutation({
     kind: ApplyKind.WorkTypes,
-    callback: (input: TaskTypeInput, apply) =>
-      type
+    callback: (input: TaskTypeInput, apply) => {
+      const request = type
         ? taskTypesApi.update(type.id, input, apply)
-        : taskTypesApi.create(input, apply),
+        : taskTypesApi.create(input, apply)
+
+      return request
+    },
     options: {
       invalidate: [keys.taskTypes],
-      success: type ? app.status.saved : messages.created,
+      success: successMessage,
       onSuccess: () => {
         markSetupStep({ step: SetupStep.WorkTypes })
         onSaved()

@@ -47,6 +47,12 @@ export function Segmented<T extends string>({
         {options.map((option) => {
           const optionId = `${id}-${option.value}`
 
+          const isSm = size === 'sm'
+
+          const smClasses = isSm
+            ? 'px-3 py-1 text-sm'
+            : 'px-3.5 py-1.5 text-[0.9375rem]'
+
           return (
             <div key={option.value} className="relative">
               <input
@@ -64,9 +70,7 @@ export function Segmented<T extends string>({
                   'block cursor-pointer rounded-lg font-medium text-ink-soft transition-colors select-none hover:text-ink',
                   'peer-checked:bg-surface peer-checked:text-ink peer-checked:shadow-sm peer-checked:ring-[1.5px] peer-checked:ring-ink-soft',
                   'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring',
-                  size === 'sm'
-                    ? 'px-3 py-1 text-sm'
-                    : 'px-3.5 py-1.5 text-[0.9375rem]',
+                  smClasses,
                 )}
               >
                 {option.label}

@@ -10,16 +10,22 @@ export interface ErrorMessagesProps {
 /** Błąd walidacji z TanStack Form (Zod zwraca obiekty z message) albo z serwera (string). */
 export function errorMessages({ errors }: ErrorMessagesProps): Array<string> {
   const messages = errors
-    .map((error) =>
-      typeof error === 'string'
+    .map((error) => {
+      const isErrorString = typeof error === 'string'
+      const hasMessage =
+        error &&
+        typeof error === 'object' &&
+        'message' in error &&
+        typeof error.message === 'string'
+
+      const errorMessage = isErrorString
         ? error
-        : error &&
-            typeof error === 'object' &&
-            'message' in error &&
-            typeof error.message === 'string'
+        : hasMessage
           ? error.message
-          : null,
-    )
+          : null
+
+      return errorMessage
+    })
     .filter((error): error is string => error !== null)
 
   return [...new Set(messages)]
@@ -41,12 +47,13 @@ export function TextField({
   ...inputProps
 }: TextFieldProps) {
   const id = useId()
-  const describedBy = [
-    errors.length ? `${id}-error` : null,
-    hint ? `${id}-hint` : null,
-  ]
-    .filter(Boolean)
-    .join(' ')
+  const lengthItem = errors.length ? `${id}-error` : null
+  const hintItem = hint ? `${id}-hint` : null
+
+  const describedBy = [lengthItem, hintItem].filter(Boolean).join(' ')
+
+  const hasHintAndNoErrors = hint && errors.length === 0
+  const hasErrors = errors.length > 0
 
   return (
     <div className="space-y-2">
@@ -60,12 +67,12 @@ export function TextField({
         aria-describedby={describedBy || undefined}
         {...inputProps}
       />
-      {hint && errors.length === 0 && (
+      {hasHintAndNoErrors && (
         <p id={`${id}-hint`} className="text-sm text-ink-soft">
           {hint}
         </p>
       )}
-      {errors.length > 0 && (
+      {hasErrors && (
         <ul id={`${id}-error`} className="space-y-0.5 text-sm text-destructive">
           {errors.map((error) => (
             <li key={error}>{error}</li>

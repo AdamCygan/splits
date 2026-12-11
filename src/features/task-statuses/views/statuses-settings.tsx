@@ -85,6 +85,13 @@ function StatusList({ statuses }: StatusListProps) {
     )
   }
 
+  const buttonAriaDescribedby = atLimit ? 'status-limit' : undefined
+  const isNewEditing = editing === 'new'
+
+  const statusDialogStatus = isNewEditing ? null : editing
+
+  const hasArchived = archived.length > 0
+
   return (
     <SettingsCard
       title={messages.title}
@@ -93,7 +100,7 @@ function StatusList({ statuses }: StatusListProps) {
         <Button
           onClick={() => setEditing('new')}
           disabled={atLimit}
-          aria-describedby={atLimit ? 'status-limit' : undefined}
+          aria-describedby={buttonAriaDescribedby}
         >
           <Plus aria-hidden className="size-4" />
           {messages.add}
@@ -103,94 +110,103 @@ function StatusList({ statuses }: StatusListProps) {
       {announcer}
       {atLimit && <PlanLimit id="status-limit">{limits.statuses}</PlanLimit>}
       <ol className="divide-y divide-line">
-        {active.map((status, index) => (
-          <li
-            key={status.id}
-            className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]"
-          >
-            <ReorderButtons
-              index={index}
-              total={active.length}
-              onMove={onMove}
-              itemName={status.name}
-            />
-            <div className="flex min-w-0 items-center gap-3">
-              <span
-                className="w-5 shrink-0 text-center text-sm text-ink-soft tabular-nums"
-                aria-hidden
-              >
-                {index + 1}
-              </span>
-              <ColorDot color={status.color} className="size-4 shrink-0" />
-              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                <h3 className="font-semibold">
-                  <span className="sr-only">
-                    {fmt({
-                      template: messages.position,
-                      variables: {
-                        position: index + 1,
-                        total: active.length,
-                      },
-                    })}
-                    :{' '}
-                  </span>
-                  {status.name}
-                </h3>
-                <Badge tone={categoryTone[status.category]}>
-                  {messages.category[status.category]}
-                </Badge>
-                {status.isDefault && (
-                  <Badge tone="warning">
-                    <Star aria-hidden className="size-3" fill="currentColor" />
-                    {messages.default}
+        {active.map((status, index) => {
+          const notIsSystemAndNotIsDefault =
+            !status.isSystem && !status.isDefault
+
+          return (
+            <li
+              key={status.id}
+              className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]"
+            >
+              <ReorderButtons
+                index={index}
+                total={active.length}
+                onMove={onMove}
+                itemName={status.name}
+              />
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  className="w-5 shrink-0 text-center text-sm text-ink-soft tabular-nums"
+                  aria-hidden
+                >
+                  {index + 1}
+                </span>
+                <ColorDot color={status.color} className="size-4 shrink-0" />
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <h3 className="font-semibold">
+                    <span className="sr-only">
+                      {fmt({
+                        template: messages.position,
+                        variables: {
+                          position: index + 1,
+                          total: active.length,
+                        },
+                      })}
+                      :{' '}
+                    </span>
+                    {status.name}
+                  </h3>
+                  <Badge tone={categoryTone[status.category]}>
+                    {messages.category[status.category]}
                   </Badge>
+                  {status.isDefault && (
+                    <Badge tone="warning">
+                      <Star
+                        aria-hidden
+                        className="size-3"
+                        fill="currentColor"
+                      />
+                      {messages.default}
+                    </Badge>
+                  )}
+                  {status.isSystem && (
+                    <Badge tone="muted">{messages.builtIn}</Badge>
+                  )}
+                </div>
+              </div>
+              <div className="col-start-2 -ml-3 flex flex-wrap gap-1 sm:col-start-3 sm:row-start-1 sm:ml-0">
+                {!status.isDefault && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={makeDefault.isPending}
+                    onClick={() =>
+                      makeDefault.mutate({ id: status.id, name: status.name })
+                    }
+                  >
+                    <Star aria-hidden className="size-4" />
+                    {messages.makeDefault}
+                    <span className="sr-only">: {status.name}</span>
+                  </Button>
                 )}
-                {status.isSystem && (
-                  <Badge tone="muted">{messages.builtIn}</Badge>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setEditing(status)}
+                >
+                  <Pencil aria-hidden className="size-4" />
+                  {app.actions.edit}
+                  <span className="sr-only">: {status.name}</span>
+                </Button>
+                {notIsSystemAndNotIsDefault && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={archive.pending}
+                    onClick={() => archive.archive(status)}
+                  >
+                    <Archive aria-hidden className="size-4" />
+                    {app.actions.archive}
+                    <span className="sr-only">: {status.name}</span>
+                  </Button>
                 )}
               </div>
-            </div>
-            <div className="col-start-2 -ml-3 flex flex-wrap gap-1 sm:col-start-3 sm:row-start-1 sm:ml-0">
-              {!status.isDefault && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={makeDefault.isPending}
-                  onClick={() =>
-                    makeDefault.mutate({ id: status.id, name: status.name })
-                  }
-                >
-                  <Star aria-hidden className="size-4" />
-                  {messages.makeDefault}
-                  <span className="sr-only">: {status.name}</span>
-                </Button>
-              )}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setEditing(status)}
-              >
-                <Pencil aria-hidden className="size-4" />
-                {app.actions.edit}
-                <span className="sr-only">: {status.name}</span>
-              </Button>
-              {!status.isSystem && !status.isDefault && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={archive.pending}
-                  onClick={() => archive.archive(status)}
-                >
-                  <Archive aria-hidden className="size-4" />
-                  {app.actions.archive}
-                  <span className="sr-only">: {status.name}</span>
-                </Button>
-              )}
-            </div>
-          </li>
-        ))}
+            </li>
+          )
+        })}
       </ol>
-      {archived.length > 0 && (
+      {hasArchived && (
         <details className="mt-4">
           <summary className="w-fit cursor-pointer rounded-md text-sm font-medium">
             {fmt({
@@ -222,7 +238,7 @@ function StatusList({ statuses }: StatusListProps) {
       )}
       {editing && (
         <StatusDialog
-          status={editing === 'new' ? null : editing}
+          status={statusDialogStatus}
           onClose={() => setEditing(null)}
         />
       )}
@@ -239,11 +255,13 @@ function StatusDialog({ status, onClose }: StatusDialogProps) {
   const messages = useMessages({ dictionary: settingsMessages }).statuses
   const app = useMessages({ dictionary: appMessages })
   const palette = usePalette()
-  const [draft, setDraft] = useState<TaskStatusInput>(() =>
-    status
+  const [draft, setDraft] = useState<TaskStatusInput>(() => {
+    const initialDraft = status
       ? { name: status.name, category: status.category, color: status.color }
-      : { name: '', category: StatusCategory.InProgress, color: '#E5603B' },
-  )
+      : { name: '', category: StatusCategory.InProgress, color: '#E5603B' }
+
+    return initialDraft
+  })
   const [submitted, setSubmitted] = useState(false)
 
   const save = useSaveStatus({ status, onSaved: onClose })
@@ -263,17 +281,23 @@ function StatusDialog({ status, onClose }: StatusDialogProps) {
     }
   }
 
+  const dialogContentTitle = status
+    ? fmt({
+        template: messages.dialog.editTitle,
+        variables: { name: status.name },
+      })
+    : messages.dialog.addTitle
+  const pendingText = save.isPending
+    ? app.actions.saving
+    : status
+      ? app.actions.save
+      : messages.add
+  const fieldError = submitted ? nameError : null
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        title={
-          status
-            ? fmt({
-                template: messages.dialog.editTitle,
-                variables: { name: status.name },
-              })
-            : messages.dialog.addTitle
-        }
+        title={dialogContentTitle}
         description={messages.dialog.description}
         closeLabel={app.actions.close}
         footer={
@@ -287,11 +311,7 @@ function StatusDialog({ status, onClose }: StatusDialogProps) {
               disabled={save.isPending}
               aria-busy={save.isPending}
             >
-              {save.isPending
-                ? app.actions.saving
-                : status
-                  ? app.actions.save
-                  : messages.add}
+              {pendingText}
             </Button>
           </>
         }
@@ -302,10 +322,7 @@ function StatusDialog({ status, onClose }: StatusDialogProps) {
           onSubmit={onSubmit}
           className="space-y-6"
         >
-          <Field
-            label={messages.fields.name}
-            error={submitted ? nameError : null}
-          >
+          <Field label={messages.fields.name} error={fieldError}>
             {(fieldProps) => (
               <Input
                 {...fieldProps}

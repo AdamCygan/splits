@@ -17,12 +17,31 @@ export { openCommandPalette, shortcutLabel } from '../domain/open'
 export function CommandPalette() {
   const viewModel = useCommandPaletteViewModel()
 
+  const helpView = viewModel.help ? (
+    <ShortcutsHelp
+      modifierKey={viewModel.modifierKey}
+      onBack={viewModel.hideHelp}
+    />
+  ) : (
+    <>
+      <SearchField viewModel={viewModel} />
+      <Results viewModel={viewModel} />
+      <Footer viewModel={viewModel} />
+    </>
+  )
+
   return (
     <DialogPrimitive.Root
       open={viewModel.open}
-      onOpenChange={(isOpen) =>
-        isOpen ? viewModel.openPalette() : viewModel.close()
-      }
+      onOpenChange={(isOpen) => {
+        if (isOpen) {
+          viewModel.openPalette()
+
+          return
+        }
+
+        viewModel.close()
+      }}
     >
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[rgba(20,22,43,0.45)] data-[state=open]:animate-[fade-in_120ms_ease-out]" />
@@ -43,18 +62,7 @@ export function CommandPalette() {
           <DialogPrimitive.Title className="sr-only">
             {viewModel.messages.menu.commands}
           </DialogPrimitive.Title>
-          {viewModel.help ? (
-            <ShortcutsHelp
-              modifierKey={viewModel.modifierKey}
-              onBack={viewModel.hideHelp}
-            />
-          ) : (
-            <>
-              <SearchField viewModel={viewModel} />
-              <Results viewModel={viewModel} />
-              <Footer viewModel={viewModel} />
-            </>
-          )}
+          {helpView}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -68,6 +76,10 @@ interface SearchFieldProps {
 function SearchField({ viewModel }: SearchFieldProps) {
   const commands = viewModel.messages.commands
 
+  const inputAriaActivedescendant = viewModel.results.length
+    ? viewModel.optionId(viewModel.active)
+    : undefined
+
   return (
     <div className="flex items-center gap-3 border-b border-line px-4">
       <Search aria-hidden className="size-4 shrink-0 text-ink-soft" />
@@ -77,11 +89,7 @@ function SearchField({ viewModel }: SearchFieldProps) {
         aria-expanded
         aria-controls={viewModel.listId}
         aria-autocomplete="list"
-        aria-activedescendant={
-          viewModel.results.length
-            ? viewModel.optionId(viewModel.active)
-            : undefined
-        }
+        aria-activedescendant={inputAriaActivedescendant}
         aria-label={commands.label}
         placeholder={commands.placeholder}
         autoComplete="off"
@@ -105,6 +113,8 @@ interface ResultsProps {
 /** Wyniki w grupach (role="group"), każda opcja z id dla aria-activedescendant. */
 function Results({ viewModel }: ResultsProps) {
   const commands = viewModel.messages.commands
+
+  const noResults = viewModel.results.length === 0
 
   return (
     <ul
@@ -136,62 +146,71 @@ function Results({ viewModel }: ResultsProps) {
               >
                 {commands.groups[group]}
               </li>
-              {items.map(({ command, index }) => (
-                <li
-                  key={command.id}
-                  id={viewModel.optionId(index)}
-                  role="option"
-                  aria-selected={index === viewModel.active}
-                  data-index={index}
-                  onMouseMove={() => viewModel.setActive(index)}
-                  onClick={(event) =>
-                    viewModel.run(command, event.ctrlKey || event.metaKey)
-                  }
-                  className={cn(
-                    'flex cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 text-sm',
-                    index === viewModel.active && 'bg-muted',
-                  )}
-                >
-                  {command.color ? (
-                    <span
-                      aria-hidden
-                      className="mx-1 mt-1.5 size-2 shrink-0 rounded-full"
-                      style={{ background: command.color }}
-                    />
-                  ) : (
-                    <command.icon
-                      aria-hidden
-                      className="mt-0.5 size-4 shrink-0 text-ink-soft"
-                    />
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">
-                      {command.label}
+              {items.map(({ command, index }) => {
+                const colorView = command.color ? (
+                  <span
+                    aria-hidden
+                    className="mx-1 mt-1.5 size-2 shrink-0 rounded-full"
+                    style={{ background: command.color }}
+                  />
+                ) : (
+                  <command.icon
+                    aria-hidden
+                    className="mt-0.5 size-4 shrink-0 text-ink-soft"
+                  />
+                )
+
+                const isActive = index === viewModel.active
+
+                return (
+                  <li
+                    key={command.id}
+                    id={viewModel.optionId(index)}
+                    role="option"
+                    aria-selected={index === viewModel.active}
+                    data-index={index}
+                    onMouseMove={() => viewModel.setActive(index)}
+                    onClick={(event) => {
+                      const hasCtrlKeyOrHasMetaKey =
+                        event.ctrlKey || event.metaKey
+
+                      return viewModel.run(command, hasCtrlKeyOrHasMetaKey)
+                    }}
+                    className={cn(
+                      'flex cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 text-sm',
+                      index === viewModel.active && 'bg-muted',
+                    )}
+                  >
+                    {colorView}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">
+                        {command.label}
+                      </span>
+                      {command.detail && (
+                        <span className="mt-0.5 block truncate text-xs text-ink-soft">
+                          {command.detail}
+                        </span>
+                      )}
                     </span>
-                    {command.detail && (
-                      <span className="mt-0.5 block truncate text-xs text-ink-soft">
-                        {command.detail}
+                    {command.hint && (
+                      <span className="mt-0.5 hidden max-w-[45%] shrink-0 truncate text-xs text-ink-soft sm:block">
+                        {command.hint}
                       </span>
                     )}
-                  </span>
-                  {command.hint && (
-                    <span className="mt-0.5 hidden max-w-[45%] shrink-0 truncate text-xs text-ink-soft sm:block">
-                      {command.hint}
-                    </span>
-                  )}
-                  {index === viewModel.active && (
-                    <CornerDownLeft
-                      aria-hidden
-                      className="mt-0.5 size-3.5 shrink-0 text-ink-soft"
-                    />
-                  )}
-                </li>
-              ))}
+                    {isActive && (
+                      <CornerDownLeft
+                        aria-hidden
+                        className="mt-0.5 size-3.5 shrink-0 text-ink-soft"
+                      />
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           </li>
         )
       })}
-      {viewModel.results.length === 0 && (
+      {noResults && (
         <li
           role="presentation"
           className="px-3 py-6 text-center text-sm text-ink-soft"
@@ -211,27 +230,29 @@ interface FooterProps {
 function Footer({ viewModel }: FooterProps) {
   const commands = viewModel.messages.commands
 
+  const searchingNowView = viewModel.searchingNow ? (
+    <span>{commands.searching}</span>
+  ) : (
+    <>
+      <span>
+        <Kbd>↑</Kbd> <Kbd>↓</Kbd> {commands.hints.move}
+      </span>
+      <span>
+        <Kbd>↵</Kbd> {commands.hints.open}
+      </span>
+      {viewModel.activeCommand?.alt && (
+        <span>
+          <Kbd>{viewModel.modifierKey}</Kbd> <Kbd>↵</Kbd>{' '}
+          {commands.hints.continue}
+        </span>
+      )}
+    </>
+  )
+
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2 text-xs text-ink-soft">
       <p aria-hidden className="flex flex-wrap gap-x-4 gap-y-1">
-        {viewModel.searchingNow ? (
-          <span>{commands.searching}</span>
-        ) : (
-          <>
-            <span>
-              <Kbd>↑</Kbd> <Kbd>↓</Kbd> {commands.hints.move}
-            </span>
-            <span>
-              <Kbd>↵</Kbd> {commands.hints.open}
-            </span>
-            {viewModel.activeCommand?.alt && (
-              <span>
-                <Kbd>{viewModel.modifierKey}</Kbd> <Kbd>↵</Kbd>{' '}
-                {commands.hints.continue}
-              </span>
-            )}
-          </>
-        )}
+        {searchingNowView}
       </p>
       <button
         type="button"

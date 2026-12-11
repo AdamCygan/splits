@@ -32,10 +32,15 @@ export interface Workspace {
   entries?: Array<TimeEntry>
 }
 
-export const newId = () =>
-  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+export const newId = () => {
+  const hasRandomUuid = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+
+  const id = hasRandomUuid
     ? crypto.randomUUID()
     : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`
+
+  return id
+}
 
 type SampleEntry = readonly [
   title: string,
@@ -310,27 +315,35 @@ export function seedWorkspace({
     patch: Partial<TaskType>
   }
 
-  const type = ({ kind, sortOrder, patch }: TypeProps): TaskType => ({
-    id: newId(),
-    kind,
-    name: localizedNames.types[kind as keyof typeof localizedNames.types],
-    color: '#3D3BF3',
-    isSystem: true,
-    titleLabel: localizedNames.title,
-    defaultTitle: '',
-    linkRequirement: FieldRequirement.Hidden,
-    linkLabel: 'Link',
-    // Notatki („co robiłem”) są dostępne w każdym typie; można je ukryć w ustawieniach.
-    descriptionRequirement: FieldRequirement.Optional,
-    storyPointsRequirement: defaultSpRequirement[kind],
-    defaultStoryPoints:
-      defaultSpRequirement[kind] === FieldRequirement.Required ? 1 : null,
-    defaultTimeInput: TimeInputMode.Duration,
-    countsAsFocusWork: true,
-    sortOrder,
-    archivedAt: null,
-    ...patch,
-  })
+  const type = ({ kind, sortOrder, patch }: TypeProps): TaskType => {
+    const isRequiredDefaultSpRequirement =
+      defaultSpRequirement[kind] === FieldRequirement.Required
+
+    const defaultStoryPoints = isRequiredDefaultSpRequirement ? 1 : null
+
+    const idValue = newId()
+
+    return {
+      id: idValue,
+      kind,
+      name: localizedNames.types[kind as keyof typeof localizedNames.types],
+      color: '#3D3BF3',
+      isSystem: true,
+      titleLabel: localizedNames.title,
+      defaultTitle: '',
+      linkRequirement: FieldRequirement.Hidden,
+      linkLabel: 'Link',
+      // Notatki („co robiłem”) są dostępne w każdym typie; można je ukryć w ustawieniach.
+      descriptionRequirement: FieldRequirement.Optional,
+      storyPointsRequirement: defaultSpRequirement[kind],
+      defaultStoryPoints,
+      defaultTimeInput: TimeInputMode.Duration,
+      countsAsFocusWork: true,
+      sortOrder,
+      archivedAt: null,
+      ...patch,
+    }
+  }
 
   const taskTypes = [
     type({
@@ -566,59 +579,89 @@ function sampleEntries({
     [3, 0.5, null, null, 40],
   ]
   // Dwa poprzednie dni tego samego zadania: podsumowanie zadania ma z czego liczyć.
-  const earlier: Array<TimeEntry> = history.map((note, index) => ({
-    id: newId(),
-    taskTypeId: types[0]!.id,
-    projectId: projects[0]?.id ?? null,
-    title: texts[0]![0],
-    link: texts[0]![1],
-    storyPoints: 3,
-    workDate: addDays({ value: workDate, days: index - history.length }),
-    startTime: index === 0 ? '10:00' : '13:00',
-    endTime: index === 0 ? '11:35' : '15:10',
-    durationMinutes: index === 0 ? 95 : 130,
-    note,
-    overtimeMinutes: null,
-    overtimeNote: null,
-    // Estymata zadania podana przed pracą: raport pokaże, o ile zadanie ją przekroczyło.
-    estimateMinutes: 300,
-    extensionMinutes: null,
-    extensionNote: null,
-    finishedAt: null,
-    running: false,
-    paused: false,
-    startedAt: null,
-    createdAt: new Date(
+  const earlier: Array<TimeEntry> = history.map((note, index) => {
+    const noIndex = index === 0
+
+    const sessionStart = noIndex ? '10:00' : '13:00'
+    const sessionEnd = noIndex ? '11:35' : '15:10'
+    const sessionMinutes = noIndex ? 95 : 130
+
+    const idValue = newId()
+    const projectIdValue = projects[0]?.id ?? null
+    const workDateValue = addDays({
+      value: workDate,
+      days: index - history.length,
+    })
+    const createdAt = new Date(
       Date.now() - (history.length - index) * 86_400_000,
-    ).toISOString(),
-  }))
-  const today = plan
-    .map(([kind, storyPoints, startTime, endTime, durationMinutes], index) => ({
-      id: newId(),
-      taskTypeId: types[kind]!.id,
-      projectId: index === 0 ? (projects[0]?.id ?? null) : null,
-      title: texts[index]![0],
-      link: texts[index]![1],
-      storyPoints,
-      workDate,
-      startTime,
-      endTime,
-      durationMinutes,
-      note: texts[index]![2],
-      // Wieczorny hotfix w przykładowych danych: pokazuje nadgodziny z opisem.
-      overtimeMinutes: kind === 3 ? durationMinutes : null,
-      overtimeNote: kind === 3 ? overtimeNote : null,
-      estimateMinutes: index === 0 ? 300 : null,
+    ).toISOString()
+
+    return {
+      id: idValue,
+      taskTypeId: types[0]!.id,
+      projectId: projectIdValue,
+      title: texts[0]![0],
+      link: texts[0]![1],
+      storyPoints: 3,
+      workDate: workDateValue,
+      startTime: sessionStart,
+      endTime: sessionEnd,
+      durationMinutes: sessionMinutes,
+      note,
+      overtimeMinutes: null,
+      overtimeNote: null,
+      // Estymata zadania podana przed pracą: raport pokaże, o ile zadanie ją przekroczyło.
+      estimateMinutes: 300,
       extensionMinutes: null,
       extensionNote: null,
       finishedAt: null,
       running: false,
       paused: false,
       startedAt: null,
-      createdAt: new Date(
+      createdAt,
+    }
+  })
+  const today = plan
+    .map(([kind, storyPoints, startTime, endTime, durationMinutes], index) => {
+      const isFirstSession = index === 0
+
+      const projectId = isFirstSession ? (projects[0]?.id ?? null) : null
+      const isOvertimeSample = kind === 3
+
+      const overtimeMinutes = isOvertimeSample ? durationMinutes : null
+      const sampleOvertimeNote = isOvertimeSample ? overtimeNote : null
+      const estimateMinutes = isFirstSession ? 300 : null
+
+      const idValue = newId()
+      const createdAt = new Date(
         Date.now() - (plan.length - index) * 60_000,
-      ).toISOString(),
-    }))
+      ).toISOString()
+
+      return {
+        id: idValue,
+        taskTypeId: types[kind]!.id,
+        projectId,
+        title: texts[index]![0],
+        link: texts[index]![1],
+        storyPoints,
+        workDate,
+        startTime,
+        endTime,
+        durationMinutes,
+        note: texts[index]![2],
+        // Wieczorny hotfix w przykładowych danych: pokazuje nadgodziny z opisem.
+        overtimeMinutes,
+        overtimeNote: sampleOvertimeNote,
+        estimateMinutes,
+        extensionMinutes: null,
+        extensionNote: null,
+        finishedAt: null,
+        running: false,
+        paused: false,
+        startedAt: null,
+        createdAt,
+      }
+    })
     .reverse()
 
   interface WorkdaysBackProps {
@@ -641,39 +684,58 @@ function sampleEntries({
   }
 
   const sprintWork: Array<TimeEntry> = past.map(
-    ([kind, storyPoints, minutes, ago, title, link, note], index) => ({
-      id: newId(),
-      taskTypeId: types[kind]!.id,
-      projectId: link?.includes('MOB-')
+    ([kind, storyPoints, minutes, ago, title, link, note], index) => {
+      const isMOBInLink = link?.includes('MOB-')
+      const isPAYInLink = link?.includes('PAY-')
+
+      const linkedProjectId = isMOBInLink
         ? (projects[1]?.id ?? null)
-        : link?.includes('PAY-')
+        : isPAYInLink
           ? (projects[0]?.id ?? null)
-          : null,
-      title,
-      link,
-      storyPoints,
-      workDate: workdaysBack({ count: ago }),
-      startTime: null,
-      endTime: null,
-      // Planowanie sprintu na 1 h przeciągnęło się o 20 min: przedłużenie z powodem.
-      durationMinutes: kind === 4 && minutes >= 60 ? minutes + 20 : minutes,
-      note,
-      overtimeMinutes: null,
-      overtimeNote: null,
-      estimateMinutes: null,
-      extensionMinutes: kind === 4 && minutes >= 60 ? 20 : null,
-      extensionNote: kind === 4 && minutes >= 60 ? ranOverNote : null,
-      // Zadania sprintu są zakończone; MOB-77 czeka na dokończenie (sekcja na Dziś).
-      finishedAt: link?.includes('MOB-77')
+          : null
+      const isExtendedSample = kind === 4 && minutes >= 60
+
+      const extendedMinutes = isExtendedSample ? minutes + 20 : minutes
+      const extensionMinutes = isExtendedSample ? 20 : null
+      const extensionNote = isExtendedSample ? ranOverNote : null
+      const isMOB77InLink = link?.includes('MOB-77')
+
+      const finishedAt = isMOB77InLink
         ? null
-        : new Date(Date.now() - (ago - 1) * 86_400_000).toISOString(),
-      running: false,
-      paused: false,
-      startedAt: null,
-      createdAt: new Date(
+        : new Date(Date.now() - (ago - 1) * 86_400_000).toISOString()
+
+      const idValue = newId()
+      const workDateValue = workdaysBack({ count: ago })
+      const createdAt = new Date(
         Date.now() - (ago * 86_400_000 + (past.length - index) * 60_000),
-      ).toISOString(),
-    }),
+      ).toISOString()
+
+      return {
+        id: idValue,
+        taskTypeId: types[kind]!.id,
+        projectId: linkedProjectId,
+        title,
+        link,
+        storyPoints,
+        workDate: workDateValue,
+        startTime: null,
+        endTime: null,
+        // Planowanie sprintu na 1 h przeciągnęło się o 20 min: przedłużenie z powodem.
+        durationMinutes: extendedMinutes,
+        note,
+        overtimeMinutes: null,
+        overtimeNote: null,
+        estimateMinutes: null,
+        extensionMinutes,
+        extensionNote,
+        // Zadania sprintu są zakończone; MOB-77 czeka na dokończenie (sekcja na Dziś).
+        finishedAt,
+        running: false,
+        paused: false,
+        startedAt: null,
+        createdAt,
+      }
+    },
   )
 
   return [...today, ...earlier, ...sprintWork]

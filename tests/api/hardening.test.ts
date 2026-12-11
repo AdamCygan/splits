@@ -19,12 +19,17 @@ async function entryWithLink({ link }: EntryWithLinkProps) {
   const types = await apiClient.get<Array<TaskTypeBody>>('/task-types')
   const task = types.body.find((taskType) => taskType.kind === 'task')!
 
+  const isRequiredStoryPointsRequirement =
+    task.storyPointsRequirement === 'required'
+
+  const storyPoints = isRequiredStoryPointsRequirement ? 2 : null
+
   return apiClient.post<Problem>('/time-entries', {
     taskTypeId: task.id,
     projectId: null,
     title: 'Linked task',
     link,
-    storyPoints: task.storyPointsRequirement === 'required' ? 2 : null,
+    storyPoints,
     workDate: todayIn({ timeZone: 'Europe/Warsaw' }),
     startTime: null,
     endTime: null,

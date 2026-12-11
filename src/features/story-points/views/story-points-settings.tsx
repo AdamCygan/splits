@@ -70,10 +70,11 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
   }
 
   const issuesAt = ({ index }: IssuesAtProps) =>
-    issues.filter(
-      (issue): issue is Extract<ScaleIssue, IndexedScaleIssue> =>
-        'index' in issue && issue.index === index,
-    )
+    issues.filter((issue): issue is Extract<ScaleIssue, IndexedScaleIssue> => {
+      const isAtRow = 'index' in issue && issue.index === index
+
+      return isAtRow
+    })
   const globalIssue = issues.find((issue) => !('index' in issue))
   const dirty =
     JSON.stringify(parsed) !==
@@ -97,9 +98,13 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
     const index = sortedLimits.findIndex(
       (sortedLimit) => sortedLimit.points === points,
     )
-    const min = index > 0 ? sortedLimits[index - 1]!.maxMinutes : 0
+    const hasIndex = index > 0
 
-    return index <= 0
+    const min = hasIndex ? sortedLimits[index - 1]!.maxMinutes : 0
+
+    const isFirstStep = index <= 0
+
+    const rangeText = isFirstStep
       ? fmt({
           template: messages.rangeFirst,
           variables: { max: format.minutes(maxMinutes) },
@@ -111,6 +116,8 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
             max: format.minutes(maxMinutes),
           },
         })
+
+    return rangeText
   }
 
   interface UpdateProps {
@@ -119,7 +126,15 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
   }
 
   const update = ({ key, patch }: UpdateProps) =>
-    setRows(rows.map((row) => (row.key === key ? { ...row, ...patch } : row)))
+    setRows(
+      rows.map((row) => {
+        const isEditedRow = row.key === key
+
+        const updatedRow = isEditedRow ? { ...row, ...patch } : row
+
+        return updatedRow
+      }),
+    )
 
   const onSubmit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
@@ -129,6 +144,8 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
       save.mutate([...parsed].sort((left, right) => left.points - right.points))
     }
   }
+
+  const showsGlobalIssue = submitted && globalIssue
 
   return (
     <form noValidate onSubmit={onSubmit} className="space-y-6">
@@ -159,7 +176,7 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
       </SettingsCard>
 
       <SettingsCard title={messages.title}>
-        {submitted && globalIssue && (
+        {showsGlobalIssue && (
           <p role="alert" className="mb-4 text-sm text-destructive">
             {messages.issues[globalIssue.code]}
           </p>
@@ -178,17 +195,33 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
             const rowIssues = submitted ? issuesAt({ index }) : []
             const errorId = `scale-row-${row.key}-error`
             const parsedStep = parsed[index]!
-            const pointsInvalid = rowIssues.some(
-              (rowIssue) =>
+            const pointsInvalid = rowIssues.some((rowIssue) => {
+              const isPointsRangeOrDuplicatePoints =
                 rowIssue.code === 'points_range' ||
-                rowIssue.code === 'duplicate_points',
-            )
-            const timeInvalid = rowIssues.some(
-              (rowIssue) =>
+                rowIssue.code === 'duplicate_points'
+
+              return isPointsRangeOrDuplicatePoints
+            })
+            const timeInvalid = rowIssues.some((rowIssue) => {
+              const isMinutesRangeOrNotIncreasing =
                 rowIssue.code === 'minutes_range' ||
-                rowIssue.code === 'not_increasing',
-            )
+                rowIssue.code === 'not_increasing'
+
+              return isMinutesRangeOrNotIncreasing
+            })
             const describedBy = rowIssues.length ? errorId : undefined
+
+            const pointsIsFiniteAndHasMaxMinutes =
+              Number.isFinite(parsedStep.points) && parsedStep.maxMinutes > 0
+
+            const stepRangeText = pointsIsFiniteAndHasMaxMinutes
+              ? rangeLabel({
+                  points: parsedStep.points,
+                  maxMinutes: parsedStep.maxMinutes,
+                })
+              : '—'
+
+            const hasRowIssues = rowIssues.length > 0
 
             return (
               <li
@@ -274,13 +307,7 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
                   </span>
                 </div>
                 <p className="col-start-2 row-start-2 text-sm text-ink-soft sm:col-start-3 sm:row-start-1 sm:self-center">
-                  {Number.isFinite(parsedStep.points) &&
-                  parsedStep.maxMinutes > 0
-                    ? rangeLabel({
-                        points: parsedStep.points,
-                        maxMinutes: parsedStep.maxMinutes,
-                      })
-                    : '—'}
+                  {stepRangeText}
                 </p>
                 <Button
                   type="button"
@@ -298,7 +325,7 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
                 >
                   <X aria-hidden className="size-4" />
                 </Button>
-                {rowIssues.length > 0 && (
+                {hasRowIssues && (
                   <ul
                     id={errorId}
                     className="col-span-full space-y-0.5 text-sm text-destructive"
@@ -321,8 +348,13 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
           disabled={rows.length >= SCALE_LIMITS.maxSteps}
           onClick={() => {
             const last = parsed.reduce(
-              (largest, step) =>
-                step.maxMinutes > largest.maxMinutes ? step : largest,
+              (largest, step) => {
+                const isLarger = step.maxMinutes > largest.maxMinutes
+
+                const largerStep = isLarger ? step : largest
+
+                return largerStep
+              },
               { points: 0, maxMinutes: 0 },
             )
 
@@ -346,27 +378,32 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
 
       <SettingsCard title={messages.preview}>
         <ol className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-px overflow-hidden rounded-xl border border-line bg-line">
-          {sortedLimits.map((sortedLimit, index) => (
-            <li
-              key={`${sortedLimit.points}-${index}`}
-              className="bg-surface px-3 py-3"
-            >
-              <p className="type-heading text-2xl">
-                {Number.isFinite(sortedLimit.points)
-                  ? format.number(sortedLimit.points)
-                  : '—'}
-              </p>
-              <p className="text-sm text-ink-soft">
-                {Number.isFinite(sortedLimit.points) &&
-                sortedLimit.maxMinutes > 0
-                  ? rangeLabel({
-                      points: sortedLimit.points,
-                      maxMinutes: sortedLimit.maxMinutes,
-                    })
-                  : '—'}
-              </p>
-            </li>
-          ))}
+          {sortedLimits.map((sortedLimit, index) => {
+            const pointsIsFinite = Number.isFinite(sortedLimit.points)
+
+            const pointsIsFiniteText = pointsIsFinite
+              ? format.number(sortedLimit.points)
+              : '—'
+            const hasLimitRange =
+              Number.isFinite(sortedLimit.points) && sortedLimit.maxMinutes > 0
+
+            const limitRangeText = hasLimitRange
+              ? rangeLabel({
+                  points: sortedLimit.points,
+                  maxMinutes: sortedLimit.maxMinutes,
+                })
+              : '—'
+
+            return (
+              <li
+                key={`${sortedLimit.points}-${index}`}
+                className="bg-surface px-3 py-3"
+              >
+                <p className="type-heading text-2xl">{pointsIsFiniteText}</p>
+                <p className="text-sm text-ink-soft">{limitRangeText}</p>
+              </li>
+            )
+          })}
         </ol>
       </SettingsCard>
 

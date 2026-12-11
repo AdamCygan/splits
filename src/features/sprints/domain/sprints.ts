@@ -47,10 +47,12 @@ export function startedSprints<TSprint extends Dated>({
   oldest = null,
 }: StartedSprintsProps<TSprint>): Array<TSprint> {
   return sprints
-    .filter(
-      (sprint) =>
-        sprint.startsOn <= today && (!oldest || sprint.endsOn >= oldest),
-    )
+    .filter((sprint) => {
+      const isVisible =
+        sprint.startsOn <= today && (!oldest || sprint.endsOn >= oldest)
+
+      return isVisible
+    })
     .sort((left, right) => right.startsOn.localeCompare(left.startsOn))
 }
 
@@ -98,9 +100,13 @@ export interface SprintNameProps {
 }
 
 export function sprintName({ pattern, number }: SprintNameProps) {
-  return pattern.includes('{n}')
+  const isNInPattern = pattern.includes('{n}')
+
+  const numberedName = isNInPattern
     ? pattern.replaceAll('{n}', String(number))
     : `${pattern} ${number}`
+
+  return numberedName
 }
 
 export interface CadenceSprintProps {
@@ -191,11 +197,13 @@ export function missingCadenceSprints({
 
   for (let index = 1; index <= last; index++) {
     const candidate = cadenceSprint({ cadence, number: index })
-    const taken = existing.some(
-      (existingSprint) =>
+    const taken = existing.some((existingSprint) => {
+      const clashes =
         existingSprint.number === index ||
-        rangesOverlap({ span: existingSprint, other: candidate }),
-    )
+        rangesOverlap({ span: existingSprint, other: candidate })
+
+      return clashes
+    })
     if (!taken) {
       out.push(candidate)
     }
@@ -256,7 +264,13 @@ export function sprintOverview<TSprint extends Dated>({
   const from = shown.at(-1)?.startsOn ?? today
   const lastDay = [...shown, upcoming]
     .filter((sprint) => sprint !== undefined)
-    .reduce((max, sprint) => (sprint.endsOn > max ? sprint.endsOn : max), today)
+    .reduce((max, sprint) => {
+      const endsLater = sprint.endsOn > max
+
+      const largerEndsOn = endsLater ? sprint.endsOn : max
+
+      return largerEndsOn
+    }, today)
 
   return {
     current,

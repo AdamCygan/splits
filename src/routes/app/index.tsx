@@ -24,21 +24,40 @@ export const Route = createFileRoute('/app/')({
    * ?date=YYYY-MM-DD: inny dzień niż dziś, np. żeby dopisać zapomniane wpisy.
    * ?log=tytuł&mode=timer oraz ?template=id: polecenia z palety (Ctrl+K), wykonywane raz.
    */
-  validateSearch: (search: Record<string, unknown>): TodaySearch => ({
-    ...(typeof search.date === 'string' && isValidDate({ value: search.date })
-      ? { date: search.date }
-      : {}),
-    ...(typeof search.log === 'string'
-      ? { log: search.log.slice(0, 200) }
-      : {}),
-    ...(typeof search.mode === 'string' &&
-    (MODES as ReadonlyArray<string>).includes(search.mode)
-      ? { mode: search.mode as TodayRequest['mode'] }
-      : {}),
-    ...(typeof search.template === 'string'
-      ? { template: search.template }
-      : {}),
-  }),
+  validateSearch: (search: Record<string, unknown>): TodaySearch => {
+    const {
+      date: rawDate,
+      log: rawLog,
+      mode: rawMode,
+      template: rawTemplate,
+    } = search
+
+    const isValidDateParam =
+      typeof rawDate === 'string' && isValidDate({ value: rawDate })
+
+    const optionalDate = isValidDateParam ? { date: rawDate } : {}
+    const searchLog = rawLog
+    const isLogString = typeof searchLog === 'string'
+
+    const optionalLog = isLogString ? { log: searchLog.slice(0, 200) } : {}
+    const isModeStringAndModeInMODES =
+      typeof rawMode === 'string' &&
+      (MODES as ReadonlyArray<string>).includes(rawMode)
+
+    const optionalMode = isModeStringAndModeInMODES
+      ? { mode: rawMode as TodayRequest['mode'] }
+      : {}
+    const isTemplateString = typeof rawTemplate === 'string'
+
+    const optionalTemplate = isTemplateString ? { template: rawTemplate } : {}
+
+    return {
+      ...optionalDate,
+      ...optionalLog,
+      ...optionalMode,
+      ...optionalTemplate,
+    }
+  },
   head: () => ({
     meta: [
       { title: `${entriesMessages[getLocale()].pageTitle} | ${site.name}` },
@@ -55,15 +74,21 @@ function TodayRoute() {
     <TodayPage
       date={date}
       request={{ log, mode, template }}
-      onRequestDone={() =>
-        void navigate({ search: date ? { date } : {}, replace: true })
-      }
-      onDateChange={(next, today) =>
-        void navigate({
-          search: next === today ? {} : { date: next },
+      onRequestDone={() => {
+        const search = date ? { date } : {}
+
+        return void navigate({ search: search, replace: true })
+      }}
+      onDateChange={(next, today) => {
+        const isToday = next === today
+
+        const daySearch = isToday ? {} : { date: next }
+
+        return void navigate({
+          search: daySearch,
           replace: true,
         })
-      }
+      }}
     />
   )
 }

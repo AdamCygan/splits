@@ -35,10 +35,12 @@ export function useTaskViewModel({ task, onRename }: TaskPageProps) {
   const list = sessions.data ?? []
   const first = list[0]?.workDate
   const last = list.at(-1)?.workDate
+  const notNoFirstAndNotNoLast = !!first && !!last
+
   const sameDays =
     useQuery({
       ...rangeEntriesQuery({ from: first ?? '', to: last ?? '' }),
-      enabled: !!first && !!last,
+      enabled: notNoFirstAndNotNoLast,
     }).data ?? list
   const finish = useFinishTask()
   const resume = useResumeTask()
@@ -56,8 +58,9 @@ export function useTaskViewModel({ task, onRename }: TaskPageProps) {
     (project) => project.id === latest?.projectId,
   )
   const storyPoints = maxPoints({ entries: list })
-  const overEstimate =
-    estimate === null || !insights ? 0 : insights.minutes - estimate
+  const noEstimateOrNoInsights = estimate === null || !insights
+
+  const overEstimate = noEstimateOrNoInsights ? 0 : insights.minutes - estimate
   const typeOf = (id: string) => types.find((workType) => workType.id === id)
   const toggleFinished = () =>
     finish.mutate({ ref: task, finished: finishedAt === null })

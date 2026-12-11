@@ -141,7 +141,9 @@ export async function runReminders({
       continue
     }
 
-    const locale = settings.locale === Locale.Pl ? Locale.Pl : Locale.En
+    const isPl = settings.locale === Locale.Pl
+
+    const locale = isPl ? Locale.Pl : Locale.En
 
     await sendEmail({
       email: accountEmail({

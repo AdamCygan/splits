@@ -645,20 +645,26 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
       refunded: boolean
     }
 
-    const charge = ({ refunded }: ChargeProps) => ({
-      id: `evt_${++count}`,
-      type: 'charge.refunded',
-      data: {
-        object: {
-          id: `ch_${count}`,
-          object: 'charge',
-          customer,
-          refunded,
-          amount: 2400,
-          amount_refunded: refunded ? 2400 : 500,
+    const charge = ({ refunded }: ChargeProps) => {
+      const amountRefunded = refunded ? 2400 : 500
+
+      const idResult = `evt_${++count}`
+
+      return {
+        id: idResult,
+        type: 'charge.refunded',
+        data: {
+          object: {
+            id: `ch_${count}`,
+            object: 'charge',
+            customer,
+            refunded,
+            amount: 2400,
+            amount_refunded: amountRefunded,
+          },
         },
-      },
-    })
+      }
+    }
 
     expect((await webhook({ event: charge({ refunded: false }) })).status).toBe(
       200,

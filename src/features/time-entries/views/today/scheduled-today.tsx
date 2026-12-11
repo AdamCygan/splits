@@ -43,7 +43,15 @@ export function ScheduledToday({ viewModel }: ScheduledTodayProps) {
     logged: isLogged({ entries, template: scheduledMeeting.template }),
     started: scheduledMeeting.start <= now,
   }))
-  const open = rows.filter((row) => !row.logged && row.started)
+  const open = rows.filter((row) => {
+    const noLoggedAndHasStarted = !row.logged && row.started
+
+    return noLoggedAndHasStarted
+  })
+
+  const titleLabel = viewModel.isToday ? messages.titleToday : messages.title
+
+  const hasManyOpen = open.length > 1
 
   return (
     <section
@@ -52,9 +60,9 @@ export function ScheduledToday({ viewModel }: ScheduledTodayProps) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="scheduled-today" className="font-semibold">
-          {viewModel.isToday ? messages.titleToday : messages.title}
+          {titleLabel}
         </h2>
-        {open.length > 1 && (
+        {hasManyOpen && (
           <Button
             size="sm"
             variant="outline"
@@ -68,6 +76,31 @@ export function ScheduledToday({ viewModel }: ScheduledTodayProps) {
       <ul className="mt-2 divide-y divide-line">
         {rows.map((row) => {
           const when = format.timeRange(row.start, row.end)
+
+          const loggedView = row.logged ? (
+            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ok">
+              <Check aria-hidden className="size-4" />
+              {messages.logged}
+            </span>
+          ) : row.started ? (
+            <Button
+              size="sm"
+              disabled={viewModel.busy}
+              onClick={() => viewModel.use(row.template, row)}
+              aria-label={fmt({
+                template: messages.logNamed,
+                variables: {
+                  name: row.template.label,
+                  time: when,
+                },
+              })}
+            >
+              <Plus aria-hidden className="size-4" />
+              {messages.log}
+            </Button>
+          ) : (
+            <span className="text-sm text-ink-soft">{messages.upcoming}</span>
+          )
 
           return (
             <li
@@ -87,32 +120,7 @@ export function ScheduledToday({ viewModel }: ScheduledTodayProps) {
                   {when}
                 </span>
               </span>
-              {row.logged ? (
-                <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ok">
-                  <Check aria-hidden className="size-4" />
-                  {messages.logged}
-                </span>
-              ) : row.started ? (
-                <Button
-                  size="sm"
-                  disabled={viewModel.busy}
-                  onClick={() => viewModel.use(row.template, row)}
-                  aria-label={fmt({
-                    template: messages.logNamed,
-                    variables: {
-                      name: row.template.label,
-                      time: when,
-                    },
-                  })}
-                >
-                  <Plus aria-hidden className="size-4" />
-                  {messages.log}
-                </Button>
-              ) : (
-                <span className="text-sm text-ink-soft">
-                  {messages.upcoming}
-                </span>
-              )}
+              {loggedView}
             </li>
           )
         })}

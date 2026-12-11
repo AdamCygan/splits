@@ -16,30 +16,43 @@ export function ReportStats({ viewModel }: ReportStatsProps) {
   const estimated = totals.estimated
   const diff = estimated.actualMinutes - estimated.estimateMinutes
   const estimateDiff = format.delta(diff, messages.stats)
+  const hasOvertimeMinutes = totals.overtimeMinutes > 0
+
+  const overtimeMinutesItem = hasOvertimeMinutes
+    ? fmt({
+        template: messages.stats.overtime,
+        variables: {
+          time: format.minutes(totals.overtimeMinutes),
+        },
+      })
+    : null
+  const hasExtensionMinutes = totals.extensionMinutes > 0
+
+  const extensionMinutesItem = hasExtensionMinutes
+    ? fmt({
+        template: messages.stats.extension,
+        variables: {
+          time: format.minutes(totals.extensionMinutes),
+        },
+      })
+    : null
+
   const timeHint =
-    [
-      totals.overtimeMinutes > 0
-        ? fmt({
-            template: messages.stats.overtime,
-            variables: {
-              time: format.minutes(totals.overtimeMinutes),
-            },
-          })
-        : null,
-      totals.extensionMinutes > 0
-        ? fmt({
-            template: messages.stats.extension,
-            variables: {
-              time: format.minutes(totals.extensionMinutes),
-            },
-          })
-        : null,
-    ]
-      .filter(Boolean)
-      .join('; ') || undefined
+    [overtimeMinutesItem, extensionMinutesItem].filter(Boolean).join('; ') ||
+    undefined
+
+  const hasTasks = estimated.tasks > 0
+
+  const statGridCols = hasTasks ? 5 : 4
+  const minutesPerSp = totals.minutesPerSp
+  const noMinutesPerSp = minutesPerSp === null
+
+  const statTileValue = noMinutesPerSp
+    ? messages.stats.none
+    : format.minutes(minutesPerSp)
 
   return (
-    <StatGrid cols={estimated.tasks > 0 ? 5 : 4} className="mb-6">
+    <StatGrid cols={statGridCols} className="mb-6">
       <StatTile
         label={messages.stats.time}
         value={format.minutes(totals.minutes)}
@@ -55,14 +68,10 @@ export function ReportStats({ viewModel }: ReportStatsProps) {
       />
       <StatTile
         label={messages.stats.perSp}
-        value={
-          totals.minutesPerSp === null
-            ? messages.stats.none
-            : format.minutes(totals.minutesPerSp)
-        }
+        value={statTileValue}
         hint={messages.stats.perSpHint}
       />
-      {estimated.tasks > 0 && (
+      {hasTasks && (
         <StatTile
           className="col-span-2 lg:col-span-1"
           label={messages.stats.estimate}

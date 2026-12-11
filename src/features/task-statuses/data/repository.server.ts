@@ -173,12 +173,14 @@ export async function updateStatus({ scope, id, input }: UpdateStatusProps) {
   const row = await database.transaction(async (transaction) => {
     const status = await ownStatus({ transaction, scope, id })
     const all = await listStatuses({ transaction, scope })
-    const isNameTaken = all.some(
-      (existingStatus) =>
+    const isNameTaken = all.some((existingStatus) => {
+      const isDuplicateName =
         existingStatus.id !== id &&
         lowerName({ value: existingStatus.name }) ===
-          lowerName({ value: input.name }),
-    )
+          lowerName({ value: input.name })
+
+      return isDuplicateName
+    })
     if (isNameTaken) {
       throw conflict({ reason: 'name_taken', field: 'name' })
     }
@@ -260,9 +262,11 @@ export async function setStatusArchived({
       await freeStatusSlot({ transaction, scope })
     }
 
+    const archivedAt = archived ? new Date() : null
+
     const [updated] = await transaction
       .update(schema.taskStatuses)
-      .set({ archivedAt: archived ? new Date() : null })
+      .set({ archivedAt })
       .where(eq(schema.taskStatuses.id, id))
       .returning()
 

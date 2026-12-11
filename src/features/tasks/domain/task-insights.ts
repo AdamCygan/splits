@@ -58,13 +58,20 @@ interface IntervalProps {
   timeEntry: Pick<TimeEntry, 'startTime' | 'endTime'>
 }
 
-const interval = ({ timeEntry }: IntervalProps) =>
-  timeEntry.startTime && timeEntry.endTime
+const interval = ({ timeEntry }: IntervalProps) => {
+  const endTime = timeEntry.endTime
+  const startTime = timeEntry.startTime
+  const hasStartTimeAndHasEndTime = startTime && endTime
+
+  const span = hasStartTimeAndHasEndTime
     ? {
-        start: toMinutes({ time: timeEntry.startTime }),
-        end: toMinutes({ time: timeEntry.endTime }),
+        start: toMinutes({ time: startTime }),
+        end: toMinutes({ time: endTime }),
       }
     : null
+
+  return span
+}
 
 export interface TaskInsightsProps {
   sessions: ReadonlyArray<TimeEntry>
@@ -132,9 +139,12 @@ export function taskInsights({
       }
 
       const between = sameDays
-        .filter(
-          (timeEntry) => timeEntry.workDate === date && !ids.has(timeEntry.id),
-        )
+        .filter((timeEntry) => {
+          const isOtherSameDay =
+            timeEntry.workDate === date && !ids.has(timeEntry.id)
+
+          return isOtherSameDay
+        })
         .flatMap((timeEntry) => {
           const at = interval({ timeEntry })
           if (!at) {
@@ -144,7 +154,9 @@ export function taskInsights({
           const overlap =
             Math.min(at.end, next.start) - Math.max(at.start, previous.end)
 
-          return overlap > 0
+          const hasOverlap = overlap > 0
+
+          const overlaps = hasOverlap
             ? [
                 {
                   id: timeEntry.id,
@@ -154,6 +166,8 @@ export function taskInsights({
                 },
               ]
             : []
+
+          return overlaps
         })
 
       gaps.push({
@@ -193,8 +207,11 @@ export function taskInsights({
   const averageSession = Math.round(minutes / sorted.length)
   const longestSession = Math.max(...durations)
   const shortestSession = Math.min(...durations)
-  const minutesPerInterruption =
-    gaps.length > 0 ? Math.round(minutes / gaps.length) : null
+  const hasGaps = gaps.length > 0
+
+  const minutesPerInterruption = hasGaps
+    ? Math.round(minutes / gaps.length)
+    : null
   const interruptedBy = [...interrupters.values()].sort(
     (left, right) => right.minutes - left.minutes,
   )
@@ -256,17 +273,25 @@ export function taskDayTimeline<
   >,
 >({ date, sessions, sameDays }: TaskDayTimelineProps<TEntry>) {
   const own = new Set(sessions.map((session) => session.id))
-  const segments: Array<TaskDaySegment<TEntry>> = sameDays.flatMap((sameDay) =>
-    sameDay.workDate === date && sameDay.startTime && sameDay.endTime
-      ? [
-          {
-            entry: sameDay,
-            start: toMinutes({ time: sameDay.startTime }),
-            end: toMinutes({ time: sameDay.endTime }),
-            own: own.has(sameDay.id),
-          },
-        ]
-      : [],
+  const segments: Array<TaskDaySegment<TEntry>> = sameDays.flatMap(
+    (sameDay) => {
+      const endTime = sameDay.endTime
+      const startTime = sameDay.startTime
+      const isTimedSameDay = sameDay.workDate === date && startTime && endTime
+
+      const sameDaySpans = isTimedSameDay
+        ? [
+            {
+              entry: sameDay,
+              start: toMinutes({ time: startTime }),
+              end: toMinutes({ time: endTime }),
+              own: own.has(sameDay.id),
+            },
+          ]
+        : []
+
+      return sameDaySpans
+    },
   )
   const from = Math.min(
     ...segments.map((taskDaySegment) => taskDaySegment.start),
@@ -279,10 +304,12 @@ export function taskDayTimeline<
   const span = Math.max(60, to - from)
 
   const untimedMinutes = sessions
-    .filter(
-      (session) =>
-        session.workDate === date && !(session.startTime && session.endTime),
-    )
+    .filter((session) => {
+      const isUntimedSameDay =
+        session.workDate === date && !(session.startTime && session.endTime)
+
+      return isUntimedSameDay
+    })
     .reduce((sum, session) => sum + session.durationMinutes, 0)
   const place = (minuteRange: MinuteRange) => ({
     left: ((minuteRange.start - from) / span) * 100,

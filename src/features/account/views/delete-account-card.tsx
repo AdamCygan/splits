@@ -46,15 +46,36 @@ function DeleteAccountDialog({ viewModel }: DeleteAccountDialogProps) {
   const messages = useMessages({ dictionary: settingsMessages }).account
   const app = useMessages({ dictionary: appMessages })
 
+  const leadTemplate = viewModel.codeSent
+    ? messages.codeSent
+    : messages.deleteText
+  const codeSentView = viewModel.codeSent ? (
+    <Button
+      type="submit"
+      form="delete-account-form"
+      variant="destructive"
+      disabled={viewModel.deleting}
+      aria-busy={viewModel.deleting}
+    >
+      {messages.deleteConfirm}
+    </Button>
+  ) : (
+    <Button
+      disabled={viewModel.sending}
+      aria-busy={viewModel.sending}
+      onClick={viewModel.sendCode}
+    >
+      {messages.sendCode}
+    </Button>
+  )
+
   return (
     <Dialog open onOpenChange={(open) => !open && viewModel.close()}>
       <DialogContent
         size="sm"
         title={messages.deleteTitle}
         description={fmt({
-          template: viewModel.codeSent
-            ? messages.codeSent
-            : messages.deleteText,
+          template: leadTemplate,
           variables: {
             email: viewModel.email,
           },
@@ -65,25 +86,7 @@ function DeleteAccountDialog({ viewModel }: DeleteAccountDialogProps) {
             <Button variant="outline" onClick={viewModel.close}>
               {app.actions.cancel}
             </Button>
-            {viewModel.codeSent ? (
-              <Button
-                type="submit"
-                form="delete-account-form"
-                variant="destructive"
-                disabled={viewModel.deleting}
-                aria-busy={viewModel.deleting}
-              >
-                {messages.deleteConfirm}
-              </Button>
-            ) : (
-              <Button
-                disabled={viewModel.sending}
-                aria-busy={viewModel.sending}
-                onClick={viewModel.sendCode}
-              >
-                {messages.sendCode}
-              </Button>
-            )}
+            {codeSentView}
           </>
         }
       >

@@ -29,22 +29,30 @@ export function ExtendDialog({ entry, onClose }: ExtendDialogProps) {
   const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
   const planned = entry.durationMinutes - (entry.extensionMinutes ?? 0)
-  const [amount, setAmount] = useState(
-    entry.extensionMinutes === null ? '' : String(entry.extensionMinutes),
-  )
+  const noExtensionMinutes = entry.extensionMinutes === null
+
+  const initialAmount = noExtensionMinutes ? '' : String(entry.extensionMinutes)
+
+  const [amount, setAmount] = useState(initialAmount)
   const [reason, setReason] = useState(entry.extensionNote ?? '')
   const [submitted, setSubmitted] = useState(false)
 
   const minutes = parseDuration({ raw: amount })
   const max = ENTRY_LIMITS.maxMinutes - planned
-  const amountError = !amount.trim()
+  const isAmountBlank = !amount.trim()
+  const isAmountOutOfRange = minutes === null || minutes < 1 || minutes > max
+
+  const amountError = isAmountBlank
     ? messages.issues.extension.required
-    : minutes === null || minutes < 1 || minutes > max
+    : isAmountOutOfRange
       ? messages.issues.extension.invalid
       : null
-  const reasonError = !reason.trim()
+  const isReasonBlank = !reason.trim()
+  const isReasonTooLong = reason.length > ENTRY_LIMITS.extensionNote
+
+  const reasonError = isReasonBlank
     ? messages.issues.extensionNote.required
-    : reason.length > ENTRY_LIMITS.extensionNote
+    : isReasonTooLong
       ? messages.issues.extensionNote.too_long
       : null
 
@@ -63,6 +71,24 @@ export function ExtendDialog({ entry, onClose }: ExtendDialogProps) {
     )
   }
 
+  const saveLabel = save.isPending
+    ? messages.form.saving
+    : messages.extension.save
+  const hasMinutesAndNoAmountError = minutes && !amountError
+
+  const fieldHint = hasMinutesAndNoAmountError
+    ? `${fmt({
+        template: messages.extension.total,
+        variables: {
+          time: format.minutes(planned + minutes),
+        },
+      })} ${messages.extension.amountHint}`
+    : messages.extension.amountHint
+  const fieldError = submitted ? amountError : null
+  const reasonFieldError = submitted ? reasonError : null
+
+  const hasExtensionMinutes = entry.extensionMinutes !== null
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
@@ -80,7 +106,7 @@ export function ExtendDialog({ entry, onClose }: ExtendDialogProps) {
         closeLabel={app.actions.close}
         footer={
           <>
-            {entry.extensionMinutes !== null && (
+            {hasExtensionMinutes && (
               <Button
                 variant="ghost"
                 className="mr-auto"
@@ -103,7 +129,7 @@ export function ExtendDialog({ entry, onClose }: ExtendDialogProps) {
               disabled={save.isPending}
               aria-busy={save.isPending}
             >
-              {save.isPending ? messages.form.saving : messages.extension.save}
+              {saveLabel}
             </Button>
           </>
         }
@@ -116,17 +142,8 @@ export function ExtendDialog({ entry, onClose }: ExtendDialogProps) {
         >
           <Field
             label={messages.extension.amount}
-            hint={
-              minutes && !amountError
-                ? `${fmt({
-                    template: messages.extension.total,
-                    variables: {
-                      time: format.minutes(planned + minutes),
-                    },
-                  })} ${messages.extension.amountHint}`
-                : messages.extension.amountHint
-            }
-            error={submitted ? amountError : null}
+            hint={fieldHint}
+            error={fieldError}
           >
             {(fieldProps) => (
               <div className="space-y-2">
@@ -139,28 +156,29 @@ export function ExtendDialog({ entry, onClose }: ExtendDialogProps) {
                   onChange={(event) => setAmount(event.target.value)}
                 />
                 <div className="flex flex-wrap gap-1.5">
-                  {QUICK.map((presetMinutes) => (
-                    <Button
-                      key={presetMinutes}
-                      type="button"
-                      variant={
-                        minutes === presetMinutes ? 'default' : 'outline'
-                      }
-                      size="sm"
-                      aria-pressed={minutes === presetMinutes}
-                      onClick={() => setAmount(String(presetMinutes))}
-                    >
-                      +{format.minutes(presetMinutes)}
-                    </Button>
-                  ))}
+                  {QUICK.map((presetMinutes) => {
+                    const isPresetChosen = minutes === presetMinutes
+
+                    const buttonVariant = isPresetChosen ? 'default' : 'outline'
+
+                    return (
+                      <Button
+                        key={presetMinutes}
+                        type="button"
+                        variant={buttonVariant}
+                        size="sm"
+                        aria-pressed={minutes === presetMinutes}
+                        onClick={() => setAmount(String(presetMinutes))}
+                      >
+                        +{format.minutes(presetMinutes)}
+                      </Button>
+                    )
+                  })}
                 </div>
               </div>
             )}
           </Field>
-          <Field
-            label={messages.extension.reason}
-            error={submitted ? reasonError : null}
-          >
+          <Field label={messages.extension.reason} error={reasonFieldError}>
             {(fieldProps) => (
               <Textarea
                 {...fieldProps}

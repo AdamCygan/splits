@@ -21,7 +21,11 @@ export function useSaveCadence() {
     callback: sprintsApi.setCadence,
     options: {
       invalidate: [keys.cadence, keys.sprints],
-      success: (result) => (result ? messages.scheduleSaved : app.status.saved),
+      success: (result) => {
+        const savedLabel = result ? messages.scheduleSaved : app.status.saved
+
+        return savedLabel
+      },
       onSuccess: () => markSetupStep({ step: SetupStep.Sprints }),
     },
   })
@@ -57,15 +61,20 @@ export function useSaveSprint({ sprint, onSaved }: SaveSprintOptions) {
   const messages = useMessages({ dictionary: settingsMessages }).sprints
   const app = useMessages({ dictionary: appMessages })
 
+  const successMessage = sprint ? app.status.saved : messages.created
+
   return useApplyMutation({
     kind: ApplyKind.Sprints,
-    callback: (input: SprintInput, apply) =>
-      sprint
+    callback: (input: SprintInput, apply) => {
+      const request = sprint
         ? sprintsApi.update(sprint.id, input, apply)
-        : sprintsApi.create(input, apply),
+        : sprintsApi.create(input, apply)
+
+      return request
+    },
     options: {
       invalidate: [keys.sprints],
-      success: sprint ? app.status.saved : messages.created,
+      success: successMessage,
       onSuccess: onSaved,
     },
   })

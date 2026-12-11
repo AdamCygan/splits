@@ -125,9 +125,16 @@ interface ActionLabelProps {
 function ActionLabel({ action }: ActionLabelProps) {
   const messages = useMessages({ dictionary: adminMessages }).log
 
+  const actionAction = action.action
+  const isKnownAction = isKind(actionAction)
+
+  const actionLabel = isKnownAction
+    ? messages.actions[actionAction]
+    : actionAction
+
   return (
     <>
-      {isKind(action.action) ? messages.actions[action.action] : action.action}
+      {actionLabel}
       {action.detail && (
         <span className="block text-sm font-normal break-words text-ink-soft">
           {action.detail}

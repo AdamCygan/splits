@@ -57,6 +57,14 @@ export function AdminUserPage({ id }: AdminUserPageProps) {
     )
   }
 
+  const ownerView = user.isOwner ? (
+    <Badge tone="success">{messages.badges.owner}</Badge>
+  ) : (
+    isAdmin({ roles: user.roles }) && (
+      <Badge tone="info">{messages.badges.admin}</Badge>
+    )
+  )
+
   return (
     <>
       {back}
@@ -69,13 +77,7 @@ export function AdminUserPage({ id }: AdminUserPageProps) {
           <span aria-hidden>·</span>
           <span>@{user.username}</span>
           <Badge tone={planTone[user.plan]}>{messages.plans[user.plan]}</Badge>
-          {user.isOwner ? (
-            <Badge tone="success">{messages.badges.owner}</Badge>
-          ) : (
-            isAdmin({ roles: user.roles }) && (
-              <Badge tone="info">{messages.badges.admin}</Badge>
-            )
-          )}
+          {ownerView}
           {user.isDemo && <Badge tone="muted">{messages.badges.demo}</Badge>}
           {user.disabledAt && (
             <Badge tone="warning">{messages.badges.blocked}</Badge>

@@ -39,31 +39,37 @@ export function client() {
     )
     // Bajty (np. zrzut ekranu) idą dosłownie, wszystko inne jako JSON.
     const isBinary = body instanceof Uint8Array
+    const noBody = body === undefined
+
+    const contentType = isBinary
+      ? 'application/octet-stream'
+      : 'application/json'
+
+    const optionalContentType: Record<string, string> = noBody
+      ? {}
+      : {
+          'Content-Type': contentType,
+        }
+    const optionalCookie: Record<string, string> = sent.length
+      ? {
+          Cookie: sent.map(([key, value]) => `${key}=${value}`).join('; '),
+        }
+      : {}
+    const requestBody = isBinary
+      ? (body as Uint8Array<ArrayBuffer>)
+      : noBody
+        ? undefined
+        : JSON.stringify(body)
+
     const response = await api.request(`http://localhost:3000${requestPath}`, {
       method,
       headers: {
-        ...(body === undefined
-          ? {}
-          : {
-              'Content-Type': isBinary
-                ? 'application/octet-stream'
-                : 'application/json',
-            }),
-        ...(sent.length
-          ? {
-              Cookie: sent.map(([key, value]) => `${key}=${value}`).join('; '),
-            }
-          : {}),
+        ...optionalContentType,
+        ...optionalCookie,
         Origin: 'http://localhost:3000',
         ...headers,
       },
-      body:
-        raw ??
-        (isBinary
-          ? (body as Uint8Array<ArrayBuffer>)
-          : body === undefined
-            ? undefined
-            : JSON.stringify(body)),
+      body: raw ?? requestBody,
     })
 
     for (const line of response.headers.getSetCookie()) {
@@ -96,7 +102,11 @@ export function client() {
     }
 
     const text = await response.text()
-    const parsed = (text && isJson ? JSON.parse(text) : text || undefined) as T
+    const hasTextAndIsJson = text && isJson
+
+    const parsedBody = hasTextAndIsJson ? JSON.parse(text) : text || undefined
+
+    const parsed = parsedBody as T
 
     return { status: response.status, body: parsed, headers: response.headers }
   }
@@ -195,9 +205,11 @@ export interface LastTokenProps {
 
 /** Token z ostatniego linku wysłanego na adres (z lokalnej skrzynki e-maili). */
 export function lastToken({ to }: LastTokenProps): string {
-  const mail = [...outbox]
-    .reverse()
-    .find((email) => email.to === to && /token=/.test(email.text))
+  const mail = [...outbox].reverse().find((email) => {
+    const isTokenEmail = email.to === to && /token=/.test(email.text)
+
+    return isTokenEmail
+  })
   if (!mail) {
     throw new Error(`no email with a link for ${to}`)
   }
@@ -211,9 +223,11 @@ export interface LastDeleteCodeProps {
 
 /** Kod usunięcia konta z ostatniego e-maila na adres (6 cyfr w osobnej linii). */
 export function lastDeleteCode({ to }: LastDeleteCodeProps): string {
-  const mail = [...outbox]
-    .reverse()
-    .find((email) => email.to === to && /delete/i.test(email.subject))
+  const mail = [...outbox].reverse().find((email) => {
+    const isDeleteCodeEmail = email.to === to && /delete/i.test(email.subject)
+
+    return isDeleteCodeEmail
+  })
   const code = mail && /^(\d{6})$/m.exec(mail.text)?.[1]
   if (!code) {
     throw new Error(`no delete code for ${to}`)

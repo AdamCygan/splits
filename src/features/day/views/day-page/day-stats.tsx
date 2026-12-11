@@ -22,53 +22,65 @@ export function DayStats({ viewModel }: DayStatsProps) {
   const joined = ({ parts }: JoinedProps) =>
     parts.filter(Boolean).join('; ') || undefined
 
+  const hasTarget = target > 0
+
+  const targetItem = hasTarget
+    ? fmt({
+        template: messages.target,
+        variables: {
+          percent: percentOf({
+            part: summary.minutes,
+            total: target,
+          }),
+          target: format.minutes(target),
+        },
+      })
+    : null
+  const hasOvertimeMinutes = summary.overtimeMinutes > 0
+
+  const overtimeMinutesItem = hasOvertimeMinutes
+    ? fmt({
+        template: messages.overtime,
+        variables: {
+          time: format.minutes(summary.overtimeMinutes),
+        },
+      })
+    : null
+  const hasLongestFocus = summary.longestFocus > 0
+
+  const longestFocusItem = hasLongestFocus
+    ? fmt({
+        template: messages.longest,
+        variables: {
+          time: format.minutes(summary.longestFocus),
+        },
+      })
+    : null
+  const hasSwitches = summary.switches > 0
+
+  const switchesItem = hasSwitches
+    ? format.plural(messages.switches, summary.switches)
+    : null
+  const noBreaks = summary.breaks === 0
+
+  const statTileHint = noBreaks
+    ? messages.noBreaks
+    : format.plural(messages.breakCount, summary.breaks)
+
   return (
     <StatGrid className="mb-6">
       <StatTile
         label={messages.worked}
         value={format.minutes(summary.minutes)}
         hint={joined({
-          parts: [
-            target > 0
-              ? fmt({
-                  template: messages.target,
-                  variables: {
-                    percent: percentOf({
-                      part: summary.minutes,
-                      total: target,
-                    }),
-                    target: format.minutes(target),
-                  },
-                })
-              : null,
-            summary.overtimeMinutes > 0
-              ? fmt({
-                  template: messages.overtime,
-                  variables: {
-                    time: format.minutes(summary.overtimeMinutes),
-                  },
-                })
-              : null,
-          ],
+          parts: [targetItem, overtimeMinutesItem],
         })}
       />
       <StatTile
         label={messages.focus}
         value={format.minutes(summary.focusMinutes)}
         hint={joined({
-          parts: [
-            summary.longestFocus > 0
-              ? fmt({
-                  template: messages.longest,
-                  variables: {
-                    time: format.minutes(summary.longestFocus),
-                  },
-                })
-              : null,
-            summary.switches > 0
-              ? format.plural(messages.switches, summary.switches)
-              : null,
-          ],
+          parts: [longestFocusItem, switchesItem],
         })}
       />
       <StatTile
@@ -79,11 +91,7 @@ export function DayStats({ viewModel }: DayStatsProps) {
       <StatTile
         label={messages.breaks}
         value={format.minutes(summary.breakMinutes)}
-        hint={
-          summary.breaks === 0
-            ? messages.noBreaks
-            : format.plural(messages.breakCount, summary.breaks)
-        }
+        hint={statTileHint}
       />
     </StatGrid>
   )

@@ -30,13 +30,16 @@ export function useApplyArchive<TData>({
       setArchived(id, archived, apply),
     options: {
       invalidate: [options.invalidate],
-      success: (_result, change) =>
-        fmt({
-          template: change.archived
-            ? options.messages.archived
-            : options.messages.restored,
+      success: (_result, change) => {
+        const toastTemplate = change.archived
+          ? options.messages.archived
+          : options.messages.restored
+
+        return fmt({
+          template: toastTemplate,
           variables: { name: change.name },
-        }),
+        })
+      },
     },
   })
 

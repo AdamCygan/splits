@@ -27,10 +27,14 @@ interface LineRangeProps {
 function lineRange({ value, start, end }: LineRangeProps) {
   const from = value.lastIndexOf('\n', start - 1) + 1
   // Zaznaczenie kończące się tuż po nowej linii nie obejmuje kolejnej linii.
-  const last = end > start && value[end - 1] === '\n' ? end - 1 : end
+  const endsWithNewline = end > start && value[end - 1] === '\n'
+
+  const last = endsWithNewline ? end - 1 : end
   const newline = value.indexOf('\n', last)
 
-  const to = newline === -1 ? value.length : newline
+  const isLastLine = newline === -1
+
+  const to = isLastLine ? value.length : newline
 
   return { from, to }
 }
@@ -133,7 +137,11 @@ export function toggleLinePrefix({
 
     const marker = match[0].slice(match[1]!.length)
 
-    return numbered ? /^\d+[.)] $/.test(marker) : marker === prefix
+    const matchesMarker = numbered
+      ? /^\d+[.)] $/.test(marker)
+      : marker === prefix
+
+    return matchesMarker
   }
 
   const filled = lines.filter((line) => line.trim() !== '')
@@ -148,14 +156,18 @@ export function toggleLinePrefix({
 
     const match = LIST_PREFIX.exec(line)
     const indent = match?.[1] ?? /^\s*/.exec(line)![0]
-    const body = line.slice(match ? match[0].length : indent.length)
+    const start = match ? match[0].length : indent.length
+
+    const body = line.slice(start)
     if (allHave) {
       return indent + body
     }
 
     count += 1
 
-    return indent + (numbered ? `${count}. ` : prefix) + body
+    const listMarker = numbered ? `${count}. ` : prefix
+
+    return indent + listMarker + body
   })
   const replaced = next.join('\n')
   const value =
@@ -191,8 +203,9 @@ export function insertCodeBlock({
     const atLineStart = start === 0 || value[start - 1] === '\n'
     const lead = atLineStart ? '' : '\n'
     const fence = `${lead}\`\`\`${language}\n`
-    const tail =
-      value[start] === '\n' || start === value.length ? '\n```' : '\n```\n'
+    const isAtLineEnd = value[start] === '\n' || start === value.length
+
+    const tail = isAtLineEnd ? '\n```' : '\n```\n'
 
     const valueValue = value.slice(0, start) + fence + tail + value.slice(start)
     const startValue = start + fence.length
@@ -266,7 +279,9 @@ export function continueList({
 
     // Pusta pozycja: koniec listy. Zostaje pusta linia, żeby dalszy tekst nie dokleił się
     // do ostatniej pozycji (w Markdown linia tuż pod listą jest jej częścią).
-    const blank = from > 0 && value[from - 2] !== '\n' ? '\n' : ''
+    const hasFromAndNotIs = from > 0 && value[from - 2] !== '\n'
+
+    const blank = hasFromAndNotIs ? '\n' : ''
 
     const valueValue = value.slice(0, from) + blank + value.slice(start)
     const startValue = from + blank.length
@@ -279,10 +294,11 @@ export function continueList({
     }
   }
 
-  const nextMarker =
-    number !== undefined
-      ? `${Number(number) + 1}${delim} `
-      : marker!.replace(/\[[xX]\]/, '[ ]')
+  const hasNumber = number !== undefined
+
+  const nextMarker = hasNumber
+    ? `${Number(number) + 1}${delim} `
+    : marker!.replace(/\[[xX]\]/, '[ ]')
   const insert = `\n${indent}${nextMarker}`
 
   const valueValue = value.slice(0, start) + insert + value.slice(end)
@@ -426,7 +442,9 @@ export function toggleTaskAt({
   }
 
   const at = offset + match[0].length - 2
-  const next = match[1] === ' ' ? 'x' : ' '
+  const isMatch = match[1] === ' '
+
+  const next = isMatch ? 'x' : ' '
 
   return text.slice(0, at) + next + text.slice(at + 1)
 }

@@ -15,9 +15,12 @@ interface RemindersProps {
 }
 
 const reminders = ({ to }: RemindersProps) =>
-  outbox.filter(
-    (email) => email.to === to && /Log today’s work/.test(email.subject),
-  )
+  outbox.filter((email) => {
+    const isReminderEmail =
+      email.to === to && /Log today’s work/.test(email.subject)
+
+    return isReminderEmail
+  })
 
 interface RemindAtProps {
   apiClient: ApiClient

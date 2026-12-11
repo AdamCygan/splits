@@ -30,13 +30,16 @@ export function useFinishTask() {
       entriesApi.finishTask(ref, finished),
     options: {
       invalidate: [entryKeys.all],
-      success: (_unused, { ref, finished }) =>
-        fmt({
-          template: finished ? messages.finished : messages.reopened,
+      success: (_unused, { ref, finished }) => {
+        const toastTemplate = finished ? messages.finished : messages.reopened
+
+        return fmt({
+          template: toastTemplate,
           variables: {
             name: ref.title,
           },
-        }),
+        })
+      },
     },
   })
 }

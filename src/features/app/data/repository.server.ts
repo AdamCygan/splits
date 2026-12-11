@@ -85,11 +85,14 @@ export async function getBootstrap({ scope }: GetBootstrapProps) {
   const templatesValue = templates.map(toTemplate)
   const entriesValue = entries.map(toEntry)
   const pausedValue = paused.map(toEntry)
-  const runningValue = running && here ? toEntry(running) : null
-  const runningElsewhere =
-    running && !here
-      ? { workspaceId: running.workspaceId, entry: toEntry(running) }
-      : null
+  const hasRunningAndHasHere = running && here
+
+  const runningValue = hasRunningAndHasHere ? toEntry(running) : null
+  const hasRunningAndNoHere = running && !here
+
+  const runningElsewhere = hasRunningAndNoHere
+    ? { workspaceId: running.workspaceId, entry: toEntry(running) }
+    : null
 
   return {
     user: userValue,

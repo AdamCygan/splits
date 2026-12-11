@@ -31,14 +31,16 @@ export function unfinishedTasks({
   const from = addDays({ value: today, days: -UNFINISHED_LOOKBACK_DAYS })
 
   return aggregateTasks({ entries })
-    .filter(
-      (task) =>
+    .filter((task) => {
+      const isUnfinished =
         task.lastDate < today &&
         task.lastDate >= from &&
         !task.running &&
         !task.finished &&
-        ![undefined, 'meeting'].includes(kindOf(task.latest.taskTypeId)),
-    )
+        ![undefined, 'meeting'].includes(kindOf(task.latest.taskTypeId))
+
+      return isUnfinished
+    })
     .slice(0, UNFINISHED_LIMIT)
     .map((task) => ({
       entry: task.latest,

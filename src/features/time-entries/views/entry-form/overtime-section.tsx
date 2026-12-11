@@ -21,13 +21,48 @@ export function OvertimeSection({ viewModel }: OvertimeSectionProps) {
   const open = draft.overtime && !timer
   const hintId = `${viewModel.fieldId('overtime')}-hint`
 
+  const switchDescription = timer
+    ? messages.form.overtime.timerHint
+    : messages.form.overtime.hint
+  const inputPlaceholder = minutes ? format.minutes(minutes) : '1h 30m'
+  const ariaPressed =
+    !draft.overtimeDuration.trim() ||
+    parseDuration({ raw: draft.overtimeDuration }) === minutes
+
+  const minutesView = minutes ? (
+    <button
+      type="button"
+      aria-pressed={ariaPressed}
+      onClick={() => viewModel.update({ overtimeDuration: String(minutes) })}
+      className={chipClass}
+    >
+      {fmt({
+        template: messages.form.overtime.whole,
+        variables: {
+          time: format.minutes(minutes),
+        },
+      })}
+    </button>
+  ) : null
+  const showsTotal = overtimeMinutes && overtimeMinutes > 0 && minutes
+
+  const totalView = showsTotal ? (
+    <span className="font-medium text-ink">
+      {fmt({
+        template: messages.form.overtime.share,
+        variables: {
+          overtime: format.minutes(overtimeMinutes),
+          total: format.minutes(minutes),
+        },
+      })}{' '}
+    </span>
+  ) : null
+
   return (
     <div className="rounded-xl border border-line p-4 sm:col-span-2">
       <Switch
         label={messages.form.overtime.label}
-        description={
-          timer ? messages.form.overtime.timerHint : messages.form.overtime.hint
-        }
+        description={switchDescription}
         checked={open}
         disabled={timer}
         onCheckedChange={(overtime) => viewModel.update({ overtime })}
@@ -48,49 +83,20 @@ export function OvertimeSection({ viewModel }: OvertimeSectionProps) {
                 inputMode="text"
                 autoComplete="off"
                 className="w-36"
-                placeholder={minutes ? format.minutes(minutes) : '1h 30m'}
+                placeholder={inputPlaceholder}
                 value={draft.overtimeDuration}
                 onChange={(event) =>
                   viewModel.update({ overtimeDuration: event.target.value })
                 }
               />
-              {minutes ? (
-                <button
-                  type="button"
-                  aria-pressed={
-                    !draft.overtimeDuration.trim() ||
-                    parseDuration({ raw: draft.overtimeDuration }) === minutes
-                  }
-                  onClick={() =>
-                    viewModel.update({ overtimeDuration: String(minutes) })
-                  }
-                  className={chipClass}
-                >
-                  {fmt({
-                    template: messages.form.overtime.whole,
-                    variables: {
-                      time: format.minutes(minutes),
-                    },
-                  })}
-                </button>
-              ) : null}
+              {minutesView}
             </div>
             <p
               id={hintId}
               className="mt-1.5 text-sm text-ink-soft"
               aria-live="polite"
             >
-              {overtimeMinutes && overtimeMinutes > 0 && minutes ? (
-                <span className="font-medium text-ink">
-                  {fmt({
-                    template: messages.form.overtime.share,
-                    variables: {
-                      overtime: format.minutes(overtimeMinutes),
-                      total: format.minutes(minutes),
-                    },
-                  })}{' '}
-                </span>
-              ) : null}
+              {totalView}
               {messages.form.overtime.timeHint}
             </p>
             <FieldError viewModel={viewModel} field={EntryField.Overtime} />

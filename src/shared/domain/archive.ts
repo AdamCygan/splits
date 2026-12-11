@@ -33,6 +33,9 @@ export const selectable = <TItem extends Archivable>({
   items,
   currentId,
 }: SelectableProps<TItem>) =>
-  items.filter(
-    (archivable) => !archivable.archivedAt || archivable.id === currentId,
-  )
+  items.filter((archivable) => {
+    const noArchivedAtOrIsCurrent =
+      !archivable.archivedAt || archivable.id === currentId
+
+    return noArchivedAtOrIsCurrent
+  })

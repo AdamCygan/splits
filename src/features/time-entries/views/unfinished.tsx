@@ -89,10 +89,9 @@ function UnfinishedRow({
   const { entry } = task
   const type = types.find((workType) => workType.id === entry.taskTypeId)
   const project = projects.find((candidate) => candidate.id === entry.projectId)
-  const when =
-    task.lastDate === addDays({ value: today, days: -1 })
-      ? messages.day.yesterday
-      : format.day(task.lastDate)
+  const wasYesterday = task.lastDate === addDays({ value: today, days: -1 })
+
+  const when = wasYesterday ? messages.day.yesterday : format.day(task.lastDate)
 
   return (
     <li className="px-5 py-4 sm:px-6">

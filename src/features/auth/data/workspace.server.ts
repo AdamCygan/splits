@@ -89,16 +89,24 @@ export async function seedWorkspaceData({
     .insert(schema.storyPointScale)
     .values(own({ rows: workspace.spScale }))
   await transaction.insert(schema.taskTypes).values(
-    own({ rows: workspace.taskTypes }).map((row) => ({
-      ...row,
-      archivedAt: row.archivedAt ? new Date(row.archivedAt) : null,
-    })),
+    own({ rows: workspace.taskTypes }).map((row) => {
+      const archivedAt = row.archivedAt ? new Date(row.archivedAt) : null
+
+      return {
+        ...row,
+        archivedAt,
+      }
+    }),
   )
   await transaction.insert(schema.taskStatuses).values(
-    own({ rows: workspace.statuses }).map((row) => ({
-      ...row,
-      archivedAt: row.archivedAt ? new Date(row.archivedAt) : null,
-    })),
+    own({ rows: workspace.statuses }).map((row) => {
+      const archivedDate = row.archivedAt ? new Date(row.archivedAt) : null
+
+      return {
+        ...row,
+        archivedAt: archivedDate,
+      }
+    }),
   )
 
   if (workspace.cadence) {
@@ -109,10 +117,14 @@ export async function seedWorkspaceData({
 
   if (workspace.projects.length) {
     await transaction.insert(schema.projects).values(
-      own({ rows: workspace.projects }).map((row) => ({
-        ...row,
-        archivedAt: row.archivedAt ? new Date(row.archivedAt) : null,
-      })),
+      own({ rows: workspace.projects }).map((row) => {
+        const archivedOn = row.archivedAt ? new Date(row.archivedAt) : null
+
+        return {
+          ...row,
+          archivedAt: archivedOn,
+        }
+      }),
     )
   }
 
@@ -129,12 +141,19 @@ export async function seedWorkspaceData({
   const entries = workspace.entries ?? []
   if (entries.length) {
     await transaction.insert(schema.timeEntries).values(
-      own({ rows: entries }).map((entry) => ({
-        ...entry,
-        startedAt: entry.startedAt ? new Date(entry.startedAt) : null,
-        createdAt: new Date(entry.createdAt),
-        finishedAt: entry.finishedAt ? new Date(entry.finishedAt) : null,
-      })),
+      own({ rows: entries }).map((entry) => {
+        const startedAt = entry.startedAt ? new Date(entry.startedAt) : null
+        const finishedAt = entry.finishedAt ? new Date(entry.finishedAt) : null
+
+        const createdAt = new Date(entry.createdAt)
+
+        return {
+          ...entry,
+          startedAt,
+          createdAt,
+          finishedAt,
+        }
+      }),
     )
   }
 }

@@ -83,9 +83,11 @@ export interface TaskGroupKeyProps {
 export function taskGroupKey({ entry }: TaskGroupKeyProps) {
   const link = entry.link?.trim()
 
-  return link
+  const groupKey = link
     ? `link:${link}`
     : `title:${entry.taskTypeId}:${entry.title.trim().toLocaleLowerCase()}`
+
+  return groupKey
 }
 
 export interface CountsSpProps {
@@ -117,7 +119,12 @@ export function spForType({ type, value }: SpForTypeProps): number | null {
     return points
   }
 
-  return type.storyPointsRequirement === FieldRequirement.Required ? 1 : null
+  const isRequiredStoryPointsRequirement =
+    type.storyPointsRequirement === FieldRequirement.Required
+
+  const storyPoints = isRequiredStoryPointsRequirement ? 1 : null
+
+  return storyPoints
 }
 
 export interface GroupTasksProps {
@@ -153,9 +160,11 @@ export function groupTasks({
     const latest = sorted.at(-1)!
 
     const taskKey = latest.link ? extractTaskKey({ url: latest.link }) : null
-    const storyPointsValue = countsSp({
+    const countsStoryPoints = countsSp({
       requirement: requirement.get(latest.taskTypeId),
     })
+
+    const storyPointsValue = countsStoryPoints
       ? maxPoints({ entries: sorted })
       : null
     const minutes = sorted.reduce(
@@ -166,17 +175,25 @@ export function groupTasks({
       (sum, timeEntry) => sum + (timeEntry.overtimeMinutes ?? 0),
       0,
     )
-    const overtimeNotes = sorted.flatMap((timeEntry) =>
-      timeEntry.overtimeNote ? [timeEntry.overtimeNote] : [],
-    )
+    const overtimeNotes = sorted.flatMap((timeEntry) => {
+      const taskOvertimeNotes = timeEntry.overtimeNote
+        ? [timeEntry.overtimeNote]
+        : []
+
+      return taskOvertimeNotes
+    })
     const estimateMinutes = maxEstimate({ entries: sorted })
     const extensionMinutes = sorted.reduce(
       (sum, timeEntry) => sum + (timeEntry.extensionMinutes ?? 0),
       0,
     )
-    const extensionNotes = sorted.flatMap((timeEntry) =>
-      timeEntry.extensionNote ? [timeEntry.extensionNote] : [],
-    )
+    const extensionNotes = sorted.flatMap((timeEntry) => {
+      const taskExtensionNotes = timeEntry.extensionNote
+        ? [timeEntry.extensionNote]
+        : []
+
+      return taskExtensionNotes
+    })
     const daysValue = new Set(sorted.map((timeEntry) => timeEntry.workDate))
       .size
     const running = sorted.some((timeEntry) => timeEntry.running)
@@ -221,22 +238,32 @@ export function totalsOf({ rows }: TotalsOfProps): ReportTotals {
     (sum, taskRow) => sum + taskRow.overtimeMinutes,
     0,
   )
-  const minutesPerSp =
-    storyPoints > 0 ? Math.round(spMinutes / storyPoints) : null
+  const hasStoryPoints = storyPoints > 0
+
+  const minutesPerSp = hasStoryPoints
+    ? Math.round(spMinutes / storyPoints)
+    : null
   const extensionMinutes = rows.reduce(
     (sum, taskRow) => sum + taskRow.extensionMinutes,
     0,
   )
   const estimated = rows.reduce(
-    (accumulator, taskRow) =>
-      taskRow.estimateMinutes === null
+    (accumulator, taskRow) => {
+      const taskRowEstimateMinutes = taskRow.estimateMinutes
+      const noEstimateMinutes = taskRowEstimateMinutes === null
+
+      const accumulatorEstimateMinutes = accumulator.estimateMinutes
+      const estimatedTotals = noEstimateMinutes
         ? accumulator
         : {
             tasks: accumulator.tasks + 1,
             estimateMinutes:
-              accumulator.estimateMinutes + taskRow.estimateMinutes,
+              accumulatorEstimateMinutes + taskRowEstimateMinutes,
             actualMinutes: accumulator.actualMinutes + taskRow.minutes,
-          },
+          }
+
+      return estimatedTotals
+    },
     { tasks: 0, estimateMinutes: 0, actualMinutes: 0 },
   )
 
@@ -286,7 +313,11 @@ export function byType({ rows, typeOrder }: ByTypeProps): Array<TypeRow> {
   const order = ({ id }: OrderProps) => {
     const index = typeOrder.indexOf(id)
 
-    return index < 0 ? typeOrder.length : index
+    const isUnlisted = index < 0
+
+    const position = isUnlisted ? typeOrder.length : index
+
+    return position
   }
 
   return [...map.values()].sort(
@@ -313,26 +344,36 @@ export function sortRows({
   by,
   direction,
 }: SortRowsProps): Array<TaskRow> {
-  const sign = direction === SortDir.Asc ? 1 : -1
+  const isAscDirection = direction === SortDir.Asc
+
+  const sign = isAscDirection ? 1 : -1
 
   interface ValueProps {
     taskRow: TaskRow
   }
 
-  const value = ({ taskRow }: ValueProps) =>
-    by === TaskSort.StoryPoints
+  const value = ({ taskRow }: ValueProps) => {
+    const isStoryPoints = by === TaskSort.StoryPoints
+    const isMinutes = by === TaskSort.Minutes
+
+    const sortValue = isStoryPoints
       ? (taskRow.storyPoints ?? -1)
-      : by === TaskSort.Minutes
+      : isMinutes
         ? taskRow.minutes
         : 0
 
+    return sortValue
+  }
+
   return [...rows].sort((left, right) => {
-    const diff =
-      by === TaskSort.Title
-        ? left.title.localeCompare(right.title)
-        : by === TaskSort.Last
-          ? left.last.localeCompare(right.last)
-          : value({ taskRow: left }) - value({ taskRow: right })
+    const isTitle = by === TaskSort.Title
+    const isLast = by === TaskSort.Last
+
+    const diff = isTitle
+      ? left.title.localeCompare(right.title)
+      : isLast
+        ? left.last.localeCompare(right.last)
+        : value({ taskRow: left }) - value({ taskRow: right })
 
     return (
       diff * sign ||
@@ -353,10 +394,18 @@ export interface NextSortProps {
 }
 
 /** Klik w nagłówek: ta sama kolumna odwraca kierunek, nowa startuje od naturalnego (tytuł A→Z, liczby malejąco). */
-export const nextSort = ({ sort, by }: NextSortProps): SortState =>
-  sort.by === by
-    ? { by, dir: sort.dir === SortDir.Asc ? SortDir.Desc : SortDir.Asc }
-    : { by, dir: by === TaskSort.Title ? SortDir.Asc : SortDir.Desc }
+export const nextSort = ({ sort, by }: NextSortProps): SortState => {
+  const isSameColumn = sort.by === by
+  const isAsc = sort.dir === SortDir.Asc
+  const isTitle = by === TaskSort.Title
+
+  const dir = isAsc ? SortDir.Desc : SortDir.Asc
+  const defaultDir = isTitle ? SortDir.Asc : SortDir.Desc
+
+  const toggledSort = isSameColumn ? { by, dir } : { by, dir: defaultDir }
+
+  return toggledSort
+}
 
 export interface WithElapsedProps {
   entries: ReadonlyArray<TimeEntry>
@@ -368,16 +417,18 @@ export const withElapsed = ({
   entries,
   now,
 }: WithElapsedProps): Array<TimeEntry> =>
-  entries.map((timeEntry) =>
-    timeEntry.running
+  entries.map((timeEntry) => {
+    const updatedTimeEntry = timeEntry.running
       ? {
           ...timeEntry,
           durationMinutes: Math.floor(
             elapsedSeconds({ startedAt: timeEntry.startedAt, now }) / 60,
           ),
         }
-      : timeEntry,
-  )
+      : timeEntry
+
+    return updatedTimeEntry
+  })
 
 // ---------- Okresy raportu ----------
 
@@ -452,9 +503,13 @@ interface NextMonthProps {
 function nextMonth({ first }: NextMonthProps) {
   const [year, month] = first.split('-').map(Number)
 
-  return month === 12
+  const isDecember = month === 12
+
+  const firstOfNextMonth = isDecember
     ? `${year! + 1}-01-01`
     : `${year}-${String(month! + 1).padStart(2, '0')}-01`
+
+  return firstOfNextMonth
 }
 
 interface PreviousMonthProps {
@@ -464,9 +519,13 @@ interface PreviousMonthProps {
 function previousMonth({ first }: PreviousMonthProps) {
   const [year, month] = first.split('-').map(Number)
 
-  return month === 1
+  const isJanuary = month === 1
+
+  const firstOfPreviousMonth = isJanuary
     ? `${year! - 1}-12-01`
     : `${year}-${String(month! - 1).padStart(2, '0')}-01`
+
+  return firstOfPreviousMonth
 }
 
 export const REPORT_PRESETS: ReadonlyArray<PeriodPreset> = [
@@ -504,9 +563,11 @@ export interface ReportRangeProps {
  */
 export function reportRange({ options }: ReportRangeProps): ClampedRange {
   const { period, sprint, oldest } = options
+  const isCustom = period === CustomPeriod.Custom
+
   const requested: ReportRange = sprint
     ? { from: sprint.startsOn, to: sprint.endsOn }
-    : period === CustomPeriod.Custom
+    : isCustom
       ? options.custom
       : presetRange({
           preset: period as PeriodPreset,
@@ -558,29 +619,37 @@ export function reportCsv({ rows, labels }: ReportCsvProps): string {
   return toCsv({
     rows: [
       labels.head,
-      ...rows.map((taskRow) => [
-        taskRow.title,
-        taskRow.taskKey ?? '',
-        taskRow.link ?? '',
-        labels.typeName(taskRow.taskTypeId),
-        labels.projectName(taskRow.projectId),
-        taskRow.storyPoints ?? '',
-        taskRow.minutes,
-        (taskRow.minutes / 60).toFixed(2),
-        taskRow.sessions,
-        taskRow.days,
-        taskRow.first,
-        taskRow.last,
-        taskRow.overtimeMinutes,
-        (taskRow.overtimeMinutes / 60).toFixed(2),
-        taskRow.overtimeNotes.join(' | '),
-        taskRow.estimateMinutes ?? '',
-        taskRow.estimateMinutes === null
+      ...rows.map((taskRow) => {
+        const taskRowEstimateMinutes = taskRow.estimateMinutes
+        const noEstimateMinutes = taskRowEstimateMinutes === null
+
+        const taskRowMinutes = taskRow.minutes
+        const estimateMinutesItem = noEstimateMinutes
           ? ''
-          : taskRow.minutes - taskRow.estimateMinutes,
-        taskRow.extensionMinutes,
-        taskRow.extensionNotes.join(' | '),
-      ]),
+          : taskRowMinutes - taskRowEstimateMinutes
+
+        return [
+          taskRow.title,
+          taskRow.taskKey ?? '',
+          taskRow.link ?? '',
+          labels.typeName(taskRow.taskTypeId),
+          labels.projectName(taskRow.projectId),
+          taskRow.storyPoints ?? '',
+          taskRowMinutes,
+          (taskRowMinutes / 60).toFixed(2),
+          taskRow.sessions,
+          taskRow.days,
+          taskRow.first,
+          taskRow.last,
+          taskRow.overtimeMinutes,
+          (taskRow.overtimeMinutes / 60).toFixed(2),
+          taskRow.overtimeNotes.join(' | '),
+          taskRowEstimateMinutes ?? '',
+          estimateMinutesItem,
+          taskRow.extensionMinutes,
+          taskRow.extensionNotes.join(' | '),
+        ]
+      }),
     ],
   })
 }

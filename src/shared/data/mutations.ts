@@ -37,10 +37,10 @@ export function useDataMutation<TVars, TData>({
           queryClient.invalidateQueries({ queryKey }),
         ),
       )
-      const message =
-        typeof options.success === 'function'
-          ? options.success(result, variables)
-          : options.success
+      const success = options.success
+      const isSuccessFunction = typeof success === 'function'
+
+      const message = isSuccessFunction ? success(result, variables) : success
       if (message) {
         toast.success(message)
       }

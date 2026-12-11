@@ -38,10 +38,11 @@ export async function signInWithSamples({
   page,
   localeOrOptions = Locale.En,
 }: SignInWithSamplesProps): Promise<SampleAccount> {
-  const options =
-    typeof localeOrOptions === 'string'
-      ? { locale: localeOrOptions }
-      : localeOrOptions
+  const isLocaleOrOptionsString = typeof localeOrOptions === 'string'
+
+  const options = isLocaleOrOptionsString
+    ? { locale: localeOrOptions }
+    : localeOrOptions
   const response = await page.request.post('/api/v1/test/sample-account', {
     data: {
       locale: options.locale ?? Locale.En,
@@ -162,14 +163,14 @@ export interface SettleAnimationsProps {
  */
 export async function settleAnimations({ page }: SettleAnimationsProps) {
   await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every(
-        (animation) =>
-          animation.playState !== 'running' ||
-          animation.timeline !== document.timeline ||
-          animation.effect?.getComputedTiming().endTime === Infinity,
-      ),
+    document.getAnimations().every((animation) => {
+      const isSettledAnimation =
+        animation.playState !== 'running' ||
+        animation.timeline !== document.timeline ||
+        animation.effect?.getComputedTiming().endTime === Infinity
+
+      return isSettledAnimation
+    }),
   )
 }
 

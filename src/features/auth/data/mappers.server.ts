@@ -5,14 +5,21 @@ export interface ToUserProps {
   userRow: typeof schema.users.$inferSelect
 }
 
-export const toUser = ({ userRow }: ToUserProps): User => ({
-  id: userRow.id,
-  username: userRow.username,
-  email: userRow.email,
-  displayName: userRow.displayName,
-  roles: userRow.roles,
-  plan: userRow.plan,
-  hasPassword: userRow.passwordHash !== null,
-  isDemo: userRow.isDemo,
-  emailVerified: userRow.emailVerifiedAt !== null || userRow.isDemo,
-})
+export const toUser = ({ userRow }: ToUserProps): User => {
+  const hasEmailVerifiedAtOrIsDemo =
+    userRow.emailVerifiedAt !== null || userRow.isDemo
+
+  const hasPassword = userRow.passwordHash !== null
+
+  return {
+    id: userRow.id,
+    username: userRow.username,
+    email: userRow.email,
+    displayName: userRow.displayName,
+    roles: userRow.roles,
+    plan: userRow.plan,
+    hasPassword,
+    isDemo: userRow.isDemo,
+    emailVerified: hasEmailVerifiedAtOrIsDemo,
+  }
+}

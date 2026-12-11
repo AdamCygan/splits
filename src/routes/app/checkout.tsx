@@ -15,16 +15,22 @@ interface CheckoutSearch {
 }
 
 export const Route = createFileRoute('/app/checkout')({
-  validateSearch: (search: Record<string, unknown>): CheckoutSearch => ({
-    interval: isBillingInterval(search.interval)
-      ? search.interval
-      : BillingInterval.Year,
-    ...(search.canceled === true ||
-    search.canceled === '1' ||
-    search.canceled === 1
-      ? { canceled: true }
-      : {}),
-  }),
+  validateSearch: (search: Record<string, unknown>): CheckoutSearch => {
+    const { interval: rawInterval, canceled: rawCanceled } = search
+
+    const isKnownInterval = isBillingInterval(rawInterval)
+
+    const interval = isKnownInterval ? rawInterval : BillingInterval.Year
+    const wasCanceled =
+      rawCanceled === true || rawCanceled === '1' || rawCanceled === 1
+
+    const optionalCanceled = wasCanceled ? { canceled: true } : {}
+
+    return {
+      interval: interval,
+      ...optionalCanceled,
+    }
+  },
   head: () => ({
     meta: [
       {

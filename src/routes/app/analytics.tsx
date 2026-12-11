@@ -10,10 +10,16 @@ interface ReportsSearch {
 
 export const Route = createFileRoute('/app/analytics')({
   /** ?sprint=<id>: raport otwarty od razu na wybranym sprincie (linki ze strony Sprinty). */
-  validateSearch: (search: Record<string, unknown>): ReportsSearch =>
-    typeof search.sprint === 'string' && /^[0-9a-f-]{36}$/.test(search.sprint)
-      ? { sprint: search.sprint }
-      : {},
+  validateSearch: (search: Record<string, unknown>): ReportsSearch => {
+    const { sprint: rawSprint } = search
+
+    const isSprintId =
+      typeof rawSprint === 'string' && /^[0-9a-f-]{36}$/.test(rawSprint)
+
+    const validSearch = isSprintId ? { sprint: rawSprint } : {}
+
+    return validSearch
+  },
   head: () => ({
     meta: [
       { title: `${reportsMessages[getLocale()].pageTitle} | ${site.name}` },

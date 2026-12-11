@@ -31,6 +31,15 @@ export function TaskFilters({ viewModel }: TaskFiltersProps) {
   const messages = useMessages({ dictionary: panelMessages }).tasks
   const hidden = !viewModel.filtersOpen && 'max-sm:hidden'
 
+  const hasActiveFilters = viewModel.activeFilters > 0
+
+  const activeFiltersText = hasActiveFilters
+    ? fmt({
+        template: messages.filtersCount,
+        variables: { n: viewModel.activeFilters },
+      })
+    : messages.filters
+
   return (
     <>
       <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]">
@@ -92,40 +101,51 @@ export function TaskFilters({ viewModel }: TaskFiltersProps) {
             )}
           </Field>
           <Field label={messages.period}>
-            {(control) => (
-              <Select
-                {...control}
-                value={viewModel.choice}
-                onChange={(event) =>
-                  viewModel.setChoice(event.target.value as TaskPeriodChoice)
-                }
-              >
-                <optgroup label={messages.periodGroup}>
-                  {(viewModel.isFree
-                    ? (['d30'] as Array<TaskPeriodId>)
-                    : (Object.keys(TASK_PERIODS) as Array<TaskPeriodId>)
-                  ).map((id) => (
-                    <option key={id} value={id}>
-                      {messages.periods[id]}
-                    </option>
-                  ))}
-                </optgroup>
-                {viewModel.sprintOptions.length > 0 && (
-                  <optgroup label={messages.sprintGroup}>
-                    {viewModel.sprintOptions.map((sprint) => (
-                      <option key={sprint.id} value={`sprint:${sprint.id}`}>
-                        {sprint.endsOn >= viewModel.today
+            {(control) => {
+              const periodIds = viewModel.isFree
+                ? (['d30'] as Array<TaskPeriodId>)
+                : (Object.keys(TASK_PERIODS) as Array<TaskPeriodId>)
+
+              const hasSprintOptions = viewModel.sprintOptions.length > 0
+
+              return (
+                <Select
+                  {...control}
+                  value={viewModel.choice}
+                  onChange={(event) =>
+                    viewModel.setChoice(event.target.value as TaskPeriodChoice)
+                  }
+                >
+                  <optgroup label={messages.periodGroup}>
+                    {periodIds.map((id) => (
+                      <option key={id} value={id}>
+                        {messages.periods[id]}
+                      </option>
+                    ))}
+                  </optgroup>
+                  {hasSprintOptions && (
+                    <optgroup label={messages.sprintGroup}>
+                      {viewModel.sprintOptions.map((sprint) => {
+                        const isOngoing = sprint.endsOn >= viewModel.today
+
+                        const sprintLabel = isOngoing
                           ? fmt({
                               template: messages.currentSprint,
                               variables: { name: sprint.name },
                             })
-                          : sprint.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-              </Select>
-            )}
+                          : sprint.name
+
+                        return (
+                          <option key={sprint.id} value={`sprint:${sprint.id}`}>
+                            {sprintLabel}
+                          </option>
+                        )
+                      })}
+                    </optgroup>
+                  )}
+                </Select>
+              )
+            }}
           </Field>
         </div>
       </div>
@@ -138,12 +158,7 @@ export function TaskFilters({ viewModel }: TaskFiltersProps) {
         onClick={viewModel.toggleFilters}
       >
         <SlidersHorizontal aria-hidden />
-        {viewModel.activeFilters > 0
-          ? fmt({
-              template: messages.filtersCount,
-              variables: { n: viewModel.activeFilters },
-            })
-          : messages.filters}
+        {activeFiltersText}
         <ChevronDown
           aria-hidden
           className={cn(

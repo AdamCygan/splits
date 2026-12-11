@@ -128,27 +128,35 @@ export function IntervalsVisual() {
             ))}
           </div>
           <div className="relative mt-2 h-5 text-xs text-ink-soft tabular-nums">
-            {ticks.map((left, index) => (
-              <span
-                key={left}
-                className="absolute"
-                style={{
-                  left: `${left}%`,
-                  transform:
-                    index === 0
+            {ticks.map((left, index) => {
+              const noIndex = index === 0
+              const isLastTick = index === ticks.length - 1
+              const isThird = index === 2
+              const isFourth = index === 3
+
+              const transform = noIndex
+                ? 'none'
+                : isLastTick
+                  ? 'translateX(-100%)'
+                  : isThird
+                    ? 'translateX(-100%)'
+                    : isFourth
                       ? 'none'
-                      : index === ticks.length - 1
-                        ? 'translateX(-100%)'
-                        : index === 2
-                          ? 'translateX(-100%)'
-                          : index === 3
-                            ? 'none'
-                            : 'translateX(-50%)',
-                }}
-              >
-                {messages.times[index]}
-              </span>
-            ))}
+                      : 'translateX(-50%)'
+
+              return (
+                <span
+                  key={left}
+                  className="absolute"
+                  style={{
+                    left: `${left}%`,
+                    transform,
+                  }}
+                >
+                  {messages.times[index]}
+                </span>
+              )
+            })}
           </div>
         </div>
         <ul className="mt-6 space-y-3">

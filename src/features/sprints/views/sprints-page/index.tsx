@@ -83,15 +83,21 @@ function SprintTrend({ viewModel }: SprintTrendProps) {
         title={charts.sprints.perSp}
         lead={charts.sprints.perSpLead}
         color="var(--wt-pair)"
-        items={oldestFirst.map((sprintStats) => ({
-          key: sprintStats.sprint.id,
-          label: sprintStats.sprint.name,
-          value: sprintStats.minutesPerSp ?? 0,
-          display:
-            sprintStats.minutesPerSp === null
-              ? '–'
-              : format.minutes(sprintStats.minutesPerSp),
-        }))}
+        items={oldestFirst.map((sprintStats) => {
+          const minutesPerSp = sprintStats.minutesPerSp
+          const noMinutesPerSp = minutesPerSp === null
+
+          const display = noMinutesPerSp ? '–' : format.minutes(minutesPerSp)
+
+          const value = minutesPerSp ?? 0
+
+          return {
+            key: sprintStats.sprint.id,
+            label: sprintStats.sprint.name,
+            value,
+            display,
+          }
+        })}
       />
     </div>
   )

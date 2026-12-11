@@ -30,13 +30,18 @@ describe('task search', () => {
       daysAgo: number
     }
 
-    const log = ({ title, link, daysAgo }: LogProps) =>
-      apiClient.post<IdBody>('/time-entries', {
+    const log = ({ title, link, daysAgo }: LogProps) => {
+      const isRequiredStoryPointsRequirement =
+        task.storyPointsRequirement === 'required'
+
+      const storyPoints = isRequiredStoryPointsRequirement ? 3 : null
+
+      return apiClient.post<IdBody>('/time-entries', {
         taskTypeId: task.id,
         projectId: null,
         title,
         link,
-        storyPoints: task.storyPointsRequirement === 'required' ? 3 : null,
+        storyPoints,
         workDate: addDays({ value: today, days: -daysAgo }),
         startTime: null,
         endTime: null,
@@ -44,6 +49,7 @@ describe('task search', () => {
         note: null,
         running: false,
       })
+    }
 
     await log({ title: 'Refund ledger', link: null, daysAgo: 20 })
     await log({ title: 'Refund ledger', link: null, daysAgo: 18 })
@@ -104,13 +110,17 @@ describe('task search', () => {
       daysAgo: number
     }
 
-    const log = ({ title, note, daysAgo }: LogParams) =>
-      apiClient.post<IdBody>('/time-entries', {
+    const log = ({ title, note, daysAgo }: LogParams) => {
+      const needsStoryPoints = task.storyPointsRequirement === 'required'
+
+      const requiredStoryPoints = needsStoryPoints ? 3 : null
+
+      return apiClient.post<IdBody>('/time-entries', {
         taskTypeId: task.id,
         projectId: null,
         title,
         link: null,
-        storyPoints: task.storyPointsRequirement === 'required' ? 3 : null,
+        storyPoints: requiredStoryPoints,
         workDate: addDays({ value: today, days: -daysAgo }),
         startTime: null,
         endTime: null,
@@ -118,6 +128,7 @@ describe('task search', () => {
         note,
         running: false,
       })
+    }
 
     await log({ title: 'Webhook retry queue', note: null, daysAgo: 20 })
     await log({

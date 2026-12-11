@@ -31,6 +31,9 @@ export function TaskTimeline({ viewModel }: TaskTimelineProps) {
             sameDays: viewModel.sameDays,
           })
 
+          const hasSegments = line.segments.length > 0
+          const hasUntimedMinutes = line.untimedMinutes > 0
+
           return (
             <li key={day.date}>
               <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
@@ -42,7 +45,7 @@ export function TaskTimeline({ viewModel }: TaskTimelineProps) {
                   </span>
                 </span>
               </p>
-              {line.segments.length > 0 && (
+              {hasSegments && (
                 <>
                   <div className="relative mt-1.5 h-7 overflow-hidden rounded-md bg-muted">
                     {line.segments.map((taskDaySegment) => {
@@ -66,20 +69,25 @@ export function TaskTimeline({ viewModel }: TaskTimelineProps) {
                           })
                       const { left, width } = line.place(taskDaySegment)
 
+                      const ownClasses = taskDaySegment.own
+                        ? 'z-10'
+                        : 'bg-ink-soft/35'
+                      const background = taskDaySegment.own
+                        ? viewModel.color
+                        : undefined
+
                       return (
                         <span
                           key={entry.id}
                           title={label}
                           className={cn(
                             'absolute inset-y-0 border-x border-surface',
-                            taskDaySegment.own ? 'z-10' : 'bg-ink-soft/35',
+                            ownClasses,
                           )}
                           style={{
                             left: `${left}%`,
                             width: `${width}%`,
-                            background: taskDaySegment.own
-                              ? viewModel.color
-                              : undefined,
+                            background,
                           }}
                         >
                           <span className="sr-only">{label}</span>
@@ -96,7 +104,7 @@ export function TaskTimeline({ viewModel }: TaskTimelineProps) {
                   </p>
                 </>
               )}
-              {line.untimedMinutes > 0 && (
+              {hasUntimedMinutes && (
                 <p className="mt-1 text-xs text-ink-soft">
                   {fmt({
                     template: messages.untimed,

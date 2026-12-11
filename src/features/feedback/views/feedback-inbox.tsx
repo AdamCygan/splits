@@ -31,6 +31,22 @@ export function FeedbackInbox({ filter, onFilter }: FeedbackInboxProps) {
   const messages = useMessages({ dictionary: feedbackMessages })
   const viewModel = useFeedbackInbox({ filter, onFilter })
 
+  const noItems = viewModel.items.length === 0
+
+  const pendingView = viewModel.pending ? (
+    <div aria-hidden className="h-40 animate-pulse rounded-2xl bg-muted" />
+  ) : noItems ? (
+    <p className="rounded-2xl border border-line bg-surface px-6 py-8 text-ink-soft">
+      {messages.admin.empty}
+    </p>
+  ) : (
+    <ul className="space-y-4">
+      {viewModel.items.map((report) => (
+        <ReportCard key={`${report.id}-${report.updatedAt}`} report={report} />
+      ))}
+    </ul>
+  )
+
   return (
     <>
       <SectionHeader title={messages.admin.title} lead={messages.admin.lead} />
@@ -90,22 +106,7 @@ export function FeedbackInbox({ filter, onFilter }: FeedbackInboxProps) {
           })}
         </p>
       </div>
-      {viewModel.pending ? (
-        <div aria-hidden className="h-40 animate-pulse rounded-2xl bg-muted" />
-      ) : viewModel.items.length === 0 ? (
-        <p className="rounded-2xl border border-line bg-surface px-6 py-8 text-ink-soft">
-          {messages.admin.empty}
-        </p>
-      ) : (
-        <ul className="space-y-4">
-          {viewModel.items.map((report) => (
-            <ReportCard
-              key={`${report.id}-${report.updatedAt}`}
-              report={report}
-            />
-          ))}
-        </ul>
-      )}
+      {pendingView}
       <div className="mt-4 flex justify-end">
         <Pagination
           page={viewModel.page}
@@ -138,6 +139,8 @@ function ReportCard({ report }: ReportCardProps) {
     })
   }
 
+  const hasScreenshots = report.screenshots.length > 0
+
   return (
     <li className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -152,7 +155,7 @@ function ReportCard({ report }: ReportCardProps) {
         </span>
       </div>
       <p className="mt-3 whitespace-pre-wrap break-words">{report.message}</p>
-      {report.screenshots.length > 0 && (
+      {hasScreenshots && (
         <ul
           aria-label={messages.admin.screenshots}
           className="mt-4 flex flex-wrap gap-3"

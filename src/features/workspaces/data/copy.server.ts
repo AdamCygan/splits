@@ -355,10 +355,13 @@ async function copyTemplates({ transaction, from, to }: CopyTemplatesProps) {
         lowerName({ value: targetRow.label }) ===
         lowerName({ value: sourceRows.label }),
     )
+    const hasAskProjectOrHasProjectId =
+      sourceRows.askProject || sourceRows.projectId !== null
+
     const data = {
       taskTypeId,
       projectId: null,
-      askProject: sourceRows.askProject || sourceRows.projectId !== null,
+      askProject: hasAskProjectOrHasProjectId,
       label: sourceRows.label,
       title: sourceRows.title,
       storyPoints: sourceRows.storyPoints,
@@ -373,10 +376,10 @@ async function copyTemplates({ transaction, from, to }: CopyTemplatesProps) {
       continue
     }
 
-    const hotkey =
+    const hasHotkeyAndIsNotHotkeyInHotkeys =
       sourceRows.hotkey !== null && !hotkeys.has(sourceRows.hotkey)
-        ? sourceRows.hotkey
-        : null
+
+    const hotkey = hasHotkeyAndIsNotHotkeyInHotkeys ? sourceRows.hotkey : null
     const hasHotkey = hotkey !== null
     if (hasHotkey) {
       hotkeys.add(hotkey)
@@ -471,16 +474,20 @@ async function copySprints({ transaction, from, to }: CopySprintsProps) {
       timeGoals: sourceRows.timeGoals.flatMap((sprintTimeGoal) => {
         const id = types.get(sprintTimeGoal.taskTypeId)
 
-        return id ? [{ ...sprintTimeGoal, taskTypeId: id }] : []
+        const mappedGoals = id ? [{ ...sprintTimeGoal, taskTypeId: id }] : []
+
+        return mappedGoals
       }),
     }
     const match =
       target.find((targetRow) => targetRow.syncId === sourceRows.syncId) ??
-      target.find(
-        (targetRow) =>
+      target.find((targetRow) => {
+        const isSameDates =
           targetRow.startsOn === sourceRows.startsOn &&
-          targetRow.endsOn === sourceRows.endsOn,
-      )
+          targetRow.endsOn === sourceRows.endsOn
+
+        return isSameDates
+      })
     if (match) {
       await transaction
         .update(schema.sprints)

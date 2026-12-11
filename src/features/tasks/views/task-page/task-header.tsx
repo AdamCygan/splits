@@ -29,6 +29,34 @@ export function TaskHeader({ viewModel }: TaskHeaderProps) {
     return null
   }
 
+  const finishedAtView = finishedAt ? (
+    <Badge tone="success">
+      {fmt({
+        template: tu.finishedOn,
+        variables: {
+          date: formatDate({
+            locale,
+            date: new Date(finishedAt),
+            options: {
+              day: 'numeric',
+              month: 'short',
+            },
+          }),
+        },
+      })}
+    </Badge>
+  ) : (
+    <Badge tone="muted">{tu.statusOpen}</Badge>
+  )
+  const finishIcon = finishedAt ? (
+    <RotateCcw aria-hidden />
+  ) : (
+    <Check aria-hidden />
+  )
+  const finishLabel = finishedAt ? tu.reopen : tu.finish
+
+  const hasStoryPoints = storyPoints !== null
+
   return (
     <header className="mt-2 mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
@@ -42,31 +70,13 @@ export function TaskHeader({ viewModel }: TaskHeaderProps) {
               {project.name}
             </>
           )}
-          {storyPoints !== null && (
+          {hasStoryPoints && (
             <>
               <span aria-hidden>·</span>
               {format.sp(storyPoints)}
             </>
           )}
-          {finishedAt ? (
-            <Badge tone="success">
-              {fmt({
-                template: tu.finishedOn,
-                variables: {
-                  date: formatDate({
-                    locale,
-                    date: new Date(finishedAt),
-                    options: {
-                      day: 'numeric',
-                      month: 'short',
-                    },
-                  }),
-                },
-              })}
-            </Badge>
-          ) : (
-            <Badge tone="muted">{tu.statusOpen}</Badge>
-          )}
+          {finishedAtView}
         </p>
         <h1 className="type-display mt-1 text-3xl break-words sm:text-4xl">
           {latest.title}
@@ -90,8 +100,8 @@ export function TaskHeader({ viewModel }: TaskHeaderProps) {
           disabled={viewModel.finishing}
           onClick={viewModel.toggleFinished}
         >
-          {finishedAt ? <RotateCcw aria-hidden /> : <Check aria-hidden />}
-          {finishedAt ? tu.reopen : tu.finish}
+          {finishIcon}
+          {finishLabel}
         </Button>
         <Button variant="outline" onClick={viewModel.openSummary}>
           <ClipboardCopy aria-hidden />

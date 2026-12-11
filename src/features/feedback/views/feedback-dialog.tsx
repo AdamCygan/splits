@@ -61,12 +61,14 @@ function FeedbackDialog({ initialKind, onClose }: FeedbackDialogProps) {
     form.addScreenshots(images)
   }
 
+  const dialogContentDescription = isDemo ? messages.demo : messages.lead
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         size="md"
         title={messages.title}
-        description={isDemo ? messages.demo : messages.lead}
+        description={dialogContentDescription}
         closeLabel={app.actions.close}
         footer={
           <>
@@ -100,6 +102,10 @@ function FeedbackDialog({ initialKind, onClose }: FeedbackDialogProps) {
                 const Icon = KIND_ICONS[kind]
                 const checked = form.kind === kind
 
+                const checkedClasses = checked
+                  ? 'border-ink bg-surface shadow-sm'
+                  : 'border-line hover:border-ink/40'
+
                 return (
                   <label
                     key={kind}
@@ -107,9 +113,7 @@ function FeedbackDialog({ initialKind, onClose }: FeedbackDialogProps) {
                     className={cn(
                       'flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 transition-colors',
                       'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
-                      checked
-                        ? 'border-ink bg-surface shadow-sm'
-                        : 'border-line hover:border-ink/40',
+                      checkedClasses,
                     )}
                   >
                     <input
@@ -179,10 +183,12 @@ function ScreenshotPicker({ form }: ScreenshotPickerProps) {
   const hintId = useId()
   const errorId = useId()
 
+  const fieldsetAriaDescribedby = form.screenshotError
+    ? `${hintId} ${errorId}`
+    : hintId
+
   return (
-    <fieldset
-      aria-describedby={form.screenshotError ? `${hintId} ${errorId}` : hintId}
-    >
+    <fieldset aria-describedby={fieldsetAriaDescribedby}>
       <legend className="text-sm font-medium">{messages.label}</legend>
       <p id={hintId} className="mt-1 text-sm text-ink-soft">
         {fmt({

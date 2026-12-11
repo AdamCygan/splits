@@ -22,9 +22,11 @@ export function useFreeUsage() {
       projects: splitArchived({ items: projects }).active.length,
       quickTemplates: templates.length,
       statuses: splitArchived({ items: statuses }).active.length,
-      customWorkTypes: types.filter(
-        (type) => !type.isSystem && !type.archivedAt,
-      ).length,
+      customWorkTypes: types.filter((type) => {
+        const notIsSystemAndNoArchivedAt = !type.isSystem && !type.archivedAt
+
+        return notIsSystemAndNoArchivedAt
+      }).length,
     },
   })
 }

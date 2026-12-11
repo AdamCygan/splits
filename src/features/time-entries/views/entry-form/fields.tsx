@@ -60,7 +60,9 @@ export interface FieldA11yProps {
 /** Wspólne atrybuty dostępności pola: id, aria-invalid i aria-describedby. */
 export function fieldA11y({ viewModel, field, hint }: FieldA11yProps) {
   const id = viewModel.fieldId(field)
-  const ariaInvalid = viewModel.issueText(field) ? true : undefined
+  const hasIssue = viewModel.issueText(field)
+
+  const ariaInvalid = hasIssue ? true : undefined
   const ariaDescribedBy = viewModel.describedBy(field, hint)
 
   return {

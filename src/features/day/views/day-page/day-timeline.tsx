@@ -32,11 +32,10 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
   const liveId = useId()
   const { blocks, span, untimed: untimedEntries } = viewModel.summary
   // Wpisy bez godzin (np. spotkanie dopisane samym czasem) pod osią, żeby nic z dnia nie znikało.
+  const spanClasses = span ? 'mt-5' : 'mt-1'
+
   const untimed = untimedEntries.length > 0 && (
-    <section
-      aria-label={messages.untimedTitle}
-      className={cn(span ? 'mt-5' : 'mt-1')}
-    >
+    <section aria-label={messages.untimedTitle} className={cn(spanClasses)}>
       <h3 className="text-sm font-semibold">{messages.untimedTitle}</h3>
       <ul className="mt-2 flex flex-wrap gap-2">
         {untimedEntries.map((untimedEntry) => {
@@ -95,19 +94,23 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
     dayBlock: DayBlock
   }
 
-  const labelOf = ({ dayBlock }: LabelOfProps) =>
-    fmt({
+  const labelOf = ({ dayBlock }: LabelOfProps) => {
+    const isBreak = dayBlock.kind === DayBlockKind.Break
+
+    const blockLabel = isBreak
+      ? messages.break
+      : `${viewModel.typeOf(dayBlock.taskTypeId)?.name ?? ''}: ${dayBlock.title}`
+
+    return fmt({
       template: messages.block,
       variables: {
-        name:
-          dayBlock.kind === DayBlockKind.Break
-            ? messages.break
-            : `${viewModel.typeOf(dayBlock.taskTypeId)?.name ?? ''}: ${dayBlock.title}`,
+        name: blockLabel,
         from: format.time(dayBlock.start),
         to: format.time(dayBlock.end),
         time: format.minutes(dayBlock.minutes),
       },
     })
+  }
 
   interface MinuteAtProps {
     mouseEvent: MouseEvent<HTMLElement>
@@ -119,7 +122,20 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
     return axis.at((mouseEvent.clientX - box.left) / box.width)
   }
 
-  const current = active !== null ? blocks[active] : undefined
+  const hasActive = active !== null
+
+  const current = hasActive ? blocks[active] : undefined
+
+  const currentText = current ? labelOf({ dayBlock: current }) : ''
+  const kind = current?.kind
+  const isCurrentBreak = kind === DayBlockKind.Break
+
+  const currentTitle = isCurrentBreak ? messages.break : current?.title
+
+  const hasAnyBlock = blocks.some(
+    (dayBlock) => dayBlock.kind === DayBlockKind.Break,
+  )
+  const isWork = kind === DayBlockKind.Work
 
   return (
     <Panel title={messages.title} lead={messages.lead} className="mt-6">
@@ -134,7 +150,7 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
             {workType.name}
           </li>
         ))}
-        {blocks.some((dayBlock) => dayBlock.kind === DayBlockKind.Break) && (
+        {hasAnyBlock && (
           <li className="flex items-center gap-1.5">
             <span
               aria-hidden
@@ -158,7 +174,11 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
               minute: minuteAt({ mouseEvent: event }),
             })
 
-            setActive(blockIndexAtItem === -1 ? null : blockIndexAtItem)
+            const isOutsideBlocks = blockIndexAtItem === -1
+
+            const nextActive = isOutsideBlocks ? null : blockIndexAtItem
+
+            setActive(nextActive)
           }}
           onPointerLeave={() => setActive(null)}
           // Odcinek pod kursorem (także przy dotyku, gdzie nie ma najechania).
@@ -175,12 +195,10 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
           onFocus={() => setActive((previousIndex) => previousIndex ?? 0)}
           onBlur={() => setActive(null)}
           onKeyDown={(event) => {
-            const move =
-              event.key === 'ArrowRight'
-                ? 1
-                : event.key === 'ArrowLeft'
-                  ? -1
-                  : 0
+            const isArrowRight = event.key === 'ArrowRight'
+            const isArrowLeft = event.key === 'ArrowLeft'
+
+            const move = isArrowRight ? 1 : isArrowLeft ? -1 : 0
             const isHomeKey = event.key === 'Home'
             const isEndKey = event.key === 'End'
             const isOpenKey = event.key === 'Enter' || event.key === ' '
@@ -204,30 +222,36 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
             event.preventDefault()
           }}
         >
-          {blocks.map((dayBlock, index) => (
-            <span
-              key={dayBlock.id}
-              aria-hidden
-              className={cn(
-                'pointer-events-none absolute border-x border-surface',
-                dayBlock.kind === DayBlockKind.Break
-                  ? 'inset-y-3 rounded-sm'
-                  : 'inset-y-0',
-                active === index && 'z-10 ring-2 ring-ink ring-offset-1',
-              )}
-              style={{
-                left: `${axis.x(dayBlock.start)}%`,
-                width: `max(3px, ${axis.x(dayBlock.end) - axis.x(dayBlock.start)}%)`,
-                background:
-                  dayBlock.kind === DayBlockKind.Break
-                    ? BREAK_FILL
-                    : viewModel.colorOf(dayBlock.taskTypeId),
-              }}
-            />
-          ))}
+          {blocks.map((dayBlock, index) => {
+            const isBreakBlock = dayBlock.kind === DayBlockKind.Break
+
+            const breakClasses = isBreakBlock
+              ? 'inset-y-3 rounded-sm'
+              : 'inset-y-0'
+            const background = isBreakBlock
+              ? BREAK_FILL
+              : viewModel.colorOf(dayBlock.taskTypeId)
+
+            return (
+              <span
+                key={dayBlock.id}
+                aria-hidden
+                className={cn(
+                  'pointer-events-none absolute border-x border-surface',
+                  breakClasses,
+                  active === index && 'z-10 ring-2 ring-ink ring-offset-1',
+                )}
+                style={{
+                  left: `${axis.x(dayBlock.start)}%`,
+                  width: `max(3px, ${axis.x(dayBlock.end) - axis.x(dayBlock.start)}%)`,
+                  background,
+                }}
+              />
+            )
+          })}
         </div>
         <p id={liveId} aria-live="polite" className="sr-only">
-          {current ? labelOf({ dayBlock: current }) : ''}
+          {currentText}
         </p>
         {current && (
           <div
@@ -238,18 +262,12 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
               transform: 'translateX(-50%)',
             }}
           >
-            <p className="font-semibold">
-              {current.kind === DayBlockKind.Break
-                ? messages.break
-                : current.title}
-            </p>
+            <p className="font-semibold">{currentTitle}</p>
             <p className="mt-0.5 text-ink-soft tabular-nums">
               {format.timeRange(current.start, current.end)},{' '}
               {format.minutes(current.minutes)}
             </p>
-            {current.kind === DayBlockKind.Work && (
-              <p className="mt-0.5 text-ink-soft">{messages.open}</p>
-            )}
+            {isWork && <p className="mt-0.5 text-ink-soft">{messages.open}</p>}
           </div>
         )}
         <div
@@ -264,19 +282,24 @@ export function DayTimeline({ viewModel }: DayTimelineProps) {
             const isSkippedOnPhone =
               isDense && !edge && (index % 2 === 1 || last - index < 2)
 
+            const noIndex = index === 0
+
+            const indexClasses = noIndex
+              ? 'left-0'
+              : edge
+                ? 'right-0'
+                : '-translate-x-1/2'
+            const labelStyle = edge ? undefined : { left: `${axis.x(tick)}%` }
+
             return (
               <span
                 key={tick}
                 className={cn(
                   'absolute',
-                  index === 0
-                    ? 'left-0'
-                    : edge
-                      ? 'right-0'
-                      : '-translate-x-1/2',
+                  indexClasses,
                   isSkippedOnPhone && 'max-sm:hidden',
                 )}
-                style={edge ? undefined : { left: `${axis.x(tick)}%` }}
+                style={labelStyle}
               >
                 {format.time(tick)}
               </span>

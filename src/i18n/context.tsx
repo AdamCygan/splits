@@ -89,52 +89,77 @@ export function useFormat() {
   const clock = useClockPref()
 
   return useMemo(() => {
-    const time = (value: string | number) =>
-      clockTime({
+    const time = (value: string | number) => {
+      const isValueNumber = typeof value === 'number'
+
+      const clockValue = isValueNumber ? fromMinutes({ minutes: value }) : value
+
+      return clockTime({
         tag,
-        time:
-          typeof value === 'number' ? fromMinutes({ minutes: value }) : value,
+        time: clockValue,
       })
+    }
 
     const timeRange = (start: string | number, end: string | number) =>
       `${time(start)}–${time(end)}`
+
     const session = (
       start: string | null,
       end: string | null,
       minutes: number,
-    ) =>
-      start && end
+    ) => {
+      const hasStartAndHasEnd = start && end
+
+      const sessionText = hasStartAndHasEnd
         ? `${time(start)}–${time(end)}, ${formatMinutes({ locale, total: minutes })}`
         : formatMinutes({ locale, total: minutes })
-    const delta = (diff: number, forms: DeltaMessages) =>
-      diff > 0
+
+      return sessionText
+    }
+
+    const delta = (diff: number, forms: DeltaMessages) => {
+      const hasDiff = diff > 0
+      const isUnder = diff < 0
+
+      const deltaText = hasDiff
         ? fmt({
             template: forms.over,
             variables: { time: formatMinutes({ locale, total: diff }) },
           })
-        : diff < 0
+        : isUnder
           ? fmt({
               template: forms.under,
               variables: { time: formatMinutes({ locale, total: -diff }) },
             })
           : forms.exact
+
+      return deltaText
+    }
+
     const money = (minorUnits: number, currency: string) =>
       formatMoney({ tag, minorUnits, currency })
     const minutesValue = (total: number) => formatMinutes({ locale, total })
     const storyPoints = (points: number) => formatSp({ locale, points })
     const number = (value: number, digits = 1) =>
       formatNumber({ locale, value, maxFractionDigits: digits })
-    const day = (date: string, options: DayFormatOptions = {}) =>
-      formatDate({
+
+    const day = (date: string, options: DayFormatOptions = {}) => {
+      const optionalYear: Intl.DateTimeFormatOptions = options.year
+        ? { year: 'numeric' }
+        : {}
+
+      return formatDate({
         locale,
         date,
         options: {
           weekday: 'short',
           day: 'numeric',
           month: 'short',
-          ...(options.year ? { year: 'numeric' } : {}),
+          ...optionalYear,
         },
       })
+    }
+
     const pluralValue = (
       forms: Plural,
       count: number,

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import type { PlaywrightTestConfig } from '@playwright/test'
 
 const port = Number(process.env.E2E_PORT ?? 3100)
 const databaseUrl =
@@ -10,12 +11,18 @@ const databaseUrl =
  * Baza E2E_DATABASE_URL jest czyszczona przed startem serwera (tests/e2e/reset-db.mjs):
  *   pnpm build && pnpm test:e2e
  */
+const isCi = Boolean(process.env.CI)
+const retries = isCi ? 1 : 0
+const reporter: PlaywrightTestConfig['reporter'] = isCi
+  ? [['github'], ['list']]
+  : 'list'
+
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
   // W CI jedna powtórka na wolniejszej maszynie; taki test raport i tak pokazuje jako „flaky”.
-  retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [['github'], ['list']] : 'list',
+  retries,
+  reporter,
   use: {
     baseURL: `http://localhost:${port}`,
     trace: 'retain-on-failure',

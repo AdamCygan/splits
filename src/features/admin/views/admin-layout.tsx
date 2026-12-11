@@ -31,6 +31,10 @@ export function AdminLayout() {
   const tab =
     'rounded-lg px-3 py-2 text-sm font-medium text-ink-soft hover:bg-muted hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:text-surface'
 
+  const linkAriaCurrent = onLog ? 'page' : undefined
+
+  const hasOpenReports = openReports > 0
+
   return (
     <div className="mx-auto max-w-6xl">
       <nav aria-label={messages.tabs.label} className="mb-5 flex gap-1">
@@ -43,7 +47,7 @@ export function AdminLayout() {
         </Link>
         <Link to="/app/admin/feedback" className={tab}>
           {feedback.admin.nav}
-          {openReports > 0 && (
+          {hasOpenReports && (
             <span className="ml-1.5 rounded-full bg-[var(--wt-extra)] px-1.5 py-0.5 text-xs font-semibold text-white">
               <span className="sr-only">
                 {fmt({
@@ -57,7 +61,7 @@ export function AdminLayout() {
         </Link>
         <Link
           to="/app/admin/log"
-          aria-current={onLog ? 'page' : undefined}
+          aria-current={linkAriaCurrent}
           className={tab}
         >
           {messages.tabs.log}

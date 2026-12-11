@@ -38,10 +38,12 @@ function SettingsLayout() {
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+    const behavior = reduce ? 'auto' : 'smooth'
+
     active.scrollIntoView({
       block: 'nearest',
       inline: 'center',
-      behavior: reduce ? 'auto' : 'smooth',
+      behavior,
     })
   }, [pathname])
 
@@ -79,44 +81,52 @@ function SettingsLayout() {
         </ul>
         {/* Komputer: pionowa lista z opisami, w grupach */}
         <div className="hidden space-y-5 lg:block">
-          {settingsGroups.map((group) => (
-            <div key={group}>
-              {group !== 'start' && (
-                <p
-                  id={`settings-group-${group}`}
-                  className="mb-1.5 px-3 text-xs font-medium text-ink-faint"
+          {settingsGroups.map((group) => {
+            const isNotStart = group !== 'start'
+
+            const listAriaLabelledby = isNotStart
+              ? `settings-group-${group}`
+              : undefined
+
+            return (
+              <div key={group}>
+                {isNotStart && (
+                  <p
+                    id={`settings-group-${group}`}
+                    className="mb-1.5 px-3 text-xs font-medium text-ink-faint"
+                  >
+                    {messages.groups[group]}
+                  </p>
+                )}
+                <ul
+                  aria-labelledby={listAriaLabelledby}
+                  className="flex flex-col gap-0.5"
                 >
-                  {messages.groups[group]}
-                </p>
-              )}
-              <ul
-                aria-labelledby={
-                  group !== 'start' ? `settings-group-${group}` : undefined
-                }
-                className="flex flex-col gap-0.5"
-              >
-                {settingsSections
-                  .filter((settingsSection) => settingsSection.group === group)
-                  .map(({ to, key, icon: Icon, exact }) => (
-                    <li key={to}>
-                      <Link
-                        to={to}
-                        activeOptions={{ exact }}
-                        className="group flex items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink-soft hover:bg-muted hover:text-ink data-[status=active]:border-transparent data-[status=active]:bg-[var(--selected)] data-[status=active]:text-[var(--on-selected)] lg:border-transparent lg:py-2.5"
-                      >
-                        <Icon aria-hidden className="size-4 shrink-0" />
-                        <span className="flex flex-col">
-                          <span>{messages.sections[key].title}</span>
-                          <span className="hidden text-xs font-normal text-ink-soft group-data-[status=active]:text-[var(--on-selected)]/75 lg:block">
-                            {messages.sections[key].text}
+                  {settingsSections
+                    .filter(
+                      (settingsSection) => settingsSection.group === group,
+                    )
+                    .map(({ to, key, icon: Icon, exact }) => (
+                      <li key={to}>
+                        <Link
+                          to={to}
+                          activeOptions={{ exact }}
+                          className="group flex items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink-soft hover:bg-muted hover:text-ink data-[status=active]:border-transparent data-[status=active]:bg-[var(--selected)] data-[status=active]:text-[var(--on-selected)] lg:border-transparent lg:py-2.5"
+                        >
+                          <Icon aria-hidden className="size-4 shrink-0" />
+                          <span className="flex flex-col">
+                            <span>{messages.sections[key].title}</span>
+                            <span className="hidden text-xs font-normal text-ink-soft group-data-[status=active]:text-[var(--on-selected)]/75 lg:block">
+                              {messages.sections[key].text}
+                            </span>
                           </span>
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-              </ul>
-            </div>
-          ))}
+                        </Link>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )
+          })}
         </div>
       </nav>
       <div className="min-w-0">

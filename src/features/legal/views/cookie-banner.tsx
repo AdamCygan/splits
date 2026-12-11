@@ -35,6 +35,40 @@ export function CookieBanner() {
     return null
   }
 
+  const customizeView = customize ? (
+    <Button
+      onClick={() => {
+        const analyticsOrNecessary = analytics
+          ? Consent.Analytics
+          : Consent.Necessary
+
+        return save(analyticsOrNecessary)
+      }}
+    >
+      {messages.banner.save}
+    </Button>
+  ) : (
+    <>
+      <Button
+        variant="outline"
+        className="flex-1"
+        onClick={() => save(Consent.Necessary)}
+      >
+        {messages.banner.reject}
+      </Button>
+      <Button
+        variant="outline"
+        className="flex-1"
+        onClick={() => save(Consent.Analytics)}
+      >
+        {messages.banner.accept}
+      </Button>
+      <Button variant="ghost" onClick={() => setCustomize(true)}>
+        {messages.banner.customize}
+      </Button>
+    </>
+  )
+
   return (
     <section
       ref={ref}
@@ -86,37 +120,7 @@ export function CookieBanner() {
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        {customize ? (
-          <Button
-            onClick={() =>
-              save(analytics ? Consent.Analytics : Consent.Necessary)
-            }
-          >
-            {messages.banner.save}
-          </Button>
-        ) : (
-          <>
-            <Button
-              variant="outline"
-              className="flex-1"
-              onClick={() => save(Consent.Necessary)}
-            >
-              {messages.banner.reject}
-            </Button>
-            <Button
-              variant="outline"
-              className="flex-1"
-              onClick={() => save(Consent.Analytics)}
-            >
-              {messages.banner.accept}
-            </Button>
-            <Button variant="ghost" onClick={() => setCustomize(true)}>
-              {messages.banner.customize}
-            </Button>
-          </>
-        )}
-      </div>
+      <div className="mt-4 flex flex-wrap gap-2">{customizeView}</div>
     </section>
   )
 }

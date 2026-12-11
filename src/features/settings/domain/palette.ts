@@ -19,9 +19,13 @@ export interface WithCurrentProps {
 
 /** Jeśli zapisany kolor spoza palety — dokładamy go, żeby nie zniknął z wyboru. */
 export function withCurrent({ swatches, current }: WithCurrentProps) {
-  return swatches.some(
+  const hasAnySwatch = swatches.some(
     (swatch) => swatch.value.toLowerCase() === current.toLowerCase(),
   )
+
+  const swatchesWithCurrent = hasAnySwatch
     ? swatches
     : [...swatches, { value: current, label: current }]
+
+  return swatchesWithCurrent
 }

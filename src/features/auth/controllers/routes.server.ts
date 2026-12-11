@@ -107,11 +107,13 @@ export const authRoutes = new Hono<AppEnv>()
     const result = await loginWithPassword({ meta, input })
 
     // 2FA: hasło się zgadza, ale sesja dopiero po kodzie z aplikacji.
-    return context.json(
-      'mfaRequired' in result
-        ? result
-        : respondWithSession({ context, opened: result }),
-    )
+    const hasMfaRequired = 'mfaRequired' in result
+
+    const response = hasMfaRequired
+      ? result
+      : respondWithSession({ context, opened: result })
+
+    return context.json(response)
   })
 
   /** Drugi krok logowania: bilet z pierwszego kroku + kod z aplikacji albo kod zapasowy. */
@@ -222,7 +224,9 @@ export const authRoutes = new Hono<AppEnv>()
     setCookie(context, 'g_state', state, cookie)
     setCookie(context, 'g_verifier', verifier, cookie)
     setCookie(context, 'g_redirect', redirectTo, cookie)
-    setCookie(context, 'g_tz', timeZone.success ? timeZone.data : 'UTC', cookie)
+    const nextCookie = timeZone.success ? timeZone.data : 'UTC'
+
+    setCookie(context, 'g_tz', nextCookie, cookie)
     const url = new URL('https://accounts.google.com/o/oauth2/v2/auth')
 
     url.search = new URLSearchParams({
@@ -304,9 +308,9 @@ export const authRoutes = new Hono<AppEnv>()
     }
 
     const localeCookie = getCookie(context, 'app_locale')
-    const locale: Locale = isLocale(localeCookie)
-      ? localeCookie
-      : context.get('locale')
+    const isKnownLocale = isLocale(localeCookie)
+
+    const locale: Locale = isKnownLocale ? localeCookie : context.get('locale')
     const verified = { ...claims, email }
 
     const outcome = await signInWithGoogle({

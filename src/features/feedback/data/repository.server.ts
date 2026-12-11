@@ -37,16 +37,19 @@ export interface CreateFeedbackProps {
 
 /** Nowe zgłoszenie użytkownika; właściciele aplikacji (ADMIN_EMAILS) dostają powiadomienie. */
 export async function createFeedback({ userId, input }: CreateFeedbackProps) {
+  const reportedPage = input.page ? feedbackPage({ path: input.page }) : null
+  const userAgent = input.userAgent
+    ? feedbackUserAgent({ userAgent: input.userAgent })
+    : null
+
   const [row] = await database
     .insert(feedback)
     .values({
       userId,
       kind: input.kind,
       message: input.message,
-      page: input.page ? feedbackPage({ path: input.page }) : null,
-      userAgent: input.userAgent
-        ? feedbackUserAgent({ userAgent: input.userAgent })
-        : null,
+      page: reportedPage,
+      userAgent,
     })
     .returning()
 
@@ -135,18 +138,18 @@ interface FilterWhereProps {
   filter: AdminFeedbackFilterBody
 }
 
-const filterWhere = ({ filter }: FilterWhereProps): SQL | undefined =>
-  and(
-    filter.status === FeedbackInboxFilter.Open
-      ? inArray(feedback.status, [
-          FeedbackStatus.New,
-          FeedbackStatus.InProgress,
-        ])
-      : filter.status
-        ? eq(feedback.status, filter.status)
-        : undefined,
-    filter.kind ? eq(feedback.kind, filter.kind) : undefined,
-  )
+const filterWhere = ({ filter }: FilterWhereProps): SQL | undefined => {
+  const isOpen = filter.status === FeedbackInboxFilter.Open
+
+  const openFilter = isOpen
+    ? inArray(feedback.status, [FeedbackStatus.New, FeedbackStatus.InProgress])
+    : filter.status
+      ? eq(feedback.status, filter.status)
+      : undefined
+  const kindFilter = filter.kind ? eq(feedback.kind, filter.kind) : undefined
+
+  return and(openFilter, kindFilter)
+}
 
 export interface ListFeedbackProps {
   filter: AdminFeedbackFilterBody
@@ -218,17 +221,25 @@ export async function updateFeedback({
 
       const replyChanged =
         change.reply !== undefined && change.reply !== found.row.reply
+      const optionalStatus = change.status ? { status: change.status } : {}
+      const hasNote = change.note !== undefined
+
+      const optionalNote = hasNote ? { note: change.note } : {}
+      const repliedAt = change.reply ? new Date() : null
+
+      const optionalReplyFields = replyChanged
+        ? {
+            reply: change.reply,
+            repliedAt,
+          }
+        : {}
+
       const [updated] = await transaction
         .update(feedback)
         .set({
-          ...(change.status ? { status: change.status } : {}),
-          ...(change.note !== undefined ? { note: change.note } : {}),
-          ...(replyChanged
-            ? {
-                reply: change.reply,
-                repliedAt: change.reply ? new Date() : null,
-              }
-            : {}),
+          ...optionalStatus,
+          ...optionalNote,
+          ...optionalReplyFields,
         })
         .where(eq(feedback.id, id))
         .returning()

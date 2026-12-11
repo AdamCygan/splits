@@ -249,6 +249,21 @@ export function DayStripDemo() {
 
   const progress = Math.min(1, summary.total / DAY_TARGET)
 
+  const buttonAriaLabel = timerRunning
+    ? messages.stopTimer
+    : messages.startTimer
+  const timerRunningView = timerRunning ? (
+    <Pause className="size-4" />
+  ) : (
+    <Play className="size-4 translate-x-px" />
+  )
+  const timerStoppedLabel = timerRunning
+    ? messages.timerRunning
+    : messages.timerStopped
+
+  const showsRunningMinutes = timerRunning && runningMinutes > 0
+  const isNearlyFull = freeMinutes < 25
+
   return (
     <div className="rounded-2xl border border-line bg-surface shadow-[0_1px_0_var(--line),0_24px_60px_-28px_rgba(20,22,43,0.28)]">
       {/* Nagłówek dnia */}
@@ -294,23 +309,28 @@ export function DayStripDemo() {
             },
           })}
         >
-          {entries.map((demoEntry, index) => (
-            <div
-              key={demoEntry.id}
-              className="strip-block absolute inset-y-0 border-r-2 border-surface"
-              style={{
-                left: `${(demoEntry.start / DAY_LENGTH) * 100}%`,
-                width: `${(demoEntry.duration / DAY_LENGTH) * 100}%`,
-                background: workKindColors[demoEntry.kind].color,
-                animationDelay:
-                  index < initialEntries.length
-                    ? `${150 + index * 110}ms`
-                    : '0ms',
-              }}
-              title={`${clock({ minutesFromStart: demoEntry.start })}–${clock({ minutesFromStart: demoEntry.start + demoEntry.duration })} ${messages.titles[demoEntry.title]}`}
-            />
-          ))}
-          {timerRunning && runningMinutes > 0 && (
+          {entries.map((demoEntry, index) => {
+            const isInitialEntry = index < initialEntries.length
+
+            const animationDelay = isInitialEntry
+              ? `${150 + index * 110}ms`
+              : '0ms'
+
+            return (
+              <div
+                key={demoEntry.id}
+                className="strip-block absolute inset-y-0 border-r-2 border-surface"
+                style={{
+                  left: `${(demoEntry.start / DAY_LENGTH) * 100}%`,
+                  width: `${(demoEntry.duration / DAY_LENGTH) * 100}%`,
+                  background: workKindColors[demoEntry.kind].color,
+                  animationDelay,
+                }}
+                title={`${clock({ minutesFromStart: demoEntry.start })}–${clock({ minutesFromStart: demoEntry.start + demoEntry.duration })} ${messages.titles[demoEntry.title]}`}
+              />
+            )
+          })}
+          {showsRunningMinutes && (
             <div
               className="absolute inset-y-0 bg-[repeating-linear-gradient(135deg,var(--wt-task)_0,var(--wt-task)_6px,color-mix(in_oklab,var(--wt-task)_70%,white)_6px,color-mix(in_oklab,var(--wt-task)_70%,white)_12px)]"
               style={{
@@ -345,19 +365,13 @@ export function DayStripDemo() {
               type="button"
               onClick={toggleTimer}
               className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-ink transition-transform active:scale-95"
-              aria-label={
-                timerRunning ? messages.stopTimer : messages.startTimer
-              }
+              aria-label={buttonAriaLabel}
             >
-              {timerRunning ? (
-                <Pause className="size-4" />
-              ) : (
-                <Play className="size-4 translate-x-px" />
-              )}
+              {timerRunningView}
             </button>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm text-white/70">
-                {timerRunning ? messages.timerRunning : messages.timerStopped}
+                {timerStoppedLabel}
               </p>
               <p className="truncate font-medium">
                 {messages.titles[TIMER_TASK.title]}
@@ -404,7 +418,7 @@ export function DayStripDemo() {
                 {messages.clear}
               </button>
             </div>
-            {freeMinutes < 25 && (
+            {isNearlyFull && (
               <p className="mt-2 text-sm text-ink-soft" role="status">
                 {messages.dayFull}
               </p>

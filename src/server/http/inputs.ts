@@ -109,7 +109,11 @@ export function parse<T extends z.ZodType>({
   if (!result.success) {
     const field = result.error.issues[0]?.path[0]
 
-    throw invalid({ field: typeof field === 'string' ? field : undefined })
+    const isFieldString = typeof field === 'string'
+
+    const fieldName = isFieldString ? field : undefined
+
+    throw invalid({ field: fieldName })
   }
 
   return result.data

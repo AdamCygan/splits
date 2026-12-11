@@ -39,23 +39,32 @@ export interface TaskStatusProps {
 }
 
 /** Stan zadania na liście: trwa (timer), zakończone (oznaczone) albo w toku. */
-export const taskStatus = ({ row, finished }: TaskStatusProps): TaskStatus =>
-  row.running
+export const taskStatus = ({ row, finished }: TaskStatusProps): TaskStatus => {
+  const isKeyInFinished = finished.has(row.key)
+
+  const rowStatus = row.running
     ? TaskStatus.Running
-    : finished.has(row.key)
+    : isKeyInFinished
       ? TaskStatus.Done
       : TaskStatus.Open
+
+  return rowStatus
+}
 
 export interface MatchesStatusProps {
   status: TaskStatus
   filter: TaskStatusFilter
 }
 
-export const matchesStatus = ({ status, filter }: MatchesStatusProps) =>
-  filter === TaskStatusFilter.All ||
-  (filter === TaskStatusFilter.Done
+export const matchesStatus = ({ status, filter }: MatchesStatusProps) => {
+  const isDoneFilter = filter === TaskStatusFilter.Done
+
+  const matchesDoneFilter = isDoneFilter
     ? status === TaskStatus.Done
-    : status !== TaskStatus.Done)
+    : status !== TaskStatus.Done
+
+  return filter === TaskStatusFilter.All || matchesDoneFilter
+}
 
 export interface TaskGroup<T> {
   /** id rodzaju pracy, data (YYYY-MM-DD) albo 'all'. */
@@ -94,7 +103,9 @@ export function groupTaskList<T extends TaskRowHolder>({
   const groups = new Map<string, TaskGroup<T>>()
 
   for (const item of items) {
-    const key = by === TaskGrouping.Kind ? item.row.taskTypeId : item.row.last
+    const isKind = by === TaskGrouping.Kind
+
+    const key = isKind ? item.row.taskTypeId : item.row.last
     const group = groups.get(key) ?? { key, items: [], minutes: 0 }
 
     group.items.push(item)
@@ -102,11 +113,15 @@ export function groupTaskList<T extends TaskRowHolder>({
     groups.set(key, group)
   }
 
-  return [...groups.values()].sort((left, right) =>
-    by === TaskGrouping.Kind
+  return [...groups.values()].sort((left, right) => {
+    const isKindGrouping = by === TaskGrouping.Kind
+
+    const leftValue = isKindGrouping
       ? right.minutes - left.minutes || left.key.localeCompare(right.key)
-      : right.key.localeCompare(left.key),
-  )
+      : right.key.localeCompare(left.key)
+
+    return leftValue
+  })
 }
 
 /** Okresy listy zadań (dni wstecz) i limit planu Free. */
@@ -134,8 +149,12 @@ export interface TaskPeriodRangeProps {
 export function taskPeriodRange({ options }: TaskPeriodRangeProps) {
   const { sprint, today, oldest } = options
   if (sprint) {
-    const from = oldest && sprint.startsOn < oldest ? oldest : sprint.startsOn
-    const to = sprint.endsOn < today ? sprint.endsOn : today
+    const startsBeforeHistory = oldest && sprint.startsOn < oldest
+
+    const from = startsBeforeHistory ? oldest : sprint.startsOn
+    const hasEnded = sprint.endsOn < today
+
+    const to = hasEnded ? sprint.endsOn : today
 
     return {
       from,
@@ -143,11 +162,13 @@ export function taskPeriodRange({ options }: TaskPeriodRangeProps) {
     }
   }
 
-  const days =
-    options.freeDays ??
-    (options.choice in TASK_PERIODS
-      ? TASK_PERIODS[options.choice as TaskPeriodId]
-      : TASK_PERIODS.d30)
+  const isKnownPeriod = options.choice in TASK_PERIODS
+
+  const chosenPeriod = isKnownPeriod
+    ? TASK_PERIODS[options.choice as TaskPeriodId]
+    : TASK_PERIODS.d30
+
+  const days = options.freeDays ?? chosenPeriod
 
   const from = addDays({ value: today, days: -(days - 1) })
 
@@ -193,16 +214,18 @@ export function filterTaskRows<T extends TaskListItem>({
   filters,
   finished,
 }: FilterTaskRowsProps<T>): Array<T> {
-  return rows.filter(
-    ({ row, estimate }) =>
+  return rows.filter(({ row, estimate }) => {
+    const matchesFilters =
       (!filters.typeId || row.taskTypeId === filters.typeId) &&
       (filters.estimate === 'all' || estimate?.status === filters.estimate) &&
       matchesStatus({
         status: taskStatus({ row, finished }),
         filter: filters.status,
       }) &&
-      matchesTaskQuery({ row, query: filters.query }),
-  )
+      matchesTaskQuery({ row, query: filters.query })
+
+    return matchesFilters
+  })
 }
 
 export interface ActiveFilterCountProps {

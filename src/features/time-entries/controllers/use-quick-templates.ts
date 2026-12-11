@@ -83,7 +83,11 @@ export function useQuickTemplatesViewModel({
 
       const result = await entriesApi.start(plan.input)
 
-      return result.ok ? { ...result, value: result.value.started } : result
+      const startedResult = result.ok
+        ? { ...result, value: result.value.started }
+        : result
+
+      return startedResult
     },
     options: {
       invalidate: [entryKeys.all],
@@ -94,10 +98,12 @@ export function useQuickTemplatesViewModel({
         }
 
         if (interrupted) {
+          const interruptedTemplate = interrupted.resumed
+            ? messages.form.savedPausing
+            : messages.form.savedPaused
+
           return fmt({
-            template: interrupted.resumed
-              ? messages.form.savedPausing
-              : messages.form.savedPaused,
+            template: interruptedTemplate,
             variables: {
               name: interrupted.title,
               from: format.time(interrupted.from),

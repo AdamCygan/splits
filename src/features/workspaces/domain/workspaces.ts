@@ -70,7 +70,11 @@ export function resolveApply({
 
   const preference = applyPreference({ prefs, kind })
 
-  return preference === ApplyPreference.Ask ? null : preference
+  const isAskPreference = preference === ApplyPreference.Ask
+
+  const apply = isAskPreference ? null : preference
+
+  return apply
 }
 
 /** Co można skopiować z innej przestrzeni (przy tworzeniu albo później z ustawień). */
@@ -105,17 +109,28 @@ export interface CopyNeedsProps {
 }
 
 /** Szablony wskazują rodzaje pracy, więc bez nich kopiują się tylko te, które pasują nazwą. */
-export const copyNeeds = ({ kinds }: CopyNeedsProps) =>
-  kinds.includes(CopyKind.Templates) && !kinds.includes(CopyKind.WorkTypes)
+export const copyNeeds = ({ kinds }: CopyNeedsProps) => {
+  const needsWorkTypes =
+    kinds.includes(CopyKind.Templates) && !kinds.includes(CopyKind.WorkTypes)
+
+  const kindsWithDependencies = needsWorkTypes
     ? [...kinds, CopyKind.WorkTypes]
     : [...kinds]
+
+  return kindsWithDependencies
+}
 
 export interface DefaultWorkspaceNameProps {
   locale: Locale
 }
 
-export const defaultWorkspaceName = ({ locale }: DefaultWorkspaceNameProps) =>
-  locale === Locale.Pl ? 'Moja przestrzeń' : 'My workspace'
+export const defaultWorkspaceName = ({ locale }: DefaultWorkspaceNameProps) => {
+  const isPl = locale === Locale.Pl
+
+  const localizedName = isPl ? 'Moja przestrzeń' : 'My workspace'
+
+  return localizedName
+}
 
 const DEFAULT_NAMES = new Set([
   defaultWorkspaceName({ locale: Locale.En }),
@@ -135,8 +150,15 @@ export interface WorkspaceDisplayNameProps {
 export const workspaceDisplayName = ({
   name,
   locale,
-}: WorkspaceDisplayNameProps) =>
-  DEFAULT_NAMES.has(name) ? defaultWorkspaceName({ locale }) : name
+}: WorkspaceDisplayNameProps) => {
+  const isNameInDEFAULTNAMES = DEFAULT_NAMES.has(name)
+
+  const displayName = isNameInDEFAULTNAMES
+    ? defaultWorkspaceName({ locale })
+    : name
+
+  return displayName
+}
 
 export interface WorkspaceRef {
   id: string
@@ -148,8 +170,13 @@ export interface WorkspaceShortcutProps {
 }
 
 /** Skrót klawiszowy przestrzeni na liście (pierwsze dziewięć): Alt+Shift+1…9. */
-export const workspaceShortcut = ({ index }: WorkspaceShortcutProps) =>
-  index >= 0 && index < 9 ? `Alt+Shift+${index + 1}` : null
+export const workspaceShortcut = ({ index }: WorkspaceShortcutProps) => {
+  const hasShortcut = index >= 0 && index < 9
+
+  const shortcut = hasShortcut ? `Alt+Shift+${index + 1}` : null
+
+  return shortcut
+}
 
 export interface WorkspaceForDigitProps<T> {
   list: ReadonlyArray<T>
@@ -160,8 +187,13 @@ export interface WorkspaceForDigitProps<T> {
 export const workspaceForDigit = <T>({
   list,
   digit,
-}: WorkspaceForDigitProps<T>) =>
-  digit >= 1 && digit <= 9 ? (list[digit - 1] ?? null) : null
+}: WorkspaceForDigitProps<T>) => {
+  const isWorkspaceDigit = digit >= 1 && digit <= 9
+
+  const workspace = isWorkspaceDigit ? (list[digit - 1] ?? null) : null
+
+  return workspace
+}
 
 /** Pierwsze wejście danego dnia z kilkoma przestrzeniami: zapytać, w czym dziś pracujesz. */
 export interface AskTodayInput {

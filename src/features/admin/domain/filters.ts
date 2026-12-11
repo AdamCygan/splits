@@ -28,17 +28,25 @@ interface OneOfProps<TValue extends string> {
 const oneOf = <TValue extends string>({
   values,
   value,
-}: OneOfProps<TValue>): TValue | undefined =>
-  values.includes(value as TValue) ? (value as TValue) : undefined
+}: OneOfProps<TValue>): TValue | undefined => {
+  const isValueInValues = values.includes(value as TValue)
+
+  const allowedValue = isValueInValues ? (value as TValue) : undefined
+
+  return allowedValue
+}
 
 interface TextProps {
   value: unknown
 }
 
-const text = ({ value }: TextProps) =>
-  typeof value === 'string' && value.trim()
-    ? value.trim().slice(0, 100)
-    : undefined
+const text = ({ value }: TextProps) => {
+  const hasText = typeof value === 'string' && value.trim()
+
+  const cleanText = hasText ? value.trim().slice(0, 100) : undefined
+
+  return cleanText
+}
 
 interface PositiveProps {
   value: unknown
@@ -48,9 +56,11 @@ interface PositiveProps {
 const positive = ({ value, max }: PositiveProps) => {
   const count = Number(value)
 
-  return Number.isInteger(count) && count >= 1 && count <= max
-    ? count
-    : undefined
+  const isCountInRange = Number.isInteger(count) && count >= 1 && count <= max
+
+  const validCount = isCountInRange ? count : undefined
+
+  return validCount
 }
 
 export interface ParseUserSearchProps {
@@ -129,9 +139,12 @@ export function withoutEmpty<TValue extends object>({
   value,
 }: WithoutEmptyProps<TValue>): TValue {
   return Object.fromEntries(
-    Object.entries(value).filter(
-      ([, entryValue]) => entryValue !== undefined && entryValue !== '',
-    ),
+    Object.entries(value).filter(([, entryValue]) => {
+      const hasEntryValueAndIsNotEmpty =
+        entryValue !== undefined && entryValue !== ''
+
+      return hasEntryValueAndIsNotEmpty
+    }),
   ) as TValue
 }
 

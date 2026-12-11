@@ -15,9 +15,13 @@ export interface FmtProps {
 
 /** Podstawia {nazwa} w tekście: fmt('Hi {name}', { name: 'Adam' }). */
 export function fmt({ template, variables = {} }: FmtProps): string {
-  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
-    key in variables ? String(variables[key]) : match,
-  )
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => {
+    const hasKey = key in variables
+
+    const replacement = hasKey ? String(variables[key]) : match
+
+    return replacement
+  })
 }
 
 const pluralRules = new Map<Locale, Intl.PluralRules>()
@@ -82,7 +86,11 @@ export function formatMinutes({ locale, total }: FormatMinutesProps): string {
       return `${minutes} min`
     }
 
-    return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`
+    const noMinutes = minutes === 0
+
+    const longDuration = noMinutes ? `${hours} h` : `${hours} h ${minutes} min`
+
+    return longDuration
   }
 
   const isUnderHour = hours === 0
@@ -90,7 +98,11 @@ export function formatMinutes({ locale, total }: FormatMinutesProps): string {
     return `${minutes}m`
   }
 
-  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`
+  const isWholeHour = minutes === 0
+
+  const shortDuration = isWholeHour ? `${hours}h` : `${hours}h ${minutes}m`
+
+  return shortDuration
 }
 
 export interface FormatSpProps {
@@ -117,7 +129,9 @@ export function formatDate({
     year: 'numeric',
   },
 }: FormatDateProps) {
-  const value = typeof date === 'string' ? new Date(`${date}T00:00:00`) : date
+  const isDateString = typeof date === 'string'
+
+  const value = isDateString ? new Date(`${date}T00:00:00`) : date
 
   return value.toLocaleDateString(localeTags[locale], options)
 }

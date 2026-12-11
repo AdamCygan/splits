@@ -39,18 +39,21 @@ export function DeleteTaskDialog({
     },
   })
 
+  const titleTemplate = date ? messages.titleDay : messages.titleAll
+  const textAllLabel = date ? messages.textDay : messages.textAll
+
   return (
     <ConfirmDialog
       open={task !== null}
       onOpenChange={(open) => !open && onClose()}
       title={fmt({
-        template: date ? messages.titleDay : messages.titleAll,
+        template: titleTemplate,
         variables: {
           name: task?.title ?? '',
         },
       })}
       description={format
-        .plural(date ? messages.textDay : messages.textAll, sessions)
+        .plural(textAllLabel, sessions)
         .replace('{time}', format.minutes(minutes))}
       confirmLabel={messages.confirm}
       cancelLabel={app.actions.cancel}

@@ -25,20 +25,26 @@ export function StoryPointsField({ viewModel }: StoryPointsFieldProps) {
   const optional = requirement === FieldRequirement.Optional
   const fieldId = viewModel.fieldId('storyPoints')
 
+  const hasStoryPointsIssue = viewModel.issueText(EntryField.StoryPoints)
+
+  const fieldsetAriaDescribedby = hasStoryPointsIssue
+    ? `${fieldId}-error`
+    : undefined
+  const requiredLabel = optional
+    ? messages.form.optional
+    : messages.form.required
+
+  const hasSuggestedSpAndNotChosenSp =
+    suggestedSp !== null && suggestedSp !== chosenSp
+
   return (
     <fieldset
       className="sm:col-span-2"
-      aria-describedby={
-        viewModel.issueText(EntryField.StoryPoints)
-          ? `${fieldId}-error`
-          : undefined
-      }
+      aria-describedby={fieldsetAriaDescribedby}
     >
       <legend className="mb-2 text-sm font-medium">
         {messages.form.spLegend}{' '}
-        <span className="font-normal text-ink-soft">
-          {optional ? messages.form.optional : messages.form.required}
-        </span>
+        <span className="font-normal text-ink-soft">{requiredLabel}</span>
       </legend>
       <div className="flex flex-wrap items-center gap-1.5">
         {optional && (
@@ -54,26 +60,32 @@ export function StoryPointsField({ viewModel }: StoryPointsFieldProps) {
             {messages.form.spNone}
           </label>
         )}
-        {viewModel.spOptions.map((spScaleStep, index) => (
-          <label
-            key={spScaleStep.points}
-            className={`${optionClass} min-w-11 px-2.5 font-semibold tabular-nums`}
-          >
-            <input
-              id={index === 0 && !optional ? fieldId : undefined}
-              type="radio"
-              name={`${userId}-sp`}
-              className="sr-only"
-              checked={chosenSp === spScaleStep.points}
-              onChange={() =>
-                viewModel.update({ storyPoints: String(spScaleStep.points) })
-              }
-            />
-            {format.number(spScaleStep.points)}
-            <span className="sr-only"> SP</span>
-          </label>
-        ))}
-        {suggestedSp !== null && suggestedSp !== chosenSp && (
+        {viewModel.spOptions.map((spScaleStep, index) => {
+          const noIndexAndNoOptional = index === 0 && !optional
+
+          const inputId = noIndexAndNoOptional ? fieldId : undefined
+
+          return (
+            <label
+              key={spScaleStep.points}
+              className={`${optionClass} min-w-11 px-2.5 font-semibold tabular-nums`}
+            >
+              <input
+                id={inputId}
+                type="radio"
+                name={`${userId}-sp`}
+                className="sr-only"
+                checked={chosenSp === spScaleStep.points}
+                onChange={() =>
+                  viewModel.update({ storyPoints: String(spScaleStep.points) })
+                }
+              />
+              {format.number(spScaleStep.points)}
+              <span className="sr-only"> SP</span>
+            </label>
+          )
+        })}
+        {hasSuggestedSpAndNotChosenSp && (
           <Button
             type="button"
             variant="ghost"

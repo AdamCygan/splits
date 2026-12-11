@@ -32,25 +32,31 @@ export function Field({
   requiredLabel,
 }: FieldProps) {
   const id = useId()
+  const errorItem = error ? `${id}-error` : null
+  const hintItem = hint ? `${id}-hint` : null
+
   const describedBy =
-    [error ? `${id}-error` : null, hint ? `${id}-hint` : null]
-      .filter(Boolean)
-      .join(' ') || undefined
+    [errorItem, hintItem].filter(Boolean).join(' ') || undefined
+
+  const ariaInvalid = error ? true : undefined
+
+  const hasRequiredAndHasRequiredLabel = required && requiredLabel
+  const hasHintAndNoError = hint && !error
 
   return (
     <div className={cn('space-y-2', className)}>
       <label htmlFor={id} className="block text-sm font-medium">
         {label}
-        {required && requiredLabel && (
+        {hasRequiredAndHasRequiredLabel && (
           <span className="font-normal text-ink-soft"> {requiredLabel}</span>
         )}
       </label>
       {children({
         id,
         'aria-describedby': describedBy,
-        'aria-invalid': error ? true : undefined,
+        'aria-invalid': ariaInvalid,
       })}
-      {hint && !error && (
+      {hasHintAndNoError && (
         <p id={`${id}-hint`} className="text-sm text-ink-soft">
           {hint}
         </p>
@@ -120,6 +126,8 @@ export function Switch({
 }: SwitchProps) {
   const id = useId()
 
+  const rootAriaDescribedby = description ? `${id}-desc` : undefined
+
   return (
     <div className="flex items-start justify-between gap-6">
       <div className="min-w-0">
@@ -137,7 +145,7 @@ export function Switch({
         checked={checked}
         onCheckedChange={onCheckedChange}
         disabled={disabled}
-        aria-describedby={description ? `${id}-desc` : undefined}
+        aria-describedby={rootAriaDescribedby}
         className="relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent bg-input transition-colors data-[state=checked]:bg-ink disabled:cursor-not-allowed disabled:opacity-50"
       >
         <SwitchPrimitive.Thumb className="pointer-events-none flex size-5 items-center justify-center rounded-full bg-surface shadow-sm transition-transform data-[state=checked]:translate-x-5">
@@ -175,10 +183,16 @@ export function CheckboxGroup<T extends string | number>({
 }: CheckboxGroupProps<T>) {
   const id = useId()
 
+  const fieldsetAriaDescribedby = error
+    ? `${id}-error`
+    : hint
+      ? `${id}-hint`
+      : undefined
+
+  const hasHintAndNoError = hint && !error
+
   return (
-    <fieldset
-      aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
-    >
+    <fieldset aria-describedby={fieldsetAriaDescribedby}>
       <legend className="mb-2 text-sm font-medium">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => {
@@ -191,13 +205,13 @@ export function CheckboxGroup<T extends string | number>({
                 type="checkbox"
                 id={optionId}
                 checked={checked}
-                onChange={() =>
-                  onChange(
-                    checked
-                      ? value.filter((selected) => selected !== option.value)
-                      : [...value, option.value],
-                  )
-                }
+                onChange={() => {
+                  const onChangeValue = checked
+                    ? value.filter((selected) => selected !== option.value)
+                    : [...value, option.value]
+
+                  return onChange(onChangeValue)
+                }}
                 className="peer sr-only"
               />
               <label
@@ -213,7 +227,7 @@ export function CheckboxGroup<T extends string | number>({
           )
         })}
       </div>
-      {hint && !error && (
+      {hasHintAndNoError && (
         <p id={`${id}-hint`} className="mt-2 text-sm text-ink-soft">
           {hint}
         </p>

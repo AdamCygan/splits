@@ -133,18 +133,19 @@ function Block({ block, date }: BlockProps) {
         <tbody>
           {block.table.rows.map((row) => (
             <tr key={row.join('|')} className="border-t border-line align-top">
-              {row.map((cell, index) => (
-                <td
-                  key={index}
-                  className={
-                    index === 0
-                      ? 'px-3 py-2.5 font-medium'
-                      : 'px-3 py-2.5 text-ink-soft'
-                  }
-                >
-                  <Inline text={fill({ template: cell })} />
-                </td>
-              ))}
+              {row.map((cell, index) => {
+                const noIndex = index === 0
+
+                const cellClassName = noIndex
+                  ? 'px-3 py-2.5 font-medium'
+                  : 'px-3 py-2.5 text-ink-soft'
+
+                return (
+                  <td key={index} className={cellClassName}>
+                    <Inline text={fill({ template: cell })} />
+                  </td>
+                )
+              })}
             </tr>
           ))}
         </tbody>
@@ -175,6 +176,13 @@ export function LegalPage({ id }: LegalPageProps) {
     (part) => part !== id,
   )
 
+  const updatedText = legalDocument.updated
+    ? fmt({ template: messages.reviewed, variables: { date } })
+    : fmt({
+        template: messages.updated,
+        variables: { date, version: legal.version },
+      })
+
   return (
     <article className="mx-auto max-w-3xl px-4 pt-12 pb-20 sm:px-6">
       <header className="border-b border-line pb-6">
@@ -184,14 +192,7 @@ export function LegalPage({ id }: LegalPageProps) {
         <p className="mt-3 text-ink-soft">
           {fillLegal({ text: legalDocument.summary, date })}
         </p>
-        <p className="mt-2 text-sm text-ink-soft">
-          {legalDocument.updated
-            ? fmt({ template: messages.reviewed, variables: { date } })
-            : fmt({
-                template: messages.updated,
-                variables: { date, version: legal.version },
-              })}
-        </p>
+        <p className="mt-2 text-sm text-ink-soft">{updatedText}</p>
       </header>
 
       <nav

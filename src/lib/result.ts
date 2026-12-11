@@ -58,9 +58,11 @@ export function match<TError, TValue, TOut>({
   result,
   handlers,
 }: MatchProps<TError, TValue, TOut>): TOut {
-  return result.ok
+  const handled = result.ok
     ? handlers.success(result.value)
     : handlers.failure(result.error)
+
+  return handled
 }
 
 export interface MapProps<TError, TValue, TOut> {
@@ -72,7 +74,9 @@ export function map<TError, TValue, TOut>({
   result,
   callback,
 }: MapProps<TError, TValue, TOut>): Result<TError, TOut> {
-  return result.ok ? success({ value: callback(result.value) }) : result
+  const mapped = result.ok ? success({ value: callback(result.value) }) : result
+
+  return mapped
 }
 
 export interface MapErrorProps<TError, TOutError, TValue> {
@@ -84,7 +88,9 @@ export function mapError<TError, TOutError, TValue>({
   result,
   callback,
 }: MapErrorProps<TError, TOutError, TValue>): Result<TOutError, TValue> {
-  return result.ok ? result : failure({ error: callback(result.error) })
+  const mapped = result.ok ? result : failure({ error: callback(result.error) })
+
+  return mapped
 }
 
 export interface UnwrapOrProps<TError, TValue> {
@@ -96,5 +102,7 @@ export function unwrapOr<TError, TValue>({
   result,
   fallback,
 }: UnwrapOrProps<TError, TValue>): TValue {
-  return result.ok ? result.value : fallback
+  const value = result.ok ? result.value : fallback
+
+  return value
 }

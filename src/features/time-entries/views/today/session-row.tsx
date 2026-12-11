@@ -41,12 +41,15 @@ export function SessionRow({ entry, task, viewModel }: SessionRowProps) {
   const messages = useMessages({ dictionary: entriesMessages })
   const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
-  const interval =
-    entry.startTime && (entry.endTime || entry.running)
-      ? entry.endTime
-        ? format.timeRange(entry.startTime, entry.endTime)
-        : `${format.time(entry.startTime)}–…`
-      : null
+  const endTime = entry.endTime
+  const startTime = entry.startTime
+  const hasTimeRange = startTime && (endTime || entry.running)
+
+  const interval = hasTimeRange
+    ? endTime
+      ? format.timeRange(startTime, endTime)
+      : `${format.time(startTime)}–…`
+    : null
   const label = fmt({
     template: messages.list.sessionLabel,
     variables: {
@@ -55,40 +58,67 @@ export function SessionRow({ entry, task, viewModel }: SessionRowProps) {
     },
   })
 
+  const intervalClasses = interval ? 'text-ink-soft' : 'font-medium'
+  const runningView = entry.running ? (
+    <RunningClock entry={entry} />
+  ) : (
+    format.minutes(entry.durationMinutes)
+  )
+  const noteView = entry.note ? (
+    <div className="mt-1.5 rounded-lg bg-muted/60 px-3.5 py-2.5">
+      <p className="sr-only">{messages.list.notesLabel}:</p>
+      <Notes
+        text={entry.note}
+        moreLabel={messages.list.showNotes}
+        onSave={(note) => viewModel.saveNote(entry, note)}
+      />
+    </div>
+  ) : null
+  const extensionNoteView = entry.extensionNote ? (
+    <div className="mt-1.5 rounded-lg border-l-4 border-wt-meeting bg-wt-meeting/10 px-3.5 py-2.5">
+      <p className="text-sm font-semibold">{messages.extension.listLabel}</p>
+      <Notes text={entry.extensionNote} moreLabel={messages.list.showNotes} />
+    </div>
+  ) : null
+  const overtimeNoteView = entry.overtimeNote ? (
+    <div className="mt-1.5 rounded-lg border-l-4 border-wt-review bg-wt-review/10 px-3.5 py-2.5">
+      <p className="text-sm font-semibold">
+        {messages.form.overtime.listLabel}
+      </p>
+      <Notes text={entry.overtimeNote} moreLabel={messages.list.showNotes} />
+    </div>
+  ) : null
+
+  const overtimeMinutes = entry.overtimeMinutes
+  const hasOvertimeMinutes = overtimeMinutes !== null
+  const extensionMinutes = entry.extensionMinutes
+  const hasExtensionMinutes = extensionMinutes !== null
+
   return (
     <li>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {interval && (
           <span className="text-sm font-medium tabular-nums">{interval}</span>
         )}
-        <span
-          className={cn(
-            'text-sm tabular-nums',
-            interval ? 'text-ink-soft' : 'font-medium',
-          )}
-        >
-          {entry.running ? (
-            <RunningClock entry={entry} />
-          ) : (
-            format.minutes(entry.durationMinutes)
-          )}
+        <span className={cn('text-sm tabular-nums', intervalClasses)}>
+          {runningView}
         </span>
-        {entry.overtimeMinutes !== null && (
+        {hasOvertimeMinutes && (
           <Badge tone="warning">
             {fmt({
               template: messages.form.overtime.badge,
               variables: {
-                time: format.minutes(entry.overtimeMinutes),
+                time: format.minutes(overtimeMinutes),
               },
             })}
           </Badge>
         )}
-        {entry.extensionMinutes !== null && (
+        {hasExtensionMinutes && (
           <Badge tone="muted">
             {fmt({
               template: messages.extension.badge,
               variables: {
-                time: format.minutes(entry.extensionMinutes),
+                time: format.minutes(extensionMinutes),
               },
             })}
           </Badge>
@@ -138,38 +168,9 @@ export function SessionRow({ entry, task, viewModel }: SessionRowProps) {
           />
         </span>
       </div>
-      {entry.note ? (
-        <div className="mt-1.5 rounded-lg bg-muted/60 px-3.5 py-2.5">
-          <p className="sr-only">{messages.list.notesLabel}:</p>
-          <Notes
-            text={entry.note}
-            moreLabel={messages.list.showNotes}
-            onSave={(note) => viewModel.saveNote(entry, note)}
-          />
-        </div>
-      ) : null}
-      {entry.extensionNote ? (
-        <div className="mt-1.5 rounded-lg border-l-4 border-wt-meeting bg-wt-meeting/10 px-3.5 py-2.5">
-          <p className="text-sm font-semibold">
-            {messages.extension.listLabel}
-          </p>
-          <Notes
-            text={entry.extensionNote}
-            moreLabel={messages.list.showNotes}
-          />
-        </div>
-      ) : null}
-      {entry.overtimeNote ? (
-        <div className="mt-1.5 rounded-lg border-l-4 border-wt-review bg-wt-review/10 px-3.5 py-2.5">
-          <p className="text-sm font-semibold">
-            {messages.form.overtime.listLabel}
-          </p>
-          <Notes
-            text={entry.overtimeNote}
-            moreLabel={messages.list.showNotes}
-          />
-        </div>
-      ) : null}
+      {noteView}
+      {extensionNoteView}
+      {overtimeNoteView}
     </li>
   )
 }

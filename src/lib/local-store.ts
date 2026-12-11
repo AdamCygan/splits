@@ -24,9 +24,12 @@ export function createLocalStore<T extends string>({
     try {
       const item = localStorage.getItem(key)
 
-      return item !== null && (values as ReadonlyArray<string>).includes(item)
-        ? (item as T)
-        : fallback
+      const hasItemAndIsItemInValues =
+        item !== null && (values as ReadonlyArray<string>).includes(item)
+
+      const storedValue = hasItemAndIsItemInValues ? (item as T) : fallback
+
+      return storedValue
     } catch {
       return memory
     }

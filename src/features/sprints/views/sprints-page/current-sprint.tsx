@@ -22,6 +22,26 @@ export function CurrentSprint({ viewModel }: CurrentSprintProps) {
   const { locale } = useI18n()
   const { current } = viewModel
 
+  const currentText = current ? current.name : messages.noCurrent
+  const hasCurrentAndHasCurrentStats = current && viewModel.currentStats
+
+  const sprintsPendingView = viewModel.sprintsPending ? (
+    <div aria-hidden className="h-24 animate-pulse rounded-lg bg-muted" />
+  ) : (
+    <Link
+      to="/app/settings/sprints"
+      className={buttonVariants({ variant: 'default' })}
+    >
+      {messages.noCurrentCta}
+    </Link>
+  )
+
+  const sprintBody = hasCurrentAndHasCurrentStats ? (
+    <CurrentSprintBody viewModel={viewModel} />
+  ) : (
+    <div className="px-5 py-6 sm:px-6">{sprintsPendingView}</div>
+  )
+
   return (
     <section
       aria-labelledby="current-sprint"
@@ -33,7 +53,7 @@ export function CurrentSprint({ viewModel }: CurrentSprintProps) {
             {messages.current}
           </p>
           <h2 id="current-sprint" className="type-heading text-2xl">
-            {current ? current.name : messages.noCurrent}
+            {currentText}
           </h2>
         </div>
         {current && (
@@ -46,25 +66,7 @@ export function CurrentSprint({ viewModel }: CurrentSprintProps) {
           </p>
         )}
       </header>
-      {current && viewModel.currentStats ? (
-        <CurrentSprintBody viewModel={viewModel} />
-      ) : (
-        <div className="px-5 py-6 sm:px-6">
-          {viewModel.sprintsPending ? (
-            <div
-              aria-hidden
-              className="h-24 animate-pulse rounded-lg bg-muted"
-            />
-          ) : (
-            <Link
-              to="/app/settings/sprints"
-              className={buttonVariants({ variant: 'default' })}
-            >
-              {messages.noCurrentCta}
-            </Link>
-          )}
-        </div>
-      )}
+      {sprintBody}
     </section>
   )
 }
@@ -87,6 +89,75 @@ function CurrentSprintBody({ viewModel }: CurrentSprintBodyProps) {
 
   const available = viewModel.availability(current)
   const dayOf = fmt({ template: messages.dayOf, variables: day })
+
+  const hasOvertimeMinutes = stats.overtimeMinutes > 0
+
+  const statTileHint = hasOvertimeMinutes
+    ? fmt({
+        template: tasks.summary.overtime,
+        variables: {
+          time: format.minutes(stats.overtimeMinutes),
+        },
+      })
+    : undefined
+  const statTileValue = current.capacityStoryPoints
+    ? fmt({
+        template: messages.ofCapacity,
+        variables: {
+          done: format.number(stats.storyPoints),
+          capacity: format.number(current.capacityStoryPoints),
+        },
+      })
+    : format.sp(stats.storyPoints)
+  const minutesPerSp = stats.minutesPerSp
+  const noMinutesPerSp = minutesPerSp === null
+
+  const minutesPerSpValue = noMinutesPerSp ? '–' : format.minutes(minutesPerSp)
+  const minutesPerSpHint = noMinutesPerSp ? messages.noSp : undefined
+  const noOff = available.off === 0
+
+  const daysOffHint = noOff
+    ? off.sprint.none
+    : format
+        .plural(off.sprint.off, available.off)
+        .replace('{kinds}', viewModel.offSummary(available.byKind))
+  const noMinutes = stats.minutes === 0
+
+  const entriesPendingText = viewModel.entriesPending ? '…' : messages.empty
+
+  const minutesView = noMinutes ? (
+    <p className="mt-5 text-ink-soft">{entriesPendingText}</p>
+  ) : (
+    <div className="mt-6">
+      <h3 className="mb-3 font-semibold">{messages.breakdown}</h3>
+      <TypeBar rows={stats.types} types={viewModel.types} className="h-4" />
+      <ul className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+        {stats.types.map((typeRow) => {
+          const type = viewModel.typeOf(typeRow.taskTypeId)
+
+          return (
+            <li
+              key={typeRow.taskTypeId}
+              className="flex items-center gap-2.5 text-[0.9375rem]"
+            >
+              <ColorDot color={type?.color ?? 'var(--wt-custom)'} />
+              <span className="min-w-0 flex-1 truncate">
+                {type?.name ?? '?'}
+              </span>
+              <span className="tabular-nums">
+                {format.minutes(typeRow.minutes)}
+              </span>
+              <span className="w-11 text-right text-ink-soft tabular-nums">
+                {percentOf({ part: typeRow.minutes, total: stats.minutes })}%
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+
+  const hasGoals = viewModel.goals.length > 0
 
   return (
     <div className="px-5 py-5 sm:px-6">
@@ -118,39 +189,13 @@ function CurrentSprintBody({ viewModel }: CurrentSprintBodyProps) {
         <StatTile
           label={messages.logged}
           value={format.minutes(stats.minutes)}
-          hint={
-            stats.overtimeMinutes > 0
-              ? fmt({
-                  template: tasks.summary.overtime,
-                  variables: {
-                    time: format.minutes(stats.overtimeMinutes),
-                  },
-                })
-              : undefined
-          }
+          hint={statTileHint}
         />
-        <StatTile
-          label={messages.points}
-          value={
-            current.capacityStoryPoints
-              ? fmt({
-                  template: messages.ofCapacity,
-                  variables: {
-                    done: format.number(stats.storyPoints),
-                    capacity: format.number(current.capacityStoryPoints),
-                  },
-                })
-              : format.sp(stats.storyPoints)
-          }
-        />
+        <StatTile label={messages.points} value={statTileValue} />
         <StatTile
           label={messages.perSp}
-          value={
-            stats.minutesPerSp === null
-              ? '–'
-              : format.minutes(stats.minutesPerSp)
-          }
-          hint={stats.minutesPerSp === null ? messages.noSp : undefined}
+          value={minutesPerSpValue}
+          hint={minutesPerSpHint}
         />
         <StatTile label={messages.tasks} value={String(stats.tasks)} />
         <StatTile
@@ -163,54 +208,15 @@ function CurrentSprintBody({ viewModel }: CurrentSprintBodyProps) {
               working: available.working,
             },
           })}
-          hint={
-            available.off === 0
-              ? off.sprint.none
-              : format
-                  .plural(off.sprint.off, available.off)
-                  .replace('{kinds}', viewModel.offSummary(available.byKind))
-          }
+          hint={daysOffHint}
         />
       </StatGrid>
 
-      {viewModel.goals.length > 0 && (
+      {hasGoals && (
         <TimeGoals progress={viewModel.goals} types={viewModel.types} />
       )}
 
-      {stats.minutes === 0 ? (
-        <p className="mt-5 text-ink-soft">
-          {viewModel.entriesPending ? '…' : messages.empty}
-        </p>
-      ) : (
-        <div className="mt-6">
-          <h3 className="mb-3 font-semibold">{messages.breakdown}</h3>
-          <TypeBar rows={stats.types} types={viewModel.types} className="h-4" />
-          <ul className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
-            {stats.types.map((typeRow) => {
-              const type = viewModel.typeOf(typeRow.taskTypeId)
-
-              return (
-                <li
-                  key={typeRow.taskTypeId}
-                  className="flex items-center gap-2.5 text-[0.9375rem]"
-                >
-                  <ColorDot color={type?.color ?? 'var(--wt-custom)'} />
-                  <span className="min-w-0 flex-1 truncate">
-                    {type?.name ?? '?'}
-                  </span>
-                  <span className="tabular-nums">
-                    {format.minutes(typeRow.minutes)}
-                  </span>
-                  <span className="w-11 text-right text-ink-soft tabular-nums">
-                    {percentOf({ part: typeRow.minutes, total: stats.minutes })}
-                    %
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      )}
+      {minutesView}
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <p className="text-sm text-ink-soft">

@@ -29,40 +29,61 @@ export function TaskStats({ viewModel }: TaskStatsProps) {
       options: { day: 'numeric', month: 'short' },
     })
 
+  const hasEstimate = estimate !== null
+
+  const minutes = insights.minutes
+  const estimateItem = hasEstimate
+    ? fmt({
+        template: messages.estimate,
+        variables: {
+          estimate: format.minutes(estimate),
+          diff: format.delta(viewModel.overEstimate, messages),
+        },
+      })
+    : storyPoints
+      ? `${format.minutes(Math.round(minutes / storyPoints))} / SP`
+      : null
+  const hasOvertimeMinutes = insights.overtimeMinutes > 0
+
+  const overtimeMinutesItem = hasOvertimeMinutes
+    ? fmt({
+        template: messages.extra,
+        variables: {
+          overtime: format.minutes(insights.overtimeMinutes),
+        },
+      })
+    : null
+  const hasExtensionMinutes = insights.extensionMinutes > 0
+
+  const extensionMinutesItem = hasExtensionMinutes
+    ? fmt({
+        template: messages.extension,
+        variables: {
+          time: format.minutes(insights.extensionMinutes),
+        },
+      })
+    : null
+  const isSingleDay = insights.firstDate === insights.lastDate
+
+  const count = isSingleDay ? 1 : insights.spanDays
+  const minutesPerInterruption = insights.minutesPerInterruption
+  const noMinutesPerInterruption = minutesPerInterruption === null
+
+  const statTileHint = noMinutesPerInterruption
+    ? messages.none
+    : fmt({
+        template: messages.every,
+        variables: {
+          time: format.minutes(minutesPerInterruption),
+        },
+      })
+
   return (
     <StatGrid className="mb-8">
       <StatTile
         label={messages.time}
-        value={format.minutes(insights.minutes)}
-        hint={[
-          estimate !== null
-            ? fmt({
-                template: messages.estimate,
-                variables: {
-                  estimate: format.minutes(estimate),
-                  diff: format.delta(viewModel.overEstimate, messages),
-                },
-              })
-            : storyPoints
-              ? `${format.minutes(Math.round(insights.minutes / storyPoints))} / SP`
-              : null,
-          insights.overtimeMinutes > 0
-            ? fmt({
-                template: messages.extra,
-                variables: {
-                  overtime: format.minutes(insights.overtimeMinutes),
-                },
-              })
-            : null,
-          insights.extensionMinutes > 0
-            ? fmt({
-                template: messages.extension,
-                variables: {
-                  time: format.minutes(insights.extensionMinutes),
-                },
-              })
-            : null,
-        ]
+        value={format.minutes(minutes)}
+        hint={[estimateItem, overtimeMinutesItem, extensionMinutesItem]
           .filter(Boolean)
           .join('; ')}
         warn={viewModel.overEstimate > 0}
@@ -82,26 +103,14 @@ export function TaskStats({ viewModel }: TaskStatsProps) {
         label={messages.days}
         value={String(insights.days.length)}
         hint={format
-          .plural(
-            messages.span,
-            insights.firstDate === insights.lastDate ? 1 : insights.spanDays,
-          )
+          .plural(messages.span, count)
           .replace('{from}', dateShort({ isoDate: insights.firstDate }))
           .replace('{to}', dateShort({ isoDate: insights.lastDate }))}
       />
       <StatTile
         label={messages.interruptions}
         value={String(insights.gaps.length)}
-        hint={
-          insights.minutesPerInterruption === null
-            ? messages.none
-            : fmt({
-                template: messages.every,
-                variables: {
-                  time: format.minutes(insights.minutesPerInterruption),
-                },
-              })
-        }
+        hint={statTileHint}
       />
     </StatGrid>
   )

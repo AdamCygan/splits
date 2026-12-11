@@ -34,23 +34,34 @@ interface LoginSearch {
  * Bez Zod: walidacja search params trafia do głównego bundla, a ten ma być lekki.
  */
 const validateSearch = (search: Record<string, unknown>): LoginSearch => {
-  const value = search.redirect
-  const error =
-    typeof search.error === 'string' && isLoginError(search.error)
-      ? search.error
-      : undefined
+  const {
+    redirect: rawRedirect,
+    error: rawError,
+    reset: rawReset,
+    expired: rawExpired,
+  } = search
+
+  const value = rawRedirect
+  const isKnownError = typeof rawError === 'string' && isLoginError(rawError)
+
+  const error = isKnownError ? rawError : undefined
+
+  const isAppPath = typeof value === 'string' && /^\/app(\/|$|\?)/.test(value)
+
+  const optionalRedirect = isAppPath ? { redirect: value } : {}
+  const optionalError = error ? { error } : {}
+  const wasReset = rawReset === true || rawReset === 'true'
+
+  const optionalReset = wasReset ? { reset: true } : {}
+  const hasExpired = rawExpired === true || rawExpired === 'true'
+
+  const optionalExpired = hasExpired ? { expired: true } : {}
 
   return {
-    ...(typeof value === 'string' && /^\/app(\/|$|\?)/.test(value)
-      ? { redirect: value }
-      : {}),
-    ...(error ? { error } : {}),
-    ...(search.reset === true || search.reset === 'true'
-      ? { reset: true }
-      : {}),
-    ...(search.expired === true || search.expired === 'true'
-      ? { expired: true }
-      : {}),
+    ...optionalRedirect,
+    ...optionalError,
+    ...optionalReset,
+    ...optionalExpired,
   }
 }
 
@@ -69,6 +80,15 @@ function LoginPage() {
   const { redirect, error, reset, expired } = Route.useSearch()
   const messages = useMessages({ dictionary: authMessages })
   const errors = useMessages({ dictionary: errorMessages })
+
+  const isDisabled = error === LoginError.Disabled
+  const isGoogle = error === LoginError.Google
+
+  const disabledText = isDisabled
+    ? errors['auth.account_disabled']
+    : isGoogle
+      ? messages.googleError
+      : messages.googleUnavailable
 
   return (
     <div>
@@ -100,13 +120,7 @@ function LoginPage() {
       )}
       {error && (
         <div className="mb-6">
-          <FormAlert>
-            {error === LoginError.Disabled
-              ? errors['auth.account_disabled']
-              : error === LoginError.Google
-                ? messages.googleError
-                : messages.googleUnavailable}
-          </FormAlert>
+          <FormAlert>{disabledText}</FormAlert>
         </div>
       )}
       <LoginForm redirectTo={redirect} />

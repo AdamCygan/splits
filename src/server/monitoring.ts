@@ -67,16 +67,19 @@ function parseFrame(line: string): Frame | null {
   }
 
   const rest = text.slice(3)
-  const open = rest.endsWith(')') ? rest.lastIndexOf(' (') : -1
-  const location = open >= 0 ? rest.slice(open + 2, -1) : rest
+  const restEndsWith = rest.endsWith(')')
+
+  const open = restEndsWith ? rest.lastIndexOf(' (') : -1
+  const hasLocation = open >= 0
+
+  const location = hasLocation ? rest.slice(open + 2, -1) : rest
   const position = POSITION_RE.exec(location)
   if (!position) {
     return { function: rest, in_app: false }
   }
 
   const file = location.slice(0, position.index)
-
-  const functionValue = open >= 0 ? rest.slice(0, open) : undefined
+  const functionValue = hasLocation ? rest.slice(0, open) : undefined
   const lineno = Number(position[1])
   const colno = Number(position[2])
   const in_app = !file.includes('node_modules') && !file.startsWith('node:')
@@ -151,8 +154,11 @@ export interface BuildEventProps {
 }
 
 export function buildEvent({ error, context = {} }: BuildEventProps) {
-  const caughtError =
-    error instanceof Error ? error : new Error(String(error ?? 'Unknown error'))
+  const isErrorError = error instanceof Error
+
+  const caughtError = isErrorError
+    ? error
+    : new Error(String(error ?? 'Unknown error'))
 
   const event_id = randomUUID().replace(/-/g, '')
   const timestamp = Date.now() / 1000
@@ -160,13 +166,24 @@ export function buildEvent({ error, context = {} }: BuildEventProps) {
   const environment = serverEnv.isProduction ? 'production' : 'development'
   const server_name = process.env.FLY_MACHINE_ID ?? undefined
 
+  const optionalRelease = serverEnv.release
+    ? { release: serverEnv.release }
+    : {}
+  const hasMethodAndHasPath = context.method && context.path
+
+  const optionalRequest = hasMethodAndHasPath
+    ? { request: { method: context.method, url: context.path } }
+    : {}
+  const optionalUser = context.userId ? { user: { id: context.userId } } : {}
+  const optionalTraceId = context.traceId ? { trace_id: context.traceId } : {}
+
   return {
     event_id,
     timestamp,
     platform: 'node',
     level,
     environment,
-    ...(serverEnv.release ? { release: serverEnv.release } : {}),
+    ...optionalRelease,
     server_name,
     exception: {
       values: [
@@ -177,12 +194,10 @@ export function buildEvent({ error, context = {} }: BuildEventProps) {
         },
       ],
     },
-    ...(context.method && context.path
-      ? { request: { method: context.method, url: context.path } }
-      : {}),
-    ...(context.userId ? { user: { id: context.userId } } : {}),
+    ...optionalRequest,
+    ...optionalUser,
     tags: {
-      ...(context.traceId ? { trace_id: context.traceId } : {}),
+      ...optionalTraceId,
       ...context.tags,
     },
   }
@@ -201,8 +216,13 @@ export async function reportError({
   error,
   context = {},
 }: ReportErrorProps): Promise<void> {
+  const override = dsnOverride
+  const noDsnOverride = override === undefined
+
+  const dsn = noDsnOverride ? serverEnv.sentryDsn : override
+
   const target = parseDsn({
-    dsn: dsnOverride === undefined ? serverEnv.sentryDsn : dsnOverride,
+    dsn: dsn,
   })
   if (!target) {
     return

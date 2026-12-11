@@ -48,43 +48,45 @@ export function HeroVisual() {
       {/* Typy pracy + menu kontekstowe */}
       <div className="relative mt-4 rounded-2xl border border-line bg-surface p-4 pb-20 shadow-[0_24px_60px_-28px_rgba(20,22,43,0.35)]">
         <div className="flex flex-wrap gap-2">
-          {chips.map(([kind, color]) => (
-            <span
-              key={kind}
-              className={
-                kind === WorkKind.CodeReview
-                  ? 'inline-flex items-center gap-2 rounded-full bg-[var(--ink-fixed)] px-3 py-1.5 text-sm font-medium text-white ring-[3px] ring-wt-review/40'
-                  : 'inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm font-medium text-ink-soft'
-              }
-            >
-              <span
-                className="size-2 rounded-full"
-                style={{ background: color }}
-              />
-              {types[kind]}
-            </span>
-          ))}
+          {chips.map(([kind, color]) => {
+            const isCodeReview = kind === WorkKind.CodeReview
+
+            const labelClassName = isCodeReview
+              ? 'inline-flex items-center gap-2 rounded-full bg-[var(--ink-fixed)] px-3 py-1.5 text-sm font-medium text-white ring-[3px] ring-wt-review/40'
+              : 'inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm font-medium text-ink-soft'
+
+            return (
+              <span key={kind} className={labelClassName}>
+                <span
+                  className="size-2 rounded-full"
+                  style={{ background: color }}
+                />
+                {types[kind]}
+              </span>
+            )
+          })}
         </div>
         <div className="mt-3 ml-16 w-56 rounded-xl border border-line bg-surface p-1.5 shadow-[0_18px_44px_-14px_rgba(20,22,43,0.4)] sm:ml-24">
           <p className="px-2.5 pt-1 pb-1.5 text-xs font-semibold text-ink-soft">
             {types.code_review}
           </p>
-          {[15, 30, 60].map((minutes, index) => (
-            <p
-              key={minutes}
-              className={
-                index === 1
-                  ? 'flex items-center gap-2.5 rounded-lg bg-muted px-2.5 py-1.5 text-sm font-medium'
-                  : 'flex items-center gap-2.5 px-2.5 py-1.5 text-sm font-medium'
-              }
-            >
-              <Clock className="size-4 text-ink-soft" />
-              {fmt({
-                template: messages.log,
-                variables: { time: format.minutes(minutes) },
-              })}
-            </p>
-          ))}
+          {[15, 30, 60].map((minutes, index) => {
+            const isSecond = index === 1
+
+            const paragraphClassName = isSecond
+              ? 'flex items-center gap-2.5 rounded-lg bg-muted px-2.5 py-1.5 text-sm font-medium'
+              : 'flex items-center gap-2.5 px-2.5 py-1.5 text-sm font-medium'
+
+            return (
+              <p key={minutes} className={paragraphClassName}>
+                <Clock className="size-4 text-ink-soft" />
+                {fmt({
+                  template: messages.log,
+                  variables: { time: format.minutes(minutes) },
+                })}
+              </p>
+            )
+          })}
           <p className="flex items-center gap-2.5 px-2.5 py-1.5 text-sm font-medium">
             <Wand2 className="size-4 text-ink-soft" />
             {messages.custom}

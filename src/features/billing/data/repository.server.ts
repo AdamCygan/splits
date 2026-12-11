@@ -60,10 +60,12 @@ export async function syncSubscription({
   subscription,
   knownUserId,
 }: SyncSubscriptionProps) {
-  const customerId =
-    typeof subscription.customer === 'string'
-      ? subscription.customer
-      : subscription.customer.id
+  const subscriptionCustomer = subscription.customer
+  const isCustomerString = typeof subscriptionCustomer === 'string'
+
+  const customerId = isCustomerString
+    ? subscriptionCustomer
+    : subscriptionCustomer.id
   let userId = knownUserId ?? subscription.metadata.userId ?? null
   if (!userId) {
     const [owner] = await transaction
@@ -93,6 +95,13 @@ export async function syncSubscription({
     return null
   }
 
+  const currentPeriodEnd = item.current_period_end
+    ? new Date(item.current_period_end * 1000)
+    : null
+
+  const isCanceling =
+    subscription.cancel_at_period_end || subscription.cancel_at !== null
+
   const values = {
     userId,
     stripeCustomerId: customerId,
@@ -101,11 +110,8 @@ export async function syncSubscription({
     priceId: item.price.id,
     interval: intervalOfPrice({ price: item.price }),
     quantity: item.quantity ?? 1,
-    currentPeriodEnd: item.current_period_end
-      ? new Date(item.current_period_end * 1000)
-      : null,
-    cancelAtPeriodEnd:
-      subscription.cancel_at_period_end || subscription.cancel_at !== null,
+    currentPeriodEnd,
+    cancelAtPeriodEnd: isCanceling,
   }
 
   await transaction
@@ -149,9 +155,11 @@ export async function recomputePlan({
         inArray(subscriptions.status, [...ACTIVE]),
       ),
     )
-  const plan = active.some((subscription) => subscription.plan === PlanCode.Pro)
-    ? PlanCode.Pro
-    : PlanCode.Free
+  const hasAnyActive = active.some(
+    (subscription) => subscription.plan === PlanCode.Pro,
+  )
+
+  const plan = hasAnyActive ? PlanCode.Pro : PlanCode.Free
   const isPlanChange = plan !== user.plan
   if (isPlanChange) {
     await transaction.update(users).set({ plan }).where(eq(users.id, userId))
@@ -228,7 +236,9 @@ async function existingCustomer({ customerId }: ExistingCustomerProps) {
     })
   const isUsable = customer !== null && !customer.deleted
 
-  return isUsable ? customer.id : null
+  const usableCustomerId = isUsable ? customer.id : null
+
+  return usableCustomerId
 }
 
 export const checkoutInput = z.object({
@@ -283,7 +293,9 @@ export function stripeCustomerUrl({ customerId }: StripeCustomerUrlProps) {
 
   const test = /^(sk|rk)_test_/.test(key)
 
-  return `https://dashboard.stripe.com/${test ? 'test/' : ''}customers/${customerId}`
+  const modeSegment = test ? 'test/' : ''
+
+  return `https://dashboard.stripe.com/${modeSegment}customers/${customerId}`
 }
 
 export interface RecordChargeProps {
@@ -300,10 +312,12 @@ export async function recordCharge({ charge }: RecordChargeProps) {
     return
   }
 
-  const customerId =
-    typeof charge.customer === 'string'
-      ? charge.customer
-      : (charge.customer?.id ?? null)
+  const chargeCustomer = charge.customer
+  const isCustomerString = typeof chargeCustomer === 'string'
+
+  const customerId = isCustomerString
+    ? chargeCustomer
+    : (chargeCustomer?.id ?? null)
   const [owner] = customerId
     ? await database
         .select({ id: users.id })
@@ -361,7 +375,9 @@ export async function endAfterRefund({ charge }: EndAfterRefundProps) {
     return
   }
 
-  const customerId = typeof customer === 'string' ? customer : customer.id
+  const isCustomerString = typeof customer === 'string'
+
+  const customerId = isCustomerString ? customer : customer.id
   const rows = await database
     .select({ id: subscriptions.id })
     .from(subscriptions)
@@ -374,12 +390,13 @@ export async function endAfterRefund({ charge }: EndAfterRefundProps) {
 
   for (const { id } of rows) {
     const current = await stripe().subscriptions.retrieve(id)
-    const ended =
-      current.status === 'canceled'
-        ? current
-        : await stripe().subscriptions.cancel(id, {
-            cancellation_details: { comment: `Refund ${charge.id}` },
-          })
+    const isCanceled = current.status === 'canceled'
+
+    const ended = isCanceled
+      ? current
+      : await stripe().subscriptions.cancel(id, {
+          cancellation_details: { comment: `Refund ${charge.id}` },
+        })
 
     await database.transaction((transaction) =>
       syncSubscription({ transaction, subscription: ended }),
@@ -466,6 +483,10 @@ export async function openCheckout({
   // Zmiana miesięczny ↔ roczny przy aktywnej subskrypcji idzie przez Customer Portal.
   const price = await priceFor({ interval })
   const customer = await customerFor({ user })
+  const isPl = settings?.locale === Locale.Pl
+
+  const locale = isPl ? Locale.Pl : Locale.En
+
   const session = await stripe()
     .checkout.sessions.create({
       mode: 'subscription',
@@ -479,7 +500,7 @@ export async function openCheckout({
       tax_id_collection: { enabled: true },
       customer_update: { address: 'auto', name: 'auto' },
       automatic_tax: { enabled: serverEnv.stripe?.automaticTax ?? false },
-      locale: settings?.locale === Locale.Pl ? Locale.Pl : Locale.En,
+      locale,
       success_url: `${serverEnv.appUrl}/app/settings/plan?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${serverEnv.appUrl}/app/checkout?interval=${interval}&canceled=1`,
     })
@@ -514,10 +535,12 @@ export async function syncCheckout({ userId, sessionId }: SyncCheckoutProps) {
     throw new ApiError('not_found', ErrorCode.NotFound)
   }
 
-  const subId =
-    typeof session.subscription === 'string'
-      ? session.subscription
-      : session.subscription?.id
+  const sessionSubscription = session.subscription
+  const isSubscriptionString = typeof sessionSubscription === 'string'
+
+  const subId = isSubscriptionString
+    ? sessionSubscription
+    : sessionSubscription?.id
   if (subId) {
     const subscription = await stripe().subscriptions.retrieve(subId)
 
@@ -564,10 +587,12 @@ export interface HandleStripeEventProps {
 /** Sesja Checkout zakończona: subskrypcja z niej trafia do bazy z właścicielem z koszyka. */
 async function onCheckoutCompleted({ event }: HandleStripeEventProps) {
   const session = event.data.object as Stripe.Checkout.Session
-  const subId =
-    typeof session.subscription === 'string'
-      ? session.subscription
-      : session.subscription?.id
+  const sessionSubscription = session.subscription
+  const isSubscriptionString = typeof sessionSubscription === 'string'
+
+  const subId = isSubscriptionString
+    ? sessionSubscription
+    : sessionSubscription?.id
   const isSubscriptionCheckout = session.mode === 'subscription' && subId
   if (isSubscriptionCheckout) {
     const subscription = await stripe().subscriptions.retrieve(subId)
@@ -636,9 +661,10 @@ export async function handleStripeEvent({ event }: HandleStripeEventProps) {
   }
 
   try {
-    const handler = isStripeEventType(event.type)
-      ? stripeEventHandlers[event.type]
-      : undefined
+    const eventType = event.type
+    const isHandledEvent = isStripeEventType(eventType)
+
+    const handler = isHandledEvent ? stripeEventHandlers[eventType] : undefined
 
     await handler?.({ event })
   } catch (error) {

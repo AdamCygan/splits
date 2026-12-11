@@ -21,8 +21,17 @@ export function EntryList({ entries }: EntryListProps) {
   const app = useMessages({ dictionary: appMessages })
   const viewModel = useEntryListViewModel({ entries })
   const { dialog } = viewModel
-  const deleting = dialog?.kind === 'delete' ? dialog.entry : null
-  const deletingTask = dialog?.kind === 'deleteTask' ? dialog.group : null
+  const isDelete = dialog?.kind === 'delete'
+
+  const deleting = isDelete ? dialog.entry : null
+  const isDeleteTask = dialog?.kind === 'deleteTask'
+
+  const deletingTask = isDeleteTask ? dialog.group : null
+
+  const isEdit = dialog?.kind === 'edit'
+  const isDuplicate = dialog?.kind === 'duplicate'
+  const isExtend = dialog?.kind === 'extend'
+  const isSummary = dialog?.kind === 'summary'
 
   return (
     <>
@@ -32,24 +41,24 @@ export function EntryList({ entries }: EntryListProps) {
         ))}
       </ul>
 
-      {dialog?.kind === 'edit' && (
+      {isEdit && (
         <EditEntryDialog
           entry={dialog.entry}
           focusNotes={dialog.notes}
           onClose={viewModel.close}
         />
       )}
-      {dialog?.kind === 'duplicate' && (
+      {isDuplicate && (
         <EditEntryDialog
           entry={dialog.entry}
           duplicate
           onClose={viewModel.close}
         />
       )}
-      {dialog?.kind === 'extend' && (
+      {isExtend && (
         <ExtendDialog entry={dialog.entry} onClose={viewModel.close} />
       )}
-      {dialog?.kind === 'summary' && (
+      {isSummary && (
         <SummaryDialog
           entry={dialog.entry}
           type={viewModel.typeOf(dialog.entry.taskTypeId)}

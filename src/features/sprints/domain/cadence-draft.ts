@@ -33,7 +33,9 @@ export function toDraft({
   const today = todayIn()
   const days = cadence?.lengthDays ?? 14
 
-  const length = (PRESETS as ReadonlyArray<number>).includes(days)
+  const isDaysInPRESETS = (PRESETS as ReadonlyArray<number>).includes(days)
+
+  const length = isDaysInPRESETS
     ? (String(days) as LengthChoice)
     : LengthChoice.Custom
   const customDays = String(days)

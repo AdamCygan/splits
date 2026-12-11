@@ -89,5 +89,10 @@ export interface SafeRedirectProps {
 }
 
 /** Tylko ścieżki w obrębie aplikacji (bez „//host”), żeby nikt nie zrobił z nas przekierowania na obcą stronę. */
-export const safeRedirect = ({ value }: SafeRedirectProps) =>
-  value && /^\/(?!\/)[\w\-./?=&%#]*$/.test(value) ? value : '/app'
+export const safeRedirect = ({ value }: SafeRedirectProps) => {
+  const isLocalPath = value && /^\/(?!\/)[\w\-./?=&%#]*$/.test(value)
+
+  const redirect = isLocalPath ? value : '/app'
+
+  return redirect
+}

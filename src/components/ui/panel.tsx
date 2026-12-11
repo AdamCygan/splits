@@ -25,7 +25,9 @@ export function Panel({
   children,
 }: PanelProps) {
   const id = useId()
-  const Heading = level === 2 ? 'h2' : 'h3'
+  const isSectionHeading = level === 2
+
+  const Heading = isSectionHeading ? 'h2' : 'h3'
 
   return (
     <section

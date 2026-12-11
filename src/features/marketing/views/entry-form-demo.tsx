@@ -234,19 +234,25 @@ function StoryPointsField({ spec, messages }: FieldViewProps<StoryPointsSpec>) {
     <div>
       <p className="mb-1 text-sm font-medium">{messages.storyPoints}</p>
       <div className="flex flex-wrap gap-1.5">
-        {spScale.map((points) => (
-          <span
-            key={points}
-            className={cn(
-              'min-w-10 rounded-md border px-2 py-1 text-center text-sm',
-              points === spec.value
-                ? 'border-ink bg-ink font-semibold text-white'
-                : 'border-line text-ink-soft',
-            )}
-          >
-            {points}
-          </span>
-        ))}
+        {spScale.map((points) => {
+          const isPicked = points === spec.value
+
+          const pointsClasses = isPicked
+            ? 'border-ink bg-ink font-semibold text-white'
+            : 'border-line text-ink-soft'
+
+          return (
+            <span
+              key={points}
+              className={cn(
+                'min-w-10 rounded-md border px-2 py-1 text-center text-sm',
+                pointsClasses,
+              )}
+            >
+              {points}
+            </span>
+          )
+        })}
       </div>
     </div>
   )
@@ -294,8 +300,13 @@ export function EntryFormDemo() {
   const workTypes = useMessages({ dictionary: commonMessages }).workTypes
   const forms = buildForms({
     copy: messages,
-    tabLabel: (kind) =>
-      kind === WorkKind.Custom ? messages.customTab : workTypes[kind],
+    tabLabel: (kind) => {
+      const isCustom = kind === WorkKind.Custom
+
+      const tabLabel = isCustom ? messages.customTab : workTypes[kind]
+
+      return tabLabel
+    },
   })
   const [active, setActive] = useState(0)
   const form = forms[active] ?? forms[0]!
@@ -340,31 +351,38 @@ export function EntryFormDemo() {
         onKeyDown={onKeyDown}
         className="scrollbar-on-hover -mx-1 flex gap-1 overflow-x-auto pb-1"
       >
-        {forms.map((demoForm, index) => (
-          <button
-            key={demoForm.kind}
-            id={`entry-tab-${demoForm.kind}`}
-            role="tab"
-            type="button"
-            aria-selected={index === active}
-            aria-controls="entry-form-panel"
-            tabIndex={index === active ? 0 : -1}
-            onClick={() => setActive(index)}
-            className={cn(
-              'flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
-              index === active
-                ? 'bg-ink text-white'
-                : 'text-ink-soft hover:bg-muted hover:text-ink',
-            )}
-          >
-            <span
-              aria-hidden
-              className="size-2 rounded-full"
-              style={{ background: workKindColors[demoForm.kind].color }}
-            />
-            {demoForm.tab}
-          </button>
-        ))}
+        {forms.map((demoForm, index) => {
+          const isActive = index === active
+
+          const buttonTabIndex = isActive ? 0 : -1
+          const activeClasses = isActive
+            ? 'bg-ink text-white'
+            : 'text-ink-soft hover:bg-muted hover:text-ink'
+
+          return (
+            <button
+              key={demoForm.kind}
+              id={`entry-tab-${demoForm.kind}`}
+              role="tab"
+              type="button"
+              aria-selected={index === active}
+              aria-controls="entry-form-panel"
+              tabIndex={buttonTabIndex}
+              onClick={() => setActive(index)}
+              className={cn(
+                'flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
+                activeClasses,
+              )}
+            >
+              <span
+                aria-hidden
+                className="size-2 rounded-full"
+                style={{ background: workKindColors[demoForm.kind].color }}
+              />
+              {demoForm.tab}
+            </button>
+          )
+        })}
       </div>
 
       <div

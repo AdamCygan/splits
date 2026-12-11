@@ -332,6 +332,14 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
   for (const template of context.templates) {
     const type = context.typeOf(template.taskTypeId)
 
+    const defaultDurationMinutes = template.defaultDurationMinutes
+    const hasDefaultDurationMinutes = defaultDurationMinutes !== null
+
+    const defaultDurationMinutesLine = hasDefaultDurationMinutes
+      ? context.formatMinutes(defaultDurationMinutes)
+      : commands.templateHint
+    const hotkeyItem = template.hotkey ? `Alt+${template.hotkey}` : null
+
     list.push({
       id: `tpl-${template.id}`,
       group: Group.Actions,
@@ -339,12 +347,7 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
         template: commands.template,
         variables: { name: template.title },
       }),
-      hint: [
-        template.defaultDurationMinutes !== null
-          ? context.formatMinutes(template.defaultDurationMinutes)
-          : commands.templateHint,
-        template.hotkey ? `Alt+${template.hotkey}` : null,
-      ]
+      hint: [defaultDurationMinutesLine, hotkeyItem]
         .filter(Boolean)
         .join(' · '),
       icon: Zap,
@@ -433,10 +436,12 @@ export function buildCommands({ context }: BuildCommandsProps): Array<Command> {
     )
   }
 
+  const proHint = context.isPro ? undefined : 'Pro'
+
   pages.push({
     id: 'export',
     label: commands.export,
-    hint: context.isPro ? undefined : 'Pro',
+    hint: proHint,
     icon: Download,
     keywords: KEYWORDS.export,
     onlyWhenSearching: true,
@@ -623,28 +628,40 @@ export function taskCommand({
   const commands = context.text.commands
 
   const id = `t-${taskGroupKey({ entry })}`
-  const hint = [
-    meta.running ? commands.running : meta.finished ? commands.finished : null,
-    meta.minutes !== undefined
-      ? fmt({
-          template: commands.taskMeta,
-          variables: {
-            date: context.formatDay(entry.workDate),
-            time: context.formatMinutes(meta.minutes),
-          },
-        })
-      : context.formatDay(entry.workDate),
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const runningItem = meta.running
+    ? commands.running
+    : meta.finished
+      ? commands.finished
+      : null
+  const metaMinutes = meta.minutes
+  const hasMinutes = metaMinutes !== undefined
+
+  const minutesLine = hasMinutes
+    ? fmt({
+        template: commands.taskMeta,
+        variables: {
+          date: context.formatDay(entry.workDate),
+          time: context.formatMinutes(metaMinutes),
+        },
+      })
+    : context.formatDay(entry.workDate)
+
+  const hint = [runningItem, minutesLine].filter(Boolean).join(' · ')
   const detail = meta.snippet ?? undefined
   const color = context.typeOf(entry.taskTypeId)?.color
-  const run = () =>
-    context.actions.go('/app/task', {
+
+  const run = () => {
+    const optionalLink: Record<string, string> = entry.link
+      ? { link: entry.link }
+      : {}
+
+    return context.actions.go('/app/task', {
       type: entry.taskTypeId,
       title: entry.title,
-      ...(entry.link ? { link: entry.link } : {}),
+      ...optionalLink,
     })
+  }
+
   const alt = () => context.actions.resume(entry)
 
   return {
@@ -706,6 +723,10 @@ export function typedCommands({
   ]
   const date = parseDateQuery({ raw: typed, today: context.today })
   if (date) {
+    const isToday = date === context.today
+
+    const daySearch: Record<string, string> = isToday ? {} : { date }
+
     list.push(
       {
         id: 'date-log',
@@ -715,7 +736,7 @@ export function typedCommands({
           variables: { date: context.formatDay(date) },
         }),
         icon: CalendarDays,
-        run: go({ to: '/app', search: date === context.today ? {} : { date } }),
+        run: go({ to: '/app', search: daySearch }),
       },
       {
         id: 'date-open',

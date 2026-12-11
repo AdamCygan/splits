@@ -13,7 +13,11 @@ export const getLocale = createIsomorphicFn()
   .server((): Locale => {
     const value = getCookie(LOCALE_COOKIE)
 
-    return isLocale(value) ? value : defaultLocale
+    const isKnownLocale = isLocale(value)
+
+    const locale = isKnownLocale ? value : defaultLocale
+
+    return locale
   })
   .client((): Locale => {
     const match = document.cookie.match(
@@ -21,7 +25,11 @@ export const getLocale = createIsomorphicFn()
     )
     const value = match ? decodeURIComponent(match[1] ?? '') : undefined
 
-    return isLocale(value) ? value : defaultLocale
+    const isStoredLocale = isLocale(value)
+
+    const storedLocale = isStoredLocale ? value : defaultLocale
+
+    return storedLocale
   })
 
 export interface PersistLocaleProps {

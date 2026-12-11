@@ -83,7 +83,13 @@ export function spDefault({ type }: SpDefaultProps) {
     return ''
   }
 
-  return type.defaultStoryPoints === null ? '' : String(type.defaultStoryPoints)
+  const noDefaultStoryPoints = type.defaultStoryPoints === null
+
+  const defaultPoints = noDefaultStoryPoints
+    ? ''
+    : String(type.defaultStoryPoints)
+
+  return defaultPoints
 }
 
 export interface InitialDraftProps {
@@ -108,16 +114,21 @@ export function initialDraft({
     const startValue = entry.startTime ?? ''
     const endValue = entry.endTime ?? ''
     const duration = String(entry.durationMinutes)
-    const storyPoints =
-      entry.storyPoints === null ? '' : String(entry.storyPoints)
+    const noStoryPoints = entry.storyPoints === null
+
+    const storyPoints = noStoryPoints ? '' : String(entry.storyPoints)
     const projectId = entry.projectId ?? ''
     const note = entry.note ?? ''
     const overtime = entry.overtimeMinutes !== null
-    const overtimeDuration =
-      entry.overtimeMinutes === null ? '' : String(entry.overtimeMinutes)
+    const noOvertimeMinutes = entry.overtimeMinutes === null
+
+    const overtimeDuration = noOvertimeMinutes
+      ? ''
+      : String(entry.overtimeMinutes)
     const overtimeNote = entry.overtimeNote ?? ''
-    const estimate =
-      entry.estimateMinutes === null ? '' : String(entry.estimateMinutes)
+    const noEstimateMinutes = entry.estimateMinutes === null
+
+    const estimate = noEstimateMinutes ? '' : String(entry.estimateMinutes)
 
     return {
       taskTypeId: entry.taskTypeId,
@@ -182,8 +193,9 @@ export function copyDraft({ source }: CopyDraftProps): Draft {
   const start = timed ? toMinutes({ time: source.endTime! }) : 0
   const end = Math.min(start + source.durationMinutes, LAST_MINUTE)
 
-  const modeValue =
-    timed && end > start ? TimeInputMode.Range : TimeInputMode.Duration
+  const hasTimeRange = timed && end > start
+
+  const modeValue = hasTimeRange ? TimeInputMode.Range : TimeInputMode.Duration
   const startValue = timed ? fromMinutes({ minutes: start }) : ''
   const endValue = timed ? fromMinutes({ minutes: end }) : ''
 
@@ -211,9 +223,13 @@ export function draftMinutes({ draft }: DraftMinutesProps) {
     return null
   }
 
-  return draft.mode === TimeInputMode.Range
+  const isRange = draft.mode === TimeInputMode.Range
+
+  const minutes = isRange
     ? minutesBetween({ start: draft.start, end: draft.end })
     : parseDuration({ raw: draft.duration })
+
+  return minutes
 }
 
 export interface OvertimeOfProps {
@@ -232,7 +248,9 @@ export function overtimeOf({
     return { overtimeMinutes: null, overtimeNote: null }
   }
 
-  const minutes = draft.overtimeDuration.trim()
+  const hasOvertimeDuration = draft.overtimeDuration.trim()
+
+  const minutes = hasOvertimeDuration
     ? (parseDuration({ raw: draft.overtimeDuration }) ?? -1)
     : (draftMinutes({ draft }) ?? -1)
 
@@ -256,22 +274,31 @@ export function toInput({
   const projectId = draft.projectId || null
   const title = draft.title.trim()
   const link = draft.link.trim() || null
-  const storyPoints =
+  const isHiddenSpRequirementOrEmpty =
     spRequirement === FieldRequirement.Hidden || draft.storyPoints === ''
-      ? null
-      : Number(draft.storyPoints)
-  const startTime =
-    draft.mode === TimeInputMode.Duration ? null : draft.start || null
-  const endTime = draft.mode === TimeInputMode.Range ? draft.end || null : null
-  const durationMinutes = draft.mode === TimerMode.Timer ? 0 : minutes
-  const note = draft.note.trim() ? draft.note : null
-  const estimateMinutes = draft.estimate.trim()
+
+  const storyPoints = isHiddenSpRequirementOrEmpty
+    ? null
+    : Number(draft.storyPoints)
+  const isDuration = draft.mode === TimeInputMode.Duration
+
+  const startTime = isDuration ? null : draft.start || null
+  const isRange = draft.mode === TimeInputMode.Range
+
+  const endTime = isRange ? draft.end || null : null
+  const isTimer = draft.mode === TimerMode.Timer
+
+  const durationMinutes = isTimer ? 0 : minutes
+  const hasNote = draft.note.trim()
+
+  const note = hasNote ? draft.note : null
+  const hasEstimate = draft.estimate.trim()
+
+  const estimateMinutes = hasEstimate
     ? (parseDuration({ raw: draft.estimate }) ?? -1)
     : null
-  const extensionMinutes =
-    draft.mode === TimerMode.Timer ? null : draft.extensionMinutes
-  const extensionNote =
-    draft.mode === TimerMode.Timer ? null : draft.extensionNote
+  const extensionMinutes = isTimer ? null : draft.extensionMinutes
+  const extensionNote = isTimer ? null : draft.extensionNote
   const running = draft.mode === TimerMode.Timer
 
   return {
@@ -335,8 +362,11 @@ export function withType({
   const keepsTitle = editing || isTitleTyped
 
   const title = keepsTitle ? draft.title : next.defaultTitle
-  const modeValue =
-    isTitleTyped || draft.duration ? draft.mode : next.defaultTimeInput
+  const isTitleTypedOrHasDuration = isTitleTyped || draft.duration
+
+  const modeValue = isTitleTypedOrHasDuration
+    ? draft.mode
+    : next.defaultTimeInput
   const storyPoints = editing ? draft.storyPoints : spDefault({ type: next })
 
   return {
@@ -366,14 +396,16 @@ export interface WithModeProps {
 export function withMode({ draft, mode, options }: WithModeProps): Draft {
   const minutes = draftMinutes({ draft })
 
-  const startValue =
+  const isTimerAndNotTimer =
     mode === TimerMode.Timer && draft.mode !== TimerMode.Timer
-      ? (options.entryStart ?? options.now)
-      : draft.start
-  const duration =
+
+  const startValue = isTimerAndNotTimer
+    ? (options.entryStart ?? options.now)
+    : draft.start
+  const fillsDuration =
     mode === TimeInputMode.Duration && !draft.duration && minutes
-      ? String(minutes)
-      : draft.duration
+
+  const duration = fillsDuration ? String(minutes) : draft.duration
 
   return {
     ...draft,
@@ -411,9 +443,13 @@ export function withQuickLog({
     previous: options.previous,
   })
 
-  return minutes === TimerMode.Timer
+  const isTimerMinutes = minutes === TimerMode.Timer
+
+  const loggedDraft = isTimerMinutes
     ? { ...typed, mode: TimerMode.Timer, start: options.now }
     : { ...typed, mode: TimeInputMode.Duration, duration: String(minutes) }
+
+  return loggedDraft
 }
 
 export interface WithPrefillOptions {
@@ -438,25 +474,38 @@ export function withPrefill({
 }: WithPrefillProps): Draft {
   const entry = prefill.entry
   if (!entry) {
-    const mode =
+    const isTimerAndNoTimerAllowed =
       prefill.mode === TimerMode.Timer && !options.timerAllowed
-        ? TimeInputMode.Duration
-        : prefill.mode
+
+    const mode = isTimerAndNoTimerAllowed
+      ? TimeInputMode.Duration
+      : prefill.mode
+
+    const title = prefill.title
+    const hasTitle = title !== undefined
+
+    const optionalTitle = hasTitle ? { title } : {}
+    const optionalMode = mode ? { mode } : {}
+    const isTimer = mode === TimerMode.Timer
+
+    const optionalStart = isTimer ? { start: options.now } : {}
 
     return {
       ...draft,
-      ...(prefill.title !== undefined ? { title: prefill.title } : {}),
-      ...(mode ? { mode } : {}),
-      ...(mode === TimerMode.Timer ? { start: options.now } : {}),
+      ...optionalTitle,
+      ...optionalMode,
+      ...optionalStart,
     }
   }
 
   const link = entry.link ?? ''
   const projectId = entry.projectId ?? ''
-  const storyPoints =
-    entry.storyPoints === null ? '' : String(entry.storyPoints)
-  const estimate =
-    entry.estimateMinutes === null ? '' : String(entry.estimateMinutes)
+  const noStoryPoints = entry.storyPoints === null
+
+  const storyPoints = noStoryPoints ? '' : String(entry.storyPoints)
+  const noEstimateMinutes = entry.estimateMinutes === null
+
+  const estimate = noEstimateMinutes ? '' : String(entry.estimateMinutes)
 
   return {
     ...draft,
@@ -525,14 +574,18 @@ export function timeModesFor({
   timerAllowed,
 }: TimeModesForProps): ReadonlyArray<DraftMode> {
   if (entry) {
-    return entry.running
+    const timeModes = entry.running
       ? [TimerMode.Timer, TimeInputMode.Range]
       : [TimeInputMode.Range, TimeInputMode.Duration]
+
+    return timeModes
   }
 
-  return timerAllowed
+  const newEntryModes = timerAllowed
     ? [TimeInputMode.Range, TimeInputMode.Duration, TimerMode.Timer]
     : [TimeInputMode.Range, TimeInputMode.Duration]
+
+  return newEntryModes
 }
 
 export interface ScaleWithValueProps {

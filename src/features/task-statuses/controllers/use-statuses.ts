@@ -60,15 +60,20 @@ export function useSaveStatus({ status, onSaved }: SaveStatusOptions) {
   const messages = useMessages({ dictionary: settingsMessages }).statuses
   const app = useMessages({ dictionary: appMessages })
 
+  const successMessage = status ? app.status.saved : messages.created
+
   return useApplyMutation({
     kind: ApplyKind.Statuses,
-    callback: (input: TaskStatusInput, apply) =>
-      status
+    callback: (input: TaskStatusInput, apply) => {
+      const request = status
         ? statusesApi.update(status.id, input, apply)
-        : statusesApi.create(input, apply),
+        : statusesApi.create(input, apply)
+
+      return request
+    },
     options: {
       invalidate: [keys.statuses],
-      success: status ? app.status.saved : messages.created,
+      success: successMessage,
       onSuccess: onSaved,
     },
   })

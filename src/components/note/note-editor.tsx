@@ -58,11 +58,17 @@ interface Action {
   run: (textState: TextState) => TextState
 }
 
+/** Pozycja znaku w tekście notatki. */
+interface TextIndexProps {
+  index: number
+}
+
 /**
  * Pole notatki z paskiem formatowania (Markdown): nagłówek, pogrubienie, kursywa, listy,
  * checkboxy, kod. Zmiany idą przez `insertText`, więc Ctrl+Z cofa je jak zwykłe pisanie.
  * Enter w liście dodaje kolejną pozycję; „Podgląd” pokazuje notatkę tak jak na liście.
  */
+
 export function NoteEditor({
   value,
   onValueChange,
@@ -74,7 +80,9 @@ export function NoteEditor({
   const ref = useRef<HTMLTextAreaElement>(null)
   const pending = useRef<SelectionRange | null>(null)
   const [preview, setPreview] = useState(false)
-  const module = isApplePlatform() ? '⌘' : 'Ctrl+'
+  const isApple = isApplePlatform()
+
+  const module = isApple ? '⌘' : 'Ctrl+'
 
   // Zaznaczenie po zmianie, gdy tekst poszedł przez stan Reacta (bez insertText).
   useLayoutEffect(() => {
@@ -100,24 +108,23 @@ export function NoteEditor({
     }
 
     const old = element.value
+    const sharesPrefixAt = ({ index }: TextIndexProps) =>
+      index < old.length &&
+      index < next.value.length &&
+      old[index] === next.value[index]
     let commonPrefix = 0
 
-    while (
-      commonPrefix < old.length &&
-      commonPrefix < next.value.length &&
-      old[commonPrefix] === next.value[commonPrefix]
-    ) {
+    while (sharesPrefixAt({ index: commonPrefix })) {
       commonPrefix++
     }
 
+    const sharesSuffixAt = ({ index }: TextIndexProps) =>
+      index < old.length - commonPrefix &&
+      index < next.value.length - commonPrefix &&
+      old[old.length - 1 - index] === next.value[next.value.length - 1 - index]
     let commonSuffix = 0
 
-    while (
-      commonSuffix < old.length - commonPrefix &&
-      commonSuffix < next.value.length - commonPrefix &&
-      old[old.length - 1 - commonSuffix] ===
-        next.value[next.value.length - 1 - commonSuffix]
-    ) {
+    while (sharesSuffixAt({ index: commonSuffix })) {
       commonSuffix++
     }
 
@@ -129,11 +136,12 @@ export function NoteEditor({
     element.focus()
     element.setSelectionRange(commonPrefix, old.length - commonSuffix)
     // insertText trzyma historię cofania przeglądarki; gdy jej nie ma, ustawiamy wartość sami.
-    const ok =
-      insert === ''
-        ? commonPrefix === old.length - commonSuffix ||
-          document.execCommand('delete')
-        : document.execCommand('insertText', false, insert)
+    const isEmpty = insert === ''
+
+    const ok = isEmpty
+      ? commonPrefix === old.length - commonSuffix ||
+        document.execCommand('delete')
+      : document.execCommand('insertText', false, insert)
     const isApplied = ok && element.value === next.value
     if (isApplied) {
       element.setSelectionRange(next.start, next.end)
@@ -256,9 +264,11 @@ export function NoteEditor({
       !keyboardEvent.ctrlKey &&
       !keyboardEvent.metaKey
     if (isPlainTab) {
+      const order = keyboardEvent.shiftKey ? -1 : 1
+
       const next = indentList({
         textState: state,
-        direction: keyboardEvent.shiftKey ? -1 : 1,
+        direction: order,
       })
       if (next) {
         keyboardEvent.preventDefault()
@@ -305,28 +315,34 @@ export function NoteEditor({
   const buttons = useRef<Array<HTMLButtonElement | null>>([])
 
   function onToolbarKey(keyboardEvent: KeyboardEvent<HTMLDivElement>) {
-    const step =
-      keyboardEvent.key === 'ArrowRight'
-        ? 1
-        : keyboardEvent.key === 'ArrowLeft'
-          ? -1
-          : keyboardEvent.key === 'Home'
-            ? -99
-            : keyboardEvent.key === 'End'
-              ? 99
-              : 0
+    const isArrowRight = keyboardEvent.key === 'ArrowRight'
+    const isArrowLeft = keyboardEvent.key === 'ArrowLeft'
+    const isHome = keyboardEvent.key === 'Home'
+    const isEnd = keyboardEvent.key === 'End'
+
+    const step = isArrowRight
+      ? 1
+      : isArrowLeft
+        ? -1
+        : isHome
+          ? -99
+          : isEnd
+            ? 99
+            : 0
     if (!step) {
       return
     }
 
     keyboardEvent.preventDefault()
     const count = actions.length + 1
-    const next =
-      Math.abs(step) === 99
-        ? step > 0
-          ? count - 1
-          : 0
-        : (focusIndex + step + count) % count
+    const isOutdent = Math.abs(step) === 99
+    const hasStep = step > 0
+
+    const next = isOutdent
+      ? hasStep
+        ? count - 1
+        : 0
+      : (focusIndex + step + count) % count
 
     setFocusIndex(next)
     buttons.current[next]?.focus()
@@ -334,6 +350,64 @@ export function NoteEditor({
 
   const toolButton =
     'inline-flex size-9 items-center justify-center rounded-md text-ink-soft transition-colors hover:bg-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40'
+
+  const controlledId = preview ? `${textarea.id}-preview` : textarea.id
+  const isPreviewFocused = focusIndex === actions.length
+
+  const previewTabIndex = isPreviewFocused ? 0 : -1
+  const previewView = preview ? (
+    <PenLine aria-hidden className="size-4" />
+  ) : (
+    <Eye aria-hidden className="size-4" />
+  )
+  const hasText = value.trim()
+
+  const previewContent = hasText ? (
+    <NoteMarkdown
+      text={value}
+      headingLevel={headingLevel}
+      onChange={onValueChange}
+    />
+  ) : (
+    <p className="text-sm text-ink-soft">{messages.empty}</p>
+  )
+
+  const editorBody = preview ? (
+    <div
+      className="min-h-36 px-3.5 py-2.5"
+      id={textarea.id && `${textarea.id}-preview`}
+      aria-live="polite"
+      aria-label={messages.previewLabel}
+      role="region"
+    >
+      {previewContent}
+    </div>
+  ) : (
+    // Pole tekstowe ma przezroczysty tekst nad warstwą z podświetleniem; obie mają ten sam
+    // font (stałej szerokości), odstępy i zawijanie, więc znaki leżą dokładnie na sobie.
+    // Pole rośnie razem z warstwą, więc nie ma własnego przewijania do zsynchronizowania.
+    <div className="grid">
+      <div
+        aria-hidden
+        className={cn(EDITOR_TEXT, 'pointer-events-none text-ink')}
+      >
+        {markdownLines({ text: value }).map((line, index) => (
+          <EditorLine key={index} line={line} />
+        ))}
+      </div>
+      <textarea
+        {...textarea}
+        ref={ref}
+        value={value}
+        onChange={(event) => onValueChange(event.target.value)}
+        onKeyDown={onKeyDown}
+        className={cn(
+          EDITOR_TEXT,
+          'min-h-36 resize-none overflow-hidden bg-transparent text-transparent caret-ink outline-none placeholder:text-ink-faint selection:bg-ring/30 selection:text-transparent',
+        )}
+      />
+    </div>
+  )
 
   return (
     <div
@@ -345,15 +419,27 @@ export function NoteEditor({
       <div
         role="toolbar"
         aria-label={messages.toolbar}
-        aria-controls={
-          textarea.id && (preview ? `${textarea.id}-preview` : textarea.id)
-        }
+        aria-controls={textarea.id && controlledId}
         onKeyDown={onToolbarKey}
         className="flex flex-wrap items-center gap-0.5 border-b border-line bg-muted/40 px-1.5 py-1"
       >
         {actions.map((action, index) => {
           const Icon = action.icon
           const shortcut = action.keys ? `${module}${action.keys}` : null
+
+          const isFocused = focusIndex === index
+
+          const buttonTabIndex = isFocused ? 0 : -1
+          const isAppleShortcut = isApplePlatform()
+
+          const modifierName = isAppleShortcut ? 'Meta' : 'Control'
+
+          const buttonAriaKeyshortcuts = action.keys
+            ? `${modifierName}+${action.keys}`
+            : undefined
+          const buttonTitle = shortcut
+            ? `${action.label} (${shortcut})`
+            : action.label
 
           return (
             <button
@@ -362,15 +448,11 @@ export function NoteEditor({
                 buttons.current[index] = element
               }}
               type="button"
-              tabIndex={focusIndex === index ? 0 : -1}
+              tabIndex={buttonTabIndex}
               disabled={preview}
               aria-label={action.label}
-              aria-keyshortcuts={
-                action.keys
-                  ? `${isApplePlatform() ? 'Meta' : 'Control'}+${action.keys}`
-                  : undefined
-              }
-              title={shortcut ? `${action.label} (${shortcut})` : action.label}
+              aria-keyshortcuts={buttonAriaKeyshortcuts}
+              title={buttonTitle}
               onFocus={() => setFocusIndex(index)}
               // Przycisk nie zabiera fokusu z pola, więc zaznaczenie zostaje na miejscu.
               onMouseDown={(event) => event.preventDefault()}
@@ -386,7 +468,7 @@ export function NoteEditor({
             buttons.current[actions.length] = element
           }}
           type="button"
-          tabIndex={focusIndex === actions.length ? 0 : -1}
+          tabIndex={previewTabIndex}
           aria-pressed={preview}
           onFocus={() => setFocusIndex(actions.length)}
           onClick={() => setPreview((currentPreview) => !currentPreview)}
@@ -396,58 +478,11 @@ export function NoteEditor({
             preview && 'bg-surface text-ink shadow-xs',
           )}
         >
-          {preview ? (
-            <PenLine aria-hidden className="size-4" />
-          ) : (
-            <Eye aria-hidden className="size-4" />
-          )}
+          {previewView}
           {messages.preview}
         </button>
       </div>
-      {preview ? (
-        <div
-          className="min-h-36 px-3.5 py-2.5"
-          id={textarea.id && `${textarea.id}-preview`}
-          aria-live="polite"
-          aria-label={messages.previewLabel}
-          role="region"
-        >
-          {value.trim() ? (
-            <NoteMarkdown
-              text={value}
-              headingLevel={headingLevel}
-              onChange={onValueChange}
-            />
-          ) : (
-            <p className="text-sm text-ink-soft">{messages.empty}</p>
-          )}
-        </div>
-      ) : (
-        // Pole tekstowe ma przezroczysty tekst nad warstwą z podświetleniem; obie mają ten sam
-        // font (stałej szerokości), odstępy i zawijanie, więc znaki leżą dokładnie na sobie.
-        // Pole rośnie razem z warstwą, więc nie ma własnego przewijania do zsynchronizowania.
-        <div className="grid">
-          <div
-            aria-hidden
-            className={cn(EDITOR_TEXT, 'pointer-events-none text-ink')}
-          >
-            {markdownLines({ text: value }).map((line, index) => (
-              <EditorLine key={index} line={line} />
-            ))}
-          </div>
-          <textarea
-            {...textarea}
-            ref={ref}
-            value={value}
-            onChange={(event) => onValueChange(event.target.value)}
-            onKeyDown={onKeyDown}
-            className={cn(
-              EDITOR_TEXT,
-              'min-h-36 resize-none overflow-hidden bg-transparent text-transparent caret-ink outline-none placeholder:text-ink-faint selection:bg-ring/30 selection:text-transparent',
-            )}
-          />
-        </div>
-      )}
+      {editorBody}
     </div>
   )
 }
@@ -488,15 +523,17 @@ function EditorLine({ line }: EditorLineProps) {
         line.kind !== MarkdownLineKind.Text && '-mx-3.5 bg-ink/[0.06] px-3.5',
       )}
     >
-      {line.parts.map((part, index) =>
-        part.kind ? (
+      {line.parts.map((part, index) => {
+        const partView = part.kind ? (
           <span key={index} className={PART_CLASS[part.kind]}>
             {part.text}
           </span>
         ) : (
           part.text
-        ),
-      )}
+        )
+
+        return partView
+      })}
       {empty && '\u200b'}
     </span>
   )

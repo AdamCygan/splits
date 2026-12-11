@@ -31,7 +31,9 @@ export function seo({
 }: SeoInput) {
   const locale = getLocale()
 
-  image ??= locale === Locale.Pl ? site.ogImagePl : site.ogImage
+  const isPl = locale === Locale.Pl
+
+  image ??= isPl ? site.ogImagePl : site.ogImage
   const common = commonMessages[locale]
   const pageDescription = description ?? common.seo.description
   const url = absoluteUrl({ path })
@@ -43,15 +45,17 @@ export function seo({
     children: JSON.stringify(data),
   }))
 
+  const content = noindex
+    ? 'noindex, nofollow'
+    : 'index, follow, max-image-preview:large'
+
   return {
     meta: [
       { title },
       { name: 'description', content: pageDescription },
       {
         name: 'robots',
-        content: noindex
-          ? 'noindex, nofollow'
-          : 'index, follow, max-image-preview:large',
+        content,
       },
       { property: 'og:site_name', content: site.name },
       { property: 'og:locale', content: localeTags[locale].replace('-', '_') },

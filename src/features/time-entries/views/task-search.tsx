@@ -40,7 +40,9 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
   const [selected, setSelected] = useState<TaskSearchResult | null>(null)
   const deferredQuery = useDeferredValue(query.trim())
   const search = useQuery(taskSearchQuery({ query: deferredQuery }))
-  const results = deferredQuery.length >= 2 ? (search.data ?? []) : []
+  const isLongQuery = deferredQuery.length >= 2
+
+  const results = isLongQuery ? (search.data ?? []) : []
   const resume = useResumeTask()
   const expanded = open && deferredQuery.length >= 2
 
@@ -99,13 +101,17 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
     if (isArrowKey) {
       keyboardEvent.preventDefault()
       setOpen(true)
-      const step = keyboardEvent.key === 'ArrowDown' ? 1 : -1
+      const isArrowDown = keyboardEvent.key === 'ArrowDown'
 
-      setActive((currentActive) =>
-        results.length
+      const step = isArrowDown ? 1 : -1
+
+      setActive((currentActive) => {
+        const currentActiveValue = results.length
           ? (currentActive + step + results.length) % results.length
-          : 0,
-      )
+          : 0
+
+        return currentActiveValue
+      })
     } else if (picksResult) {
       keyboardEvent.preventDefault()
       choose({ taskSearchResult: activeResult })
@@ -117,6 +123,70 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
       }
     }
   }
+
+  const hasExpandedAndHasResults = expanded && results[active]
+
+  const inputAriaActivedescendant = hasExpandedAndHasResults
+    ? `${id}-opt-${active}`
+    : undefined
+  const noResults = results.length === 0
+
+  const noneLabel = search.isFetching ? messages.searching : messages.none
+
+  const resultsView = noResults ? (
+    <li role="presentation" className="px-3 py-2.5 text-sm text-ink-soft">
+      {noneLabel}
+    </li>
+  ) : (
+    results.map((result, index) => {
+      const runningView = result.running ? (
+        <Badge tone="muted">{messages.running}</Badge>
+      ) : (
+        result.finished && <Badge tone="success">{messages.done}</Badge>
+      )
+
+      return (
+        <li
+          key={result.entry.id}
+          id={`${id}-opt-${index}`}
+          role="option"
+          aria-selected={index === active}
+          // mousedown zamiast click: pole nie traci fokusu przed wyborem.
+          onMouseDown={(event) => {
+            event.preventDefault()
+            choose({ taskSearchResult: result })
+          }}
+          onMouseEnter={() => setActive(index)}
+          className={cn(
+            'flex cursor-pointer items-start gap-2.5 px-3 py-2',
+            index === active && 'bg-muted',
+          )}
+        >
+          <span
+            aria-hidden
+            className="mt-1.5 size-2.5 shrink-0 rounded-full"
+            style={{
+              background: typeOf({ taskSearchResult: result })?.color,
+            }}
+          />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-medium">
+              {result.entry.title}
+            </span>
+            <span className="block truncate text-sm text-ink-soft">
+              {meta({ taskSearchResult: result })}
+            </span>
+          </span>
+          {runningView}
+        </li>
+      )
+    })
+  )
+  const optionalLink: Record<string, string> = selected?.entry.link
+    ? { link: selected.entry.link }
+    : {}
+
+  const isTodayAndNoRunning = isToday && !selected?.running
 
   return (
     <div className="mb-5">
@@ -134,9 +204,7 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
           aria-expanded={expanded}
           aria-controls={`${id}-list`}
           aria-autocomplete="list"
-          aria-activedescendant={
-            expanded && results[active] ? `${id}-opt-${active}` : undefined
-          }
+          aria-activedescendant={inputAriaActivedescendant}
           autoComplete="off"
           placeholder={messages.placeholder}
           className="pl-9"
@@ -157,56 +225,7 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
             aria-label={messages.results}
             className="absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-y-auto rounded-xl border border-line bg-surface py-1 shadow-lg"
           >
-            {results.length === 0 ? (
-              <li
-                role="presentation"
-                className="px-3 py-2.5 text-sm text-ink-soft"
-              >
-                {search.isFetching ? messages.searching : messages.none}
-              </li>
-            ) : (
-              results.map((result, index) => (
-                <li
-                  key={result.entry.id}
-                  id={`${id}-opt-${index}`}
-                  role="option"
-                  aria-selected={index === active}
-                  // mousedown zamiast click: pole nie traci fokusu przed wyborem.
-                  onMouseDown={(event) => {
-                    event.preventDefault()
-                    choose({ taskSearchResult: result })
-                  }}
-                  onMouseEnter={() => setActive(index)}
-                  className={cn(
-                    'flex cursor-pointer items-start gap-2.5 px-3 py-2',
-                    index === active && 'bg-muted',
-                  )}
-                >
-                  <span
-                    aria-hidden
-                    className="mt-1.5 size-2.5 shrink-0 rounded-full"
-                    style={{
-                      background: typeOf({ taskSearchResult: result })?.color,
-                    }}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">
-                      {result.entry.title}
-                    </span>
-                    <span className="block truncate text-sm text-ink-soft">
-                      {meta({ taskSearchResult: result })}
-                    </span>
-                  </span>
-                  {result.running ? (
-                    <Badge tone="muted">{messages.running}</Badge>
-                  ) : (
-                    result.finished && (
-                      <Badge tone="success">{messages.done}</Badge>
-                    )
-                  )}
-                </li>
-              ))
-            )}
+            {resultsView}
           </ul>
         )}
       </div>
@@ -237,7 +256,7 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
             </span>
           </span>
           <span className="flex flex-wrap gap-2">
-            {isToday && !selected.running && (
+            {isTodayAndNoRunning && (
               <Button
                 size="sm"
                 disabled={resume.isPending}
@@ -267,7 +286,7 @@ export function TaskSearch({ isToday, onUse }: TaskSearchProps) {
               search={{
                 type: selected.entry.taskTypeId,
                 title: selected.entry.title,
-                ...(selected.entry.link ? { link: selected.entry.link } : {}),
+                ...optionalLink,
               }}
               className={buttonVariants({ size: 'sm', variant: 'outline' })}
             >

@@ -114,6 +114,10 @@ export function RegisterForm({
         {(field) => {
           const errors = errorMessages({ errors: field.state.meta.errors })
 
+          const inputAriaDescribedby = errors.length ? 'terms-error' : undefined
+
+          const hasErrors = errors.length > 0
+
           return (
             <div className="space-y-1.5">
               <label className="flex items-start gap-3 text-sm">
@@ -123,7 +127,7 @@ export function RegisterForm({
                   checked={field.state.value}
                   onChange={(event) => field.handleChange(event.target.checked)}
                   aria-invalid={errors.length > 0 || undefined}
-                  aria-describedby={errors.length ? 'terms-error' : undefined}
+                  aria-describedby={inputAriaDescribedby}
                   className="mt-0.5 size-4 shrink-0 accent-[var(--ink)]"
                 />
                 <span className="text-ink-soft">
@@ -134,7 +138,7 @@ export function RegisterForm({
                   />
                 </span>
               </label>
-              {errors.length > 0 && (
+              {hasErrors && (
                 <p id="terms-error" className="text-sm text-destructive">
                   {errors[0]}
                 </p>
@@ -145,19 +149,23 @@ export function RegisterForm({
       </form.Field>
 
       <form.Subscribe selector={(formState) => formState.isSubmitting}>
-        {(isSubmitting) => (
-          <Button
-            type="submit"
-            size="lg"
-            className="h-11 w-full text-base"
-            disabled={isSubmitting}
-            aria-busy={isSubmitting}
-          >
-            {isSubmitting
-              ? messages.register.submitting
-              : messages.register.submit}
-          </Button>
-        )}
+        {(isSubmitting) => {
+          const submitLabel = isSubmitting
+            ? messages.register.submitting
+            : messages.register.submit
+
+          return (
+            <Button
+              type="submit"
+              size="lg"
+              className="h-11 w-full text-base"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+            >
+              {submitLabel}
+            </Button>
+          )
+        }}
       </form.Subscribe>
     </form>
   )
@@ -189,17 +197,20 @@ function TermsText({ template, terms, privacy }: TermsTextProps) {
 
   return (
     <>
-      {template
-        .split(/(\{terms\}|\{privacy\})/)
-        .map((part, index) =>
-          part === '{terms}' ? (
-            link({ to: '/terms', label: terms })
-          ) : part === '{privacy}' ? (
-            link({ to: '/privacy', label: privacy })
-          ) : (
-            <span key={index}>{part}</span>
-          ),
-        )}
+      {template.split(/(\{terms\}|\{privacy\})/).map((part, index) => {
+        const isTermsPart = part === '{terms}'
+        const isPrivacyPart = part === '{privacy}'
+
+        const partView = isTermsPart ? (
+          link({ to: '/terms', label: terms })
+        ) : isPrivacyPart ? (
+          link({ to: '/privacy', label: privacy })
+        ) : (
+          <span key={index}>{part}</span>
+        )
+
+        return partView
+      })}
     </>
   )
 }

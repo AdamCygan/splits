@@ -39,7 +39,9 @@ export function useWorkspaceForm({ workspace, onDone }: WorkspaceFormOptions) {
   const [color, setColor] = useState(
     workspace?.color ?? nextColor({ used: items.map((item) => item.color) }),
   )
-  const [copyFrom, setCopyFrom] = useState(workspace ? '' : (current?.id ?? ''))
+  const initialCopyFrom = workspace ? '' : (current?.id ?? '')
+
+  const [copyFrom, setCopyFrom] = useState(initialCopyFrom)
   const [copy, setCopy] = useState<Array<CopyKind>>([...DEFAULT_COPY])
   const [submitted, setSubmitted] = useState(false)
   const pending = actions.create.isPending || actions.update.isPending
@@ -69,12 +71,14 @@ export function useWorkspaceForm({ workspace, onDone }: WorkspaceFormOptions) {
       return
     }
 
+    const copiedKinds = copyFrom ? copy : []
+
     actions.create.mutate(
       {
         name: trimmed,
         color,
         copyFrom: copyFrom || null,
-        copy: copyFrom ? copy : [],
+        copy: copiedKinds,
       },
       {
         onSuccess: (created) => {

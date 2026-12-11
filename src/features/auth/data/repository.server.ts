@@ -23,7 +23,7 @@ import {
   revokeAllSessions,
   revokeToken,
   rotateRefreshToken,
-  sha256,
+  sha,
   signAccessToken,
   signMfaToken,
   verifyMfaToken,
@@ -262,6 +262,12 @@ export async function createAccount({
   transaction,
   input,
 }: CreateAccountProps) {
+  const emailVerifiedAt = input.emailVerified ? new Date() : null
+  const passwordChangedAt = input.passwordHash ? new Date() : null
+  const optionalIsDemoFields = input.demo
+    ? { isDemo: true, plan: PlanCode.Pro }
+    : {}
+
   const [user] = await transaction
     .insert(users)
     .values({
@@ -269,10 +275,10 @@ export async function createAccount({
       email: input.email.trim(),
       displayName: input.displayName.slice(0, 80),
       passwordHash: input.passwordHash,
-      emailVerifiedAt: input.emailVerified ? new Date() : null,
-      passwordChangedAt: input.passwordHash ? new Date() : null,
+      emailVerifiedAt,
+      passwordChangedAt,
       lastLoginAt: new Date(),
-      ...(input.demo ? { isDemo: true, plan: PlanCode.Pro } : {}),
+      ...optionalIsDemoFields,
     })
     .returning()
 
@@ -302,11 +308,16 @@ export async function uniqueUsername({
       .replace(/[^A-Za-z0-9._-]/g, '')
       .replace(/^[^A-Za-z0-9]+/, '')
       .slice(0, 24) || 'user'
-  const stem = base.length >= 3 ? base : `${base}user`
+  const isLongEnough = base.length >= 3
+
+  const stem = isLongEnough ? base : `${base}user`
 
   for (let index = 0; index < 20; index++) {
-    const candidate =
-      index === 0 ? stem : `${stem}${Math.floor(Math.random() * 9000) + 1000}`
+    const noIndex = index === 0
+
+    const candidate = noIndex
+      ? stem
+      : `${stem}${Math.floor(Math.random() * 9000) + 1000}`
     const isInvalidUsername = !USERNAME_RE.test(candidate)
     if (isInvalidUsername) {
       continue
@@ -407,6 +418,10 @@ export async function signInWithGoogle({
           .returning()
       }
 
+      const hasSuccess = timezoneSchema.safeParse(timeZone).success
+
+      const timezone = hasSuccess ? timeZone : 'UTC'
+
       user ??= await createAccount({
         transaction,
         input: {
@@ -415,9 +430,7 @@ export async function signInWithGoogle({
           displayName: claims.name?.trim() || email.split('@')[0]!,
           passwordHash: null,
           locale,
-          timezone: timezoneSchema.safeParse(timeZone).success
-            ? timeZone
-            : 'UTC',
+          timezone: timezone,
           emailVerified: true,
         },
       })
@@ -607,17 +620,16 @@ export async function loginWithPassword({
   if (isWrongPassword) {
     const failed = user.failedLoginCount + 1
 
-    await database
-      .update(users)
-      .set(
-        failed >= MAX_FAILED_LOGINS
-          ? {
-              failedLoginCount: 0,
-              lockoutUntil: new Date(Date.now() + LOCKOUT_MINUTES * 60_000),
-            }
-          : { failedLoginCount: failed },
-      )
-      .where(eq(users.id, user.id))
+    const locksAccount = failed >= MAX_FAILED_LOGINS
+
+    const lockoutChange = locksAccount
+      ? {
+          failedLoginCount: 0,
+          lockoutUntil: new Date(Date.now() + LOCKOUT_MINUTES * 60_000),
+        }
+      : { failedLoginCount: failed }
+
+    await database.update(users).set(lockoutChange).where(eq(users.id, user.id))
     throw new ApiError('auth.invalid_credentials', ErrorCode.Unauthorized)
   }
 
@@ -724,7 +736,7 @@ export async function confirmEmail({ token }: ConfirmEmailProps) {
       .set({ usedAt: new Date() })
       .where(
         and(
-          eq(authTokens.tokenHash, sha256({ value: token })),
+          eq(authTokens.tokenHash, sha({ value: token })),
           inArray(authTokens.purpose, [
             AuthTokenPurpose.EmailVerification,
             AuthTokenPurpose.EmailChange,
@@ -818,7 +830,7 @@ export async function requestPasswordReset({
     await database.insert(authTokens).values({
       userId: user.id,
       purpose: AuthTokenPurpose.PasswordReset,
-      tokenHash: sha256({ value: token }),
+      tokenHash: sha({ value: token }),
       expiresAt: new Date(Date.now() + RESET_TOKEN_MINUTES * 60_000),
     })
     await sendEmail({
@@ -846,7 +858,7 @@ export async function resetPassword({ input }: ResetPasswordProps) {
       .set({ usedAt: new Date() })
       .where(
         and(
-          eq(authTokens.tokenHash, sha256({ value: input.token })),
+          eq(authTokens.tokenHash, sha({ value: input.token })),
           eq(authTokens.purpose, AuthTokenPurpose.PasswordReset),
           isNull(authTokens.usedAt),
           gt(authTokens.expiresAt, new Date()),

@@ -30,14 +30,14 @@ export function SettingsCard({
 }: SettingsCardProps) {
   const id = useId()
 
+  const isDanger = tone === 'danger'
+
+  const dangerClasses = isDanger ? 'border-destructive/40' : 'border-line'
+
   return (
     <section
       aria-labelledby={id}
-      className={cn(
-        'rounded-2xl border bg-surface',
-        tone === 'danger' ? 'border-destructive/40' : 'border-line',
-        className,
-      )}
+      className={cn('rounded-2xl border bg-surface', dangerClasses, className)}
     >
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
         <div className="min-w-0 max-w-[62ch]">
@@ -93,6 +93,15 @@ export function SaveBar({
 }: SaveBarProps) {
   const messages = useMessages({ dictionary: appMessages })
 
+  const dirtyText = dirty ? messages.status.unsaved : ''
+  const dirtyClasses = dirty
+    ? 'translate-y-0 opacity-100'
+    : 'translate-y-2 opacity-0'
+  const buttonType = onSave ? 'button' : 'submit'
+  const savingText = saving
+    ? messages.actions.saving
+    : (saveLabel ?? messages.actions.save)
+
   return (
     <div
       className={cn(
@@ -102,14 +111,14 @@ export function SaveBar({
     >
       {/* Region aria-live musi istnieć przed zmianą treści, więc jest poza ukrywanym paskiem. */}
       <p aria-live="polite" className="sr-only">
-        {dirty ? messages.status.unsaved : ''}
+        {dirtyText}
       </p>
       <div
         role="region"
         aria-label={messages.status.unsaved}
         className={cn(
           'flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--ink-fixed)] px-4 py-3 text-white shadow-lg transition-[opacity,transform] duration-200',
-          dirty ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0',
+          dirtyClasses,
         )}
         hidden={!dirty}
       >
@@ -125,15 +134,13 @@ export function SaveBar({
             {messages.actions.discard}
           </Button>
           <Button
-            type={onSave ? 'button' : 'submit'}
+            type={buttonType}
             onClick={onSave}
             className="bg-white text-[var(--ink-fixed)] hover:bg-white/90"
             disabled={saving}
             aria-busy={saving}
           >
-            {saving
-              ? messages.actions.saving
-              : (saveLabel ?? messages.actions.save)}
+            {savingText}
           </Button>
         </div>
       </div>

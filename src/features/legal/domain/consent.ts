@@ -23,7 +23,10 @@ export const parseConsent = ({ raw }: ParseConsentProps): Consent | null => {
     return null
   }
 
-  return value === Consent.Analytics || value === Consent.Necessary
-    ? value
-    : null
+  const isAnalyticsOrNecessary =
+    value === Consent.Analytics || value === Consent.Necessary
+
+  const consent = isAnalyticsOrNecessary ? value : null
+
+  return consent
 }

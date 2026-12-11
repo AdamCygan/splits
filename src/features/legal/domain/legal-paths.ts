@@ -29,9 +29,13 @@ export interface FillLegalProps {
 
 /** {pole} → wartość z config/legal.ts; {date} = data wejścia w życie w języku strony. */
 export function fillLegal({ text, date }: FillLegalProps) {
-  return text.replace(/\{(\w+)\}/g, (match, key: string) =>
-    key === 'date'
+  return text.replace(/\{(\w+)\}/g, (match, key: string) => {
+    const isDate = key === 'date'
+
+    const matchText = isDate
       ? date
-      : ((LEGAL_PLACEHOLDERS as Record<string, string>)[key] ?? match),
-  )
+      : ((LEGAL_PLACEHOLDERS as Record<string, string>)[key] ?? match)
+
+    return matchText
+  })
 }

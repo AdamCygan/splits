@@ -45,6 +45,22 @@ export function TaskRowView({
   const entry = viewModel.latestOf(row)
   const state = viewModel.statusOf(row)
 
+  const storyPoints = row.storyPoints
+  const noStoryPoints = storyPoints === null
+
+  const storyPointsView = noStoryPoints ? (
+    <span className="text-ink-faint">–</span>
+  ) : (
+    <span className="font-medium">{format.sp(storyPoints)}</span>
+  )
+
+  const isNotKindGrouping = viewModel.grouping !== TaskGrouping.Kind
+  const isNotDayGrouping = viewModel.grouping !== TaskGrouping.Day
+  const hasOvertimeMinutes = row.overtimeMinutes > 0
+  const isNotDone = state !== TaskStatus.Done
+  const hasResumeBusyOrHasRunning = viewModel.resumeBusy || row.running
+  const isDone = state === TaskStatus.Done
+
   return (
     <li className="row-hover grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 px-5 py-4 sm:px-6 lg:grid-cols-[1.25rem_minmax(0,1fr)_4.5rem_8.5rem_8.5rem_8.75rem] lg:items-center lg:gap-x-5">
       <StatusIcon state={state} label={messages.state[state]} />
@@ -82,14 +98,14 @@ export function TaskRowView({
               <span aria-hidden> · </span>
             </>
           )}
-          {viewModel.grouping !== TaskGrouping.Kind && (
+          {isNotKindGrouping && (
             <span className="mr-1.5 inline-flex items-center gap-1.5 align-middle">
               <ColorDot color={type?.color ?? 'var(--wt-custom)'} />
               {type?.name}
               <span aria-hidden>·</span>
             </span>
           )}
-          {viewModel.grouping !== TaskGrouping.Day && (
+          {isNotDayGrouping && (
             <>
               {fmt({
                 template: messages.lastShort,
@@ -112,17 +128,13 @@ export function TaskRowView({
       <div className="col-start-2 flex flex-wrap items-center gap-x-5 gap-y-2 lg:contents">
         <p className="text-sm tabular-nums lg:text-right">
           <span className="sr-only">{messages.columns.sp}: </span>
-          {row.storyPoints === null ? (
-            <span className="text-ink-faint">–</span>
-          ) : (
-            <span className="font-medium">{format.sp(row.storyPoints)}</span>
-          )}
+          {storyPointsView}
         </p>
         <div className="min-w-32 lg:min-w-0">
           <p className="flex items-baseline justify-between gap-2 tabular-nums">
             <span className="sr-only">{messages.columns.time}: </span>
             <span className="font-semibold">{format.minutes(row.minutes)}</span>
-            {row.overtimeMinutes > 0 && (
+            {hasOvertimeMinutes && (
               <span
                 className="text-xs text-ink-soft"
                 title={row.overtimeNotes.join('\n')}
@@ -149,11 +161,11 @@ export function TaskRowView({
         <EstimateCell row={row} estimate={estimate} />
         {entry && (
           <div className="flex items-center gap-1 max-lg:ml-auto lg:justify-end">
-            {state !== TaskStatus.Done && (
+            {isNotDone && (
               <Button
                 size="sm"
                 variant="outline"
-                disabled={viewModel.resumeBusy || row.running}
+                disabled={hasResumeBusyOrHasRunning}
                 aria-label={fmt({
                   template: messages.continueLabel,
                   variables: { name: row.title },
@@ -179,7 +191,7 @@ export function TaskRowView({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
-                {state === TaskStatus.Done && (
+                {isDone && (
                   <DropdownMenuItem
                     disabled={viewModel.resumeBusy}
                     onSelect={() => viewModel.resume(entry)}

@@ -327,17 +327,23 @@ function TimeDetails({ row }: RowProps) {
   const format = useFormat()
   const estimate = row.estimateMinutes
 
+  const isOverEstimate = estimate !== null && row.minutes > estimate
+  const estimateClasses = isOverEstimate ? 'text-warn' : 'text-ink-soft'
+  const estimateTemplate = isOverEstimate
+    ? messages.table.overEstimate
+    : messages.table.underEstimate
+
+  const hasEstimate = estimate !== null
+  const missesEstimate = row.minutes !== estimate
+  const hasExtensionMinutes = row.extensionMinutes > 0
+  const hasOvertimeMinutes = row.overtimeMinutes > 0
+
   return (
     <>
       <span className="font-semibold">{format.minutes(row.minutes)}</span>
       {/* Estymata i różnica w osobnych liniach: w jednej linii (nowrap) rozpychały tabelę na telefonie. */}
-      {estimate !== null && (
-        <span
-          className={cn(
-            'block text-xs font-medium',
-            row.minutes > estimate ? 'text-warn' : 'text-ink-soft',
-          )}
-        >
+      {hasEstimate && (
+        <span className={cn('block text-xs font-medium', estimateClasses)}>
           <span className="block">
             {fmt({
               template: messages.table.estimate,
@@ -346,13 +352,10 @@ function TimeDetails({ row }: RowProps) {
               },
             })}
           </span>
-          {row.minutes !== estimate && (
+          {missesEstimate && (
             <span className="block">
               {fmt({
-                template:
-                  row.minutes > estimate
-                    ? messages.table.overEstimate
-                    : messages.table.underEstimate,
+                template: estimateTemplate,
                 variables: {
                   time: format.minutes(Math.abs(row.minutes - estimate)),
                 },
@@ -361,7 +364,7 @@ function TimeDetails({ row }: RowProps) {
           )}
         </span>
       )}
-      {row.extensionMinutes > 0 && (
+      {hasExtensionMinutes && (
         <span
           className="block text-xs font-medium text-ink-soft"
           title={row.extensionNotes.join('\n')}
@@ -374,7 +377,7 @@ function TimeDetails({ row }: RowProps) {
           })}
         </span>
       )}
-      {row.overtimeMinutes > 0 && (
+      {hasOvertimeMinutes && (
         <span
           className="block text-xs font-medium text-ink-soft"
           title={row.overtimeNotes.join('\n')}
@@ -412,22 +415,19 @@ function SortHeader({
   className,
 }: SortHeaderProps) {
   const active = sort.by === column
-  const Icon = !active
-    ? ArrowUpDown
-    : sort.dir === SortDir.Asc
-      ? ArrowUp
-      : ArrowDown
+  const isAsc = sort.dir === SortDir.Asc
+
+  const Icon = !active ? ArrowUpDown : isAsc ? ArrowUp : ArrowDown
+  const headerCellAriaSort = active
+    ? isAsc
+      ? 'ascending'
+      : 'descending'
+    : undefined
 
   return (
     <th
       scope="col"
-      aria-sort={
-        active
-          ? sort.dir === SortDir.Asc
-            ? 'ascending'
-            : 'descending'
-          : undefined
-      }
+      aria-sort={headerCellAriaSort}
       className={cn(
         'px-3 py-1.5 font-medium whitespace-nowrap',
         numeric && 'text-right',

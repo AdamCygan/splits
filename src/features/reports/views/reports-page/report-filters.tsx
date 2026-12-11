@@ -18,52 +18,84 @@ export interface ReportFiltersProps {
 export function ReportFilters({ viewModel }: ReportFiltersProps) {
   const messages = useMessages({ dictionary: reportsMessages })
 
+  const fieldError = viewModel.customValid ? null : messages.rangeError
+  const freeView = viewModel.isFree ? (
+    <Link
+      to="/app/settings/plan"
+      className={buttonVariants({ variant: 'outline' })}
+    >
+      <Download aria-hidden className="size-4" />
+      {messages.exportPro}
+    </Link>
+  ) : (
+    <Button
+      variant="outline"
+      onClick={viewModel.exportCsv}
+      disabled={viewModel.sorted.length === 0}
+    >
+      <Download aria-hidden className="size-4" />
+      {messages.exportCsv}
+    </Button>
+  )
+
+  const isCustom = viewModel.period === CustomPeriod.Custom
+
   return (
     <section
       aria-label={messages.filters}
       className="mb-6 flex flex-wrap items-end gap-4 rounded-2xl border border-line bg-surface p-4 sm:p-5"
     >
       <Field label={messages.period} className="w-full sm:w-72">
-        {(fieldProps) => (
-          <Select
-            {...fieldProps}
-            value={viewModel.period}
-            onChange={(event) =>
-              viewModel.choosePeriod(event.target.value as ReportPeriod)
-            }
-          >
-            {viewModel.recent.length > 0 && (
-              <optgroup label={messages.sprintsGroup}>
-                {viewModel.recent.map((sprint) => (
-                  <option key={sprint.id} value={`sprint:${sprint.id}`}>
-                    {sprint.id === viewModel.current?.id
+        {(fieldProps) => {
+          const hasRecent = viewModel.recent.length > 0
+
+          return (
+            <Select
+              {...fieldProps}
+              value={viewModel.period}
+              onChange={(event) =>
+                viewModel.choosePeriod(event.target.value as ReportPeriod)
+              }
+            >
+              {hasRecent && (
+                <optgroup label={messages.sprintsGroup}>
+                  {viewModel.recent.map((sprint) => {
+                    const isCurrentSprint = sprint.id === viewModel.current?.id
+
+                    const sprintLabel = isCurrentSprint
                       ? fmt({
                           template: messages.currentSprint,
                           variables: { name: sprint.name },
                         })
-                      : sprint.name}
+                      : sprint.name
+
+                    return (
+                      <option key={sprint.id} value={`sprint:${sprint.id}`}>
+                        {sprintLabel}
+                      </option>
+                    )
+                  })}
+                </optgroup>
+              )}
+              <optgroup label={messages.calendarGroup}>
+                {REPORT_PRESETS.map((reportPreset) => (
+                  <option key={reportPreset} value={reportPreset}>
+                    {messages.presets[reportPreset]}
                   </option>
                 ))}
+                <option value="custom">{messages.presets.custom}</option>
               </optgroup>
-            )}
-            <optgroup label={messages.calendarGroup}>
-              {REPORT_PRESETS.map((reportPreset) => (
-                <option key={reportPreset} value={reportPreset}>
-                  {messages.presets[reportPreset]}
-                </option>
-              ))}
-              <option value="custom">{messages.presets.custom}</option>
-            </optgroup>
-          </Select>
-        )}
+            </Select>
+          )
+        }}
       </Field>
 
-      {viewModel.period === CustomPeriod.Custom && (
+      {isCustom && (
         <>
           <Field
             label={messages.from}
             className="w-[calc(50%-0.5rem)] sm:w-44"
-            error={viewModel.customValid ? null : messages.rangeError}
+            error={fieldError}
           >
             {(fieldProps) => (
               <Input
@@ -116,26 +148,7 @@ export function ReportFilters({ viewModel }: ReportFiltersProps) {
         )}
       </Field>
 
-      <div className="sm:ml-auto">
-        {viewModel.isFree ? (
-          <Link
-            to="/app/settings/plan"
-            className={buttonVariants({ variant: 'outline' })}
-          >
-            <Download aria-hidden className="size-4" />
-            {messages.exportPro}
-          </Link>
-        ) : (
-          <Button
-            variant="outline"
-            onClick={viewModel.exportCsv}
-            disabled={viewModel.sorted.length === 0}
-          >
-            <Download aria-hidden className="size-4" />
-            {messages.exportCsv}
-          </Button>
-        )}
-      </div>
+      <div className="sm:ml-auto">{freeView}</div>
     </section>
   )
 }

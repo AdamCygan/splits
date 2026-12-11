@@ -63,10 +63,11 @@ export async function setDaysOff({ scope, input, length }: SetDaysOffProps) {
     const dates = Array.from({ length }, (_unused, index) =>
       addDays({ value: input.from, days: index }),
     )
-    const picked =
-      length === 1
-        ? dates
-        : dates.filter((date) => working.includes(weekday({ value: date })))
+    const isSingleDay = length === 1
+
+    const picked = isSingleDay
+      ? dates
+      : dates.filter((date) => working.includes(weekday({ value: date })))
     const hasNoDays = picked.length === 0
     if (hasNoDays) {
       return []

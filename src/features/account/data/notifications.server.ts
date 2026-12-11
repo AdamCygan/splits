@@ -4,7 +4,7 @@ import { Locale } from '#/i18n/config'
 import { site } from '#/config/site'
 import { verifyPassword } from '#/features/auth/data/passwords.server'
 import { activeSessions } from '#/features/auth/data/sessions.server'
-import { randomToken, sha256 } from '#/features/auth/data/tokens.server'
+import { randomToken, sha } from '#/features/auth/data/tokens.server'
 import {
   decryptSecret,
   hashRecoveryCode,
@@ -41,7 +41,11 @@ export async function localeOf({ userId }: LocaleOfProps): Promise<Locale> {
     .from(userSettings)
     .where(eq(userSettings.userId, userId))
 
-  return row?.locale === Locale.Pl ? Locale.Pl : Locale.En
+  const isPl = row?.locale === Locale.Pl
+
+  const locale = isPl ? Locale.Pl : Locale.En
+
+  return locale
 }
 
 interface LinkProps {
@@ -115,7 +119,7 @@ export async function sendEmailConfirmation({
   await transaction.insert(authTokens).values({
     userId: user.id,
     purpose,
-    tokenHash: sha256({ value: token }),
+    tokenHash: sha({ value: token }),
     newEmail,
     expiresAt: new Date(Date.now() + EMAIL_TOKEN_HOURS * 3_600_000),
   })
@@ -236,7 +240,7 @@ interface DeletionHashProps {
 
 /** Kod usunięcia konta nie musi być unikalny między kontami: haszujemy go z id konta. */
 const deletionHash = ({ userId, code }: DeletionHashProps) =>
-  sha256({ value: `account_deletion:${userId}:${code}` })
+  sha({ value: `account_deletion:${userId}:${code}` })
 
 export interface SendDeletionCodeProps {
   transaction: Tx

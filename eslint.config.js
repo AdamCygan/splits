@@ -175,24 +175,34 @@ const domainImports = [
 ]
 
 /**
- * Warunek ifa to jedna nazwana wartość (`if (isExpired)`, `if (!user)`, `if (draft.dirty)`);
- * porównania, wywołania i złożenia trafiają najpierw do stałej o opisowej nazwie.
+ * Warunki mają nazwy: warunek ifa, pętli, ternary i `{warunek && <X />}` w JSX to jedna nazwana
+ * wartość (`isExpired`, `!user`, `draft.dirty`). Porównania, wywołania i złożenia (&&, ||) trafiają
+ * najpierw do stałej o opisowej nazwie. Ternary stoi tylko jako wartość stałej lub przypisania,
+ * a złożony warunek logiczny tylko w stałej albo jako wynik nazwanej funkcji (predykatu).
  */
-const descriptiveIfCondition = {
+const descriptiveConditions = {
   meta: {
     type: 'suggestion',
     messages: {
       named:
-        'Put the if condition in a descriptively named const first, e.g. `const isExpired = …; if (isExpired)`.',
+        'Put the condition in a descriptively named const first, e.g. `const isExpired = …; if (isExpired)`.',
+      ternary:
+        'Assign the ternary to a descriptively named const (`const label = isPro ? … : …`) and use the const here.',
+      logical:
+        'Put the combined condition in a descriptively named const (`const canSave = isValid && !isPending`) and use the const here.',
     },
     schema: [],
   },
   create(context) {
+    const services = context.sourceCode.parserServices
+    const checker = services?.program?.getTypeChecker()
     /** @param {any} node */
     const isNamed = (node) => {
       switch (node.type) {
         case 'Identifier':
         case 'ThisExpression':
+          return true
+        case 'MetaProperty':
           return true
         case 'MemberExpression':
           return !node.computed && isNamed(node.object)
@@ -205,11 +215,96 @@ const descriptiveIfCondition = {
           return false
       }
     }
+    /** @param {any} node */
+    const checkTest = (node) => {
+      if (node && !isNamed(node)) {
+        context.report({ node, messageId: 'named' })
+      }
+    }
+    /** @param {any} node */
+    const checkLoopTest = (node) => {
+      if (node && node.type === 'LogicalExpression') {
+        context.report({ node, messageId: 'named' })
+      }
+    }
+    /** @param {any} node */
+    const isBoolean = (node) => {
+      if (!checker || !services.esTreeNodeToTSNodeMap) {
+        return false
+      }
+      const type = checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(node))
+      const parts = type.isUnion() ? type.types : [type]
+
+      return parts.every((part) => (part.flags & 528) !== 0) // Boolean | BooleanLiteral
+    }
+    /** @param {any} fn */
+    const isNamedFunction = (fn) =>
+      fn.type === 'FunctionDeclaration' ||
+      (fn.parent &&
+        ['VariableDeclarator', 'Property', 'MethodDefinition', 'PropertyDefinition'].includes(fn.parent.type))
+
     return {
       /** @param {any} node */
       IfStatement(node) {
-        if (!isNamed(node.test))
-          context.report({ node: node.test, messageId: 'named' })
+        checkTest(node.test)
+      },
+      // Pętle liczą warunek przy każdym obrocie: wystarczy jedno porównanie, złożenie idzie do predykatu.
+      /** @param {any} node */
+      WhileStatement(node) {
+        checkLoopTest(node.test)
+      },
+      /** @param {any} node */
+      DoWhileStatement(node) {
+        checkLoopTest(node.test)
+      },
+      /** @param {any} node */
+      ForStatement(node) {
+        checkLoopTest(node.test)
+      },
+      /** @param {any} node */
+      ConditionalExpression(node) {
+        checkTest(node.test)
+        const parent = node.parent
+        const isValue =
+          (parent.type === 'VariableDeclarator' && parent.init === node) ||
+          (parent.type === 'AssignmentExpression' && parent.right === node) ||
+          parent.type === 'ConditionalExpression'
+        if (!isValue) {
+          context.report({ node, messageId: 'ternary' })
+        }
+      },
+      /** @param {any} node */
+      'JSXExpressionContainer > LogicalExpression[operator="&&"]'(node) {
+        checkTest(node.left)
+      },
+      /** @param {any} node */
+      LogicalExpression(node) {
+        if (node.operator === '??') {
+          return
+        }
+        const parent = node.parent
+        const isPart =
+          parent.type === 'LogicalExpression' ||
+          (parent.type === 'UnaryExpression' && parent.operator === '!')
+        const isNamedValue =
+          (parent.type === 'VariableDeclarator' && parent.init === node) ||
+          (parent.type === 'AssignmentExpression' && parent.right === node)
+        const isPredicateResult =
+          (parent.type === 'ReturnStatement' &&
+            isNamedFunction(
+              context.sourceCode.getAncestors(node).findLast((ancestor) => ancestor.type.includes('Function')),
+            )) ||
+          (parent.type === 'ArrowFunctionExpression' && parent.body === node && isNamedFunction(parent))
+        const isTest =
+          ['IfStatement', 'ConditionalExpression'].includes(parent.type) &&
+          parent.test === node
+        const isRender = parent.type === 'JSXExpressionContainer' && node.operator === '&&'
+        if (isPart || isNamedValue || isPredicateResult || isTest || isRender) {
+          return
+        }
+        if (isBoolean(node)) {
+          context.report({ node, messageId: 'logical' })
+        }
       },
     }
   },
@@ -437,14 +532,14 @@ export default [
     plugins: {
       local: {
         rules: {
-          'descriptive-if-condition': descriptiveIfCondition,
+          'descriptive-conditions': descriptiveConditions,
           'destructured-params': destructuredParams,
           'simple-return-object': simpleReturnObject,
         },
       },
     },
     rules: {
-      'local/descriptive-if-condition': 'error',
+      'local/descriptive-conditions': 'error',
       'local/destructured-params': 'error',
       'local/simple-return-object': 'error',
     },

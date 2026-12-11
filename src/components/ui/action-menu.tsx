@@ -45,22 +45,27 @@ export function ActionMenu({
   const items = actions.filter((action): action is Action => !!action)
   const plain = items.filter((action) => !action.destructive)
   const destructive = items.filter((action) => action.destructive)
-  const item = (action: Action) => (
-    <DropdownMenuItem
-      key={action.label}
-      onSelect={() => {
-        pending.current = action.onSelect
-      }}
-      className={
-        action.destructive
-          ? 'text-destructive [&_svg]:text-destructive'
-          : undefined
-      }
-    >
-      <action.icon aria-hidden />
-      {action.label}
-    </DropdownMenuItem>
-  )
+
+  const item = (action: Action) => {
+    const dropdownMenuItemClassName = action.destructive
+      ? 'text-destructive [&_svg]:text-destructive'
+      : undefined
+
+    return (
+      <DropdownMenuItem
+        key={action.label}
+        onSelect={() => {
+          pending.current = action.onSelect
+        }}
+        className={dropdownMenuItemClassName}
+      >
+        <action.icon aria-hidden />
+        {action.label}
+      </DropdownMenuItem>
+    )
+  }
+
+  const hasPlainAndHasDestructive = plain.length > 0 && destructive.length > 0
 
   return (
     <DropdownMenu>
@@ -87,9 +92,7 @@ export function ActionMenu({
         }}
       >
         {plain.map(item)}
-        {plain.length > 0 && destructive.length > 0 && (
-          <DropdownMenuSeparator />
-        )}
+        {hasPlainAndHasDestructive && <DropdownMenuSeparator />}
         {destructive.map(item)}
       </DropdownMenuContent>
     </DropdownMenu>

@@ -19,13 +19,19 @@ async function setup() {
   const { apiClient } = await registered()
   const types = await apiClient.get<Array<TypesBody>>('/task-types')
   const task = types.body.find((taskType) => taskType.kind === 'task')!
-  const add = (note: string | null) =>
-    apiClient.post<Entry>('/time-entries', {
+
+  const add = (note: string | null) => {
+    const isRequiredStoryPointsRequirement =
+      task.storyPointsRequirement === 'required'
+
+    const storyPoints = isRequiredStoryPointsRequirement ? 2 : null
+
+    return apiClient.post<Entry>('/time-entries', {
       taskTypeId: task.id,
       projectId: null,
       title: 'Notes task',
       link: null,
-      storyPoints: task.storyPointsRequirement === 'required' ? 2 : null,
+      storyPoints,
       workDate: todayIn({ timeZone: 'Europe/Warsaw' }),
       startTime: null,
       endTime: null,
@@ -33,6 +39,7 @@ async function setup() {
       note,
       running: false,
     })
+  }
 
   return { apiClient, task, add }
 }

@@ -24,6 +24,23 @@ export function TaskProgress({ entry, className }: TaskProgressProps) {
   }
 
   const share = Math.min(100, (taskProgress.worked / taskProgress.budget) * 100)
+  const hasOver = taskProgress.over > 0
+
+  const overLine = hasOver
+    ? fmt({
+        template: messages.over,
+        variables: { time: format.minutes(taskProgress.over) },
+      })
+    : fmt({
+        template: messages.left,
+        variables: {
+          time: format.minutes(taskProgress.budget - taskProgress.worked),
+        },
+      })
+  const fromScaleLabel = taskProgress.fromEstimate
+    ? messages.fromEstimate
+    : messages.fromScale
+
   const full = [
     fmt({
       template: messages.text,
@@ -34,19 +51,29 @@ export function TaskProgress({ entry, className }: TaskProgressProps) {
         budget: format.minutes(taskProgress.budget),
       },
     }),
-    taskProgress.over > 0
-      ? fmt({
-          template: messages.over,
-          variables: { time: format.minutes(taskProgress.over) },
-        })
-      : fmt({
-          template: messages.left,
-          variables: {
-            time: format.minutes(taskProgress.budget - taskProgress.worked),
-          },
-        }),
-    taskProgress.fromEstimate ? messages.fromEstimate : messages.fromScale,
+    overLine,
+    fromScaleLabel,
   ].join(' · ')
+  const overClasses = hasOver ? 'bg-wt-review' : 'bg-ink'
+  const overView = hasOver ? (
+    <span className="ml-1.5 rounded-full bg-wt-review/15 px-1.5 py-0.5 font-semibold text-ink">
+      {fmt({
+        template: messages.overShort,
+        variables: {
+          time: format.minutes(taskProgress.over),
+        },
+      })}
+    </span>
+  ) : (
+    <span className="ml-1.5">
+      {fmt({
+        template: messages.left,
+        variables: {
+          time: format.minutes(taskProgress.budget - taskProgress.worked),
+        },
+      })}
+    </span>
+  )
 
   return (
     <div className={cn('mt-2 flex items-center gap-3', className)} title={full}>
@@ -62,7 +89,7 @@ export function TaskProgress({ entry, className }: TaskProgressProps) {
         <div
           className={cn(
             'h-full rounded-full transition-[width] duration-500',
-            taskProgress.over > 0 ? 'bg-wt-review' : 'bg-ink',
+            overClasses,
           )}
           style={{ width: `${share}%` }}
         />
@@ -75,25 +102,7 @@ export function TaskProgress({ entry, className }: TaskProgressProps) {
             budget: format.minutes(taskProgress.budget),
           },
         })}
-        {taskProgress.over > 0 ? (
-          <span className="ml-1.5 rounded-full bg-wt-review/15 px-1.5 py-0.5 font-semibold text-ink">
-            {fmt({
-              template: messages.overShort,
-              variables: {
-                time: format.minutes(taskProgress.over),
-              },
-            })}
-          </span>
-        ) : (
-          <span className="ml-1.5">
-            {fmt({
-              template: messages.left,
-              variables: {
-                time: format.minutes(taskProgress.budget - taskProgress.worked),
-              },
-            })}
-          </span>
-        )}
+        {overView}
       </p>
     </div>
   )

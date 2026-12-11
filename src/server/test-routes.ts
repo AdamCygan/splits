@@ -50,13 +50,16 @@ export const testRoutes = new Hono<AppEnv>()
     const input = await body({ context, schema: sampleInput })
     const id = randomUUID().slice(0, 8)
     const session = await database.transaction(async (transaction) => {
+      const isPl = input.locale === Locale.Pl
+
+      const displayName = isPl ? 'Konto testowe' : 'Sample account'
+
       const user = await createAccount({
         transaction,
         input: {
           username: `sample-${id}`,
           email: `sample-${id}@example.com`,
-          displayName:
-            input.locale === Locale.Pl ? 'Konto testowe' : 'Sample account',
+          displayName,
           passwordHash: null,
           emailVerified: input.emailVerified,
           locale: input.locale,
@@ -66,17 +69,19 @@ export const testRoutes = new Hono<AppEnv>()
       })
       const needsTwoFactor = input.role === 'admin' || input.twoFactor
       if (needsTwoFactor) {
+        const optionalTotpSecretFields = input.twoFactor
+          ? {
+              totpSecret: encryptSecret({ secret: newTotpSecret() }),
+              totpEnabledAt: new Date(),
+              recoveryCodes: [],
+            }
+          : {}
+
         await transaction
           .update(users)
           .set({
             roles: rolesFor({ role: input.role }),
-            ...(input.twoFactor
-              ? {
-                  totpSecret: encryptSecret({ secret: newTotpSecret() }),
-                  totpEnabledAt: new Date(),
-                  recoveryCodes: [],
-                }
-              : {}),
+            ...optionalTotpSecretFields,
           })
           .where(eq(users.id, user.id))
       }
@@ -97,12 +102,14 @@ export const testRoutes = new Hono<AppEnv>()
         })
       }
 
+      const plan = input.subscription ? PlanCode.Pro : user.plan
+
       return openSession({
         transaction,
         account: {
           ...user,
           roles: rolesFor({ role: input.role }),
-          plan: input.subscription ? PlanCode.Pro : user.plan,
+          plan,
         },
         meta: requestMeta({ context }),
       })

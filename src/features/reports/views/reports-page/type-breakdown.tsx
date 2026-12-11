@@ -45,6 +45,15 @@ export function TypeBreakdown({ viewModel }: TypeBreakdownProps) {
         {viewModel.typeRows.map((typeRow) => {
           const type = viewModel.typeOf(typeRow.taskTypeId)
 
+          const allWithoutSp = typeRow.withoutSp === typeRow.tasks
+
+          const storyPointsText = allWithoutSp
+            ? messages.table.noSp
+            : format.sp(typeRow.storyPoints)
+
+          const hasSomeWithoutSp =
+            typeRow.withoutSp > 0 && typeRow.withoutSp < typeRow.tasks
+
           return (
             <li key={typeRow.taskTypeId} className="py-3">
               <div className="flex items-baseline justify-between gap-3">
@@ -68,12 +77,9 @@ export function TypeBreakdown({ viewModel }: TypeBreakdownProps) {
                     pct: viewModel.percent(typeRow.minutes),
                   },
                 })}{' '}
-                ·{' '}
-                {typeRow.withoutSp === typeRow.tasks
-                  ? messages.table.noSp
-                  : format.sp(typeRow.storyPoints)}{' '}
-                · {format.plural(messages.byType.tasks, typeRow.tasks)}
-                {typeRow.withoutSp > 0 && typeRow.withoutSp < typeRow.tasks && (
+                · {storyPointsText} ·{' '}
+                {format.plural(messages.byType.tasks, typeRow.tasks)}
+                {hasSomeWithoutSp && (
                   <>
                     {' '}
                     (

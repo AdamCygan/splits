@@ -97,7 +97,14 @@ export function noteSnippet({ note, words }: NoteSnippetProps) {
   const start = Math.max(0, at - 40)
   const end = Math.min(text.length, at + 80)
 
-  return `${start > 0 ? '…' : ''}${text.slice(start, end).trim()}${end < text.length ? '…' : ''}`
+  const hasStart = start > 0
+
+  const leadingEllipsis = hasStart ? '…' : ''
+  const isCutAtEnd = end < text.length
+
+  const trailingEllipsis = isCutAtEnd ? '…' : ''
+
+  return `${leadingEllipsis}${text.slice(start, end).trim()}${trailingEllipsis}`
 }
 
 export interface RankSearchResultsProps {
@@ -141,25 +148,38 @@ export function rankSearchResults({
     }
 
     const inTitle = words.every((word) => title.includes(word))
-    const inHead = words.every(
-      (word) => title.includes(word) || link.includes(word),
-    )
+    const inHead = words.every((word) => {
+      const isWordInTitleOrWordInLink =
+        title.includes(word) || link.includes(word)
+
+      return isWordInTitleOrWordInLink
+    })
     // Fragment z najświeższej sesji, której notatka zawiera któreś słowo.
     const withNote = [...task.sessions]
-      .sort((left, right) =>
-        isLaterSession({ entry: left, otherEntry: right }) ? -1 : 1,
-      )
+      .sort((left, right) => {
+        const isLeftLater = isLaterSession({ entry: left, otherEntry: right })
+
+        const order = isLeftLater ? -1 : 1
+
+        return order
+      })
       .map(notesOf)
       .find((text) =>
         words.some((word) => text.toLocaleLowerCase().includes(word)),
       )
 
+    const score = inTitle ? 3 : inHead ? 2 : 1
+    const noInHeadAndHasWithNote = !inHead && withNote
+
+    const snippet = noInHeadAndHasWithNote
+      ? noteSnippet({ note: withNote, words })
+      : null
+
     scored.push({
-      score: inTitle ? 3 : inHead ? 2 : 1,
+      score,
       result: {
         ...toSearchResult(task),
-        snippet:
-          !inHead && withNote ? noteSnippet({ note: withNote, words }) : null,
+        snippet,
       },
     })
   }

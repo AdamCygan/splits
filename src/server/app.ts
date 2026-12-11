@@ -64,7 +64,11 @@ function detectLocale({ cookie, header }: DetectLocaleProps): Locale {
     return cookie
   }
 
-  return header?.toLowerCase().startsWith('pl') ? Locale.Pl : Locale.En
+  const toLowerCaseStartsWithPl = header?.toLowerCase().startsWith('pl')
+
+  const headerLocale = toLowerCaseStartsWithPl ? Locale.Pl : Locale.En
+
+  return headerLocale
 }
 
 /**
@@ -200,14 +204,16 @@ const protectedRoutes = {
   '/admin': adminRoutes,
 } as const
 
-api.get('/meta', (context) =>
-  context.json({
+api.get('/meta', (context) => {
+  const environment = serverEnv.isProduction ? 'Production' : 'Development'
+
+  return context.json({
     name: site.name,
     version: VERSION,
-    environment: serverEnv.isProduction ? 'Production' : 'Development',
+    environment,
     serverTime: new Date().toISOString(),
-  }),
-)
+  })
+})
 api.get('/health', async (context) => {
   await database.execute('select 1')
 
@@ -278,15 +284,19 @@ api.notFound(async (context) => {
 api.onError(async (error, context) => {
   const locale = localeOf({ localeContext: context })
   const traceId = context.get('traceId')
-  const known = error instanceof ApiError ? error : fromDatabaseError({ error })
+  const isErrorApiError = error instanceof ApiError
+
+  const known = isErrorApiError ? error : fromDatabaseError({ error })
+  const isStripeInPath = context.req.path.includes('/stripe/')
+
+  const webhookTags = isStripeInPath ? { area: 'stripe-webhook' } : {}
+
   const where = {
     traceId,
     method: context.req.method,
     path: context.req.path,
     userId: context.get('userId') as string | undefined,
-    tags: (context.req.path.includes('/stripe/')
-      ? { area: 'stripe-webhook' }
-      : {}) as Record<string, string>,
+    tags: webhookTags as Record<string, string>,
   }
   if (known) {
     // Znane błędy po stronie serwera (np. Stripe niedostępny) też chcemy widzieć, jako ostrzeżenia.
@@ -302,13 +312,15 @@ api.onError(async (error, context) => {
       })
     }
 
+    const fields = known.field ? [known.field] : []
+
     return respond({
       context,
       body: problem({
         locale,
         reason: known.reason,
         code: known.code,
-        fields: known.field ? [known.field] : [],
+        fields: fields,
         traceId,
       }),
     })

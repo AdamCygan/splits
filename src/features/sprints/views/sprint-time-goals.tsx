@@ -42,10 +42,19 @@ export function TimeGoalsField({
 
   const update = ({ key, patch }: UpdateProps) =>
     onChange(
-      rows.map((goalDraft) =>
-        goalDraft.key === key ? { ...goalDraft, ...patch } : goalDraft,
-      ),
+      rows.map((goalDraft) => {
+        const isEditedGoal = goalDraft.key === key
+
+        const updatedGoalDraft = isEditedGoal
+          ? { ...goalDraft, ...patch }
+          : goalDraft
+
+        return updatedGoalDraft
+      }),
     )
+
+  const hasRows = rows.length > 0
+  const hasFreeTypes = free.length > 0
 
   return (
     <fieldset className="space-y-3">
@@ -53,19 +62,27 @@ export function TimeGoalsField({
       <p id={`${id}-hint`} className="text-sm text-ink-soft">
         {messages.hint}
       </p>
-      {rows.length > 0 && (
+      {hasRows && (
         <ul className="space-y-2.5">
           {rows.map((row, index) => {
             const type = types.find(
               (workType) => workType.id === row.taskTypeId,
             )
             const minutes = parseDuration({ raw: row.time })
-            const timeError = showErrors && !minutes ? messages.timeError : null
-            const typeError =
-              showErrors && !row.taskTypeId ? messages.typeError : null
+            const showErrorsAndNoMinutes = showErrors && !minutes
+
+            const timeError = showErrorsAndNoMinutes ? messages.timeError : null
+            const showErrorsAndNoTaskTypeId = showErrors && !row.taskTypeId
+
+            const typeError = showErrorsAndNoTaskTypeId
+              ? messages.typeError
+              : null
             const name =
               type?.name ??
               fmt({ template: messages.row, variables: { n: index + 1 } })
+
+            const selectAriaInvalid = typeError ? true : undefined
+            const inputAriaInvalid = timeError ? true : undefined
 
             return (
               <li key={row.key} className="flex flex-wrap items-start gap-2">
@@ -75,7 +92,7 @@ export function TimeGoalsField({
                       template: messages.typeLabel,
                       variables: { n: index + 1 },
                     })}
-                    aria-invalid={typeError ? true : undefined}
+                    aria-invalid={selectAriaInvalid}
                     value={row.taskTypeId}
                     onChange={(event) =>
                       update({
@@ -86,11 +103,13 @@ export function TimeGoalsField({
                   >
                     <option value="">{messages.pickType}</option>
                     {types
-                      .filter(
-                        (workType) =>
+                      .filter((workType) => {
+                        const isSelectable =
                           workType.id === row.taskTypeId ||
-                          free.some((freeType) => freeType.id === workType.id),
-                      )
+                          free.some((freeType) => freeType.id === workType.id)
+
+                        return isSelectable
+                      })
                       .map((workType) => (
                         <option key={workType.id} value={workType.id}>
                           {workType.name}
@@ -107,7 +126,7 @@ export function TimeGoalsField({
                       template: messages.timeLabel,
                       variables: { name },
                     })}
-                    aria-invalid={timeError ? true : undefined}
+                    aria-invalid={inputAriaInvalid}
                     aria-describedby={`${id}-hint`}
                     inputMode="text"
                     placeholder="6h"
@@ -151,7 +170,7 @@ export function TimeGoalsField({
           })}
         </ul>
       )}
-      {free.length > 0 && (
+      {hasFreeTypes && (
         <Button
           type="button"
           variant="outline"

@@ -16,42 +16,44 @@ export function TaskNotes({ viewModel }: TaskNotesProps) {
   const format = useFormat()
   const notes = taskNotes({ sessions: viewModel.sessions })
 
-  return (
-    <Panel title={messages.title}>
-      {notes.length === 0 ? (
-        <p className="text-sm text-ink-soft">{messages.empty}</p>
-      ) : (
-        <ol className="space-y-3">
-          {notes.map((taskNote) => (
-            <li key={taskNote.id} className="text-sm">
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-soft tabular-nums">
-                <span>{format.day(taskNote.date)}</span>
-                {/* Godziny sesji, w której powstała notatka. */}
-                <span>
-                  {format.session(
-                    taskNote.start,
-                    taskNote.end,
-                    taskNote.minutes,
-                  )}
-                </span>
-                {taskNote.kind !== TaskNoteKind.Note && (
-                  <Badge tone="muted">{messages[taskNote.kind]}</Badge>
-                )}
-              </p>
-              {taskNote.kind === TaskNoteKind.Note ? (
-                <CheckableNote
-                  className="mt-0.5"
-                  text={taskNote.text}
-                  headingLevel={3}
-                  onSave={(note) => viewModel.saveNote(taskNote.entryId, note)}
-                />
-              ) : (
-                <p className="mt-0.5 whitespace-pre-line">{taskNote.text}</p>
-              )}
-            </li>
-          ))}
-        </ol>
-      )}
-    </Panel>
+  const noNotes = notes.length === 0
+
+  const notesView = noNotes ? (
+    <p className="text-sm text-ink-soft">{messages.empty}</p>
+  ) : (
+    <ol className="space-y-3">
+      {notes.map((taskNote) => {
+        const kind = taskNote.kind
+        const isNotNote = kind !== TaskNoteKind.Note
+        const isNote = kind === TaskNoteKind.Note
+
+        const noteView = isNote ? (
+          <CheckableNote
+            className="mt-0.5"
+            text={taskNote.text}
+            headingLevel={3}
+            onSave={(note) => viewModel.saveNote(taskNote.entryId, note)}
+          />
+        ) : (
+          <p className="mt-0.5 whitespace-pre-line">{taskNote.text}</p>
+        )
+
+        return (
+          <li key={taskNote.id} className="text-sm">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-soft tabular-nums">
+              <span>{format.day(taskNote.date)}</span>
+              {/* Godziny sesji, w której powstała notatka. */}
+              <span>
+                {format.session(taskNote.start, taskNote.end, taskNote.minutes)}
+              </span>
+              {isNotNote && <Badge tone="muted">{messages[kind]}</Badge>}
+            </p>
+            {noteView}
+          </li>
+        )
+      })}
+    </ol>
   )
+
+  return <Panel title={messages.title}>{notesView}</Panel>
 }

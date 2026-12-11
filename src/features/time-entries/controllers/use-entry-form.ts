@@ -106,11 +106,13 @@ export function useEntryFormViewModel({
   const timerAllowed = workDate === todayIn({ timeZone })
   const editing = entry !== null
 
-  const [draft, setDraft] = useState<Draft>(() =>
-    copyOf
+  const [draft, setDraft] = useState<Draft>(() => {
+    const startingDraft = copyOf
       ? copyDraft({ source: copyOf })
-      : initialDraft({ entry, type: types[0] }),
-  )
+      : initialDraft({ entry, type: types[0] })
+
+    return startingDraft
+  })
   const [submitted, setSubmitted] = useState(false)
   const [customFor, setCustomFor] = useState<TaskType | null>(null)
   const titleRef = useRef<HTMLInputElement>(null)
@@ -154,8 +156,13 @@ export function useEntryFormViewModel({
     types.find((archivable) => archivable.id === draft.taskTypeId) ?? types[0]
 
   const save = useDataMutation({
-    callback: (input: TimeEntryInput): R<SavedEntry> =>
-      entry ? entriesApi.update(entry.id, input) : entriesApi.create(input),
+    callback: (input: TimeEntryInput): R<SavedEntry> => {
+      const request = entry
+        ? entriesApi.update(entry.id, input)
+        : entriesApi.create(input)
+
+      return request
+    },
     options: {
       invalidate: [entryKeys.all],
       success: (saved) => {
@@ -186,10 +193,12 @@ export function useEntryFormViewModel({
 
         const interrupted = saved.interrupted ?? null
         if (interrupted) {
+          const interruptedTemplate = interrupted.resumed
+            ? messages.form.savedPausing
+            : messages.form.savedPaused
+
           return fmt({
-            template: interrupted.resumed
-              ? messages.form.savedPausing
-              : messages.form.savedPaused,
+            template: interruptedTemplate,
             variables: {
               name: interrupted.title,
               from: format.time(interrupted.from),
@@ -198,7 +207,11 @@ export function useEntryFormViewModel({
           })
         }
 
-        return copyOf ? messages.form.duplicated : messages.form.saved
+        const savedLabel = copyOf
+          ? messages.form.duplicated
+          : messages.form.saved
+
+        return savedLabel
       },
       onSuccess: (saved) => {
         onSaved?.(saved)
@@ -248,8 +261,11 @@ export function useEntryFormViewModel({
         spRequirement: type.storyPointsRequirement,
       })
     : null
-  const issues: Array<EntryIssue> =
-    type && input ? validateEntry({ input, type }) : []
+  const hasTypeAndHasInput = type && input
+
+  const issues: Array<EntryIssue> = hasTypeAndHasInput
+    ? validateEntry({ input, type })
+    : []
   const startsInFuture =
     draft.mode === TimerMode.Timer &&
     !issues.some((entryIssue) => entryIssue.field === EntryField.Time) &&
@@ -259,7 +275,9 @@ export function useEntryFormViewModel({
   }
 
   const minutes = draftMinutes({ draft })
-  const chosenSp = draft.storyPoints === '' ? null : Number(draft.storyPoints)
+  const isEmpty = draft.storyPoints === ''
+
+  const chosenSp = isEmpty ? null : Number(draft.storyPoints)
   const startsTimer = draft.mode === TimerMode.Timer && !editing
 
   interface MessageForProps {
@@ -289,14 +307,16 @@ export function useEntryFormViewModel({
   }
 
   const fieldId = (field: string) => `${userId}-${field}`
+
   /** aria-describedby: błąd pola i (opcjonalnie) jego podpowiedź. */
-  const describedBy = (field: EntryField, hint?: boolean) =>
-    [
-      issueText(field) ? `${fieldId(field)}-error` : null,
-      hint ? `${fieldId(field)}-hint` : null,
-    ]
-      .filter(Boolean)
-      .join(' ') || undefined
+  const describedBy = (field: EntryField, hint?: boolean) => {
+    const hasIssue = issueText(field)
+
+    const errorId = hasIssue ? `${fieldId(field)}-error` : null
+    const hintItem = hint ? `${fieldId(field)}-hint` : null
+
+    return [errorId, hintItem].filter(Boolean).join(' ') || undefined
+  }
 
   const update = (patch: Partial<Draft>) =>
     setDraft((currentDraft) => ({ ...currentDraft, ...patch }))

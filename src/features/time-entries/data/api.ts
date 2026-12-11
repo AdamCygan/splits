@@ -95,15 +95,20 @@ export const entriesApi: EntriesApi = {
       path: `/time-entries/${id}`,
       schema: emptyResponse,
     }),
-  forTask: (ref) =>
-    get({
+  forTask: (ref) => {
+    const optionalLink: Record<string, string> = ref.link
+      ? { link: ref.link }
+      : {}
+
+    return get({
       path: `/time-entries/by-task?${new URLSearchParams({
         taskTypeId: ref.taskTypeId,
         title: ref.title,
-        ...(ref.link ? { link: ref.link } : {}),
+        ...optionalLink,
       }).toString()}`,
       schema: z.array(timeEntrySchema),
-    }),
+    })
+  },
   updateTask: (ref, input) =>
     send({
       method: HttpMethod.PUT,

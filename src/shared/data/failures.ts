@@ -30,7 +30,9 @@ const handledElsewhere: Partial<Record<ErrorCode, FailureCheck>> = {
 function isHandledElsewhere({ failure }: IsHandledElsewhereProps) {
   const check = handledElsewhere[failure.code]
 
-  return check ? check({ failure }) : false
+  const isHandled = check ? check({ failure }) : false
+
+  return isHandled
 }
 
 /**

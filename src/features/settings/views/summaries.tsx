@@ -91,8 +91,29 @@ function TemplateEditor({ settings }: TemplateEditorProps) {
     }
 
     // Szablon równy domyślnemu zapisujemy jako null: zmieni się razem z językiem.
-    save.mutate(value.trim() === fallback ? null : value)
+    const isDefaultTemplate = value.trim() === fallback
+
+    const variables = isDefaultTemplate ? null : value
+
+    save.mutate(variables)
   }
+
+  const showsTooLong = submitted && tooLong
+
+  const textareaAriaInvalid = showsTooLong ? true : undefined
+  const paragraphClassName = showsTooLong
+    ? 'mt-1.5 text-sm text-destructive'
+    : 'mt-1.5 text-sm text-ink-soft'
+  const hintText = showsTooLong
+    ? messages.tooLong
+    : unknown.length
+      ? fmt({
+          template: messages.unknown,
+          variables: {
+            names: unknown.map((placeholder) => `{${placeholder}}`).join(', '),
+          },
+        })
+      : `${value.length}/${SUMMARY_TEMPLATE_MAX}`
 
   return (
     <form noValidate onSubmit={onSubmit} className="space-y-6">
@@ -140,31 +161,13 @@ function TemplateEditor({ settings }: TemplateEditorProps) {
           rows={7}
           spellCheck
           className="mt-2 font-mono text-sm leading-relaxed"
-          aria-invalid={submitted && tooLong ? true : undefined}
+          aria-invalid={textareaAriaInvalid}
           aria-describedby="summary-template-status"
           value={value}
           onChange={(event) => setValue(event.target.value)}
         />
-        <p
-          id="summary-template-status"
-          className={
-            submitted && tooLong
-              ? 'mt-1.5 text-sm text-destructive'
-              : 'mt-1.5 text-sm text-ink-soft'
-          }
-        >
-          {submitted && tooLong
-            ? messages.tooLong
-            : unknown.length
-              ? fmt({
-                  template: messages.unknown,
-                  variables: {
-                    names: unknown
-                      .map((placeholder) => `{${placeholder}}`)
-                      .join(', '),
-                  },
-                })
-              : `${value.length}/${SUMMARY_TEMPLATE_MAX}`}
+        <p id="summary-template-status" className={paragraphClassName}>
+          {hintText}
         </p>
       </SettingsCard>
 

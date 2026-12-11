@@ -16,72 +16,74 @@ export function VideoSection() {
   const { src: videoSource, poster, captions } = promoVideoFiles({ locale })
   const sizes = '(min-width: 1152px) 1104px, 100vw'
 
+  const playingView = playing ? (
+    <video
+      className="size-full"
+      src={videoSource}
+      poster={poster.webp}
+      controls
+      autoPlay
+      playsInline
+      muted={!promoVideoMeta.hasVoice}
+      onEnded={() =>
+        track({ event: 'promo_video_completed', properties: { locale } })
+      }
+      aria-label={messages.name}
+      aria-describedby="video-transcript"
+    >
+      <track
+        kind="captions"
+        src={captions}
+        srcLang={locale}
+        label={messages.captionsLabel}
+        default
+      />
+    </video>
+  ) : (
+    <button
+      type="button"
+      onClick={() => {
+        setPlaying(true)
+        track({ event: 'promo_video_played', properties: { locale } })
+      }}
+      className="group relative block size-full cursor-pointer"
+    >
+      <picture>
+        <source
+          type="image/avif"
+          srcSet={`${poster.avifSmall} 640w, ${poster.avifMedium} 800w, ${poster.avif} 1280w`}
+          sizes={sizes}
+        />
+        <img
+          src={poster.webp}
+          srcSet={`${poster.webpSmall} 640w, ${poster.webpMedium} 800w, ${poster.webp} 1280w`}
+          sizes={sizes}
+          width={poster.width}
+          height={poster.height}
+          loading="lazy"
+          decoding="async"
+          alt=""
+          className="size-full object-cover"
+        />
+      </picture>
+      <span className="absolute bottom-3 left-3 inline-flex items-center gap-2.5 rounded-full bg-[var(--ink-fixed)] py-1.5 pr-4 pl-1.5 text-sm font-medium text-white shadow-lg sm:bottom-7 sm:left-7 sm:gap-3 sm:py-2 sm:pr-5 sm:pl-2 sm:text-base">
+        <span className="grid size-8 place-items-center rounded-full bg-white text-[var(--ink-fixed)] transition-transform group-hover:scale-105 sm:size-10">
+          <Play
+            aria-hidden
+            className="size-4 translate-x-px"
+            fill="currentColor"
+          />
+        </span>
+        {messages.play}
+        <span className="sr-only">{messages.playSuffix}</span>
+      </span>
+    </button>
+  )
+
   return (
     <div className="space-y-4">
       <div className="relative aspect-video overflow-hidden rounded-2xl border border-line bg-[var(--ink-fixed)] shadow-[0_24px_60px_-28px_rgba(20,22,43,0.35)]">
-        {playing ? (
-          <video
-            className="size-full"
-            src={videoSource}
-            poster={poster.webp}
-            controls
-            autoPlay
-            playsInline
-            muted={!promoVideoMeta.hasVoice}
-            onEnded={() =>
-              track({ event: 'promo_video_completed', properties: { locale } })
-            }
-            aria-label={messages.name}
-            aria-describedby="video-transcript"
-          >
-            <track
-              kind="captions"
-              src={captions}
-              srcLang={locale}
-              label={messages.captionsLabel}
-              default
-            />
-          </video>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setPlaying(true)
-              track({ event: 'promo_video_played', properties: { locale } })
-            }}
-            className="group relative block size-full cursor-pointer"
-          >
-            <picture>
-              <source
-                type="image/avif"
-                srcSet={`${poster.avifSmall} 640w, ${poster.avifMedium} 800w, ${poster.avif} 1280w`}
-                sizes={sizes}
-              />
-              <img
-                src={poster.webp}
-                srcSet={`${poster.webpSmall} 640w, ${poster.webpMedium} 800w, ${poster.webp} 1280w`}
-                sizes={sizes}
-                width={poster.width}
-                height={poster.height}
-                loading="lazy"
-                decoding="async"
-                alt=""
-                className="size-full object-cover"
-              />
-            </picture>
-            <span className="absolute bottom-3 left-3 inline-flex items-center gap-2.5 rounded-full bg-[var(--ink-fixed)] py-1.5 pr-4 pl-1.5 text-sm font-medium text-white shadow-lg sm:bottom-7 sm:left-7 sm:gap-3 sm:py-2 sm:pr-5 sm:pl-2 sm:text-base">
-              <span className="grid size-8 place-items-center rounded-full bg-white text-[var(--ink-fixed)] transition-transform group-hover:scale-105 sm:size-10">
-                <Play
-                  aria-hidden
-                  className="size-4 translate-x-px"
-                  fill="currentColor"
-                />
-              </span>
-              {messages.play}
-              <span className="sr-only">{messages.playSuffix}</span>
-            </span>
-          </button>
-        )}
+        {playingView}
       </div>
       <details className="text-sm text-ink-soft">
         <summary className="w-fit cursor-pointer rounded-md font-medium text-ink">

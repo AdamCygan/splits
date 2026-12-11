@@ -72,18 +72,23 @@ export function useRegister({ next, interval }: RegisterOptions) {
       }
 
       startSession({ auth: result.value })
+      const isCheckoutNext = next === RegisterNext.Checkout
+
+      const plan = isCheckoutNext ? `pro_${interval}` : PlanCode.Free
+
       track({
         event: 'signup_completed',
         properties: {
-          plan:
-            next === RegisterNext.Checkout ? `pro_${interval}` : PlanCode.Free,
+          plan,
           locale,
         },
       })
       // Wybrany na cenniku Pro: po założeniu konta od razu koszyk.
-      await (next === RegisterNext.Checkout
+      const nextPage = isCheckoutNext
         ? navigate({ to: '/app/checkout', search: { interval } })
-        : navigate({ to: '/app/settings' }))
+        : navigate({ to: '/app/settings' })
+
+      await nextPage
     },
   })
 

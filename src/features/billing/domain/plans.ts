@@ -90,7 +90,9 @@ export interface RenewalDateProps {
 
 /** Dzień, w którym kończy się okres opłacony dziś. */
 export function renewalDate({ interval, from = new Date() }: RenewalDateProps) {
-  const months = interval === BillingInterval.Year ? 12 : 1
+  const isYear = interval === BillingInterval.Year
+
+  const months = isYear ? 12 : 1
   const date = new Date(from)
   const day = date.getDate()
 
@@ -110,10 +112,14 @@ export interface FormatPriceProps {
 }
 
 export function formatPrice({ amount, tag }: FormatPriceProps) {
+  const amountIsInteger = Number.isInteger(amount)
+
+  const maximumFractionDigits = amountIsInteger ? 0 : 2
+
   return new Intl.NumberFormat(tag, {
     style: 'currency',
     currency: 'USD',
-    maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits,
   }).format(amount)
 }
 
@@ -154,3 +160,9 @@ export const freeUsage = ({ counts }: FreeUsageProps): Array<FreeUsageRow> =>
     limit: FREE_LIMITS[key],
     full: counts[key] >= FREE_LIMITS[key],
   }))
+
+/** Parametry strony rejestracji: plan Pro wybrany na stronie cennika. */
+export interface RegisterSearch {
+  plan?: PlanCode.Pro
+  interval?: BillingInterval
+}

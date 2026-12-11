@@ -52,9 +52,11 @@ export function useTodayViewModel({
 
   // Plan Free: dopisywanie wpisów z ostatnich 30 dni (tyle historii obejmuje Free).
   const limited = !hasProAccess({ user })
+  const historyDays = limited ? FREE_LIMITS.historyDays : null
+
   const minDate = historyStart({
     today,
-    historyDays: limited ? FREE_LIMITS.historyDays : null,
+    historyDays,
   })
   const workDate = clampWorkDate({ date, today, minDate })
   const isToday = workDate === today
@@ -97,15 +99,21 @@ export function useTodayViewModel({
     options: Intl.DateTimeFormatOptions
   }
 
-  const dateText = ({ options }: DateTextProps) =>
-    new Intl.DateTimeFormat(tag, {
+  const dateText = ({ options }: DateTextProps) => {
+    const year = sameYear ? undefined : 'numeric'
+
+    return new Intl.DateTimeFormat(tag, {
       ...options,
-      year: sameYear ? undefined : 'numeric',
+      year,
       timeZone: 'UTC',
     }).format(day)
+  }
+
+  const isYesterday = workDate === addDays({ value: today, days: -1 })
+
   const heading = isToday
     ? messages.pageTitle
-    : workDate === addDays({ value: today, days: -1 })
+    : isYesterday
       ? messages.day.yesterday
       : new Intl.DateTimeFormat(tag, {
           weekday: 'long',

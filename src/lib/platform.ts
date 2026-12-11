@@ -9,4 +9,10 @@ export function isApplePlatform() {
 }
 
 /** Nazwa klawisza modyfikatora do podpisów skrótów: „⌘” na Apple, „Ctrl” gdzie indziej. */
-export const modifierKey = () => (isApplePlatform() ? '⌘' : 'Ctrl')
+export const modifierKey = () => {
+  const isApple = isApplePlatform()
+
+  const platformKey = isApple ? '⌘' : 'Ctrl'
+
+  return platformKey
+}

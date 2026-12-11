@@ -64,15 +64,23 @@ export function TemplateSettings() {
   /** „pn 10:00, wt–pt 9:30” */
   const describeSchedule = ({ schedule }: DescribeScheduleProps) =>
     scheduleRuns({ schedule, weekStartsOn })
-      .map(
-        (scheduleRun) =>
-          `${shortDays[scheduleRun.from]}${scheduleRun.to !== scheduleRun.from ? `–${shortDays[scheduleRun.to]}` : ''} ${format.time(scheduleRun.time)}`,
-      )
+      .map((scheduleRun) => {
+        const isDayRange = scheduleRun.to !== scheduleRun.from
+
+        const rangeEnd = isDayRange ? `–${shortDays[scheduleRun.to]}` : ''
+
+        return `${shortDays[scheduleRun.from]}${rangeEnd} ${format.time(scheduleRun.time)}`
+      })
       .join(', ')
 
   const { reorder, remove, atLimit } = useTemplates({
     onRemoved: () => setDeleting(null),
   })
+
+  const buttonAriaDescribedby = atLimit ? 'template-limit' : undefined
+  const isNewEditing = editing === 'new'
+
+  const templateDialogTemplate = isNewEditing ? null : editing
 
   return (
     <div>
@@ -84,7 +92,7 @@ export function TemplateSettings() {
           <Button
             onClick={() => setEditing('new')}
             disabled={atLimit}
-            aria-describedby={atLimit ? 'template-limit' : undefined}
+            aria-describedby={buttonAriaDescribedby}
           >
             <Plus aria-hidden className="size-4" />
             {messages.add}
@@ -95,8 +103,10 @@ export function TemplateSettings() {
           <PlanLimit id="template-limit">{limits.templates}</PlanLimit>
         )}
         <QueryView query={templatesQuery}>
-          {(templates) =>
-            templates.length === 0 ? (
+          {(templates) => {
+            const noTemplates = templates.length === 0
+
+            const templatesView = noTemplates ? (
               <p className="text-ink-soft">{messages.empty}</p>
             ) : (
               <ol className="divide-y divide-line">
@@ -110,6 +120,28 @@ export function TemplateSettings() {
                   const duration = template.defaultDurationMinutes
                     ? format.minutes(template.defaultDurationMinutes)
                     : '—'
+
+                  const templateStoryPoints = template.storyPoints
+                  const hasStoryPoints = templateStoryPoints !== null
+                  const hasSchedule = template.schedule.length > 0
+
+                  const hotkeyView = template.hotkey ? (
+                    <Kbd variant="key">
+                      {fmt({
+                        template: messages.shortcut,
+                        variables: { n: template.hotkey },
+                      })}
+                    </Kbd>
+                  ) : (
+                    <span className="text-xs text-ink-soft">
+                      {messages.noShortcut}
+                    </span>
+                  )
+                  const askProjectView = template.askProject ? (
+                    <>, {messages.anyProject}</>
+                  ) : (
+                    project && <>, {project.name}</>
+                  )
 
                   return (
                     <li
@@ -139,20 +171,7 @@ export function TemplateSettings() {
                         }}
                       />
                       <div className="flex min-w-0 items-center gap-3">
-                        <span className="w-16 shrink-0">
-                          {template.hotkey ? (
-                            <Kbd variant="key">
-                              {fmt({
-                                template: messages.shortcut,
-                                variables: { n: template.hotkey },
-                              })}
-                            </Kbd>
-                          ) : (
-                            <span className="text-xs text-ink-soft">
-                              {messages.noShortcut}
-                            </span>
-                          )}
-                        </span>
+                        <span className="w-16 shrink-0">{hotkeyView}</span>
                         {type && (
                           <ColorDot color={type.color} className="shrink-0" />
                         )}
@@ -166,17 +185,12 @@ export function TemplateSettings() {
                                 duration,
                               },
                             })}
-                            {template.storyPoints !== null && (
-                              <>, {format.sp(template.storyPoints)}</>
+                            {hasStoryPoints && (
+                              <>, {format.sp(templateStoryPoints)}</>
                             )}
-                            {template.askProject ? (
-                              <>, {messages.anyProject}</>
-                            ) : (
-                              project && <>, {project.name}</>
-                            )}
-                            , “{template.title}”
+                            {askProjectView}, “{template.title}”
                           </p>
-                          {template.schedule.length > 0 && (
+                          {hasSchedule && (
                             <p className="text-sm text-ink-soft">
                               {fmt({
                                 template: messages.schedule.summary,
@@ -215,13 +229,15 @@ export function TemplateSettings() {
                 })}
               </ol>
             )
-          }
+
+            return templatesView
+          }}
         </QueryView>
       </SettingsCard>
 
       {editing && (
         <TemplateDialog
-          template={editing === 'new' ? null : editing}
+          template={templateDialogTemplate}
           onClose={() => setEditing(null)}
         />
       )}
@@ -265,13 +281,15 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
     (otherTemplate) => otherTemplate.id !== template?.id,
   )
 
+  const projectId = template?.askProject ? ANY : (template?.projectId ?? '')
+
   const [draft, setDraft] = useState({
     label: template?.label ?? '',
     taskTypeId: template?.taskTypeId ?? types[0]?.id ?? '',
     title: template?.title ?? '',
     duration: template?.defaultDurationMinutes?.toString() ?? '',
     storyPoints: template?.storyPoints?.toString() ?? '',
-    projectId: template?.askProject ? ANY : (template?.projectId ?? ''),
+    projectId,
     hotkey: template?.hotkey?.toString() ?? '',
   })
   const [schedule, setSchedule] = useState(() =>
@@ -282,32 +300,39 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
 
   const save = useSaveTemplate({ template, onSaved: onClose })
 
-  const duration = draft.duration.trim() === '' ? null : Number(draft.duration)
+  const isEmpty = draft.duration.trim() === ''
+
+  const duration = isEmpty ? null : Number(draft.duration)
+  const isLabelValid =
+    draft.label.trim() && draft.label.length <= LIMITS.templateLabel
+
+  const label = isLabelValid ? null : messages.labelError
+  const isTitleValid =
+    draft.title.trim() && draft.title.length <= LIMITS.templateTitle
+
+  const title = isTitleValid ? null : messages.titleError
+  const isDurationValid =
+    duration === null ||
+    (Number.isInteger(duration) &&
+      duration >= LIMITS.templateDuration.min &&
+      duration <= LIMITS.templateDuration.max)
+
+  const durationError = isDurationValid ? null : messages.durationError
+
   const errors = {
-    label:
-      draft.label.trim() && draft.label.length <= LIMITS.templateLabel
-        ? null
-        : messages.labelError,
-    title:
-      draft.title.trim() && draft.title.length <= LIMITS.templateTitle
-        ? null
-        : messages.titleError,
-    duration:
-      duration === null ||
-      (Number.isInteger(duration) &&
-        duration >= LIMITS.templateDuration.min &&
-        duration <= LIMITS.templateDuration.max)
-        ? null
-        : messages.durationError,
+    label,
+    title,
+    duration: durationError,
   }
   const scheduleIssues = scheduleErrors({
     draft: schedule,
     scheduleErrorMessages: messages.schedule,
   })
-  const durationMissing =
-    schedule.enabled && duration === null
-      ? messages.schedule.durationNeeded
-      : null
+  const hasEnabledAndNoDuration = schedule.enabled && duration === null
+
+  const durationMissing = hasEnabledAndNoDuration
+    ? messages.schedule.durationNeeded
+    : null
   const invalid =
     Object.values(errors).some(Boolean) ||
     !draft.taskTypeId ||
@@ -323,7 +348,11 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
     error: string | null
   }
 
-  const show = ({ error }: ShowProps) => (submitted ? error : null)
+  const show = ({ error }: ShowProps) => {
+    const visibleError = submitted ? error : null
+
+    return visibleError
+  }
 
   const onSubmit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
@@ -333,34 +362,58 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
       return
     }
 
+    const skipsStoryPoints =
+      draft.storyPoints === '' ||
+      selectedType?.storyPointsRequirement === FieldRequirement.Hidden
+
+    const storyPoints = skipsStoryPoints ? null : Number(draft.storyPoints)
+    const asksProject = draft.projectId === ANY
+
+    const savedProjectId = asksProject ? null : draft.projectId || null
+    const noHotkey = draft.hotkey === ''
+
+    const hotkey = noHotkey ? null : Number(draft.hotkey)
+
     save.mutate({
       label: draft.label.trim(),
       taskTypeId: draft.taskTypeId,
       title: draft.title.trim(),
       defaultDurationMinutes: duration,
-      storyPoints:
-        draft.storyPoints === '' ||
-        selectedType?.storyPointsRequirement === FieldRequirement.Hidden
-          ? null
-          : Number(draft.storyPoints),
-      projectId: draft.projectId === ANY ? null : draft.projectId || null,
+      storyPoints,
+      projectId: savedProjectId,
       askProject: draft.projectId === ANY,
-      hotkey: draft.hotkey === '' ? null : Number(draft.hotkey),
+      hotkey,
       schedule: scheduleFromDraft({ draft: schedule }),
     })
   }
 
+  const dialogContentTitle = template
+    ? fmt({
+        template: messages.dialog.editTitle,
+        variables: { name: template.label },
+      })
+    : messages.dialog.addTitle
+  const pendingText = save.isPending
+    ? app.actions.saving
+    : template
+      ? app.actions.save
+      : messages.add
+  const asksForProject = draft.projectId === ANY
+
+  const fieldHint = asksForProject ? messages.fields.anyProjectHint : undefined
+  const fieldError = submitted
+    ? mutationFieldError({ error: save.error, field: 'hotkey' })
+    : null
+  const scheduleFieldsErrors = submitted ? scheduleIssues : null
+  const scheduleFieldsDurationMissing = submitted ? durationMissing : null
+
+  const isNotHiddenStoryPointsRequirement =
+    selectedType?.storyPointsRequirement !== FieldRequirement.Hidden
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        title={
-          template
-            ? fmt({
-                template: messages.dialog.editTitle,
-                variables: { name: template.label },
-              })
-            : messages.dialog.addTitle
-        }
+        title={dialogContentTitle}
         description={messages.dialog.description}
         closeLabel={app.actions.close}
         footer={
@@ -374,11 +427,7 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
               disabled={save.isPending}
               aria-busy={save.isPending}
             >
-              {save.isPending
-                ? app.actions.saving
-                : template
-                  ? app.actions.save
-                  : messages.add}
+              {pendingText}
             </Button>
           </>
         }
@@ -461,73 +510,69 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
                 />
               )}
             </Field>
-            {selectedType?.storyPointsRequirement !==
-              FieldRequirement.Hidden && (
+            {isNotHiddenStoryPointsRequirement && (
               <Field label={messages.fields.sp}>
-                {(fieldProps) => (
+                {(fieldProps) => {
+                  const defaultStoryPoints = selectedType?.defaultStoryPoints
+                  const hasDefaultStoryPoints = defaultStoryPoints != null
+
+                  const storyPointsLabel = hasDefaultStoryPoints
+                    ? format.sp(defaultStoryPoints)
+                    : messages.fields.spNone
+
+                  return (
+                    <Select
+                      {...fieldProps}
+                      value={draft.storyPoints}
+                      onChange={(event) =>
+                        setDraft({ ...draft, storyPoints: event.target.value })
+                      }
+                    >
+                      <option value="">
+                        {fmt({
+                          template: messages.fields.spDefault,
+                          variables: {
+                            sp: storyPointsLabel,
+                          },
+                        })}
+                      </option>
+                      {scale.map((step) => (
+                        <option key={step.points} value={step.points}>
+                          {format.sp(step.points)}
+                        </option>
+                      ))}
+                    </Select>
+                  )
+                }}
+              </Field>
+            )}
+            <Field label={messages.fields.project} hint={fieldHint}>
+              {(fieldProps) => {
+                const showsProjectChoice =
+                  projects.length > 1 || draft.projectId === ANY
+
+                return (
                   <Select
                     {...fieldProps}
-                    value={draft.storyPoints}
+                    value={draft.projectId}
                     onChange={(event) =>
-                      setDraft({ ...draft, storyPoints: event.target.value })
+                      setDraft({ ...draft, projectId: event.target.value })
                     }
                   >
-                    <option value="">
-                      {fmt({
-                        template: messages.fields.spDefault,
-                        variables: {
-                          sp:
-                            selectedType?.defaultStoryPoints != null
-                              ? format.sp(selectedType.defaultStoryPoints)
-                              : messages.fields.spNone,
-                        },
-                      })}
-                    </option>
-                    {scale.map((step) => (
-                      <option key={step.points} value={step.points}>
-                        {format.sp(step.points)}
+                    <option value="">{messages.fields.noProject}</option>
+                    {showsProjectChoice && (
+                      <option value={ANY}>{messages.fields.anyProject}</option>
+                    )}
+                    {projects.map((archivable) => (
+                      <option key={archivable.id} value={archivable.id}>
+                        {archivable.name}
                       </option>
                     ))}
                   </Select>
-                )}
-              </Field>
-            )}
-            <Field
-              label={messages.fields.project}
-              hint={
-                draft.projectId === ANY
-                  ? messages.fields.anyProjectHint
-                  : undefined
-              }
-            >
-              {(fieldProps) => (
-                <Select
-                  {...fieldProps}
-                  value={draft.projectId}
-                  onChange={(event) =>
-                    setDraft({ ...draft, projectId: event.target.value })
-                  }
-                >
-                  <option value="">{messages.fields.noProject}</option>
-                  {(projects.length > 1 || draft.projectId === ANY) && (
-                    <option value={ANY}>{messages.fields.anyProject}</option>
-                  )}
-                  {projects.map((archivable) => (
-                    <option key={archivable.id} value={archivable.id}>
-                      {archivable.name}
-                    </option>
-                  ))}
-                </Select>
-              )}
+                )
+              }}
             </Field>
-            <Field
-              label={messages.fields.hotkey}
-              error={
-                submitted
-                  ? mutationFieldError({ error: save.error, field: 'hotkey' })
-                  : null
-              }
-            >
+            <Field label={messages.fields.hotkey} error={fieldError}>
               {(fieldProps) => (
                 <Select
                   {...fieldProps}
@@ -543,24 +588,26 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
                         (other) => other.hotkey === part,
                       )
 
+                      const takenText = taken
+                        ? fmt({
+                            template: messages.usedBy,
+                            variables: {
+                              n: part,
+                              label: taken.label,
+                            },
+                          })
+                        : fmt({
+                            template: messages.shortcut,
+                            variables: { n: part },
+                          })
+
                       return (
                         <option
                           key={part}
                           value={part}
                           disabled={Boolean(taken)}
                         >
-                          {taken
-                            ? fmt({
-                                template: messages.usedBy,
-                                variables: {
-                                  n: part,
-                                  label: taken.label,
-                                },
-                              })
-                            : fmt({
-                                template: messages.shortcut,
-                                variables: { n: part },
-                              })}
+                          {takenText}
                         </option>
                       )
                     },
@@ -573,8 +620,8 @@ function TemplateDialog({ template, onClose }: TemplateDialogProps) {
             value={schedule}
             onChange={setSchedule}
             weekStartsOn={weekStartsOn}
-            errors={submitted ? scheduleIssues : null}
-            durationMissing={submitted ? durationMissing : null}
+            errors={scheduleFieldsErrors}
+            durationMissing={scheduleFieldsDurationMissing}
           />
         </form>
       </DialogContent>

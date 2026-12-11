@@ -32,16 +32,20 @@ export interface ListActionsProps {
 }
 
 export async function listActions({ input }: ListActionsProps) {
-  const where = and(
-    input.admin
-      ? ilike(adminActions.adminEmail, like({ value: input.admin }))
-      : undefined,
-    input.target
-      ? or(ilike(adminActions.targetEmail, like({ value: input.target })))
-      : undefined,
-    input.targetId ? eq(adminActions.targetUserId, input.targetId) : undefined,
-    input.action ? eq(adminActions.action, input.action) : undefined,
-  )
+  const adminFilter = input.admin
+    ? ilike(adminActions.adminEmail, like({ value: input.admin }))
+    : undefined
+  const targetFilter = input.target
+    ? or(ilike(adminActions.targetEmail, like({ value: input.target })))
+    : undefined
+  const targetIdFilter = input.targetId
+    ? eq(adminActions.targetUserId, input.targetId)
+    : undefined
+  const actionFilter = input.action
+    ? eq(adminActions.action, input.action)
+    : undefined
+
+  const where = and(adminFilter, targetFilter, targetIdFilter, actionFilter)
   const [[total], rows] = await Promise.all([
     database.select({ count: count() }).from(adminActions).where(where),
     database

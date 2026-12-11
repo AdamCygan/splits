@@ -79,6 +79,8 @@ function DailyPicker() {
             const current = workspace.id === picker.current?.id
             const shortcut = workspaceShortcut({ index })
 
+            const currentClasses = current ? 'border-ink' : 'border-line'
+
             return (
               <li key={workspace.id}>
                 <button
@@ -87,7 +89,7 @@ function DailyPicker() {
                   onClick={() => picker.pick(workspace)}
                   className={cn(
                     'flex w-full items-center gap-4 rounded-xl border px-4 py-3.5 text-left transition-colors hover:border-ink/40 hover:bg-muted',
-                    current ? 'border-ink' : 'border-line',
+                    currentClasses,
                   )}
                 >
                   <WorkspaceMark
@@ -174,35 +176,41 @@ function ApplyDialog() {
         <fieldset>
           <legend className="sr-only">{messages.apply.title}</legend>
           <div className="grid gap-2">
-            {options.map((option) => (
-              <label
-                key={option.value}
-                className={cn(
-                  'flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3',
-                  'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
-                  dialog.choice === option.value
-                    ? 'border-ink bg-surface'
-                    : 'border-line hover:border-ink/40',
-                )}
-              >
-                <input
-                  type="radio"
-                  name="apply-target"
-                  value={option.value}
-                  checked={dialog.choice === option.value}
-                  onChange={() => dialog.setChoice(option.value)}
-                  className="mt-1 size-4 accent-[var(--ink)]"
-                />
-                <span>
-                  <span className="block font-medium">{option.label}</span>
-                  {option.hint && (
-                    <span className="block text-sm text-ink-soft">
-                      {option.hint}
-                    </span>
+            {options.map((option) => {
+              const isChosen = dialog.choice === option.value
+
+              const optionClasses = isChosen
+                ? 'border-ink bg-surface'
+                : 'border-line hover:border-ink/40'
+
+              return (
+                <label
+                  key={option.value}
+                  className={cn(
+                    'flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3',
+                    'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
+                    optionClasses,
                   )}
-                </span>
-              </label>
-            ))}
+                >
+                  <input
+                    type="radio"
+                    name="apply-target"
+                    value={option.value}
+                    checked={dialog.choice === option.value}
+                    onChange={() => dialog.setChoice(option.value)}
+                    className="mt-1 size-4 accent-[var(--ink)]"
+                  />
+                  <span>
+                    <span className="block font-medium">{option.label}</span>
+                    {option.hint && (
+                      <span className="block text-sm text-ink-soft">
+                        {option.hint}
+                      </span>
+                    )}
+                  </span>
+                </label>
+              )
+            })}
           </div>
         </fieldset>
         <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm">

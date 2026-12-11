@@ -21,6 +21,24 @@ export function SecuritySection({ viewModel }: SectionProps) {
 
   const { security } = user
 
+  const emailVerifiedView = security.emailVerified ? (
+    <Badge tone="success">
+      <Check aria-hidden className="size-3.5" />
+      {messages.verified}
+    </Badge>
+  ) : (
+    <Badge tone="warning">{messages.unverified}</Badge>
+  )
+  const twoFactorText = security.twoFactor
+    ? fmt({
+        template: messages.twoFactorOn,
+        variables: { n: security.recoveryCodesLeft },
+      })
+    : messages.twoFactorOff
+
+  const noEmailVerifiedAndNotIsDemo = !security.emailVerified && !user.isDemo
+  const hasTwoFactorAndNoSelf = security.twoFactor && !viewModel.self
+
   return (
     <Panel title={messages.title}>
       <dl className="space-y-4 text-[0.9375rem]">
@@ -29,16 +47,9 @@ export function SecuritySection({ viewModel }: SectionProps) {
           <dd>
             <span className="flex flex-wrap items-center gap-2 font-medium">
               <span className="break-all">{user.email}</span>
-              {security.emailVerified ? (
-                <Badge tone="success">
-                  <Check aria-hidden className="size-3.5" />
-                  {messages.verified}
-                </Badge>
-              ) : (
-                <Badge tone="warning">{messages.unverified}</Badge>
-              )}
+              {emailVerifiedView}
             </span>
-            {!security.emailVerified && !user.isDemo && (
+            {noEmailVerifiedAndNotIsDemo && (
               <Button
                 size="sm"
                 variant="outline"
@@ -83,13 +94,8 @@ export function SecuritySection({ viewModel }: SectionProps) {
         <div>
           <dt className="text-sm text-ink-soft">{messages.twoFactor}</dt>
           <dd className="flex flex-wrap items-center justify-between gap-2 font-medium">
-            {security.twoFactor
-              ? fmt({
-                  template: messages.twoFactorOn,
-                  variables: { n: security.recoveryCodesLeft },
-                })
-              : messages.twoFactorOff}
-            {security.twoFactor && !viewModel.self && (
+            {twoFactorText}
+            {hasTwoFactorAndNoSelf && (
               <Button
                 size="sm"
                 variant="outline"
@@ -122,62 +128,66 @@ function Devices({ viewModel }: SectionProps) {
       timeStyle: 'short',
     })
 
+  const noSessions = viewModel.sessions.length === 0
+
+  const sessionsView = noSessions ? (
+    <p className="mt-2 text-sm text-ink-soft">{messages.devicesEmpty}</p>
+  ) : (
+    <ul className="mt-2 divide-y divide-line">
+      {viewModel.sessions.map((session) => (
+        <li
+          key={session.id}
+          className="flex flex-wrap items-center gap-3 py-2.5"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">
+              {session.label}
+              {session.ip && (
+                <span className="font-normal text-ink-soft">
+                  {' '}
+                  · {session.ip}
+                </span>
+              )}
+            </span>
+            <span className="block text-sm text-ink-soft">
+              {fmt({
+                template: messages.deviceMeta,
+                variables: {
+                  start: stamp({ value: session.startedAt }),
+                  last: stamp({ value: session.lastActiveAt }),
+                },
+              })}
+            </span>
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={viewModel.busy}
+            aria-label={fmt({
+              template: messages.signOutLabel,
+              variables: {
+                device: session.label,
+              },
+            })}
+            onClick={() =>
+              viewModel.revokeSession({
+                sessionId: session.id,
+                label: session.label,
+              })
+            }
+          >
+            <LogOut aria-hidden className="size-4" />
+            {messages.signOut}
+          </Button>
+        </li>
+      ))}
+    </ul>
+  )
+
   return (
     <div className="mt-5 border-t border-line pt-5">
       <h3 className="font-semibold">{messages.devices}</h3>
-      {viewModel.sessions.length === 0 ? (
-        <p className="mt-2 text-sm text-ink-soft">{messages.devicesEmpty}</p>
-      ) : (
-        <ul className="mt-2 divide-y divide-line">
-          {viewModel.sessions.map((session) => (
-            <li
-              key={session.id}
-              className="flex flex-wrap items-center gap-3 py-2.5"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium">
-                  {session.label}
-                  {session.ip && (
-                    <span className="font-normal text-ink-soft">
-                      {' '}
-                      · {session.ip}
-                    </span>
-                  )}
-                </span>
-                <span className="block text-sm text-ink-soft">
-                  {fmt({
-                    template: messages.deviceMeta,
-                    variables: {
-                      start: stamp({ value: session.startedAt }),
-                      last: stamp({ value: session.lastActiveAt }),
-                    },
-                  })}
-                </span>
-              </span>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={viewModel.busy}
-                aria-label={fmt({
-                  template: messages.signOutLabel,
-                  variables: {
-                    device: session.label,
-                  },
-                })}
-                onClick={() =>
-                  viewModel.revokeSession({
-                    sessionId: session.id,
-                    label: session.label,
-                  })
-                }
-              >
-                <LogOut aria-hidden className="size-4" />
-                {messages.signOut}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {sessionsView}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-[46ch] text-sm text-ink-soft">
           {messages.revokeAllHint}

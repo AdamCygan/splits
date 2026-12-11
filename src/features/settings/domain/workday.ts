@@ -23,7 +23,11 @@ export function clampWorkDate({ date, today, minDate }: ClampWorkDateProps) {
     return today
   }
 
-  return minDate !== null && date < minDate ? minDate : date
+  const isBeforeMinDate = minDate !== null && date < minDate
+
+  const clampedDate = isBeforeMinDate ? minDate : date
+
+  return clampedDate
 }
 
 export interface HistoryStartProps {
@@ -32,10 +36,15 @@ export interface HistoryStartProps {
 }
 
 /** Najstarszy dzień do dopisania wpisów przy limicie historii (null = bez limitu). */
-export const historyStart = ({ today, historyDays }: HistoryStartProps) =>
-  historyDays === null
+export const historyStart = ({ today, historyDays }: HistoryStartProps) => {
+  const noHistoryDays = historyDays === null
+
+  const startDate = noHistoryDays
     ? null
     : addDays({ value: today, days: -(historyDays - 1) })
+
+  return startDate
+}
 
 export interface DayTotalsProps {
   entries: ReadonlyArray<TimeEntry>

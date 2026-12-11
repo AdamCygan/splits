@@ -52,9 +52,13 @@ export interface HourOptionsProps {
 export function hourOptions({
   tag,
 }: HourOptionsProps): Intl.DateTimeFormatOptions {
-  return uses12h({ tag })
+  const isTwelveHour = uses12h({ tag })
+
+  const options: Intl.DateTimeFormatOptions = isTwelveHour
     ? { hour: 'numeric', minute: '2-digit', hourCycle: 'h12' }
     : { hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }
+
+  return options
 }
 
 export interface ClockTimeProps {
@@ -86,7 +90,14 @@ export function displayTime({ value, twelve }: DisplayTimeProps) {
     return value
   }
 
-  return `${hours % 12 === 0 ? 12 : hours % 12}:${match[2]} ${hours < 12 ? 'AM' : 'PM'}`
+  const isNoonOrMidnight = hours % 12 === 0
+
+  const hour = isNoonOrMidnight ? 12 : hours % 12
+  const isMorning = hours < 12
+
+  const meridiem = isMorning ? 'AM' : 'PM'
+
+  return `${hour}:${match[2]} ${meridiem}`
 }
 
 export interface ParseTimeProps {
@@ -109,7 +120,9 @@ export function parseTime({ raw }: ParseTimeProps): string | null {
   }
 
   let hours = Number(match[1])
-  const min = match[2] === undefined ? 0 : Number(match[2])
+  const noMatch = match[2] === undefined
+
+  const min = noMatch ? 0 : Number(match[2])
   const suffix = match[3]
   const isInvalidMinutes = min > 59
   if (isInvalidMinutes) {
@@ -124,9 +137,13 @@ export function parseTime({ raw }: ParseTimeProps): string | null {
 
     const isMorning = suffix.startsWith('a')
     if (isMorning) {
-      hours = hours === 12 ? 0 : hours
+      const isNoon = hours === 12
+
+      hours = isNoon ? 0 : hours
     } else {
-      hours = hours === 12 ? 12 : hours + 12
+      const isNoon = hours === 12
+
+      hours = isNoon ? 12 : hours + 12
     }
   }
 

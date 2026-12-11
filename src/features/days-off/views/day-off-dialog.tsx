@@ -54,12 +54,14 @@ export function DayOffDialog({
   const [draft, setDraft] = useState({ ...initial, note: initial.note ?? '' })
   const [submitted, setSubmitted] = useState(false)
 
-  const rangeError =
-    draft.to < draft.from
-      ? messages.dialog.toBeforeFrom
-      : diffDays({ from: draft.from, to: draft.to }) >= 366
-        ? messages.dialog.tooLong
-        : null
+  const endsBeforeStart = draft.to < draft.from
+  const isLongerThanYear = diffDays({ from: draft.from, to: draft.to }) >= 366
+
+  const rangeError = endsBeforeStart
+    ? messages.dialog.toBeforeFrom
+    : isLongerThanYear
+      ? messages.dialog.tooLong
+      : null
 
   const save = useSaveDaysOff({ replacing, onSaved: onClose })
 
@@ -79,11 +81,18 @@ export function DayOffDialog({
     })
   }
 
+  const dialogContentTitle = replacing
+    ? messages.dialog.edit
+    : messages.dialog.title
+  const fieldError = submitted ? rangeError : null
+
+  const isRange = draft.to !== draft.from
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         size="md"
-        title={replacing ? messages.dialog.edit : messages.dialog.title}
+        title={dialogContentTitle}
         description={messages.dialog.lead}
         closeLabel={app.actions.close}
         footer={
@@ -117,15 +126,17 @@ export function DayOffDialog({
                 const Icon = DAY_OFF_ICONS[kind]
                 const checked = draft.kind === kind
 
+                const checkedClasses = checked
+                  ? 'border-ink bg-surface shadow-sm'
+                  : 'border-line hover:border-ink/40'
+
                 return (
                   <label
                     key={kind}
                     className={cn(
                       'relative flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors',
                       'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
-                      checked
-                        ? 'border-ink bg-surface shadow-sm'
-                        : 'border-line hover:border-ink/40',
+                      checkedClasses,
                     )}
                   >
                     <input
@@ -166,24 +177,26 @@ export function DayOffDialog({
                   required
                   max={max}
                   value={draft.from}
-                  onChange={(event) =>
-                    event.target.value &&
-                    setDraft({
-                      ...draft,
-                      from: event.target.value,
-                      to:
-                        draft.to < event.target.value
-                          ? event.target.value
-                          : draft.to,
-                    })
-                  }
+                  onChange={(event) => {
+                    const endsBeforeNewStart = draft.to < event.target.value
+
+                    const largerValue = endsBeforeNewStart
+                      ? event.target.value
+                      : draft.to
+
+                    return (
+                      event.target.value &&
+                      setDraft({
+                        ...draft,
+                        from: event.target.value,
+                        to: largerValue,
+                      })
+                    )
+                  }}
                 />
               )}
             </Field>
-            <Field
-              label={messages.dialog.to}
-              error={submitted ? rangeError : null}
-            >
+            <Field label={messages.dialog.to} error={fieldError}>
               {(fieldProps) => (
                 <Input
                   {...fieldProps}
@@ -200,7 +213,7 @@ export function DayOffDialog({
               )}
             </Field>
           </div>
-          {draft.to !== draft.from && (
+          {isRange && (
             <p className="-mt-2 text-sm text-ink-soft">
               {messages.dialog.range}
             </p>

@@ -21,10 +21,16 @@ interface ResetSearch {
 }
 
 export const Route = createFileRoute('/_auth/reset-password')({
-  validateSearch: (search: Record<string, unknown>): ResetSearch =>
-    typeof search.token === 'string' && /^[\w-]{10,200}$/.test(search.token)
-      ? { token: search.token }
-      : {},
+  validateSearch: (search: Record<string, unknown>): ResetSearch => {
+    const { token: rawToken } = search
+
+    const isValidToken =
+      typeof rawToken === 'string' && /^[\w-]{10,200}$/.test(rawToken)
+
+    const validSearch = isValidToken ? { token: rawToken } : {}
+
+    return validSearch
+  },
   head: () =>
     seo({
       title: authMessages[getLocale()].reset.seoTitle,
@@ -135,17 +141,23 @@ function ResetPasswordPage() {
           )}
         </form.Field>
         <form.Subscribe selector={(formState) => formState.isSubmitting}>
-          {(isSubmitting) => (
-            <Button
-              type="submit"
-              size="lg"
-              className="h-11 w-full text-base"
-              disabled={isSubmitting}
-              aria-busy={isSubmitting}
-            >
-              {isSubmitting ? messages.reset.submitting : messages.reset.submit}
-            </Button>
-          )}
+          {(isSubmitting) => {
+            const submitLabel = isSubmitting
+              ? messages.reset.submitting
+              : messages.reset.submit
+
+            return (
+              <Button
+                type="submit"
+                size="lg"
+                className="h-11 w-full text-base"
+                disabled={isSubmitting}
+                aria-busy={isSubmitting}
+              >
+                {submitLabel}
+              </Button>
+            )
+          }}
         </form.Subscribe>
       </form>
     </div>

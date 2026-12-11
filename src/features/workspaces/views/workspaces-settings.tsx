@@ -54,6 +54,8 @@ function WorkspaceList() {
   const [copying, setCopying] = useState<Workspace | null>(null)
   const [deleting, setDeleting] = useState<Workspace | null>(null)
 
+  const buttonAriaDescribedby = canCreate ? undefined : 'workspace-limit'
+
   return (
     <SettingsCard
       title={messages.settings.listTitle}
@@ -61,7 +63,7 @@ function WorkspaceList() {
         <Button
           onClick={openNewWorkspace}
           disabled={!canCreate}
-          aria-describedby={canCreate ? undefined : 'workspace-limit'}
+          aria-describedby={buttonAriaDescribedby}
         >
           <Plus aria-hidden className="size-4" />
           {messages.settings.create}
@@ -76,6 +78,9 @@ function WorkspaceList() {
           const isCurrent = workspace.id === current?.id
           const shortcut = shortcutOf(workspace.id)
 
+          const hasShortcutAndHasManyItems = shortcut && items.length > 1
+          const hasManyItems = items.length > 1
+
           return (
             <li
               key={workspace.id}
@@ -89,7 +94,7 @@ function WorkspaceList() {
                     <Badge tone="info">{messages.settings.current}</Badge>
                   )}
                 </h3>
-                {shortcut && items.length > 1 && (
+                {hasShortcutAndHasManyItems && (
                   <p className="text-sm text-ink-soft">
                     {messages.settings.shortcut} <Kbd>{shortcut}</Kbd>
                   </p>
@@ -106,7 +111,7 @@ function WorkspaceList() {
                     <span className="sr-only">: {workspace.name}</span>
                   </Button>
                 )}
-                {items.length > 1 && (
+                {hasManyItems && (
                   <>
                     <Button
                       variant="ghost"
@@ -154,7 +159,7 @@ function WorkspaceList() {
                   {app.actions.edit}
                   <span className="sr-only">: {workspace.name}</span>
                 </Button>
-                {items.length > 1 && (
+                {hasManyItems && (
                   <Button
                     variant="ghost"
                     size="sm"

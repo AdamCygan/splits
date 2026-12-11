@@ -53,8 +53,9 @@ export function useBreakDay({ date }: BreakDayProps) {
   const finished = list
     .filter((workBreak) => !workBreak.running)
     .reduce((sum, workBreak) => sum + workBreak.durationMinutes, 0)
-  const live =
-    running && running.workDate === date ? Math.floor(seconds / 60) : 0
+  const isRunningOnDate = running && running.workDate === date
+
+  const live = isRunningOnDate ? Math.floor(seconds / 60) : 0
 
   const used = finished + live
 
@@ -68,13 +69,16 @@ export function useStartBreak() {
     callback: () => breaksApi.start(),
     options: {
       invalidate: [breakKeys.all, entryKeys.all],
-      success: (result) =>
-        result.paused
+      success: (result) => {
+        const successMessage = result.paused
           ? fmt({
               template: messages.startedPaused,
               variables: { name: result.paused.title },
             })
-          : messages.started,
+          : messages.started
+
+        return successMessage
+      },
     },
   })
 }

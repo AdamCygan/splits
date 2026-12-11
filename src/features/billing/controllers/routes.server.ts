@@ -94,8 +94,10 @@ export const stripeWebhookRoutes = new Hono<AppEnv>().post(
 
     const handled = await handleStripeEvent({ event })
 
-    return context.json(
-      handled ? { received: true } : { received: true, duplicate: true },
-    )
+    const jsonObject = handled
+      ? { received: true }
+      : { received: true, duplicate: true }
+
+    return context.json(jsonObject)
   },
 )

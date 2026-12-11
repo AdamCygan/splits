@@ -68,29 +68,39 @@ export function useUserPageViewModel({ id }: UserPageViewModelProps) {
     callback: (change: AdminUserChange) => adminApi.updateUser(id, change),
     options: {
       invalidate: refresh,
-      success: (_unused, change) =>
-        change.plan
+      success: (_unused, change) => {
+        const roles = change.roles
+        const hasRoles = roles !== undefined
+        const grantsAdmin = hasRoles && isAdmin({ roles })
+
+        const roleTemplate = grantsAdmin
+          ? messages.toast.roleOn
+          : messages.toast.roleOff
+        const blockTemplate = change.disabled
+          ? messages.toast.blocked
+          : messages.toast.unblocked
+
+        const successMessage = change.plan
           ? fmt({
               template: messages.toast.plan,
               variables: { plan: messages.plans[change.plan] },
             })
-          : change.roles !== undefined
+          : hasRoles
             ? fmt({
-                template: isAdmin({ roles: change.roles })
-                  ? messages.toast.roleOn
-                  : messages.toast.roleOff,
+                template: roleTemplate,
                 variables: {
                   name,
                 },
               })
             : fmt({
-                template: change.disabled
-                  ? messages.toast.blocked
-                  : messages.toast.unblocked,
+                template: blockTemplate,
                 variables: {
                   name,
                 },
-              }),
+              })
+
+        return successMessage
+      },
       onSuccess: () => {
         setPlan(null)
         closeDialog()
@@ -165,8 +175,11 @@ export function useUserPageViewModel({ id }: UserPageViewModelProps) {
   const locked = self || Boolean(data?.isOwner)
   const planValue = plan ?? data?.plan ?? PlanCode.Free
   const planChanged = plan !== null && plan !== data?.plan
-  const reasonError =
-    submitted && !reasonValid ? messages.user.security.reasonError : null
+  const showsNoReasonValid = submitted && !reasonValid
+
+  const reasonError = showsNoReasonValid
+    ? messages.user.security.reasonError
+    : null
   const confirmError = mutationFieldError({
     error: remove.error,
     field: 'confirmEmail',

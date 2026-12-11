@@ -17,8 +17,10 @@ export const getConsent = createIsomorphicFn()
       new RegExp(`(?:^|; )${CONSENT_COOKIE}=([^;]*)`),
     )
 
+    const raw = match ? decodeURIComponent(match[1] ?? '') : undefined
+
     return parse({
-      raw: match ? decodeURIComponent(match[1] ?? '') : undefined,
+      raw,
     })
   })
 
@@ -27,7 +29,9 @@ export interface PersistConsentProps {
 }
 
 export function persistConsent({ value }: PersistConsentProps) {
-  const secure = location.protocol === 'https:' ? '; Secure' : ''
+  const isHttpsProtocol = location.protocol === 'https:'
+
+  const secure = isHttpsProtocol ? '; Secure' : ''
 
   document.cookie = `${CONSENT_COOKIE}=${VERSION}:${value}; Path=/; Max-Age=${MAX_AGE}; SameSite=Lax${secure}`
 }

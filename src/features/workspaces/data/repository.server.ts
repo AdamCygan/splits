@@ -116,7 +116,9 @@ async function accountLocale({ transaction, userId }: AccountLocaleProps) {
     .from(schema.userSettings)
     .where(eq(schema.userSettings.userId, userId))
 
-  const locale = userSetting?.locale === Locale.Pl ? Locale.Pl : Locale.En
+  const isPl = userSetting?.locale === Locale.Pl
+
+  const locale = isPl ? Locale.Pl : Locale.En
   const timezone = userSetting?.timezone ?? 'UTC'
 
   return {
@@ -186,6 +188,10 @@ async function assertNameFree({
   name,
   exceptId,
 }: AssertNameFreeProps) {
+  const exceptIdFilter = exceptId
+    ? ne(schema.workspaces.id, exceptId)
+    : undefined
+
   const [taken] = await transaction
     .select({ id: schema.workspaces.id })
     .from(schema.workspaces)
@@ -193,7 +199,7 @@ async function assertNameFree({
       and(
         eq(schema.workspaces.userId, userId),
         sql`lower(${schema.workspaces.name}) = ${lowerName({ value: name })}`,
-        exceptId ? ne(schema.workspaces.id, exceptId) : undefined,
+        exceptIdFilter,
       ),
     )
   if (taken) {
@@ -387,17 +393,24 @@ export interface UpdatePrefsProps {
 }
 
 export async function updatePrefs({ userId, input }: UpdatePrefsProps) {
+  const noApply = input.apply === undefined
+
+  const optionalWorkspaceApply = noApply
+    ? {}
+    : {
+        workspaceApply: sql`${schema.userSettings.workspaceApply} || ${JSON.stringify(input.apply)}::jsonb`,
+      }
+  const noAskDaily = input.askDaily === undefined
+
+  const optionalAskWorkspaceDaily = noAskDaily
+    ? {}
+    : { askWorkspaceDaily: input.askDaily }
+
   await database
     .update(schema.userSettings)
     .set({
-      ...(input.apply === undefined
-        ? {}
-        : {
-            workspaceApply: sql`${schema.userSettings.workspaceApply} || ${JSON.stringify(input.apply)}::jsonb`,
-          }),
-      ...(input.askDaily === undefined
-        ? {}
-        : { askWorkspaceDaily: input.askDaily }),
+      ...optionalWorkspaceApply,
+      ...optionalAskWorkspaceDaily,
     })
     .where(eq(schema.userSettings.userId, userId))
 }

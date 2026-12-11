@@ -267,13 +267,22 @@ describe('admin user list', () => {
     const values = key(
       (await boss.apiClient.get<Page>(`/admin/users?${query}`)).body.items,
     )
-    const sorted = [...values].sort((left, right) =>
-      typeof left === 'number' && typeof right === 'number'
-        ? left - right
-        : String(left).localeCompare(String(right)),
-    )
+    const sorted = [...values].sort((left, right) => {
+      const isLeftNumberAndRightNumber =
+        typeof left === 'number' && typeof right === 'number'
 
-    expect(values).toEqual(query.includes('desc') ? sorted.reverse() : sorted)
+      const leftValue = isLeftNumberAndRightNumber
+        ? left - right
+        : String(left).localeCompare(String(right))
+
+      return leftValue
+    })
+
+    const isDescInQuery = query.includes('desc')
+
+    const expected = isDescInQuery ? sorted.reverse() : sorted
+
+    expect(values).toEqual(expected)
   })
 
   it('Should export every matching account and write the export to the log', async () => {

@@ -55,7 +55,11 @@ export interface DescribeFilterProps {
 /** Krótki opis filtrów eksportu do dziennika (bez wartości pustych). */
 export const describeFilter = ({ filter }: DescribeFilterProps) =>
   Object.entries(filter)
-    .filter(([key, value]) => value !== undefined && key !== 'dir')
+    .filter(([key, value]) => {
+      const hasValueAndIsNotDir = value !== undefined && key !== 'dir'
+
+      return hasValueAndIsNotDir
+    })
     .map(([key, value]) => `${key}=${String(value)}`)
     .join(', ')
 
@@ -162,13 +166,15 @@ export async function changeUser({ admin, user, input }: ChangeUserProps) {
         await revokeAllSessions({ transaction, userId: user.id })
       }
 
+      const action = input.disabled
+        ? AdminActionKind.UserBlocked
+        : AdminActionKind.UserUnblocked
+
       await log({
         transaction,
         admin,
         target: user,
-        action: input.disabled
-          ? AdminActionKind.UserBlocked
-          : AdminActionKind.UserUnblocked,
+        action,
       })
     }
 

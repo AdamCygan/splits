@@ -33,22 +33,32 @@ export function usePasswordViewModel({ hasPassword }: PasswordViewModelProps) {
       },
     },
   })
+  const hasCurrentOrNotHasPassword = draft.current || !hasPassword
+
+  const current = hasCurrentOrNotHasPassword
+    ? mutationFieldError({ error: save.error, field: 'currentPassword' })
+    : copy.passwordRequired
+  const passwordsMatch = draft.confirm === draft.next
+
+  const confirm = passwordsMatch ? null : messages.confirmError
+
   const errors = {
-    current:
-      draft.current || !hasPassword
-        ? mutationFieldError({ error: save.error, field: 'currentPassword' })
-        : copy.passwordRequired,
+    current,
     next:
       passwordSchema({ validationMessages: copy }).safeParse(draft.next).error
         ?.issues[0]?.message ?? null,
-    confirm: draft.confirm === draft.next ? null : messages.confirmError,
+    confirm,
   }
 
   interface ShownProps {
     error: string | null
   }
 
-  const shown = ({ error }: ShownProps) => (submitted ? error : null)
+  const shown = ({ error }: ShownProps) => {
+    const visibleError = submitted ? error : null
+
+    return visibleError
+  }
 
   const update = (patch: Partial<typeof EMPTY>) =>
     setDraft((previousDraft) => ({ ...previousDraft, ...patch }))

@@ -35,21 +35,24 @@ async function setup() {
   const task = types.body.find((taskType) => taskType.kind === 'task')!
   const meeting = types.body.find((taskType) => taskType.kind === 'meeting')!
   const today = todayIn({ timeZone: 'Europe/Warsaw' })
+
   const log = (
     title: string,
     taskTypeId: string,
     daysAgo: number,
     minutes: number,
-  ) =>
-    apiClient.post<Entry>('/time-entries', {
+  ) => {
+    const needsStoryPoints =
+      task.storyPointsRequirement === 'required' && taskTypeId === task.id
+
+    const storyPoints = needsStoryPoints ? 3 : null
+
+    return apiClient.post<Entry>('/time-entries', {
       taskTypeId,
       projectId: null,
       title,
       link: null,
-      storyPoints:
-        task.storyPointsRequirement === 'required' && taskTypeId === task.id
-          ? 3
-          : null,
+      storyPoints,
       workDate: addDays({ value: today, days: -daysAgo }),
       startTime: null,
       endTime: null,
@@ -57,6 +60,7 @@ async function setup() {
       note: null,
       running: false,
     })
+  }
 
   return { apiClient, task, meeting, log }
 }
@@ -136,12 +140,17 @@ describe('unfinished tasks from previous days', () => {
 
   it('Should mark the whole task finished when a paused task is marked “done”', async () => {
     const { apiClient, task } = await setup()
+    const isRequiredStoryPointsRequirement =
+      task.storyPointsRequirement === 'required'
+
+    const storyPoints = isRequiredStoryPointsRequirement ? 3 : null
+
     const started = await apiClient.post<StartedBody>('/time-entries/timer', {
       taskTypeId: task.id,
       projectId: null,
       title: 'Paused one',
       link: null,
-      storyPoints: task.storyPointsRequirement === 'required' ? 3 : null,
+      storyPoints: storyPoints,
       workDate: todayIn({ timeZone: 'Europe/Warsaw' }),
       startTime: '00:00',
       note: null,

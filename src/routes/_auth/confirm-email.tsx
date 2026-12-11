@@ -10,8 +10,15 @@ interface ConfirmEmailSearch {
 }
 
 export const Route = createFileRoute('/_auth/confirm-email')({
-  validateSearch: (search: Record<string, unknown>): ConfirmEmailSearch =>
-    isEmailToken(search.token) ? { token: search.token } : {},
+  validateSearch: (search: Record<string, unknown>): ConfirmEmailSearch => {
+    const { token: rawToken } = search
+
+    const isValidToken = isEmailToken(rawToken)
+
+    const validSearch = isValidToken ? { token: rawToken } : {}
+
+    return validSearch
+  },
   head: () =>
     seo({
       title: authMessages[getLocale()].confirmEmail.seoTitle,

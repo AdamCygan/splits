@@ -34,6 +34,16 @@ export function CustomDurationDialog({
   const valid =
     minutes !== null && minutes >= 1 && minutes <= ENTRY_LIMITS.maxMinutes
 
+  const showsNoValid = submitted && !valid
+
+  const inputAriaInvalid = showsNoValid ? true : undefined
+  const resultClasses = showsNoValid ? 'text-destructive' : 'text-ink-soft'
+  const resultText = showsNoValid
+    ? messages.form.custom.error
+    : valid
+      ? `= ${format.minutes(minutes)}`
+      : ''
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
@@ -74,7 +84,7 @@ export function CustomDurationDialog({
             autoComplete="off"
             className="mt-2"
             placeholder="1h 20m"
-            aria-invalid={submitted && !valid ? true : undefined}
+            aria-invalid={inputAriaInvalid}
             aria-describedby={`${id}-status`}
             value={value}
             onChange={(event) => setValue(event.target.value)}
@@ -82,16 +92,9 @@ export function CustomDurationDialog({
           <p
             id={`${id}-status`}
             aria-live="polite"
-            className={cn(
-              'mt-1.5 text-sm',
-              submitted && !valid ? 'text-destructive' : 'text-ink-soft',
-            )}
+            className={cn('mt-1.5 text-sm', resultClasses)}
           >
-            {submitted && !valid
-              ? messages.form.custom.error
-              : valid
-                ? `= ${format.minutes(minutes)}`
-                : ''}
+            {resultText}
           </p>
         </form>
       </DialogContent>

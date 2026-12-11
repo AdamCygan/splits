@@ -80,24 +80,29 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
 
   const save = useSaveCadence()
 
-  const lengthDays =
-    draft.length === LengthChoice.Custom
-      ? Number(draft.customDays)
-      : Number(draft.length)
+  const isCustomLength = draft.length === LengthChoice.Custom
+
+  const lengthDays = isCustomLength
+    ? Number(draft.customDays)
+    : Number(draft.length)
+  const isLengthValid =
+    Number.isInteger(lengthDays) &&
+    lengthDays >= LIMITS.sprintLengthDays.min &&
+    lengthDays <= LIMITS.sprintLengthDays.max
+
+  const lengthError = isLengthValid ? null : messages.customDaysError
+  const isAnchorValid = isValidDate({ value: draft.anchorDate })
+
+  const anchor = isAnchorValid ? null : messages.dateError
+  const isPatternValid =
+    draft.namePattern.trim() && draft.namePattern.length <= LIMITS.sprintName
+
+  const pattern = isPatternValid ? null : messages.patternError
+
   const errors = {
-    length:
-      Number.isInteger(lengthDays) &&
-      lengthDays >= LIMITS.sprintLengthDays.min &&
-      lengthDays <= LIMITS.sprintLengthDays.max
-        ? null
-        : messages.customDaysError,
-    anchor: isValidDate({ value: draft.anchorDate })
-      ? null
-      : messages.dateError,
-    pattern:
-      draft.namePattern.trim() && draft.namePattern.length <= LIMITS.sprintName
-        ? null
-        : messages.patternError,
+    length: lengthError,
+    anchor,
+    pattern,
   }
   const valid = !errors.length && !errors.anchor && !errors.pattern
   const next: SprintCadence = {
@@ -106,10 +111,11 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
     namePattern: draft.namePattern.trim(),
     autoCreate: draft.autoCreate,
   }
-  const dirty =
-    cadence === null
-      ? editing
-      : JSON.stringify(next) !== JSON.stringify(cadence)
+  const noCadence = cadence === null
+
+  const dirty = noCadence
+    ? editing
+    : JSON.stringify(next) !== JSON.stringify(cadence)
   const preview = valid
     ? previewCadence({
         cadence: next,
@@ -121,7 +127,11 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
     error: string | null
   }
 
-  const show = ({ error }: ShowProps) => (submitted ? error : null)
+  const show = ({ error }: ShowProps) => {
+    const visibleError = submitted ? error : null
+
+    return visibleError
+  }
 
   const onSubmit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
@@ -143,21 +153,49 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
     )
   }
 
+  const settingsCardActions = cadence ? (
+    <Button type="button" variant="ghost" onClick={() => setConfirmOff(true)}>
+      {messages.turnOff}
+    </Button>
+  ) : null
+  const noPreview = preview.length === 0
+
+  const previewView = noPreview ? (
+    <p className="text-sm text-ink-soft">{messages.previewEmpty}</p>
+  ) : (
+    <ol className="space-y-3" aria-live="polite">
+      {preview.map((sprint) => (
+        <li key={sprint.number} className="text-sm">
+          <p className="font-semibold">{sprint.name}</p>
+          <p className="text-ink-soft">
+            {formatDateRange({
+              locale,
+              from: sprint.startsOn,
+              to: sprint.endsOn,
+            })}
+            {settings && (
+              <>
+                ,{' '}
+                {format.plural(
+                  messages.workingDays,
+                  sprintWorkingDays({
+                    sprint,
+                    workingDays: settings.workingDays,
+                  }),
+                )}
+              </>
+            )}
+          </p>
+        </li>
+      ))}
+    </ol>
+  )
+
   return (
     <form noValidate onSubmit={onSubmit}>
       <SettingsCard
         title={messages.scheduleTitle}
-        actions={
-          cadence ? (
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setConfirmOff(true)}
-            >
-              {messages.turnOff}
-            </Button>
-          ) : null
-        }
+        actions={settingsCardActions}
       >
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
           <div className="space-y-6">
@@ -184,7 +222,7 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
                 },
               ]}
             />
-            {draft.length === LengthChoice.Custom && (
+            {isCustomLength && (
               <Field
                 label={messages.customDays}
                 error={show({ error: errors.length })}
@@ -252,36 +290,7 @@ function ScheduleCard({ cadence }: ScheduleCardProps) {
             >
               {messages.preview}
             </h3>
-            {preview.length === 0 ? (
-              <p className="text-sm text-ink-soft">{messages.previewEmpty}</p>
-            ) : (
-              <ol className="space-y-3" aria-live="polite">
-                {preview.map((sprint) => (
-                  <li key={sprint.number} className="text-sm">
-                    <p className="font-semibold">{sprint.name}</p>
-                    <p className="text-ink-soft">
-                      {formatDateRange({
-                        locale,
-                        from: sprint.startsOn,
-                        to: sprint.endsOn,
-                      })}
-                      {settings && (
-                        <>
-                          ,{' '}
-                          {format.plural(
-                            messages.workingDays,
-                            sprintWorkingDays({
-                              sprint,
-                              workingDays: settings.workingDays,
-                            }),
-                          )}
-                        </>
-                      )}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            )}
+            {previewView}
           </div>
         </div>
       </SettingsCard>
@@ -337,6 +346,10 @@ function SprintList() {
 
   const remove = useRemoveSprint({ onRemoved: () => setDeleting(null) })
 
+  const isNewEditing = editing === 'new'
+
+  const sprintDialogSprint = isNewEditing ? null : editing
+
   return (
     <SettingsCard
       title={messages.listTitle}
@@ -363,11 +376,36 @@ function SprintList() {
             return <p className="text-ink-soft">{messages.empty}</p>
           }
 
+          const showPastText = showPast
+            ? messages.hidePast
+            : fmt({
+                template: messages.showPast,
+                variables: { count: past.length },
+              })
+
+          const hasPast = past.length > 0
+
           return (
             <div className="space-y-4">
               <ul className="divide-y divide-line">
                 {visible.map((sprint) => {
                   const phase = sprintPhase({ sprint, today })
+
+                  const isCurrent = phase === SprintPhase.Current
+                  const isUpcoming = phase === SprintPhase.Upcoming
+
+                  const badgeTone = isCurrent
+                    ? 'success'
+                    : isUpcoming
+                      ? 'info'
+                      : 'muted'
+                  const manualLabel = sprint.fromCadence
+                    ? messages.fromSchedule
+                    : messages.manual
+
+                  const capacityStoryPoints = sprint.capacityStoryPoints
+                  const hasCapacityStoryPoints = capacityStoryPoints !== null
+                  const hasTimeGoals = sprint.timeGoals.length > 0
 
                   return (
                     <li
@@ -377,15 +415,7 @@ function SprintList() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="font-semibold">{sprint.name}</h3>
-                          <Badge
-                            tone={
-                              phase === SprintPhase.Current
-                                ? 'success'
-                                : phase === SprintPhase.Upcoming
-                                  ? 'info'
-                                  : 'muted'
-                            }
-                          >
+                          <Badge tone={badgeTone}>
                             {messages.phase[phase]}
                           </Badge>
                         </div>
@@ -407,26 +437,24 @@ function SprintList() {
                               )}
                             </>
                           )}
-                          {sprint.capacityStoryPoints !== null && (
+                          {hasCapacityStoryPoints && (
                             <>
                               ,{' '}
                               {fmt({
                                 template: messages.capacityShort,
                                 variables: {
-                                  sp: format.sp(sprint.capacityStoryPoints),
+                                  sp: format.sp(capacityStoryPoints),
                                 },
                               })}
                             </>
                           )}
                           {', '}
-                          {sprint.fromCadence
-                            ? messages.fromSchedule
-                            : messages.manual}
+                          {manualLabel}
                         </p>
                         {sprint.goal && (
                           <p className="mt-1 text-sm">{sprint.goal}</p>
                         )}
-                        {sprint.timeGoals.length > 0 && (
+                        {hasTimeGoals && (
                           <p className="mt-1 text-sm text-ink-soft">
                             {fmt({
                               template: messages.timeGoals.summary,
@@ -468,19 +496,14 @@ function SprintList() {
                   )
                 })}
               </ul>
-              {past.length > 0 && (
+              {hasPast && (
                 <Button
                   variant="outline"
                   size="sm"
                   aria-expanded={showPast}
                   onClick={() => setShowPast(!showPast)}
                 >
-                  {showPast
-                    ? messages.hidePast
-                    : fmt({
-                        template: messages.showPast,
-                        variables: { count: past.length },
-                      })}
+                  {showPastText}
                 </Button>
               )}
             </div>
@@ -490,7 +513,7 @@ function SprintList() {
 
       {editing && (
         <SprintDialog
-          sprint={editing === 'new' ? null : editing}
+          sprint={sprintDialogSprint}
           onClose={() => setEditing(null)}
         />
       )}
@@ -541,28 +564,37 @@ function SprintDialog({ sprint, onClose }: SprintDialogProps) {
 
   const save = useSaveSprint({ sprint, onSaved: onClose })
 
-  const capacity =
-    draft.capacity.trim() === ''
-      ? null
-      : Number(draft.capacity.replace(',', '.'))
+  const isEmpty = draft.capacity.trim() === ''
+
+  const capacity = isEmpty ? null : Number(draft.capacity.replace(',', '.'))
+  const isNameValid =
+    draft.name.trim() && draft.name.length <= LIMITS.sprintName
+
+  const nameError = isNameValid ? null : messages.nameError
+  const isStartsOnValid = isValidDate({ value: draft.startsOn })
+
+  const startsOn = isStartsOnValid
+    ? (mutationFieldError({ error: save.error, field: 'startsOn' }) ?? null)
+    : messages.dateError
+  const isEndsOnInvalid = !isValidDate({ value: draft.endsOn })
+  const endsBeforeStart = draft.endsOn < draft.startsOn
+
+  const endsOn = isEndsOnInvalid
+    ? messages.dateError
+    : endsBeforeStart
+      ? (mutationFieldError({ error: save.error, field: 'endsOn' }) ??
+        messages.dateError)
+      : mutationFieldError({ error: save.error, field: 'endsOn' })
+  const isCapacityValid =
+    capacity === null || (Number.isFinite(capacity) && capacity >= 0)
+
+  const capacityError = isCapacityValid ? null : messages.capacityError
+
   const errors = {
-    name:
-      draft.name.trim() && draft.name.length <= LIMITS.sprintName
-        ? null
-        : messages.nameError,
-    startsOn: isValidDate({ value: draft.startsOn })
-      ? (mutationFieldError({ error: save.error, field: 'startsOn' }) ?? null)
-      : messages.dateError,
-    endsOn: !isValidDate({ value: draft.endsOn })
-      ? messages.dateError
-      : draft.endsOn < draft.startsOn
-        ? (mutationFieldError({ error: save.error, field: 'endsOn' }) ??
-          messages.dateError)
-        : mutationFieldError({ error: save.error, field: 'endsOn' }),
-    capacity:
-      capacity === null || (Number.isFinite(capacity) && capacity >= 0)
-        ? null
-        : messages.capacityError,
+    name: nameError,
+    startsOn,
+    endsOn,
+    capacity: capacityError,
   }
   const invalid =
     !(draft.name.trim() && draft.name.length <= LIMITS.sprintName) ||
@@ -576,7 +608,11 @@ function SprintDialog({ sprint, onClose }: SprintDialogProps) {
     error: string | null
   }
 
-  const show = ({ error }: ShowParams) => (submitted ? error : null)
+  const show = ({ error }: ShowParams) => {
+    const visibleError = submitted ? error : null
+
+    return visibleError
+  }
 
   const onSubmit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
@@ -596,10 +632,19 @@ function SprintDialog({ sprint, onClose }: SprintDialogProps) {
     })
   }
 
+  const dialogContentTitle = sprint
+    ? messages.dialog.editTitle
+    : messages.dialog.addTitle
+  const pendingText = save.isPending
+    ? app.actions.saving
+    : sprint
+      ? app.actions.save
+      : messages.add
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        title={sprint ? messages.dialog.editTitle : messages.dialog.addTitle}
+        title={dialogContentTitle}
         description={messages.dialog.description}
         closeLabel={app.actions.close}
         footer={
@@ -613,11 +658,7 @@ function SprintDialog({ sprint, onClose }: SprintDialogProps) {
               disabled={save.isPending}
               aria-busy={save.isPending}
             >
-              {save.isPending
-                ? app.actions.saving
-                : sprint
-                  ? app.actions.save
-                  : messages.add}
+              {pendingText}
             </Button>
           </>
         }

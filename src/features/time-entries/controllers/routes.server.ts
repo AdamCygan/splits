@@ -210,7 +210,9 @@ export const entryRoutes = new Hono<AppEnv>()
   .patch('/:id/note', async (context) => {
     const scope = scopeOf({ context })
     const input = await body({ context, schema: noteInput })
-    const note = input.note?.trim() ? input.note : null
+    const hasNote = input.note?.trim()
+
+    const note = hasNote ? input.note : null
     const isNoteTooLong = (note?.length ?? 0) > ENTRY_LIMITS.note
     if (isNoteTooLong) {
       throw invalid({ field: EntryField.Note })

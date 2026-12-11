@@ -47,6 +47,28 @@ export function BreakBar({ running }: BreakBarProps) {
     }
   }, [day.seconds])
 
+  const hasTimeLeft = left >= 0
+
+  const remainingText = hasTimeLeft
+    ? fmt({
+        template: messages.breaks.left,
+        variables: { time: format.minutes(left) },
+      })
+    : fmt({
+        template: messages.breaks.over,
+        variables: { time: format.minutes(-left) },
+      })
+  const resumeEntryIdView = running.resumeEntryId ? (
+    <>
+      <Play aria-hidden className="size-3.5" fill="currentColor" />
+      {messages.breaks.endResume}
+    </>
+  ) : (
+    messages.breaks.end
+  )
+
+  const hasLimit = day.limit > 0
+
   return (
     <section
       aria-label={messages.breaks.running}
@@ -65,18 +87,8 @@ export function BreakBar({ running }: BreakBarProps) {
             {running.startTime &&
               ` · ${fmt({ template: messages.breaks.since, variables: { time: format.time(running.startTime) } })}`}
           </p>
-          {day.limit > 0 && (
-            <p className="truncate text-xs text-white/75">
-              {left >= 0
-                ? fmt({
-                    template: messages.breaks.left,
-                    variables: { time: format.minutes(left) },
-                  })
-                : fmt({
-                    template: messages.breaks.over,
-                    variables: { time: format.minutes(-left) },
-                  })}
-            </p>
+          {hasLimit && (
+            <p className="truncate text-xs text-white/75">{remainingText}</p>
           )}
         </div>
         <span
@@ -109,14 +121,7 @@ export function BreakBar({ running }: BreakBarProps) {
             onClick={() => end.mutate({ id: running.id, resume: true })}
             className="h-auto min-h-10 bg-white px-3 py-1.5 leading-tight whitespace-normal text-[var(--ink-fixed)] hover:bg-white/90 sm:px-4 sm:whitespace-nowrap"
           >
-            {running.resumeEntryId ? (
-              <>
-                <Play aria-hidden className="size-3.5" fill="currentColor" />
-                {messages.breaks.endResume}
-              </>
-            ) : (
-              messages.breaks.end
-            )}
+            {resumeEntryIdView}
           </Button>
         </div>
       </div>
@@ -135,7 +140,36 @@ export function BreakTile({ date }: BreakTileProps) {
   const day = useBreakDay({ date })
   const [open, setOpen] = useState(false)
   const left = day.limit - day.used
-  const share = day.limit > 0 ? Math.min(100, (day.used / day.limit) * 100) : 0
+  const hasLimit = day.limit > 0
+
+  const share = hasLimit ? Math.min(100, (day.used / day.limit) * 100) : 0
+  const statTileValue = hasLimit
+    ? fmt({
+        template: messages.tileValue,
+        variables: {
+          used: format.minutes(day.used),
+          limit: format.minutes(day.limit),
+        },
+      })
+    : format.minutes(day.used)
+  const isOverLimit = left < 0
+
+  const progressBarTone = isOverLimit ? 'warn' : 'pair'
+  const overLimitView = isOverLimit ? (
+    <p className="mt-1.5 text-xs font-medium text-ink">
+      {fmt({
+        template: messages.tileOver,
+        variables: { time: format.minutes(-left) },
+      })}
+    </p>
+  ) : (
+    <p className="sr-only">
+      {fmt({
+        template: messages.tileLeft,
+        variables: { time: format.minutes(left) },
+      })}
+    </p>
+  )
 
   return (
     <StatTile
@@ -152,40 +186,12 @@ export function BreakTile({ date }: BreakTileProps) {
           <ListIcon aria-hidden className="size-4" />
         </Button>
       }
-      value={
-        day.limit > 0
-          ? fmt({
-              template: messages.tileValue,
-              variables: {
-                used: format.minutes(day.used),
-                limit: format.minutes(day.limit),
-              },
-            })
-          : format.minutes(day.used)
-      }
+      value={statTileValue}
     >
-      {day.limit > 0 && (
+      {hasLimit && (
         <>
-          <ProgressBar
-            value={share}
-            tone={left < 0 ? 'warn' : 'pair'}
-            className="mt-2"
-          />
-          {left < 0 ? (
-            <p className="mt-1.5 text-xs font-medium text-ink">
-              {fmt({
-                template: messages.tileOver,
-                variables: { time: format.minutes(-left) },
-              })}
-            </p>
-          ) : (
-            <p className="sr-only">
-              {fmt({
-                template: messages.tileLeft,
-                variables: { time: format.minutes(left) },
-              })}
-            </p>
-          )}
+          <ProgressBar value={share} tone={progressBarTone} className="mt-2" />
+          {overLimitView}
         </>
       )}
       {open && (
@@ -240,12 +246,14 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
 
   const draft = readBreakDraft({ duration, from, to })
   const { hasTimes, minutes } = draft
-  const error =
-    draft.error === 'times'
-      ? messages.timesError
-      : draft.error === 'duration'
-        ? messages.durationError
-        : null
+  const isTimes = draft.error === 'times'
+  const isDuration = draft.error === 'duration'
+
+  const error = isTimes
+    ? messages.timesError
+    : isDuration
+      ? messages.durationError
+      : null
 
   const resetForm = () => {
     setDuration('')
@@ -273,12 +281,21 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
     workBreak: WorkBreak
   }
 
-  const label = ({ workBreak }: LabelProps) =>
-    workBreak.startTime && workBreak.endTime
-      ? format.timeRange(workBreak.startTime, workBreak.endTime)
-      : workBreak.running && workBreak.startTime
-        ? `${format.time(workBreak.startTime)}–${messages.now}`
+  const label = ({ workBreak }: LabelProps) => {
+    const workBreakEndTime = workBreak.endTime
+    const workBreakStartTime = workBreak.startTime
+    const hasStartTimeAndHasEndTime = workBreakStartTime && workBreakEndTime
+    const hasRunningAndHasStartTime = workBreak.running && workBreakStartTime
+
+    const now = messages.now
+    const breakLabel = hasStartTimeAndHasEndTime
+      ? format.timeRange(workBreakStartTime, workBreakEndTime)
+      : hasRunningAndHasStartTime
+        ? `${format.time(workBreakStartTime)}–${now}`
         : null
+
+    return breakLabel
+  }
 
   const submit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
@@ -288,10 +305,13 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
       return
     }
 
+    const startTime = hasTimes ? from : null
+    const endTime = hasTimes ? to : null
+
     const input = {
       workDate: date,
-      startTime: hasTimes ? from : null,
-      endTime: hasTimes ? to : null,
+      startTime,
+      endTime,
       durationMinutes: minutes ?? 1,
     }
     if (editing) {
@@ -303,79 +323,97 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
 
   const isSaving = add.isPending || update.isPending
 
+  const hasLimit = day.limit > 0
+
+  const dialogContentDescription = hasLimit
+    ? fmt({
+        template: messages.dialogLead,
+        variables: { limit: format.minutes(day.limit) },
+      })
+    : messages.dialogLeadNoLimit
+  const noList = day.list.length === 0
+
+  const listView = noList ? (
+    <p className="text-ink-soft">{messages.empty}</p>
+  ) : (
+    <ul className="divide-y divide-line rounded-xl border border-line">
+      {day.list.map((workBreak) => {
+        const runningText = workBreak.running
+          ? '…'
+          : format.minutes(workBreak.durationMinutes)
+
+        return (
+          <li
+            key={workBreak.id}
+            className="flex items-center gap-3 px-3.5 py-2.5"
+          >
+            <Coffee aria-hidden className="size-4 shrink-0 text-ink-soft" />
+            <span className="flex-1 text-sm tabular-nums">
+              {label({ workBreak })}
+            </span>
+            <span className="text-sm font-semibold tabular-nums">
+              {runningText}
+            </span>
+            {!workBreak.running && (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-pressed={editing?.id === workBreak.id}
+                aria-label={fmt({
+                  template: messages.editLabel,
+                  variables: {
+                    time:
+                      label({ workBreak }) ??
+                      format.minutes(workBreak.durationMinutes),
+                  },
+                })}
+                onClick={() => startEditing({ workBreak })}
+              >
+                <Pencil aria-hidden className="size-4" />
+              </Button>
+            )}
+            {!workBreak.running && (
+              <Button
+                variant="ghost"
+                size="icon"
+                disabled={remove.isPending}
+                aria-label={fmt({
+                  template: messages.removeLabel,
+                  variables: {
+                    time:
+                      label({ workBreak }) ??
+                      format.minutes(workBreak.durationMinutes),
+                  },
+                })}
+                onClick={() => remove.mutate(workBreak.id)}
+              >
+                <Trash2 aria-hidden className="size-4" />
+              </Button>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+  const addLabel = editing ? messages.editTitle : messages.add
+  const shownAddLead = editing ? messages.editLead : messages.addLead
+  const showsNotHasTimes = submitted && !hasTimes
+
+  const fieldError = showsNotHasTimes ? error : null
+  const showsTimes = submitted && hasTimes
+
+  const durationError = showsTimes ? error : null
+  const submitLabel = editing ? messages.save : messages.add
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         size="sm"
         title={messages.dialogTitle}
-        description={
-          day.limit > 0
-            ? fmt({
-                template: messages.dialogLead,
-                variables: { limit: format.minutes(day.limit) },
-              })
-            : messages.dialogLeadNoLimit
-        }
+        description={dialogContentDescription}
         closeLabel={app.actions.close}
       >
-        {day.list.length === 0 ? (
-          <p className="text-ink-soft">{messages.empty}</p>
-        ) : (
-          <ul className="divide-y divide-line rounded-xl border border-line">
-            {day.list.map((workBreak) => (
-              <li
-                key={workBreak.id}
-                className="flex items-center gap-3 px-3.5 py-2.5"
-              >
-                <Coffee aria-hidden className="size-4 shrink-0 text-ink-soft" />
-                <span className="flex-1 text-sm tabular-nums">
-                  {label({ workBreak })}
-                </span>
-                <span className="text-sm font-semibold tabular-nums">
-                  {workBreak.running
-                    ? '…'
-                    : format.minutes(workBreak.durationMinutes)}
-                </span>
-                {!workBreak.running && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-pressed={editing?.id === workBreak.id}
-                    aria-label={fmt({
-                      template: messages.editLabel,
-                      variables: {
-                        time:
-                          label({ workBreak }) ??
-                          format.minutes(workBreak.durationMinutes),
-                      },
-                    })}
-                    onClick={() => startEditing({ workBreak })}
-                  >
-                    <Pencil aria-hidden className="size-4" />
-                  </Button>
-                )}
-                {!workBreak.running && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled={remove.isPending}
-                    aria-label={fmt({
-                      template: messages.removeLabel,
-                      variables: {
-                        time:
-                          label({ workBreak }) ??
-                          format.minutes(workBreak.durationMinutes),
-                      },
-                    })}
-                    onClick={() => remove.mutate(workBreak.id)}
-                  >
-                    <Trash2 aria-hidden className="size-4" />
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+        {listView}
 
         <form
           noValidate
@@ -383,47 +421,53 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
           className="mt-6 space-y-4 border-t border-line pt-5"
         >
           <div>
-            <h3 className="font-semibold">
-              {editing ? messages.editTitle : messages.add}
-            </h3>
-            <p className="text-sm text-ink-soft">
-              {editing ? messages.editLead : messages.addLead}
-            </p>
+            <h3 className="font-semibold">{addLabel}</h3>
+            <p className="text-sm text-ink-soft">{shownAddLead}</p>
           </div>
-          <Field
-            label={messages.duration}
-            error={submitted && !hasTimes ? error : null}
-          >
-            {(fieldProps) => (
-              <div className="space-y-2">
-                <Input
-                  {...fieldProps}
-                  autoComplete="off"
-                  disabled={hasTimes}
-                  value={hasTimes && minutes ? String(minutes) : duration}
-                  onChange={(event) => setDuration(event.target.value)}
-                />
-                <div className="flex flex-wrap gap-1.5">
-                  {[5, 10, 15, 30].map((presetMinutes) => (
-                    <Button
-                      key={presetMinutes}
-                      type="button"
-                      size="sm"
-                      variant={
+          <Field label={messages.duration} error={fieldError}>
+            {(fieldProps) => {
+              const hasTimesAndHasMinutes = hasTimes && minutes
+
+              const inputValue = hasTimesAndHasMinutes
+                ? String(minutes)
+                : duration
+
+              return (
+                <div className="space-y-2">
+                  <Input
+                    {...fieldProps}
+                    autoComplete="off"
+                    disabled={hasTimes}
+                    value={inputValue}
+                    onChange={(event) => setDuration(event.target.value)}
+                  />
+                  <div className="flex flex-wrap gap-1.5">
+                    {[5, 10, 15, 30].map((presetMinutes) => {
+                      const isPresetChosen =
                         !hasTimes && minutes === presetMinutes
-                          ? 'default'
-                          : 'outline'
-                      }
-                      aria-pressed={!hasTimes && minutes === presetMinutes}
-                      disabled={hasTimes}
-                      onClick={() => setDuration(String(presetMinutes))}
-                    >
-                      {format.minutes(presetMinutes)}
-                    </Button>
-                  ))}
+
+                      const buttonVariant = isPresetChosen
+                        ? 'default'
+                        : 'outline'
+
+                      return (
+                        <Button
+                          key={presetMinutes}
+                          type="button"
+                          size="sm"
+                          variant={buttonVariant}
+                          aria-pressed={isPresetChosen}
+                          disabled={hasTimes}
+                          onClick={() => setDuration(String(presetMinutes))}
+                        >
+                          {format.minutes(presetMinutes)}
+                        </Button>
+                      )
+                    })}
+                  </div>
                 </div>
-              </div>
-            )}
+              )
+            }}
           </Field>
           <fieldset>
             <legend className="text-sm text-ink-soft">
@@ -435,10 +479,7 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
                   <TimeInput {...fieldProps} value={from} onChange={setFrom} />
                 )}
               </Field>
-              <Field
-                label={messages.to}
-                error={submitted && hasTimes ? error : null}
-              >
+              <Field label={messages.to} error={durationError}>
                 {(fieldProps) => (
                   <TimeInput {...fieldProps} value={to} onChange={setTo} />
                 )}
@@ -447,7 +488,7 @@ function BreaksDialog({ date, day, onClose }: BreaksDialogProps) {
           </fieldset>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={isSaving} aria-busy={isSaving}>
-              {editing ? messages.save : messages.add}
+              {submitLabel}
             </Button>
             {editing && (
               <Button type="button" variant="outline" onClick={resetForm}>

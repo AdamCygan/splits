@@ -47,8 +47,12 @@ export function useUsersPageViewModel({ filter, onFilter }: UsersPageOptions) {
 
   const query = search.trim() || undefined
 
+  const isQueryApplied = query === filter.q
+
+  const apply = isQueryApplied ? null : () => update({ q: query })
+
   useDebouncedFilter({
-    apply: query === filter.q ? null : () => update({ q: query }),
+    apply,
     delay: SEARCH_DELAY,
     dependencies: [search, filter.q],
   })

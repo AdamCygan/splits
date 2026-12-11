@@ -57,6 +57,26 @@ export function WorkspaceSwitcher({ compact = false }: WorkspaceSwitcherProps) {
     return null
   }
 
+  const compactClasses = compact
+    ? 'max-w-[15rem] px-1.5 py-1.5'
+    : 'w-full border border-line px-2 py-2'
+  const workspaceMarkClassName = compact ? 'size-6' : undefined
+  const labelClassName = compact ? 'sr-only' : 'block text-xs text-ink-soft'
+  const createView = canCreate ? (
+    <DropdownMenuItem onSelect={openNewWorkspace}>
+      <Plus aria-hidden />
+      {messages.switcher.create}
+    </DropdownMenuItem>
+  ) : (
+    <DropdownMenuItem asChild>
+      <Link to="/app/settings/plan">
+        <Plus aria-hidden />
+        <span className="flex-1">{messages.switcher.create}</span>
+        <Badge tone="info">{messages.switcher.proOnly}</Badge>
+      </Link>
+    </DropdownMenuItem>
+  )
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -64,22 +84,16 @@ export function WorkspaceSwitcher({ compact = false }: WorkspaceSwitcherProps) {
           type="button"
           className={cn(
             'flex min-w-0 items-center gap-2.5 rounded-lg text-left hover:bg-muted data-[state=open]:bg-muted',
-            compact
-              ? 'max-w-[15rem] px-1.5 py-1.5'
-              : 'w-full border border-line px-2 py-2',
+            compactClasses,
           )}
         >
           <WorkspaceMark
             workspace={current}
-            className={compact ? 'size-6' : undefined}
+            className={workspaceMarkClassName}
           />
           <span className="min-w-0 flex-1">
             {/* Nazwa przycisku = widoczny tekst („Przestrzeń Acme”) + ukryte „zmień”. */}
-            <span
-              className={compact ? 'sr-only' : 'block text-xs text-ink-soft'}
-            >
-              {messages.label}
-            </span>
+            <span className={labelClassName}>{messages.label}</span>
             <span className="block truncate text-sm font-semibold">
               {current.name}
             </span>
@@ -97,40 +111,30 @@ export function WorkspaceSwitcher({ compact = false }: WorkspaceSwitcherProps) {
           const active = workspace.id === current.id
           const shortcut = shortcutOf(workspace.id)
 
+          const dropdownMenuItemAriaCurrent = active ? 'true' : undefined
+          const activeView = active ? (
+            <>
+              <Check aria-hidden className="size-4" />
+              <span className="sr-only">{messages.switcher.current}</span>
+            </>
+          ) : (
+            shortcut && <Kbd className="text-ink-soft">{shortcut}</Kbd>
+          )
+
           return (
             <DropdownMenuItem
               key={workspace.id}
               onSelect={() => void switchTo(workspace)}
-              aria-current={active ? 'true' : undefined}
+              aria-current={dropdownMenuItemAriaCurrent}
             >
               <WorkspaceMark workspace={workspace} className="size-6" />
               <span className="min-w-0 flex-1 truncate">{workspace.name}</span>
-              {active ? (
-                <>
-                  <Check aria-hidden className="size-4" />
-                  <span className="sr-only">{messages.switcher.current}</span>
-                </>
-              ) : (
-                shortcut && <Kbd className="text-ink-soft">{shortcut}</Kbd>
-              )}
+              {activeView}
             </DropdownMenuItem>
           )
         })}
         <DropdownMenuSeparator />
-        {canCreate ? (
-          <DropdownMenuItem onSelect={openNewWorkspace}>
-            <Plus aria-hidden />
-            {messages.switcher.create}
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem asChild>
-            <Link to="/app/settings/plan">
-              <Plus aria-hidden />
-              <span className="flex-1">{messages.switcher.create}</span>
-              <Badge tone="info">{messages.switcher.proOnly}</Badge>
-            </Link>
-          </DropdownMenuItem>
-        )}
+        {createView}
         <DropdownMenuItem asChild>
           <Link to="/app/settings/workspaces">
             <Settings2 aria-hidden />

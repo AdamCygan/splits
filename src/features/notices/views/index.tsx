@@ -23,16 +23,21 @@ export function AccountNotices({ user }: AccountNoticesProps) {
 
   return (
     <section aria-label={messages.label}>
-      {viewModel.notices.map((notice) =>
-        notice === AccountNotice.PastDue ? (
+      {viewModel.notices.map((notice) => {
+        const isPastDueNotice = notice === AccountNotice.PastDue
+        const hasResendingOrHasResent = viewModel.resending || viewModel.resent
+
+        const noticeAction = viewModel.opening
+          ? messages.opening
+          : messages.updatePayment
+
+        const noticeView = isPastDueNotice ? (
           <Notice
             key={notice}
             tone="danger"
             icon={<CreditCard aria-hidden className="size-4 shrink-0" />}
             text={messages.pastDue}
-            action={
-              viewModel.opening ? messages.opening : messages.updatePayment
-            }
+            action={noticeAction}
             busy={viewModel.opening}
             onAction={viewModel.updatePayment}
           />
@@ -46,11 +51,13 @@ export function AccountNotices({ user }: AccountNoticesProps) {
               variables: { email: viewModel.email },
             })}
             action={messages.resend}
-            busy={viewModel.resending || viewModel.resent}
+            busy={hasResendingOrHasResent}
             onAction={viewModel.resend}
           />
-        ),
-      )}
+        )
+
+        return noticeView
+      })}
     </section>
   )
 }
@@ -65,13 +72,17 @@ interface NoticeProps {
 }
 
 function Notice({ tone, icon, text, action, busy, onAction }: NoticeProps) {
+  const isDanger = tone === 'danger'
+
+  const dangerClasses = isDanger
+    ? 'border-destructive/30 bg-destructive/10'
+    : 'border-line bg-muted'
+
   return (
     <div
       className={cn(
         'flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 border-b px-4 py-2.5 text-center text-sm',
-        tone === 'danger'
-          ? 'border-destructive/30 bg-destructive/10'
-          : 'border-line bg-muted',
+        dangerClasses,
       )}
     >
       <p className="flex items-center gap-2">

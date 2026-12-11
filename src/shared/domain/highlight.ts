@@ -61,7 +61,13 @@ export interface HighlightCodeLineProps {
   language?: string
 }
 
+/** Pozycja znaku w ciągu znaków w cudzysłowie. */
+interface QuotePositionProps {
+  position: number
+}
+
 /** Tokeny jednej linii kodu (komentarze blokowe nie przechodzą między liniami). */
+
 export function highlightCodeLine({
   line,
   language = '',
@@ -97,10 +103,16 @@ export function highlightCodeLine({
     const previous = line[index - 1] ?? ' '
     const isComment = rest.startsWith('//') || rest.startsWith('/*')
     if (isComment) {
-      const close = rest.startsWith('/*') ? rest.indexOf('*/', 2) : -1
+      const restStartsWith = rest.startsWith('/*')
+
+      const close = restStartsWith ? rest.indexOf('*/', 2) : -1
+
+      const isUnclosed = close === -1
+
+      const boldText = isUnclosed ? rest : rest.slice(0, close + 2)
 
       push({
-        text: close === -1 ? rest : rest.slice(0, close + 2),
+        text: boldText,
         kind: CodeKind.Comment,
       })
       continue
@@ -121,9 +133,13 @@ export function highlightCodeLine({
     const isQuote = quote === '"' || quote === "'" || quote === '`'
     if (isQuote) {
       let position = 1
+      const isInsideString = ({ position: at }: QuotePositionProps) =>
+        at < rest.length && rest[at] !== quote
 
-      while (position < rest.length && rest[position] !== quote) {
-        position += rest[position] === '\\' ? 2 : 1
+      while (isInsideString({ position })) {
+        const isRest = rest[position] === '\\'
+
+        position += isRest ? 2 : 1
       }
 
       push({
@@ -322,13 +338,19 @@ export function markdownLines({
       const [, indent, marker, gap, box, rest] = item
       const done = box !== undefined && /x/i.test(box)
 
+      const optionalItems = indent ? [{ text: indent }] : []
+      const checkboxItems = box
+        ? [{ text: box, kind: InlineKind.Checkbox }]
+        : []
+      const base = done ? InlineKind.Done : undefined
+
       out.push({
         kind: MarkdownLineKind.Text,
         parts: [
-          ...(indent ? [{ text: indent }] : []),
+          ...optionalItems,
           { text: marker! + gap!, kind: InlineKind.Marker },
-          ...(box ? [{ text: box, kind: InlineKind.Checkbox }] : []),
-          ...inline({ text: rest!, base: done ? InlineKind.Done : undefined }),
+          ...checkboxItems,
+          ...inline({ text: rest!, base: base }),
         ],
       })
       continue

@@ -19,46 +19,47 @@ export function EmailField({ viewModel }: EmailFieldProps) {
   const messages = useMessages({ dictionary: settingsMessages })
   const security = messages.security
 
+  const fieldHint = viewModel.verified
+    ? undefined
+    : fmt({
+        template: security.unverifiedText,
+        variables: { email: viewModel.email },
+      })
+
   return (
     <div className="sm:col-span-2">
-      <Field
-        label={messages.account.email}
-        hint={
-          viewModel.verified
-            ? undefined
-            : fmt({
-                template: security.unverifiedText,
-                variables: { email: viewModel.email },
-              })
-        }
-      >
-        {(fieldProps) => (
-          <div className="flex flex-wrap items-center gap-2">
-            <Input
-              {...fieldProps}
-              type="email"
-              value={viewModel.email}
-              readOnly
-              className="min-w-0 flex-1 bg-muted/60 sm:max-w-md"
-            />
-            {viewModel.verified ? (
-              <Badge tone="success">
-                <Check aria-hidden className="size-3.5" />
-                {security.verified}
-              </Badge>
-            ) : (
-              <Badge tone="warning">{security.unverified}</Badge>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              aria-label={messages.account.changeEmailLabel}
-              onClick={viewModel.openChange}
-            >
-              {messages.account.changeEmail}
-            </Button>
-          </div>
-        )}
+      <Field label={messages.account.email} hint={fieldHint}>
+        {(fieldProps) => {
+          const verifiedView = viewModel.verified ? (
+            <Badge tone="success">
+              <Check aria-hidden className="size-3.5" />
+              {security.verified}
+            </Badge>
+          ) : (
+            <Badge tone="warning">{security.unverified}</Badge>
+          )
+
+          return (
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                {...fieldProps}
+                type="email"
+                value={viewModel.email}
+                readOnly
+                className="min-w-0 flex-1 bg-muted/60 sm:max-w-md"
+              />
+              {verifiedView}
+              <Button
+                type="button"
+                variant="outline"
+                aria-label={messages.account.changeEmailLabel}
+                onClick={viewModel.openChange}
+              >
+                {messages.account.changeEmail}
+              </Button>
+            </div>
+          )
+        }}
       </Field>
       {!viewModel.verified && (
         <Button

@@ -144,10 +144,15 @@ export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
     callback: sendWithScreenshots,
     options: {
       invalidate: [feedbackKeys.mine],
-      success: (result) =>
-        result.failed > 0
+      success: (result) => {
+        const hasFailed = result.failed > 0
+
+        const successMessage = hasFailed
           ? format.plural(messages.screenshots.partlySent, result.failed)
-          : messages.sent,
+          : messages.sent
+
+        return successMessage
+      },
       onSuccess: onSent,
     },
   })
@@ -159,19 +164,24 @@ export function useFeedbackForm({ initialKind, onSent }: FeedbackFormOptions) {
       return
     }
 
+    const contextPage = withContext ? page : null
+    const contextUserAgent = withContext ? userAgent : null
+
     send.mutate({
       input: {
         kind,
         message: message.trim(),
-        page: withContext ? page : null,
-        userAgent: withContext ? userAgent : null,
+        page: contextPage,
+        userAgent: contextUserAgent,
       },
       screenshots,
     })
   }
 
   const browser = browserLabel({ userAgent })
-  const errorValue = submitted && error ? messages[error] : null
+  const showsError = submitted && error
+
+  const errorValue = showsError ? messages[error] : null
   const canAddScreenshot = screenshots.length < SCREENSHOT_LIMITS.perReport
   const addScreenshotsValue = (files: ReadonlyArray<Blob>) =>
     void addScreenshots({ files })

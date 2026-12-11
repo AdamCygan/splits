@@ -13,12 +13,15 @@ interface UserItemsProps {
 }
 
 /** Konta na liście: wiersze tabeli na komputerze, karty na telefonie. */
-const userItems = ({ page, isMobile }: UserItemsProps) =>
-  isMobile
+const userItems = ({ page, isMobile }: UserItemsProps) => {
+  const items = isMobile
     ? page
         .getByRole('list', { name: 'Users', exact: true })
         .getByRole('listitem')
     : page.getByRole('row')
+
+  return items
+}
 
 test.describe('admin panel', () => {
   test('Should keep regular users out', async ({ page }) => {

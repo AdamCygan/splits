@@ -69,13 +69,18 @@ export function useUpdateFeedback({ report }: UpdateFeedbackProps) {
       feedbackApi.admin.update(report.id, change),
     options: {
       invalidate: [feedbackKeys.all],
-      success: (_saved, change) =>
-        change.reply && change.reply !== report.reply
+      success: (_saved, change) => {
+        const isNewReply = change.reply && change.reply !== report.reply
+
+        const successMessage = isNewReply
           ? fmt({
               template: messages.replied,
               variables: { email: report.user.email },
             })
-          : messages.saved,
+          : messages.saved
+
+        return successMessage
+      },
     },
   })
 }

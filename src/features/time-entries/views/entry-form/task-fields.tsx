@@ -23,6 +23,18 @@ export function TaskFields({ viewModel }: TaskFieldsProps) {
   const linkHint =
     Boolean(viewModel.taskKey) && !viewModel.issueText(EntryField.Link)
 
+  const isRequiredLinkRequirement =
+    type.linkRequirement === FieldRequirement.Required
+
+  const fieldLabelNote = isRequiredLinkRequirement
+    ? messages.form.required
+    : messages.form.optional
+
+  const isNotHiddenLinkRequirement =
+    type.linkRequirement !== FieldRequirement.Hidden
+  const taskKey = viewModel.taskKey
+  const hasLinkHintAndHasTaskKey = linkHint && taskKey
+
   return (
     <>
       <div className="sm:col-span-2">
@@ -44,16 +56,9 @@ export function TaskFields({ viewModel }: TaskFieldsProps) {
         <FieldError viewModel={viewModel} field={EntryField.Title} />
       </div>
 
-      {type.linkRequirement !== FieldRequirement.Hidden && (
+      {isNotHiddenLinkRequirement && (
         <div className="sm:col-span-2">
-          <FieldLabel
-            htmlFor={viewModel.fieldId('link')}
-            note={
-              type.linkRequirement === FieldRequirement.Required
-                ? messages.form.required
-                : messages.form.optional
-            }
-          >
+          <FieldLabel htmlFor={viewModel.fieldId('link')} note={fieldLabelNote}>
             {type.linkLabel || messages.form.link}
           </FieldLabel>
           <div className="relative mt-2">
@@ -65,7 +70,7 @@ export function TaskFields({ viewModel }: TaskFieldsProps) {
               {...fieldA11y({
                 viewModel,
                 field: EntryField.Link,
-                hint: Boolean(viewModel.taskKey),
+                hint: Boolean(taskKey),
               })}
               type="url"
               inputMode="url"
@@ -78,14 +83,14 @@ export function TaskFields({ viewModel }: TaskFieldsProps) {
               }
             />
           </div>
-          {linkHint && viewModel.taskKey && (
+          {hasLinkHintAndHasTaskKey && (
             <p
               id={`${viewModel.fieldId('link')}-hint`}
               className="mt-1.5 text-sm text-ink-soft"
             >
               {fmt({
                 template: messages.form.detected,
-                variables: { key: viewModel.taskKey },
+                variables: { key: taskKey },
               })}
             </p>
           )}

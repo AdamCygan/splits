@@ -70,15 +70,12 @@ export async function assertProjectUnique({
   input,
   exceptId,
 }: AssertProjectUniqueProps) {
+  const exceptIdFilter = exceptId ? ne(schema.projects.id, exceptId) : undefined
+
   const others = await transaction
     .select()
     .from(schema.projects)
-    .where(
-      and(
-        inScope({ table: schema.projects, scope }),
-        exceptId ? ne(schema.projects.id, exceptId) : undefined,
-      ),
-    )
+    .where(and(inScope({ table: schema.projects, scope }), exceptIdFilter))
   const isNameTaken = others.some(
     (other) =>
       lowerName({ value: other.name }) === lowerName({ value: input.name }),
@@ -199,9 +196,11 @@ export async function setProjectArchived({
       await freeProjectSlot({ transaction, scope })
     }
 
+    const archivedAt = archived ? new Date() : null
+
     const [updated] = await transaction
       .update(schema.projects)
-      .set({ archivedAt: archived ? new Date() : null })
+      .set({ archivedAt })
       .where(mine)
       .returning()
 

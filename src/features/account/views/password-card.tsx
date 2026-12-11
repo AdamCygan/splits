@@ -15,12 +15,16 @@ export function PasswordCard({ hasPassword }: PasswordCardProps) {
   const messages = useMessages({ dictionary: settingsMessages }).account
   const viewModel = usePasswordViewModel({ hasPassword })
 
+  const settingsCardTitle = hasPassword
+    ? messages.passwordTitle
+    : messages.setPasswordTitle
+  const settingsCardLead = hasPassword
+    ? messages.passwordLead
+    : messages.setPasswordLead
+
   return (
     <form noValidate onSubmit={viewModel.submit}>
-      <SettingsCard
-        title={hasPassword ? messages.passwordTitle : messages.setPasswordTitle}
-        lead={hasPassword ? messages.passwordLead : messages.setPasswordLead}
-      >
+      <SettingsCard title={settingsCardTitle} lead={settingsCardLead}>
         <div className="grid max-w-md gap-5">
           {hasPassword && (
             <Field

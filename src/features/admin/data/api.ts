@@ -45,11 +45,16 @@ export interface AdminApi {
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */
 export const adminApi: AdminApi = {
   stats: () => get({ path: '/admin/stats', schema: adminStatsSchema }),
-  users: (filter) =>
-    get({
-      path: `/admin/users${queryString({ params: { ...filter, page: filter.page && filter.page > 1 ? filter.page : undefined } })}`,
+  users: (filter) => {
+    const hasPageAndHasManyPage = filter.page && filter.page > 1
+
+    const usersPage = hasPageAndHasManyPage ? filter.page : undefined
+
+    return get({
+      path: `/admin/users${queryString({ params: { ...filter, page: usersPage } })}`,
       schema: adminUserPageSchema,
-    }),
+    })
+  },
   exportUsers: (filter) =>
     get({
       path: `/admin/users/export${queryString({ params: { ...filter, page: undefined } })}`,
@@ -107,9 +112,14 @@ export const adminApi: AdminApi = {
       schema: emptyResponse,
       body: { confirmEmail },
     }),
-  actions: (filter) =>
-    get({
-      path: `/admin/actions${queryString({ params: { ...filter, page: filter.page && filter.page > 1 ? filter.page : undefined } })}`,
+  actions: (filter) => {
+    const isLaterActionsPage = filter.page && filter.page > 1
+
+    const actionsPage = isLaterActionsPage ? filter.page : undefined
+
+    return get({
+      path: `/admin/actions${queryString({ params: { ...filter, page: actionsPage } })}`,
       schema: adminActionPageSchema,
-    }),
+    })
+  },
 }

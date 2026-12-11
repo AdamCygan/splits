@@ -45,14 +45,16 @@ function finalize({ request, response, nonce }: FinalizeProps): Response {
   const type = headers.get('content-type') ?? ''
   const enforcesCsp = enforceCsp && type.startsWith('text/html')
   if (enforcesCsp) {
+    const posthogHost = environment.VITE_POSTHOG_KEY
+      ? (environment.VITE_POSTHOG_HOST ?? 'https://eu.i.posthog.com')
+      : undefined
+
     headers.set(
       'Content-Security-Policy',
       contentSecurityPolicy({
         nonce,
         apiUrl: environment.VITE_API_URL,
-        posthogHost: environment.VITE_POSTHOG_KEY
-          ? (environment.VITE_POSTHOG_HOST ?? 'https://eu.i.posthog.com')
-          : undefined,
+        posthogHost,
       }),
     )
   }

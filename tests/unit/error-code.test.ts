@@ -11,8 +11,12 @@ import type { ServerErrorCode } from '#/shared/domain/error-code'
 import { HttpMethod } from '../../src/lib/api-client'
 
 const serverCodes = Object.values(ErrorCode).filter(
-  (code): code is ServerErrorCode =>
-    code !== ErrorCode.Network && code !== ErrorCode.InvalidResponse,
+  (code): code is ServerErrorCode => {
+    const isServerCode =
+      code !== ErrorCode.Network && code !== ErrorCode.InvalidResponse
+
+    return isServerCode
+  },
 )
 
 describe('error codes', () => {
@@ -104,9 +108,11 @@ describe('api client failures', () => {
       },
     })
 
-    expect(
-      result.ok ? null : [result.error.reason, result.error.message],
-    ).toEqual([null, 'Something new'])
+    const actual = result.ok
+      ? null
+      : [result.error.reason, result.error.message]
+
+    expect(actual).toEqual([null, 'Something new'])
   })
 
   it('Should report a lost connection as a network error', async () => {
@@ -124,7 +130,9 @@ describe('api client failures', () => {
       },
     })
 
-    expect(result.ok ? null : result.error.code).toBe(ErrorCode.Network)
+    const networkCode = result.ok ? null : result.error.code
+
+    expect(networkCode).toBe(ErrorCode.Network)
   })
 
   it('Should report a response that breaks the schema', async () => {
@@ -137,6 +145,8 @@ describe('api client failures', () => {
       },
     })
 
-    expect(result.ok ? null : result.error.code).toBe(ErrorCode.InvalidResponse)
+    const invalidResponseCode = result.ok ? null : result.error.code
+
+    expect(invalidResponseCode).toBe(ErrorCode.InvalidResponse)
   })
 })

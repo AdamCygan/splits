@@ -75,12 +75,15 @@ export function useTwoFactorSetup({
     },
   })
   const enable = useDataMutation({
-    callback: ({ code, password }: TwoFactorEnableInput) =>
-      accountApi.twoFactorEnable({
+    callback: ({ code, password }: TwoFactorEnableInput) => {
+      const confirmPassword = hasPassword ? password : undefined
+
+      return accountApi.twoFactorEnable({
         secret: secret!.secret,
         code,
-        password: hasPassword ? password : undefined,
-      }),
+        password: confirmPassword,
+      })
+    },
     options: {
       invalidate: [keys.security, keys.sessions],
       success: messages.enabled,

@@ -20,10 +20,17 @@ export function DayTasks({ viewModel }: DayTasksProps) {
     timeEntry: Pick<TimeEntry, 'startTime' | 'endTime'>
   }
 
-  const when = ({ timeEntry }: WhenProps) =>
-    timeEntry.startTime && timeEntry.endTime
-      ? format.timeRange(timeEntry.startTime, timeEntry.endTime)
+  const when = ({ timeEntry }: WhenProps) => {
+    const endTime = timeEntry.endTime
+    const startTime = timeEntry.startTime
+    const hasStartTimeAndHasEndTime = startTime && endTime
+
+    const timeRange = hasStartTimeAndHasEndTime
+      ? format.timeRange(startTime, endTime)
       : null
+
+    return timeRange
+  }
 
   return (
     <Panel title={messages.title} lead={messages.lead}>
@@ -32,6 +39,9 @@ export function DayTasks({ viewModel }: DayTasksProps) {
           const type = viewModel.typeOf(row.taskTypeId)
           const project = viewModel.projectOf(row.projectId)
           const sessions = viewModel.sessionsOf(row.key)
+
+          const storyPoints = row.storyPoints
+          const hasStoryPoints = storyPoints !== null
 
           return (
             <li key={row.key} className="py-4 first:pt-0 last:pb-0">
@@ -51,10 +61,10 @@ export function DayTasks({ viewModel }: DayTasksProps) {
                   </div>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
                     <span>{type?.name}</span>
-                    {row.storyPoints !== null && (
+                    {hasStoryPoints && (
                       <>
                         <span aria-hidden>·</span>
-                        <span>{format.sp(row.storyPoints)}</span>
+                        <span>{format.sp(storyPoints)}</span>
                       </>
                     )}
                     <span aria-hidden>·</span>

@@ -10,10 +10,16 @@ interface TasksSearch {
 
 export const Route = createFileRoute('/app/tasks')({
   /** ?sprint=<id>: zadania z danego sprintu (np. link ze strony Sprinty). */
-  validateSearch: (search: Record<string, unknown>): TasksSearch =>
-    typeof search.sprint === 'string' && search.sprint
-      ? { sprint: search.sprint }
-      : {},
+  validateSearch: (search: Record<string, unknown>): TasksSearch => {
+    const { sprint: rawSprint } = search
+
+    const isSprintStringAndHasSprint =
+      typeof rawSprint === 'string' && rawSprint
+
+    const validSearch = isSprintStringAndHasSprint ? { sprint: rawSprint } : {}
+
+    return validSearch
+  },
   head: () => ({
     meta: [
       { title: `${panelMessages[getLocale()].tasks.seoTitle} | ${site.name}` },
@@ -29,9 +35,11 @@ function TasksRoute() {
   return (
     <TasksPage
       sprint={sprint}
-      onSprintChange={(id) =>
-        void navigate({ search: id ? { sprint: id } : {}, replace: true })
-      }
+      onSprintChange={(id) => {
+        const search = id ? { sprint: id } : {}
+
+        return void navigate({ search: search, replace: true })
+      }}
     />
   )
 }

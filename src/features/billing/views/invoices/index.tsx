@@ -21,15 +21,19 @@ export function InvoicesCard({ isDemo }: InvoicesCardProps) {
     return null
   }
 
+  const noInvoices = viewModel.invoices.length === 0
+
+  const pendingView = viewModel.pending ? (
+    <div aria-hidden className="h-24 animate-pulse rounded-lg bg-muted" />
+  ) : noInvoices ? (
+    <p className="text-ink-soft">{messages.empty}</p>
+  ) : (
+    <InvoicesTable invoices={viewModel.invoices} />
+  )
+
   return (
     <SettingsCard title={messages.title} lead={messages.lead}>
-      {viewModel.pending ? (
-        <div aria-hidden className="h-24 animate-pulse rounded-lg bg-muted" />
-      ) : viewModel.invoices.length === 0 ? (
-        <p className="text-ink-soft">{messages.empty}</p>
-      ) : (
-        <InvoicesTable invoices={viewModel.invoices} />
-      )}
+      {pendingView}
     </SettingsCard>
   )
 }
@@ -99,6 +103,10 @@ function InvoiceRow({ invoice }: InvoiceRowProps) {
   const format = useFormat()
   const number = invoice.number ?? messages.noNumber
 
+  const isPaid = invoice.status === 'paid'
+
+  const badgeTone = isPaid ? 'success' : 'muted'
+
   return (
     <tr className="border-b border-line last:border-0">
       <td className="py-3 pr-3 whitespace-nowrap">
@@ -109,7 +117,7 @@ function InvoiceRow({ invoice }: InvoiceRowProps) {
         {format.money(invoice.total, invoice.currency)}
       </td>
       <td className="px-3 py-3">
-        <Badge tone={invoice.status === 'paid' ? 'success' : 'muted'}>
+        <Badge tone={badgeTone}>
           {messages.statuses[invoice.status] ?? invoice.status}
         </Badge>
       </td>
@@ -127,13 +135,15 @@ function InvoiceCard({ invoice }: InvoiceRowProps) {
   const number = invoice.number ?? messages.noNumber
   const isPaid = invoice.status === 'paid'
 
+  const badgeTone = isPaid ? 'success' : 'muted'
+
   return (
     <RecordCard>
       <p className="flex items-center justify-between gap-3">
         <span className="font-semibold tabular-nums">
           {format.money(invoice.total, invoice.currency)}
         </span>
-        <Badge tone={isPaid ? 'success' : 'muted'}>
+        <Badge tone={badgeTone}>
           {messages.statuses[invoice.status] ?? invoice.status}
         </Badge>
       </p>

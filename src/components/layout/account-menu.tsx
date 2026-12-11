@@ -47,11 +47,15 @@ interface InitialsProps {
 function initials({ name }: InitialsProps) {
   const parts = name.trim().split(/\s+/).filter(Boolean)
   const first = parts.at(0) ?? '?'
-  const last = parts.length > 1 ? (parts.at(-1) ?? '') : ''
+  const hasManyParts = parts.length > 1
 
-  return (
-    last ? first.charAt(0) + last.charAt(0) : first.slice(0, 2)
-  ).toUpperCase()
+  const last = hasManyParts ? (parts.at(-1) ?? '') : ''
+
+  const initialLetters = last
+    ? first.charAt(0) + last.charAt(0)
+    : first.slice(0, 2)
+
+  return initialLetters.toUpperCase()
 }
 
 interface AvatarProps {
@@ -168,6 +172,8 @@ function AccountDropdown({
     </button>
   )
 
+  const hasOnFeedbackAndHasFeedbackLabel = onFeedback && feedbackLabel
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
@@ -187,7 +193,7 @@ function AccountDropdown({
             </kbd>
           </DropdownMenuItem>
         )}
-        {onFeedback && feedbackLabel && (
+        {hasOnFeedbackAndHasFeedbackLabel && (
           <DropdownMenuItem onSelect={onFeedback}>
             <MessageSquarePlus aria-hidden />
             {feedbackLabel}
@@ -346,6 +352,8 @@ function AccountSheet({
       action()
     }
 
+  const hasOnFeedbackAndHasFeedbackLabel = onFeedback && feedbackLabel
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <button
@@ -385,7 +393,7 @@ function AccountSheet({
               {messages.menu.commands}
             </button>
           )}
-          {onFeedback && feedbackLabel && (
+          {hasOnFeedbackAndHasFeedbackLabel && (
             <button
               type="button"
               className={sheetRow}

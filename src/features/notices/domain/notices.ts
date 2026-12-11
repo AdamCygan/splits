@@ -24,10 +24,10 @@ export function accountNotices({
     return []
   }
 
-  return [
-    ...(isPaymentProblem({ status: subscriptionStatus })
-      ? [AccountNotice.PastDue]
-      : []),
-    ...(user.emailVerified ? [] : [AccountNotice.Unverified]),
-  ]
+  const hasPaymentProblem = isPaymentProblem({ status: subscriptionStatus })
+
+  const pastDues = hasPaymentProblem ? [AccountNotice.PastDue] : []
+  const unverifieds = user.emailVerified ? [] : [AccountNotice.Unverified]
+
+  return [...pastDues, ...unverifieds]
 }

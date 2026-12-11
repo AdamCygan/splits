@@ -66,14 +66,18 @@ export function useTasksViewModel({
   const allSprints = useQuery(sprintsQuery).data ?? []
   const today = todayIn({ timeZone: settings?.timezone })
   const isFree = !hasProAccess({ user })
+  const historyDays = isFree ? FREE_LIMITS.historyDays : null
+
   const oldest = historyStart({
     today,
-    historyDays: isFree ? FREE_LIMITS.historyDays : null,
+    historyDays,
   })
 
-  const [choice, setChoice] = useState<TaskPeriodChoice>(
-    initialSprint ? `sprint:${initialSprint}` : 'd30',
-  )
+  const initialChoice: TaskPeriodChoice = initialSprint
+    ? `sprint:${initialSprint}`
+    : 'd30'
+
+  const [choice, setChoice] = useState<TaskPeriodChoice>(initialChoice)
   const [search, setSearch] = useState('')
   const [filters, setFilters] =
     useState<Omit<TaskFilters, 'query'>>(NO_TASK_FILTERS)
@@ -92,7 +96,9 @@ export function useTasksViewModel({
     today,
     oldest,
   }).slice(0, 26)
-  const sprint = choice.startsWith('sprint:')
+  const choiceStartsWithSprint = choice.startsWith('sprint:')
+
+  const sprint = choiceStartsWithSprint
     ? allSprints.find((allSprint) => `sprint:${allSprint.id}` === choice)
     : undefined
   const { from, to } = taskPeriodRange({
@@ -101,7 +107,7 @@ export function useTasksViewModel({
       sprint,
       today,
       oldest,
-      freeDays: isFree ? FREE_LIMITS.historyDays : null,
+      freeDays: historyDays,
     },
   })
   const entries = useQuery(rangeEntriesQuery({ from, to }))
@@ -111,10 +117,14 @@ export function useTasksViewModel({
     // Ostatnia sesja zadania: z niej startuje „Kontynuuj” i podsumowanie.
     const tasks = aggregateTasks({ entries: list })
 
+    const isTitle = sort === TaskSort.Title
+
+    const direction = isTitle ? SortDir.Asc : SortDir.Desc
+
     const sortedRows = sortRows({
       rows: groupTasks({ entries: list, types }),
       by: sort,
-      direction: sort === TaskSort.Title ? SortDir.Asc : SortDir.Desc,
+      direction,
     }).map((row) => ({ row, estimate: estimateOf({ row, scale }) }))
     const latestByKey = new Map(
       tasks.map((taskAggregate) => [taskAggregate.key, taskAggregate.latest]),
@@ -149,7 +159,9 @@ export function useTasksViewModel({
     setLimit(PAGE)
   }
 
-  const choiceValue = isFree && !sprint ? 'd30' : choice
+  const isFreeAndNoSprint = isFree && !sprint
+
+  const choiceValue = isFreeAndNoSprint ? 'd30' : choice
   const activeFilters = activeFilterCount({ filters: allFilters, choice })
   const filtering = Boolean(
     query ||
@@ -192,7 +204,11 @@ export function useTasksViewModel({
   const setChoiceValue = (next: TaskPeriodChoice) => {
     setChoice(next)
     setLimit(PAGE)
-    onSprintChange?.(next.startsWith('sprint:') ? next.slice(7) : undefined)
+    const nextStartsWithSprint = next.startsWith('sprint:')
+
+    const sprintId = nextStartsWithSprint ? next.slice(7) : undefined
+
+    onSprintChange?.(sprintId)
   }
 
   const toggleFilters = () =>

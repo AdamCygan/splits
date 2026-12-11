@@ -33,8 +33,13 @@ export interface SafeUrlProps {
 }
 
 /** Adres do atrybutu href: tylko http(s). Inne schematy (javascript:, data:) dają undefined. */
-export const safeUrl = ({ value }: SafeUrlProps) =>
-  value && isUrl({ value }) ? value.trim() : undefined
+export const safeUrl = ({ value }: SafeUrlProps) => {
+  const isValidUrl = value && isUrl({ value })
+
+  const url = isValidUrl ? value.trim() : undefined
+
+  return url
+}
 
 export enum EntryField {
   Title = 'title',
@@ -84,7 +89,11 @@ export function minutesBetween({
 
   const diff = toMinutes({ time: end }) - toMinutes({ time: start })
 
-  return diff > 0 ? diff : null
+  const hasDiff = diff > 0
+
+  const positiveDiff = hasDiff ? diff : null
+
+  return positiveDiff
 }
 
 export interface ParseDurationProps {
@@ -121,7 +130,11 @@ export function parseDuration({ raw }: ParseDurationProps): number | null {
 
   const minutes = Math.round(Number(parts[1] ?? 0) * 60 + Number(parts[2] ?? 0))
 
-  return minutes > 0 ? minutes : null
+  const hasMinutes = minutes > 0
+
+  const positiveMinutes = hasMinutes ? minutes : null
+
+  return positiveMinutes
 }
 
 interface NeedsProps {
@@ -176,9 +189,11 @@ function titleIssue({ input }: TitleIssueProps): EntryIssue | null {
 
   const isTitleTooLong = title.length > ENTRY_LIMITS.title
 
-  return isTitleTooLong
+  const issue = isTitleTooLong
     ? { field: EntryField.Title, code: EntryIssueCode.TooLong }
     : null
+
+  return issue
 }
 
 interface LinkIssueProps {
@@ -207,9 +222,11 @@ function linkIssue({ input, type }: LinkIssueProps): EntryIssue | null {
 
   const isInvalidLink = !URL_RE.test(link)
 
-  return isInvalidLink
+  const issue = isInvalidLink
     ? { field: EntryField.Link, code: EntryIssueCode.InvalidUrl }
     : null
+
+  return issue
 }
 
 interface NoteIssueProps {
@@ -228,9 +245,11 @@ function noteIssue({ input, type }: NoteIssueProps): EntryIssue | null {
 
   const isNoteTooLong = (input.note?.length ?? 0) > ENTRY_LIMITS.note
 
-  return isNoteTooLong
+  const issue = isNoteTooLong
     ? { field: EntryField.Note, code: EntryIssueCode.TooLong }
     : null
+
+  return issue
 }
 
 interface TimeIssueProps {
@@ -244,17 +263,20 @@ function timeIssue({ input }: TimeIssueProps): EntryIssue | null {
     const isInvalidTimer =
       !startTime || !TIME_RE.test(startTime) || endTime !== null
 
-    return isInvalidTimer
+    const issue = isInvalidTimer
       ? { field: EntryField.Time, code: EntryIssueCode.Invalid }
       : null
+
+    return issue
   }
 
   const hasTimeRange = startTime !== null || endTime !== null
   if (hasTimeRange) {
-    const span =
-      startTime && endTime
-        ? minutesBetween({ start: startTime, end: endTime })
-        : null
+    const hasStartTimeAndHasEndTime = startTime && endTime
+
+    const span = hasStartTimeAndHasEndTime
+      ? minutesBetween({ start: startTime, end: endTime })
+      : null
     const isInvalidRange = span === null
     if (isInvalidRange) {
       return { field: EntryField.Time, code: EntryIssueCode.TimeOrder }
@@ -262,9 +284,11 @@ function timeIssue({ input }: TimeIssueProps): EntryIssue | null {
 
     const isDurationMismatch = span !== durationMinutes
 
-    return isDurationMismatch
+    const durationMismatchIssue = isDurationMismatch
       ? { field: EntryField.Time, code: EntryIssueCode.Invalid }
       : null
+
+    return durationMismatchIssue
   }
 
   const isInvalidDuration =
@@ -272,9 +296,11 @@ function timeIssue({ input }: TimeIssueProps): EntryIssue | null {
     durationMinutes < 1 ||
     durationMinutes > ENTRY_LIMITS.maxMinutes
 
-  return isInvalidDuration
+  const durationRangeIssue = isInvalidDuration
     ? { field: EntryField.Time, code: EntryIssueCode.DurationRange }
     : null
+
+  return durationRangeIssue
 }
 
 interface StoryPointsIssueProps {
@@ -292,9 +318,11 @@ function storyPointsIssue({
   if (hidesStoryPoints) {
     const hasStoryPoints = storyPoints !== null
 
-    return hasStoryPoints
+    const issue = hasStoryPoints
       ? { field: EntryField.StoryPoints, code: EntryIssueCode.Invalid }
       : null
+
+    return issue
   }
 
   const isUnestimated = storyPoints === null
@@ -302,16 +330,20 @@ function storyPointsIssue({
     const requiresStoryPoints =
       type.storyPointsRequirement === FieldRequirement.Required
 
-    return requiresStoryPoints
+    const missingStoryPointsIssue = requiresStoryPoints
       ? { field: EntryField.StoryPoints, code: EntryIssueCode.Required }
       : null
+
+    return missingStoryPointsIssue
   }
 
   const isOutOfRange = !(storyPoints > 0 && storyPoints <= 100)
 
-  return isOutOfRange
+  const storyPointsRangeIssue = isOutOfRange
     ? { field: EntryField.StoryPoints, code: EntryIssueCode.Invalid }
     : null
+
+  return storyPointsRangeIssue
 }
 
 interface WorkDateIssueProps {
@@ -321,9 +353,11 @@ interface WorkDateIssueProps {
 function workDateIssue({ input }: WorkDateIssueProps): EntryIssue | null {
   const isInvalidDate = !isValidDate({ value: input.workDate })
 
-  return isInvalidDate
+  const issue = isInvalidDate
     ? { field: EntryField.WorkDate, code: EntryIssueCode.Invalid }
     : null
+
+  return issue
 }
 
 interface OvertimeIssuesProps {
@@ -338,11 +372,11 @@ function overtimeIssues({
   const note = input.overtimeNote?.trim() ?? ''
   const hasNoOvertime = overtime === null
   if (hasNoOvertime) {
-    return [
-      note
-        ? { field: EntryField.Overtime, code: EntryIssueCode.Required }
-        : null,
-    ]
+    const noteItem = note
+      ? { field: EntryField.Overtime, code: EntryIssueCode.Required }
+      : null
+
+    return [noteItem]
   }
 
   return [
@@ -371,9 +405,11 @@ function estimateIssue({ input }: EstimateIssueProps): EntryIssue | null {
     estimate < 1 ||
     estimate > ENTRY_LIMITS.maxEstimate
 
-  return isInvalidEstimate
+  const issue = isInvalidEstimate
     ? { field: EntryField.Estimate, code: EntryIssueCode.Invalid }
     : null
+
+  return issue
 }
 
 interface ExtensionIssuesProps {
@@ -388,11 +424,11 @@ function extensionIssues({
   const note = input.extensionNote?.trim() ?? ''
   const hasNoExtension = extension === null
   if (hasNoExtension) {
-    return [
-      note
-        ? { field: EntryField.Extension, code: EntryIssueCode.Required }
-        : null,
-    ]
+    const noteItem = note
+      ? { field: EntryField.Extension, code: EntryIssueCode.Required }
+      : null
+
+    return [noteItem]
   }
 
   return [
@@ -428,7 +464,11 @@ function partIssue({
 
   const isLongerThanEntry = minutes > input.durationMinutes
 
-  return isLongerThanEntry ? { field, code: EntryIssueCode.OverDuration } : null
+  const issue = isLongerThanEntry
+    ? { field, code: EntryIssueCode.OverDuration }
+    : null
+
+  return issue
 }
 
 interface NoteForPartIssueProps {
@@ -448,7 +488,9 @@ function noteForPartIssue({
 
   const isNoteTooLong = note.length > limit
 
-  return isNoteTooLong ? { field, code: EntryIssueCode.TooLong } : null
+  const issue = isNoteTooLong ? { field, code: EntryIssueCode.TooLong } : null
+
+  return issue
 }
 
 export interface IsFutureStartProps {
@@ -566,9 +608,11 @@ export function elapsedSeconds({
   startedAt,
   now = Date.now(),
 }: ElapsedSecondsProps) {
-  return startedAt
+  const seconds = startedAt
     ? Math.max(0, Math.floor((now - Date.parse(startedAt)) / 1000))
     : 0
+
+  return seconds
 }
 
 export interface WithExtensionProps {
@@ -588,15 +632,19 @@ export function withExtension({
 }: WithExtensionProps): TimeEntryInput {
   const planned = entry.durationMinutes - (entry.extensionMinutes ?? 0)
   const duration = planned + (extension ?? 0)
-  const start =
-    entry.startTime && entry.endTime
-      ? toMinutes({ time: entry.startTime })
-      : null
+  const entryStartTime = entry.startTime
+  const hasStartTimeAndHasEndTime = entryStartTime && entry.endTime
+
+  const start = hasStartTimeAndHasEndTime
+    ? toMinutes({ time: entryStartTime })
+    : null
   const fits = start !== null && start + duration <= 23 * 60 + 59
 
-  const startTime = fits ? entry.startTime : null
+  const startTime = fits ? entryStartTime : null
   const endTime = fits ? fromMinutes({ minutes: start + duration }) : null
-  const extensionNote = extension === null ? null : reason
+  const noExtension = extension === null
+
+  const extensionNote = noExtension ? null : reason
 
   return {
     taskTypeId: entry.taskTypeId,
@@ -694,14 +742,15 @@ export function interruptionOf({
   if (isOver) {
     const beforeMinutes = from - sessionFrom
 
-    const before =
-      beforeMinutes > 0
-        ? {
-            startTime: sessionStart,
-            endTime: spanStart,
-            durationMinutes: beforeMinutes,
-          }
-        : null
+    const hasBeforeMinutes = beforeMinutes > 0
+
+    const before = hasBeforeMinutes
+      ? {
+          startTime: sessionStart,
+          endTime: spanStart,
+          durationMinutes: beforeMinutes,
+        }
+      : null
 
     return {
       before,

@@ -43,14 +43,19 @@ export function useSaveProject({ project, onSaved }: SaveProjectOptions) {
   const messages = useMessages({ dictionary: settingsMessages }).projects
   const app = useMessages({ dictionary: appMessages })
 
+  const successMessage = project ? app.status.saved : messages.created
+
   return useDataMutation({
-    callback: (input: ProjectInput) =>
-      project
+    callback: (input: ProjectInput) => {
+      const request = project
         ? projectsApi.update(project.id, input)
-        : projectsApi.create(input),
+        : projectsApi.create(input)
+
+      return request
+    },
     options: {
       invalidate: [keys.projects],
-      success: project ? app.status.saved : messages.created,
+      success: successMessage,
       onSuccess: onSaved,
     },
   })

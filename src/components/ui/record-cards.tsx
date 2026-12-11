@@ -99,6 +99,8 @@ export function SortPicker<TColumn extends string>({
   const findOption = ({ value }: FindOptionProps) =>
     options.find((option) => option.value === value)
 
+  const buttonAriaLabel = isAscending ? messages.ascending : messages.descending
+
   return (
     <div className={cn('flex items-end gap-2 sm:hidden', className)}>
       <label className="min-w-0 flex-1">
@@ -124,7 +126,7 @@ export function SortPicker<TColumn extends string>({
       <button
         type="button"
         onClick={() => onSort(column)}
-        aria-label={isAscending ? messages.ascending : messages.descending}
+        aria-label={buttonAriaLabel}
         className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-input bg-surface hover:bg-muted"
       >
         <Icon aria-hidden className="size-4" />

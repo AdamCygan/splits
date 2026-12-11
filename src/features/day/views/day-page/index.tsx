@@ -27,6 +27,32 @@ export function DayPage({ date }: DayPageProps) {
   const viewModel = useDayViewModel({ date })
   const { span } = viewModel.summary
 
+  const pendingView = viewModel.pending ? (
+    <div aria-hidden className="h-64 animate-pulse rounded-2xl bg-muted" />
+  ) : viewModel.empty ? (
+    <div className="rounded-2xl border border-line bg-surface px-5 py-10 text-center">
+      <p className="text-ink-soft">{messages.empty}</p>
+      <Link
+        to="/app"
+        search={{ date }}
+        className={cn(buttonVariants({ variant: 'outline' }), 'mt-4')}
+      >
+        {messages.emptyCta}
+      </Link>
+    </div>
+  ) : (
+    <>
+      <DayStats viewModel={viewModel} />
+      <DayTimeline viewModel={viewModel} />
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <DayTasks viewModel={viewModel} />
+        <TypeShare viewModel={viewModel} />
+      </div>
+    </>
+  )
+
+  const hasSpanOrHasDayOff = span || viewModel.dayOff
+
   return (
     <div className="mx-auto max-w-6xl">
       <nav className="flex flex-wrap items-center justify-between gap-3">
@@ -73,7 +99,7 @@ export function DayPage({ date }: DayPageProps) {
               },
             })}
           </h1>
-          {(span || viewModel.dayOff) && (
+          {hasSpanOrHasDayOff && (
             <p className="mt-2 flex flex-wrap items-center gap-2 text-ink-soft tabular-nums">
               {span &&
                 fmt({
@@ -101,29 +127,7 @@ export function DayPage({ date }: DayPageProps) {
         </Link>
       </header>
 
-      {viewModel.pending ? (
-        <div aria-hidden className="h-64 animate-pulse rounded-2xl bg-muted" />
-      ) : viewModel.empty ? (
-        <div className="rounded-2xl border border-line bg-surface px-5 py-10 text-center">
-          <p className="text-ink-soft">{messages.empty}</p>
-          <Link
-            to="/app"
-            search={{ date }}
-            className={cn(buttonVariants({ variant: 'outline' }), 'mt-4')}
-          >
-            {messages.emptyCta}
-          </Link>
-        </div>
-      ) : (
-        <>
-          <DayStats viewModel={viewModel} />
-          <DayTimeline viewModel={viewModel} />
-          <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <DayTasks viewModel={viewModel} />
-            <TypeShare viewModel={viewModel} />
-          </div>
-        </>
-      )}
+      {pendingView}
     </div>
   )
 }

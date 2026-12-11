@@ -27,17 +27,29 @@ export const templateInput = z
   })
   // Powtarzane spotkanie wpisuje się od razu z godzinami, więc potrzebuje czasu trwania.
   .refine(
-    (template) =>
-      template.schedule.length === 0 ||
-      template.defaultDurationMinutes !== null,
+    (template) => {
+      const isScheduleUsable =
+        template.schedule.length === 0 ||
+        template.defaultDurationMinutes !== null
+
+      return isScheduleUsable
+    },
     {
       path: ['schedule'],
     },
   )
   // Szablon „dowolny projekt” nie trzyma projektu: wybór pada przy użyciu.
-  .transform((template) => ({
-    ...(template.askProject ? { ...template, projectId: null } : template),
-    schedule: [...template.schedule].sort(
+  .transform((template) => {
+    const updatedTemplate = template.askProject
+      ? { ...template, projectId: null }
+      : template
+
+    const schedule = [...template.schedule].sort(
       (left, right) => left.day - right.day,
-    ),
-  }))
+    )
+
+    return {
+      ...updatedTemplate,
+      schedule,
+    }
+  })

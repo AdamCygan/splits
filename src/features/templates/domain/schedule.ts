@@ -65,11 +65,13 @@ export interface IsLoggedProps {
 export function isLogged({ entries, template }: IsLoggedProps) {
   const title = template.title.trim().toLocaleLowerCase()
 
-  return entries.some(
-    (part) =>
+  return entries.some((part) => {
+    const isSameTask =
       part.taskTypeId === template.taskTypeId &&
-      part.title.trim().toLocaleLowerCase() === title,
-  )
+      part.title.trim().toLocaleLowerCase() === title
+
+    return isSameTask
+  })
 }
 
 export interface SameTimeProps {
@@ -80,7 +82,11 @@ export interface SameTimeProps {
 export function sameTime({ schedule }: SameTimeProps): string | null {
   const times = new Set(schedule.map((slot) => slot.time))
 
-  return times.size === 1 ? schedule[0]!.time : null
+  const hasOneTime = times.size === 1
+
+  const sharedTime = hasOneTime ? schedule[0]!.time : null
+
+  return sharedTime
 }
 
 export interface ScheduleRunsProps {

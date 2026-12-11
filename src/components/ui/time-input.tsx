@@ -63,13 +63,16 @@ export function TimeInput({
     // Lista przewija się do wybranej godziny (albo najbliższej).
     const id = requestAnimationFrame(() => {
       const target = parsed ?? fromMinutes({ minutes: 9 * 60 })
-      const slot = SLOTS.reduce((best, slotOption) =>
-        Math.abs(
-          toMinutes({ time: slotOption }) - toMinutes({ time: target }),
-        ) < Math.abs(toMinutes({ time: best }) - toMinutes({ time: target }))
-          ? slotOption
-          : best,
-      )
+      const slot = SLOTS.reduce((best, slotOption) => {
+        const isCloser =
+          Math.abs(
+            toMinutes({ time: slotOption }) - toMinutes({ time: target }),
+          ) < Math.abs(toMinutes({ time: best }) - toMinutes({ time: target }))
+
+        const closest = isCloser ? slotOption : best
+
+        return closest
+      })
 
       listRef.current
         ?.querySelector<HTMLElement>(`[data-slot-time="${slot}"]`)
@@ -112,8 +115,12 @@ export function TimeInput({
               event.key === 'ArrowUp' || event.key === 'ArrowDown'
             if (isStepKey) {
               event.preventDefault()
-              const step =
-                (event.shiftKey ? 60 : 5) * (event.key === 'ArrowUp' ? 1 : -1)
+              const shiftKeyStep = event.shiftKey ? 60 : 5
+              const isArrowUp = event.key === 'ArrowUp'
+
+              const order = isArrowUp ? 1 : -1
+
+              const step = shiftKeyStep * order
               const base = parsed ? toMinutes({ time: parsed }) : 9 * 60 - step
               const next = fromMinutes({
                 minutes: Math.round((base + step) / 5) * 5,

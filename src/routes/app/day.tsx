@@ -13,10 +13,16 @@ interface DaySearch {
 
 export const Route = createFileRoute('/app/day')({
   /** ?date=YYYY-MM-DD: dzień z wykresu w Raportach; bez daty = dziś. */
-  validateSearch: (search: Record<string, unknown>): DaySearch =>
-    typeof search.date === 'string' && isValidDate({ value: search.date })
-      ? { date: search.date }
-      : {},
+  validateSearch: (search: Record<string, unknown>): DaySearch => {
+    const { date: rawDate } = search
+
+    const isValidDateParam =
+      typeof rawDate === 'string' && isValidDate({ value: rawDate })
+
+    const validSearch = isValidDateParam ? { date: rawDate } : {}
+
+    return validSearch
+  },
   head: () => ({
     meta: [
       { title: `${dayViewMessages[getLocale()].seoTitle} | ${site.name}` },

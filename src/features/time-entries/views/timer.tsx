@@ -83,13 +83,19 @@ export function TimerBar() {
   }
 
   if (!running) {
-    return paused.length > 0 ? <PausedBar paused={paused} /> : null
+    const hasPaused = paused.length > 0
+
+    const content = hasPaused ? <PausedBar paused={paused} /> : null
+
+    return content
   }
 
   const waiting = paused.filter(
     (pausedEntry) =>
       taskGroupKey({ entry: pausedEntry }) !== taskGroupKey({ entry: running }),
   )
+
+  const hasWaiting = waiting.length > 0
 
   return (
     <section
@@ -175,7 +181,7 @@ export function TimerBar() {
             <span className="sr-only">: {running.title}</span>
           </Button>
         </div>
-        {waiting.length > 0 && (
+        {hasWaiting && (
           <ul
             aria-label={messages.timer.pausedRegion}
             className="flex w-full flex-wrap items-center gap-2 border-t border-white/10 pt-2 text-xs"

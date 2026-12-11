@@ -1,3 +1,4 @@
+import type { RegisterSearch } from '#/features/billing/domain/plans'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { GoogleSignIn } from '#/features/auth/views/google-sign-in'
 import { RegisterForm } from '#/features/auth/views/register-form'
@@ -12,21 +13,24 @@ import { seo } from '#/lib/seo'
 import { PlanCode } from '#/features/auth/data/dto'
 import { RegisterNext } from '#/features/auth/controllers/use-register'
 
-interface RegisterSearch {
-  plan?: PlanCode.Pro
-  interval?: BillingInterval
-}
-
 /** Plan Pro wybrany na stronie cennika (miesięczny albo roczny); koszyk po założeniu konta. */
-const validateSearch = (search: Record<string, unknown>): RegisterSearch =>
-  search.plan === PlanCode.Pro
+const validateSearch = (search: Record<string, unknown>): RegisterSearch => {
+  const { plan: rawPlan, interval: rawInterval } = search
+
+  const isPro = rawPlan === PlanCode.Pro
+  const isKnownInterval = isBillingInterval(rawInterval)
+
+  const chosenInterval = isKnownInterval ? rawInterval : BillingInterval.Year
+
+  const validSearch: RegisterSearch = isPro
     ? {
         plan: PlanCode.Pro,
-        interval: isBillingInterval(search.interval)
-          ? search.interval
-          : BillingInterval.Year,
+        interval: chosenInterval,
       }
     : {}
+
+  return validSearch
+}
 
 export const Route = createFileRoute('/_auth/register')({
   validateSearch,
@@ -49,6 +53,10 @@ function RegisterPage() {
   const note = pro ? messages.register.planNote[interval] : null
   const checkoutUrl = `/app/checkout?interval=${interval}`
 
+  const linkSearch = pro ? { redirect: checkoutUrl } : {}
+  const registerFormNext = pro ? RegisterNext.Checkout : RegisterNext.Setup
+  const googleSignInRedirectTo = pro ? checkoutUrl : undefined
+
   return (
     <div>
       <h1 className="type-display text-5xl">{messages.register.title}</h1>
@@ -56,7 +64,7 @@ function RegisterPage() {
         {messages.register.haveAccount}{' '}
         <Link
           to="/login"
-          search={pro ? { redirect: checkoutUrl } : {}}
+          search={linkSearch}
           className="rounded-sm font-medium text-ink underline underline-offset-4"
         >
           {messages.register.logIn}
@@ -65,12 +73,9 @@ function RegisterPage() {
       {note && (
         <p className="mb-6 rounded-lg bg-muted px-3.5 py-3 text-sm">{note}</p>
       )}
-      <RegisterForm
-        next={pro ? RegisterNext.Checkout : RegisterNext.Setup}
-        interval={interval}
-      />
+      <RegisterForm next={registerFormNext} interval={interval} />
       <div className="mt-8">
-        <GoogleSignIn redirectTo={pro ? checkoutUrl : undefined} />
+        <GoogleSignIn redirectTo={googleSignInRedirectTo} />
       </div>
     </div>
   )

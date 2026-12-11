@@ -56,14 +56,19 @@ export function useSaveTemplate({ template, onSaved }: SaveTemplateOptions) {
   const messages = useMessages({ dictionary: settingsMessages }).templates
   const app = useMessages({ dictionary: appMessages })
 
+  const successMessage = template ? app.status.saved : messages.created
+
   return useDataMutation({
-    callback: (input: QuickTemplateInput) =>
-      template
+    callback: (input: QuickTemplateInput) => {
+      const request = template
         ? templatesApi.update(template.id, input)
-        : templatesApi.create(input),
+        : templatesApi.create(input)
+
+      return request
+    },
     options: {
       invalidate: [keys.templates],
-      success: template ? app.status.saved : messages.created,
+      success: successMessage,
       onSuccess: () => {
         markSetupStep({ step: SetupStep.Templates })
         onSaved()

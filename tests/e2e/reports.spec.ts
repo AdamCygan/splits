@@ -8,12 +8,15 @@ interface TaskItemsProps {
 }
 
 /** Zadania raportu: wiersze tabeli na komputerze, karty na telefonie. */
-const taskItems = ({ page, isMobile }: TaskItemsProps) =>
-  isMobile
+const taskItems = ({ page, isMobile }: TaskItemsProps) => {
+  const items = isMobile
     ? page
         .getByRole('list', { name: 'Tasks', exact: true })
         .getByRole('listitem')
     : page.getByRole('table').locator('tbody tr')
+
+  return items
+}
 
 test.describe('reports: story points and time per task', () => {
   test.beforeEach(async ({ page }) => {

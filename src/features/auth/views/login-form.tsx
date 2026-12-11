@@ -68,17 +68,23 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
       </form.Field>
 
       <form.Subscribe selector={(formState) => formState.isSubmitting}>
-        {(isSubmitting) => (
-          <Button
-            type="submit"
-            size="lg"
-            className="h-11 w-full text-base"
-            disabled={isSubmitting}
-            aria-busy={isSubmitting}
-          >
-            {isSubmitting ? messages.login.submitting : messages.login.submit}
-          </Button>
-        )}
+        {(isSubmitting) => {
+          const submitLabel = isSubmitting
+            ? messages.login.submitting
+            : messages.login.submit
+
+          return (
+            <Button
+              type="submit"
+              size="lg"
+              className="h-11 w-full text-base"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+            >
+              {submitLabel}
+            </Button>
+          )
+        }}
       </form.Subscribe>
     </form>
   )

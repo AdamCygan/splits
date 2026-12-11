@@ -15,26 +15,38 @@ export function describeDevice({
     return null
   }
 
-  const browser = /Edg\//.test(userAgent)
+  const isEdge = /Edg\//.test(userAgent)
+  const isOpera = /OPR\/|Opera/.test(userAgent)
+  const isFirefox = /Firefox\//.test(userAgent)
+  const isChrome = /Chrome\/|CriOS\//.test(userAgent)
+  const isSafari = /Safari\//.test(userAgent)
+
+  const browser = isEdge
     ? 'Edge'
-    : /OPR\/|Opera/.test(userAgent)
+    : isOpera
       ? 'Opera'
-      : /Firefox\//.test(userAgent)
+      : isFirefox
         ? 'Firefox'
-        : /Chrome\/|CriOS\//.test(userAgent)
+        : isChrome
           ? 'Chrome'
-          : /Safari\//.test(userAgent)
+          : isSafari
             ? 'Safari'
             : null
-  const operatingSystem = /iPhone|iPad|iPod/.test(userAgent)
+  const isIos = /iPhone|iPad|iPod/.test(userAgent)
+  const isAndroid = /Android/.test(userAgent)
+  const isWindows = /Windows/.test(userAgent)
+  const isMac = /Mac OS X|Macintosh/.test(userAgent)
+  const isLinux = /Linux/.test(userAgent)
+
+  const operatingSystem = isIos
     ? 'iOS'
-    : /Android/.test(userAgent)
+    : isAndroid
       ? 'Android'
-      : /Windows/.test(userAgent)
+      : isWindows
         ? 'Windows'
-        : /Mac OS X|Macintosh/.test(userAgent)
+        : isMac
           ? 'macOS'
-          : /Linux/.test(userAgent)
+          : isLinux
             ? 'Linux'
             : null
   const isUnknown = !browser && !operatingSystem

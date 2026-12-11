@@ -21,6 +21,10 @@ export function UserDialogs({ viewModel }: SectionProps) {
   const name = user.displayName
   const close = (open: boolean) => !open && viewModel.closeDialog()
 
+  const blocksDelete =
+    viewModel.deleting ||
+    viewModel.confirmEmail.trim().toLowerCase() !== user.email.toLowerCase()
+
   return (
     <>
       <ConfirmDialog
@@ -112,11 +116,7 @@ export function UserDialogs({ viewModel }: SectionProps) {
                 type="submit"
                 form="delete-user-form"
                 variant="destructive"
-                disabled={
-                  viewModel.deleting ||
-                  viewModel.confirmEmail.trim().toLowerCase() !==
-                    user.email.toLowerCase()
-                }
+                disabled={blocksDelete}
                 aria-busy={viewModel.deleting}
               >
                 {messages.user.danger.button}

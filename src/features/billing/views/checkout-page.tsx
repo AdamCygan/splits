@@ -45,14 +45,19 @@ export function CheckoutPage({
   const [accepted, setAccepted] = useState(false)
   const consentId = useId()
 
-  const intervalOptions = BILLING_INTERVALS.map((value) => ({
-    value,
-    label: messages.intervals[value],
-    description:
-      value === BillingInterval.Year
-        ? `${formatPrice({ amount: PRO_PRICES[BillingInterval.Year], tag })}, ${messages.saveBadge}`
-        : formatPrice({ amount: PRO_PRICES[BillingInterval.Month], tag }),
-  }))
+  const intervalOptions = BILLING_INTERVALS.map((value) => {
+    const isYear = value === BillingInterval.Year
+
+    const description = isYear
+      ? `${formatPrice({ amount: PRO_PRICES[BillingInterval.Year], tag })}, ${messages.saveBadge}`
+      : formatPrice({ amount: PRO_PRICES[BillingInterval.Month], tag })
+
+    return {
+      value,
+      label: messages.intervals[value],
+      description,
+    }
+  })
 
   const renewal = formatDate({
     locale,
@@ -63,6 +68,140 @@ export function CheckoutPage({
       year: 'numeric',
     },
   })
+
+  const hasStatusAndNoEnabled = status && !status.enabled
+  const isPayDisabled = !accepted || !status?.enabled || redirecting
+
+  const payLabel = redirecting ? messages.redirecting : messages.pay
+
+  const ownedView = owned ? (
+    <section className="rounded-2xl border border-line bg-surface p-6">
+      <h2 className="type-heading text-2xl">{messages.alreadyTitle}</h2>
+      <p className="mt-2 text-ink-soft">{messages.alreadyText}</p>
+      <Link to="/app/settings/plan" className={cn(buttonVariants(), 'mt-5')}>
+        {messages.goToPlan}
+      </Link>
+    </section>
+  ) : (
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      {/* Pozycja w koszyku */}
+      <section
+        aria-labelledby="cart-item"
+        className="rounded-2xl border border-line bg-surface p-6"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="cart-item" className="type-heading text-2xl">
+              {fmt({
+                template: messages.item,
+                variables: { plan: plan.name },
+              })}
+            </h2>
+            <p className="mt-1 text-ink-soft">
+              {messages.itemPeriod[interval]}
+            </p>
+          </div>
+          <p className="type-display text-3xl tabular-nums">{price}</p>
+        </div>
+        <Segmented
+          className="mt-5"
+          label={messages.billing}
+          name="billing-interval"
+          value={interval}
+          onChange={onIntervalChange}
+          options={intervalOptions}
+        />
+        <h3 className="mt-6 text-sm font-semibold">{messages.included}</h3>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {features.pro.map((feature) => (
+            <li key={feature} className="flex gap-2 text-[0.9375rem]">
+              <Check
+                aria-hidden
+                className="mt-1 size-4 shrink-0 text-wt-pair"
+              />
+              {feature}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Podsumowanie i płatność */}
+      <section
+        aria-labelledby="cart-summary"
+        className="rounded-2xl border border-line bg-surface p-6 lg:sticky lg:top-20"
+      >
+        <h2 id="cart-summary" className="type-heading text-xl">
+          {messages.summary}
+        </h2>
+        <dl className="mt-4 space-y-2 text-sm">
+          <div className="flex justify-between gap-3">
+            <dt>
+              {fmt({
+                template: messages.line[interval],
+                variables: { plan: plan.name },
+              })}
+            </dt>
+            <dd className="tabular-nums">{price}</dd>
+          </div>
+          <div className="flex justify-between gap-3 text-ink-soft">
+            <dt>{messages.vat}</dt>
+            <dd>{messages.vatValue}</dd>
+          </div>
+          <div className="flex justify-between gap-3 border-t border-line pt-3 text-base font-semibold">
+            <dt>{messages.total}</dt>
+            <dd className="tabular-nums">{price}</dd>
+          </div>
+        </dl>
+        <p className="mt-3 text-sm text-ink-soft">
+          {fmt({
+            template: messages.renews,
+            variables: { date: renewal, price },
+          })}
+        </p>
+        <p className="mt-1 text-sm text-ink-soft">{messages.promo}</p>
+
+        <div className="mt-5 flex gap-3">
+          <input
+            id={consentId}
+            type="checkbox"
+            checked={accepted}
+            onChange={(event) => setAccepted(event.target.checked)}
+            className="mt-1 size-4 shrink-0 accent-[var(--ink-fixed)]"
+          />
+          <label htmlFor={consentId} className="text-sm">
+            <Consent
+              text={messages.consent}
+              terms={messages.terms}
+              privacy={messages.privacy}
+            />
+          </label>
+        </div>
+        <p className="mt-3 flex gap-2 text-sm text-ink-soft">
+          <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {messages.refund}
+        </p>
+
+        {hasStatusAndNoEnabled && (
+          <div className="mt-4">
+            <FormAlert>{messages.disabled}</FormAlert>
+          </div>
+        )}
+        <Button
+          size="lg"
+          className="mt-5 h-12 w-full text-base"
+          disabled={isPayDisabled}
+          aria-busy={redirecting}
+          onClick={() => pay(interval)}
+        >
+          <Lock aria-hidden className="size-4" />
+          {payLabel}
+        </Button>
+        <p className="mt-3 text-xs text-ink-soft">{messages.secure}</p>
+      </section>
+    </div>
+  )
+
+  const hasCanceledAndNoOwned = canceled && !owned
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -78,7 +217,7 @@ export function CheckoutPage({
         <p className="mt-2 text-ink-soft">{messages.lead}</p>
       </header>
 
-      {canceled && !owned && (
+      {hasCanceledAndNoOwned && (
         <p
           role="status"
           className="mb-6 rounded-xl border border-line bg-muted/50 px-4 py-3 text-sm"
@@ -87,135 +226,7 @@ export function CheckoutPage({
         </p>
       )}
 
-      {owned ? (
-        <section className="rounded-2xl border border-line bg-surface p-6">
-          <h2 className="type-heading text-2xl">{messages.alreadyTitle}</h2>
-          <p className="mt-2 text-ink-soft">{messages.alreadyText}</p>
-          <Link
-            to="/app/settings/plan"
-            className={cn(buttonVariants(), 'mt-5')}
-          >
-            {messages.goToPlan}
-          </Link>
-        </section>
-      ) : (
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          {/* Pozycja w koszyku */}
-          <section
-            aria-labelledby="cart-item"
-            className="rounded-2xl border border-line bg-surface p-6"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 id="cart-item" className="type-heading text-2xl">
-                  {fmt({
-                    template: messages.item,
-                    variables: { plan: plan.name },
-                  })}
-                </h2>
-                <p className="mt-1 text-ink-soft">
-                  {messages.itemPeriod[interval]}
-                </p>
-              </div>
-              <p className="type-display text-3xl tabular-nums">{price}</p>
-            </div>
-            <Segmented
-              className="mt-5"
-              label={messages.billing}
-              name="billing-interval"
-              value={interval}
-              onChange={onIntervalChange}
-              options={intervalOptions}
-            />
-            <h3 className="mt-6 text-sm font-semibold">{messages.included}</h3>
-            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-              {features.pro.map((feature) => (
-                <li key={feature} className="flex gap-2 text-[0.9375rem]">
-                  <Check
-                    aria-hidden
-                    className="mt-1 size-4 shrink-0 text-wt-pair"
-                  />
-                  {feature}
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          {/* Podsumowanie i płatność */}
-          <section
-            aria-labelledby="cart-summary"
-            className="rounded-2xl border border-line bg-surface p-6 lg:sticky lg:top-20"
-          >
-            <h2 id="cart-summary" className="type-heading text-xl">
-              {messages.summary}
-            </h2>
-            <dl className="mt-4 space-y-2 text-sm">
-              <div className="flex justify-between gap-3">
-                <dt>
-                  {fmt({
-                    template: messages.line[interval],
-                    variables: { plan: plan.name },
-                  })}
-                </dt>
-                <dd className="tabular-nums">{price}</dd>
-              </div>
-              <div className="flex justify-between gap-3 text-ink-soft">
-                <dt>{messages.vat}</dt>
-                <dd>{messages.vatValue}</dd>
-              </div>
-              <div className="flex justify-between gap-3 border-t border-line pt-3 text-base font-semibold">
-                <dt>{messages.total}</dt>
-                <dd className="tabular-nums">{price}</dd>
-              </div>
-            </dl>
-            <p className="mt-3 text-sm text-ink-soft">
-              {fmt({
-                template: messages.renews,
-                variables: { date: renewal, price },
-              })}
-            </p>
-            <p className="mt-1 text-sm text-ink-soft">{messages.promo}</p>
-
-            <div className="mt-5 flex gap-3">
-              <input
-                id={consentId}
-                type="checkbox"
-                checked={accepted}
-                onChange={(event) => setAccepted(event.target.checked)}
-                className="mt-1 size-4 shrink-0 accent-[var(--ink-fixed)]"
-              />
-              <label htmlFor={consentId} className="text-sm">
-                <Consent
-                  text={messages.consent}
-                  terms={messages.terms}
-                  privacy={messages.privacy}
-                />
-              </label>
-            </div>
-            <p className="mt-3 flex gap-2 text-sm text-ink-soft">
-              <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
-              {messages.refund}
-            </p>
-
-            {status && !status.enabled && (
-              <div className="mt-4">
-                <FormAlert>{messages.disabled}</FormAlert>
-              </div>
-            )}
-            <Button
-              size="lg"
-              className="mt-5 h-12 w-full text-base"
-              disabled={!accepted || !status?.enabled || redirecting}
-              aria-busy={redirecting}
-              onClick={() => pay(interval)}
-            >
-              <Lock aria-hidden className="size-4" />
-              {redirecting ? messages.redirecting : messages.pay}
-            </Button>
-            <p className="mt-3 text-xs text-ink-soft">{messages.secure}</p>
-          </section>
-        </div>
-      )}
+      {ownedView}
     </div>
   )
 }

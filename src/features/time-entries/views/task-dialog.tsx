@@ -59,48 +59,51 @@ export function TaskDialog({ task, onClose }: TaskDialogProps) {
   const list = sessions.data ?? []
   const total = list.reduce((sum, entry) => sum + entry.durationMinutes, 0)
 
+  const dialogContentDescription = list.length
+    ? `${ref.title}. ${fmt({
+        template: messages.task.total,
+        variables: {
+          sessions: format.plural(messages.task.sessions, list.length),
+          time: format.minutes(total),
+        },
+      })}`
+    : ref.title
+  const noList = list.length === 0
+
+  const pendingView = sessions.isPending ? (
+    <div aria-hidden className="h-48 animate-pulse rounded-lg bg-muted" />
+  ) : noList ? (
+    <p className="text-ink-soft">{messages.task.empty}</p>
+  ) : (
+    <div className="space-y-8">
+      <TaskDetails
+        key={`${ref.taskTypeId}|${ref.link ?? ''}|${ref.title}`}
+        entries={list}
+        type={type}
+        onSaved={(saved) => {
+          const latest = saved.at(-1)
+          if (latest) {
+            setRef({
+              title: latest.title,
+              link: latest.link,
+              taskTypeId: latest.taskTypeId,
+            })
+          }
+        }}
+      />
+      <Sessions entries={list} />
+    </div>
+  )
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         size="lg"
         title={messages.task.title}
-        description={
-          list.length
-            ? `${ref.title}. ${fmt({
-                template: messages.task.total,
-                variables: {
-                  sessions: format.plural(messages.task.sessions, list.length),
-                  time: format.minutes(total),
-                },
-              })}`
-            : ref.title
-        }
+        description={dialogContentDescription}
         closeLabel={app.actions.close}
       >
-        {sessions.isPending ? (
-          <div aria-hidden className="h-48 animate-pulse rounded-lg bg-muted" />
-        ) : list.length === 0 ? (
-          <p className="text-ink-soft">{messages.task.empty}</p>
-        ) : (
-          <div className="space-y-8">
-            <TaskDetails
-              key={`${ref.taskTypeId}|${ref.link ?? ''}|${ref.title}`}
-              entries={list}
-              type={type}
-              onSaved={(saved) => {
-                const latest = saved.at(-1)
-                if (latest) {
-                  setRef({
-                    title: latest.title,
-                    link: latest.link,
-                    taskTypeId: latest.taskTypeId,
-                  })
-                }
-              }}
-            />
-            <Sessions entries={list} />
-          </div>
-        )}
+        {pendingView}
       </DialogContent>
     </Dialog>
   )
@@ -127,12 +130,19 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
     (sum, timeEntry) => sum + timeEntry.durationMinutes,
     0,
   )
+  const noStoryPoints = storyPoints === null
+
+  const storyPointsDraft = noStoryPoints ? '' : String(storyPoints)
+  const noEstimate = estimate === null
+
+  const estimateDraft = noEstimate ? '' : String(estimate)
+
   const [draft, setDraft] = useState({
     title: latest.title,
     link: latest.link ?? '',
     projectId: latest.projectId ?? '',
-    storyPoints: storyPoints === null ? '' : String(storyPoints),
-    estimate: estimate === null ? '' : String(estimate),
+    storyPoints: storyPointsDraft,
+    estimate: estimateDraft,
   })
   const [submitted, setSubmitted] = useState(false)
   const ref: TaskRef = {
@@ -151,33 +161,49 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
 
   const spMode = type?.storyPointsRequirement ?? FieldRequirement.Optional
   const linkMode = type?.linkRequirement ?? FieldRequirement.Optional
+  const isTitleBlank = !draft.title.trim()
+  const isTitleTooLong = draft.title.trim().length > 200
+
+  const title = isTitleBlank
+    ? messages.issues.title.required
+    : isTitleTooLong
+      ? messages.issues.title.too_long
+      : null
+  const isLinkMissing =
+    linkMode === FieldRequirement.Required && !draft.link.trim()
+  const isLinkInvalid = draft.link.trim() && !isUrl({ value: draft.link })
+
+  const link = isLinkMissing
+    ? messages.issues.link.required
+    : isLinkInvalid
+      ? messages.issues.link.invalid_url
+      : null
+  const isRequiredSpModeAndEmpty =
+    spMode === FieldRequirement.Required && draft.storyPoints === ''
+
+  const storyPointsError = isRequiredSpModeAndEmpty
+    ? messages.issues.storyPoints.required
+    : null
+  const isEstimateInvalid =
+    draft.estimate.trim() &&
+    !(
+      (parseDuration({ raw: draft.estimate }) ?? 0) >= 1 &&
+      (parseDuration({ raw: draft.estimate }) ?? 0) <= ENTRY_LIMITS.maxEstimate
+    )
+
+  const estimateError = isEstimateInvalid
+    ? messages.issues.estimate.invalid
+    : null
+
   const errors = {
-    title: !draft.title.trim()
-      ? messages.issues.title.required
-      : draft.title.trim().length > 200
-        ? messages.issues.title.too_long
-        : null,
-    link:
-      linkMode === FieldRequirement.Required && !draft.link.trim()
-        ? messages.issues.link.required
-        : draft.link.trim() && !isUrl({ value: draft.link })
-          ? messages.issues.link.invalid_url
-          : null,
-    storyPoints:
-      spMode === FieldRequirement.Required && draft.storyPoints === ''
-        ? messages.issues.storyPoints.required
-        : null,
-    estimate:
-      draft.estimate.trim() &&
-      !(
-        (parseDuration({ raw: draft.estimate }) ?? 0) >= 1 &&
-        (parseDuration({ raw: draft.estimate }) ?? 0) <=
-          ENTRY_LIMITS.maxEstimate
-      )
-        ? messages.issues.estimate.invalid
-        : null,
+    title,
+    link,
+    storyPoints: storyPointsError,
+    estimate: estimateError,
   }
-  const estimateMinutes = draft.estimate.trim()
+  const hasEstimate = draft.estimate.trim()
+
+  const estimateMinutes = hasEstimate
     ? parseDuration({ raw: draft.estimate })
     : null
 
@@ -185,15 +211,18 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
     field: keyof typeof errors
   }
 
-  const show = ({ field }: ShowProps) =>
-    submitted
+  const show = ({ field }: ShowProps) => {
+    const visibleError = submitted
       ? (errors[field] ?? mutationFieldError({ error: save.error, field }))
       : null
+
+    return visibleError
+  }
+
+  const currentStoryPoints = noStoryPoints ? [] : [storyPoints]
+
   const points = [
-    ...new Set([
-      ...scale.map((step) => step.points),
-      ...(storyPoints === null ? [] : [storyPoints]),
-    ]),
+    ...new Set([...scale.map((step) => step.points), ...currentStoryPoints]),
   ].sort((left, right) => left - right)
 
   const submit = (formEvent: FormEvent) => {
@@ -204,17 +233,36 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
       return
     }
 
+    const isHiddenSpModeOrEmpty =
+      spMode === FieldRequirement.Hidden || draft.storyPoints === ''
+
+    const savedStoryPoints = isHiddenSpModeOrEmpty
+      ? null
+      : Number(draft.storyPoints)
+
     save.mutate({
       title: draft.title.trim(),
       link: draft.link.trim() || null,
       projectId: draft.projectId || null,
-      storyPoints:
-        spMode === FieldRequirement.Hidden || draft.storyPoints === ''
-          ? null
-          : Number(draft.storyPoints),
+      storyPoints: savedStoryPoints,
       estimateMinutes,
     })
   }
+
+  const fieldHint = estimateMinutes
+    ? fmt({
+        template: messages.task.estimateVs,
+        variables: {
+          actual: format.minutes(actual),
+          estimate: format.minutes(estimateMinutes),
+        },
+      })
+    : messages.form.estimateHint
+  const saveLabel = save.isPending ? messages.form.saving : messages.task.save
+
+  const isNotHiddenLinkMode = linkMode !== FieldRequirement.Hidden
+  const isNotHiddenSpMode = spMode !== FieldRequirement.Hidden
+  const isNotMeeting = type?.kind !== WorkKind.Meeting
 
   return (
     <section aria-labelledby="task-details">
@@ -240,7 +288,7 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
             />
           )}
         </Field>
-        {linkMode !== FieldRequirement.Hidden && (
+        {isNotHiddenLinkMode && (
           <Field
             label={type?.linkLabel || messages.form.link}
             error={show({ field: EntryField.Link })}
@@ -279,45 +327,39 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
               </Select>
             )}
           </Field>
-          {spMode !== FieldRequirement.Hidden && (
+          {isNotHiddenSpMode && (
             <Field
               label={messages.task.sp}
               error={show({ field: EntryField.StoryPoints })}
             >
-              {(fieldProps) => (
-                <Select
-                  {...fieldProps}
-                  value={draft.storyPoints}
-                  onChange={(event) =>
-                    setDraft({ ...draft, storyPoints: event.target.value })
-                  }
-                >
-                  {spMode !== FieldRequirement.Required && (
-                    <option value="">{messages.form.spNone}</option>
-                  )}
-                  {points.map((point) => (
-                    <option key={point} value={point}>
-                      {format.sp(point)}
-                    </option>
-                  ))}
-                </Select>
-              )}
+              {(fieldProps) => {
+                const isNotRequiredSpMode = spMode !== FieldRequirement.Required
+
+                return (
+                  <Select
+                    {...fieldProps}
+                    value={draft.storyPoints}
+                    onChange={(event) =>
+                      setDraft({ ...draft, storyPoints: event.target.value })
+                    }
+                  >
+                    {isNotRequiredSpMode && (
+                      <option value="">{messages.form.spNone}</option>
+                    )}
+                    {points.map((point) => (
+                      <option key={point} value={point}>
+                        {format.sp(point)}
+                      </option>
+                    ))}
+                  </Select>
+                )
+              }}
             </Field>
           )}
-          {type?.kind !== WorkKind.Meeting && (
+          {isNotMeeting && (
             <Field
               label={messages.form.estimate}
-              hint={
-                estimateMinutes
-                  ? fmt({
-                      template: messages.task.estimateVs,
-                      variables: {
-                        actual: format.minutes(actual),
-                        estimate: format.minutes(estimateMinutes),
-                      },
-                    })
-                  : messages.form.estimateHint
-              }
+              hint={fieldHint}
               error={show({ field: EntryField.Estimate })}
             >
               {(fieldProps) => (
@@ -340,7 +382,7 @@ export function TaskDetails({ entries, type, onSaved }: TaskDetailsProps) {
           disabled={save.isPending}
           aria-busy={save.isPending}
         >
-          {save.isPending ? messages.form.saving : messages.task.save}
+          {saveLabel}
         </Button>
       </form>
     </section>
@@ -367,6 +409,8 @@ export function Sessions({ entries }: SessionsProps) {
 
   const remove = useRemoveSession({ onRemoved: () => setDeleting(null) })
 
+  const date = deleting ? dayLabel({ entry: deleting }) : ''
+
   return (
     <section aria-labelledby="task-sessions">
       <h3 id="task-sessions" className="type-heading text-xl">
@@ -375,11 +419,19 @@ export function Sessions({ entries }: SessionsProps) {
       <p className="mt-1 text-sm text-ink-soft">{messages.task.timeHint}</p>
       <ol className="mt-4 divide-y divide-line rounded-xl border border-line">
         {[...entries].reverse().map((entry) => {
-          const interval =
-            entry.startTime && entry.endTime
-              ? format.timeRange(entry.startTime, entry.endTime)
-              : null
+          const endTime = entry.endTime
+          const startTime = entry.startTime
+          const hasStartTimeAndHasEndTime = startTime && endTime
+
+          const interval = hasStartTimeAndHasEndTime
+            ? format.timeRange(startTime, endTime)
+            : null
           const day = dayLabel({ entry })
+
+          const extensionMinutes = entry.extensionMinutes
+          const hasExtensionMinutes = extensionMinutes !== null
+          const overtimeMinutes = entry.overtimeMinutes
+          const hasOvertimeMinutes = overtimeMinutes !== null
 
           return (
             <li
@@ -397,22 +449,22 @@ export function Sessions({ entries }: SessionsProps) {
                   <span className="text-sm font-semibold tabular-nums">
                     {format.minutes(entry.durationMinutes)}
                   </span>
-                  {entry.extensionMinutes !== null && (
+                  {hasExtensionMinutes && (
                     <Badge tone="muted">
                       {fmt({
                         template: messages.extension.badge,
                         variables: {
-                          time: format.minutes(entry.extensionMinutes),
+                          time: format.minutes(extensionMinutes),
                         },
                       })}
                     </Badge>
                   )}
-                  {entry.overtimeMinutes !== null && (
+                  {hasOvertimeMinutes && (
                     <Badge tone="muted">
                       {fmt({
                         template: messages.form.overtime.badge,
                         variables: {
-                          time: format.minutes(entry.overtimeMinutes),
+                          time: format.minutes(overtimeMinutes),
                         },
                       })}
                     </Badge>
@@ -504,7 +556,7 @@ export function Sessions({ entries }: SessionsProps) {
         title={fmt({
           template: messages.task.deleteTitle,
           variables: {
-            date: deleting ? dayLabel({ entry: deleting }) : '',
+            date,
           },
         })}
         description={messages.task.deleteText}

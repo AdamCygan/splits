@@ -45,29 +45,33 @@ export function SecuritySettings() {
   const messages = useMessages({ dictionary: settingsMessages })
   const me = useQuery(meQuery).data
 
+  const demoView = me?.isDemo ? (
+    <DemoNotice />
+  ) : (
+    <QueryView query={securityQuery} skeletonRows={4}>
+      {(security) => {
+        const securityCards = me ? (
+          <>
+            <PasswordCard hasPassword={security.hasPassword} />
+            <TwoFactorCard security={security} />
+            <DevicesCard />
+            <GoogleCard user={me} security={security} />
+            <HelpCard user={me} />
+          </>
+        ) : null
+
+        return securityCards
+      }}
+    </QueryView>
+  )
+
   return (
     <div className="space-y-6">
       <SectionHeader
         title={messages.sections.security.title}
         lead={messages.sections.security.text}
       />
-      {me?.isDemo ? (
-        <DemoNotice />
-      ) : (
-        <QueryView query={securityQuery} skeletonRows={4}>
-          {(security) =>
-            me ? (
-              <>
-                <PasswordCard hasPassword={security.hasPassword} />
-                <TwoFactorCard security={security} />
-                <DevicesCard />
-                <GoogleCard user={me} security={security} />
-                <HelpCard user={me} />
-              </>
-            ) : null
-          }
-        </QueryView>
-      )}
+      {demoView}
     </div>
   )
 }
@@ -96,46 +100,55 @@ function TwoFactorCard({ security }: TwoFactorCardProps) {
     onDone: reset,
     onNewCodes: setCodes,
   })
-  const pending = confirm === 'disable' ? disable : regenerate
+  const isDisableConfirm = confirm === 'disable'
+
+  const pending = isDisableConfirm ? disable : regenerate
+
+  const twoFactorView = security.twoFactor ? (
+    <div className="flex flex-wrap items-center gap-3">
+      <Badge tone="success">
+        <ShieldCheck aria-hidden className="size-3.5" />
+        {messages.on}
+      </Badge>
+      <span className="text-sm text-ink-soft">
+        {format.plural(messages.codesLeft, security.recoveryCodesLeft)}
+      </span>
+      <span className="flex flex-wrap gap-2 sm:ml-auto">
+        <Button variant="outline" size="sm" onClick={() => setConfirm('codes')}>
+          <KeyRound aria-hidden className="size-4" />
+          {messages.newCodes}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => setConfirm('disable')}>
+          {messages.turnOff}
+        </Button>
+      </span>
+    </div>
+  ) : (
+    <div className="flex flex-wrap items-center gap-3">
+      <Badge tone="muted">{messages.off}</Badge>
+      <Button onClick={() => setSetup(true)}>
+        <ShieldCheck aria-hidden className="size-4" />
+        {messages.turnOn}
+      </Button>
+    </div>
+  )
+  const confirmDialogTitle = isDisableConfirm
+    ? messages.disableTitle
+    : messages.newCodesTitle
+  const confirmDialogDescription = isDisableConfirm
+    ? messages.disableText
+    : messages.newCodesText
+  const confirmDialogConfirmLabel = isDisableConfirm
+    ? messages.turnOff
+    : messages.makeCodes
+
+  const isConfirmBlocked = pending.isPending || code.trim().length < 6
+  const isDisableConfirmAndHasPassword =
+    confirm === 'disable' && security.hasPassword
 
   return (
     <SettingsCard title={messages.twoFactorTitle} lead={messages.twoFactorLead}>
-      {security.twoFactor ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <Badge tone="success">
-            <ShieldCheck aria-hidden className="size-3.5" />
-            {messages.on}
-          </Badge>
-          <span className="text-sm text-ink-soft">
-            {format.plural(messages.codesLeft, security.recoveryCodesLeft)}
-          </span>
-          <span className="flex flex-wrap gap-2 sm:ml-auto">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setConfirm('codes')}
-            >
-              <KeyRound aria-hidden className="size-4" />
-              {messages.newCodes}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setConfirm('disable')}
-            >
-              {messages.turnOff}
-            </Button>
-          </span>
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <Badge tone="muted">{messages.off}</Badge>
-          <Button onClick={() => setSetup(true)}>
-            <ShieldCheck aria-hidden className="size-4" />
-            {messages.turnOn}
-          </Button>
-        </div>
-      )}
+      {twoFactorView}
 
       {setup && (
         <SetupDialog
@@ -151,23 +164,17 @@ function TwoFactorCard({ security }: TwoFactorCardProps) {
       <ConfirmDialog
         open={confirm !== null}
         onOpenChange={(next) => !next && reset()}
-        title={
-          confirm === 'disable' ? messages.disableTitle : messages.newCodesTitle
-        }
-        description={
-          confirm === 'disable' ? messages.disableText : messages.newCodesText
-        }
-        confirmLabel={
-          confirm === 'disable' ? messages.turnOff : messages.makeCodes
-        }
+        title={confirmDialogTitle}
+        description={confirmDialogDescription}
+        confirmLabel={confirmDialogConfirmLabel}
         cancelLabel={app.actions.cancel}
         destructive={confirm === 'disable'}
-        busy={pending.isPending || code.trim().length < 6}
+        busy={isConfirmBlocked}
         onConfirm={() => pending.mutate({ password, code })}
       >
         <div className="mt-4 space-y-4">
           <IdentityFields
-            needsPassword={confirm === 'disable' && security.hasPassword}
+            needsPassword={isDisableConfirmAndHasPassword}
             needsCode={security.twoFactor}
             password={password}
             code={code}
@@ -205,6 +212,8 @@ function SetupDialog({ security, onClose, onEnabled }: SetupDialogProps) {
     onEnabled,
   })
 
+  const isEnableBlocked = !secret || enable.isPending || code.trim().length < 6
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
@@ -216,11 +225,7 @@ function SetupDialog({ security, onClose, onEnabled }: SetupDialogProps) {
             <Button variant="outline" onClick={onClose}>
               {app.actions.cancel}
             </Button>
-            <Button
-              type="submit"
-              form="totp-setup"
-              disabled={!secret || enable.isPending || code.trim().length < 6}
-            >
+            <Button type="submit" form="totp-setup" disabled={isEnableBlocked}>
               {messages.setupConfirm}
             </Button>
           </>
@@ -373,6 +378,8 @@ function DevicesCard() {
       },
     })
 
+  const hasManySessions = sessions.length > 1
+
   return (
     <SettingsCard title={messages.devicesTitle} lead={messages.devicesLead}>
       <ul className="divide-y divide-line rounded-lg border border-line">
@@ -429,7 +436,7 @@ function DevicesCard() {
           )
         })}
       </ul>
-      {sessions.length > 1 && (
+      {hasManySessions && (
         <Button
           className="mt-4"
           variant="outline"
@@ -451,11 +458,15 @@ interface GoogleCardProps {
 function GoogleCard({ user, security }: GoogleCardProps) {
   const messages = useMessages({ dictionary: settingsMessages }).security
 
+  const googleTemplate = security.google
+    ? messages.googleOn
+    : messages.googleOff
+
   return (
     <SettingsCard title={messages.googleTitle}>
       <p className="text-[0.9375rem]">
         {fmt({
-          template: security.google ? messages.googleOn : messages.googleOff,
+          template: googleTemplate,
           variables: {
             email: user.email,
           },

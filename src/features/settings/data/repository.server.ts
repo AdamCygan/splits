@@ -98,6 +98,10 @@ export async function updateSettings({
         dailyReminderAt: input.dailyReminderAt,
       })
       .where(eq(schema.userSettings.userId, scope.userId))
+    const hasSummaryTemplate = input.summaryTemplate?.trim()
+
+    const summaryTemplate = hasSummaryTemplate ? input.summaryTemplate : null
+
     const day = {
       workdayTargetMinutes: input.workdayTargetMinutes,
       workingDays: [...new Set(input.workingDays)].sort(
@@ -105,9 +109,7 @@ export async function updateSettings({
       ),
       timeRoundingMinutes: input.timeRoundingMinutes,
       breakMinutes: input.breakMinutes,
-      summaryTemplate: input.summaryTemplate?.trim()
-        ? input.summaryTemplate
-        : null,
+      summaryTemplate,
     }
 
     for (const workspaceId of workspaceIds) {

@@ -67,8 +67,10 @@ export function DaysOffSettings() {
     dayOffRange: DayOffRange
   }
 
-  const dates = ({ dayOffRange }: DatesProps) =>
-    dayOffRange.from === dayOffRange.to
+  const dates = ({ dayOffRange }: DatesProps) => {
+    const isSingleDay = dayOffRange.from === dayOffRange.to
+
+    const datesText = isSingleDay
       ? formatDate({
           locale,
           date: dayOffRange.from,
@@ -80,6 +82,9 @@ export function DaysOffSettings() {
           },
         })
       : formatDateRange({ locale, from: dayOffRange.from, to: dayOffRange.to })
+
+    return datesText
+  }
 
   interface ListProps {
     items: Array<DayOffRange>
@@ -156,6 +161,36 @@ export function DaysOffSettings() {
     </ul>
   )
 
+  const settingsCardLead = summary
+    ? fmt({
+        template: messages.settings.thisYear,
+        variables: { summary },
+      })
+    : undefined
+  const noRanges = ranges.length === 0
+  const noUpcoming = upcoming.length === 0
+
+  const pendingView = days.isPending ? (
+    <div aria-hidden className="h-24 animate-pulse rounded-lg bg-muted" />
+  ) : noRanges ? (
+    <p className="text-ink-soft">{messages.settings.empty}</p>
+  ) : noUpcoming ? (
+    <p className="text-ink-soft">{messages.settings.emptyUpcoming}</p>
+  ) : (
+    list({ items: upcoming })
+  )
+  const confirmDialogTitle = removing
+    ? fmt({
+        template: messages.settings.removeLabel,
+        variables: {
+          kind: messages.kinds[removing.kind],
+          dates: dates({ dayOffRange: removing }),
+        },
+      })
+    : ''
+
+  const hasPast = past.length > 0
+
   return (
     <div>
       <SectionHeader
@@ -164,14 +199,7 @@ export function DaysOffSettings() {
       />
       <SettingsCard
         title={messages.settings.upcoming}
-        lead={
-          summary
-            ? fmt({
-                template: messages.settings.thisYear,
-                variables: { summary },
-              })
-            : undefined
-        }
+        lead={settingsCardLead}
         actions={
           <Button
             onClick={() =>
@@ -190,18 +218,10 @@ export function DaysOffSettings() {
           </Button>
         }
       >
-        {days.isPending ? (
-          <div aria-hidden className="h-24 animate-pulse rounded-lg bg-muted" />
-        ) : ranges.length === 0 ? (
-          <p className="text-ink-soft">{messages.settings.empty}</p>
-        ) : upcoming.length === 0 ? (
-          <p className="text-ink-soft">{messages.settings.emptyUpcoming}</p>
-        ) : (
-          list({ items: upcoming })
-        )}
+        {pendingView}
       </SettingsCard>
 
-      {past.length > 0 && (
+      {hasPast && (
         <SettingsCard title={messages.settings.past} className="mt-6">
           {list({ items: past })}
         </SettingsCard>
@@ -217,17 +237,7 @@ export function DaysOffSettings() {
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(open) => !open && setRemoving(null)}
-        title={
-          removing
-            ? fmt({
-                template: messages.settings.removeLabel,
-                variables: {
-                  kind: messages.kinds[removing.kind],
-                  dates: dates({ dayOffRange: removing }),
-                },
-              })
-            : ''
-        }
+        title={confirmDialogTitle}
         description={messages.settings.removeText}
         confirmLabel={messages.settings.remove}
         cancelLabel={app.actions.cancel}

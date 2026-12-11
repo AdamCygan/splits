@@ -10,7 +10,9 @@ export function useGoogleAvailable() {
 
     void authApi.providers().then((result) => {
       if (active) {
-        setEnabled(result.ok && result.value.google)
+        const hasOkAndHasGoogle = result.ok && result.value.google
+
+        setEnabled(hasOkAndHasGoogle)
       }
     })
 

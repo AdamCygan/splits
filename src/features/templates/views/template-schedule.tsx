@@ -39,6 +39,41 @@ export function ScheduleFields({
   )
   const selected = order.filter((day) => value.days.includes(day))
 
+  const isSame = value.mode === ScheduleMode.Same
+
+  const sameView = isSame ? (
+    <TimeField
+      id={`${id}-time`}
+      label={messages.time}
+      value={value.time}
+      error={errors?.time ?? null}
+      onChange={(time) => onChange({ ...value, time })}
+    />
+  ) : (
+    <ul className="grid gap-2.5">
+      {selected.map((day) => (
+        <li key={day}>
+          <TimeField
+            id={`${id}-time-${day}`}
+            label={long[day]!}
+            ariaLabel={fmt({
+              template: messages.dayTime,
+              variables: { day: long[day]! },
+            })}
+            value={value.times[day] ?? value.time}
+            error={errors?.dayTimes[day] ?? null}
+            onChange={(time) =>
+              onChange({
+                ...value,
+                times: { ...value.times, [day]: time },
+              })
+            }
+          />
+        </li>
+      ))}
+    </ul>
+  )
+
   return (
     <fieldset className="space-y-4 rounded-xl border border-line px-4 py-4">
       <legend className="px-1 text-sm font-medium">{messages.legend}</legend>
@@ -67,76 +102,57 @@ export function ScheduleFields({
               {messages.legend}
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
-              {[ScheduleMode.Same, ScheduleMode.Each].map((mode) => (
-                <label
-                  key={mode}
-                  className={cn(
-                    'flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors',
-                    'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
-                    value.mode === mode
-                      ? 'border-ink bg-surface shadow-sm'
-                      : 'border-line hover:border-ink/40',
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name={`${id}-mode`}
-                    checked={value.mode === mode}
-                    onChange={() =>
-                      onChange({
-                        ...value,
-                        mode,
-                        // Przy przejściu na osobne godziny każdy dzień startuje od wspólnej.
-                        times:
-                          mode === ScheduleMode.Each
-                            ? Object.fromEntries(
-                                value.days.map((day) => [
-                                  day,
-                                  value.times[day] ?? value.time,
-                                ]),
-                              )
-                            : value.times,
-                      })
-                    }
-                    className="size-4 accent-ink"
-                  />
-                  {mode === ScheduleMode.Same ? messages.same : messages.each}
-                </label>
-              ))}
+              {[ScheduleMode.Same, ScheduleMode.Each].map((mode) => {
+                const isChosenMode = value.mode === mode
+
+                const modeClasses = isChosenMode
+                  ? 'border-ink bg-surface shadow-sm'
+                  : 'border-line hover:border-ink/40'
+                const isSameMode = mode === ScheduleMode.Same
+
+                const modeLabel = isSameMode ? messages.same : messages.each
+
+                return (
+                  <label
+                    key={mode}
+                    className={cn(
+                      'flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors',
+                      'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
+                      modeClasses,
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name={`${id}-mode`}
+                      checked={value.mode === mode}
+                      onChange={() => {
+                        const isEach = mode === ScheduleMode.Each
+
+                        const times = isEach
+                          ? Object.fromEntries(
+                              value.days.map((day) => [
+                                day,
+                                value.times[day] ?? value.time,
+                              ]),
+                            )
+                          : value.times
+
+                        return onChange({
+                          ...value,
+                          mode,
+                          // Przy przejściu na osobne godziny każdy dzień startuje od wspólnej.
+                          times,
+                        })
+                      }}
+                      className="size-4 accent-ink"
+                    />
+                    {modeLabel}
+                  </label>
+                )
+              })}
             </div>
           </div>
-          {value.mode === ScheduleMode.Same ? (
-            <TimeField
-              id={`${id}-time`}
-              label={messages.time}
-              value={value.time}
-              error={errors?.time ?? null}
-              onChange={(time) => onChange({ ...value, time })}
-            />
-          ) : (
-            <ul className="grid gap-2.5">
-              {selected.map((day) => (
-                <li key={day}>
-                  <TimeField
-                    id={`${id}-time-${day}`}
-                    label={long[day]!}
-                    ariaLabel={fmt({
-                      template: messages.dayTime,
-                      variables: { day: long[day]! },
-                    })}
-                    value={value.times[day] ?? value.time}
-                    error={errors?.dayTimes[day] ?? null}
-                    onChange={(time) =>
-                      onChange({
-                        ...value,
-                        times: { ...value.times, [day]: time },
-                      })
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
+          {sameView}
         </>
       )}
     </fieldset>
@@ -160,6 +176,9 @@ function TimeField({
   error,
   onChange,
 }: TimeFieldProps) {
+  const timeInputAriaInvalid = error ? true : undefined
+  const timeInputAriaDescribedby = error ? `${id}-error` : undefined
+
   return (
     <div className="flex items-center gap-3">
       <label htmlFor={id} className="min-w-24 text-sm font-medium">
@@ -170,8 +189,8 @@ function TimeField({
         className="w-40 shrink-0"
         value={value}
         aria-label={ariaLabel}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-invalid={timeInputAriaInvalid}
+        aria-describedby={timeInputAriaDescribedby}
         onChange={onChange}
       />
       {error && (

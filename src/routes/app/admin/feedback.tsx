@@ -17,18 +17,32 @@ interface ParseFilterProps {
 }
 
 /** Filtry skrzynki z adresu strony; domyślnie otwarte zgłoszenia. */
-const parseFilter = ({ search }: ParseFilterProps): AdminFeedbackFilter => ({
-  status:
-    search.status === FeedbackInboxFilter.All
-      ? undefined
-      : STATUS_FILTERS.includes(String(search.status))
-        ? (search.status as AdminFeedbackFilter['status'])
-        : FeedbackInboxFilter.Open,
-  ...(FEEDBACK_KINDS.includes(search.kind as never)
+const parseFilter = ({ search }: ParseFilterProps): AdminFeedbackFilter => {
+  const isAll = search.status === FeedbackInboxFilter.All
+  const isStringInSTATUSFILTERS = STATUS_FILTERS.includes(String(search.status))
+
+  const statusFilter = isAll
+    ? undefined
+    : isStringInSTATUSFILTERS
+      ? (search.status as AdminFeedbackFilter['status'])
+      : FeedbackInboxFilter.Open
+  const isKindInFEEDBACKKINDS = FEEDBACK_KINDS.includes(search.kind as never)
+
+  const optionalKind = isKindInFEEDBACKKINDS
     ? { kind: search.kind as AdminFeedbackFilter['kind'] }
-    : {}),
-  ...(Number(search.page) > 1 ? { page: Math.floor(Number(search.page)) } : {}),
-})
+    : {}
+  const hasManyNumber = Number(search.page) > 1
+
+  const optionalPage = hasManyNumber
+    ? { page: Math.floor(Number(search.page)) }
+    : {}
+
+  return {
+    status: statusFilter,
+    ...optionalKind,
+    ...optionalPage,
+  }
+}
 
 export const Route = createFileRoute('/app/admin/feedback')({
   validateSearch: (search: Record<string, unknown>) => parseFilter({ search }),

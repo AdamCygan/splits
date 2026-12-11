@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
-import { sha256 } from '../../src/features/auth/data/tokens.server'
+import { sha } from '../../src/features/auth/data/tokens.server'
 import { database } from '#/server/db/client'
 import { refreshTokens } from '#/server/db/schema'
 import { client, inSequence, numbered, registered, sample } from './helpers'
@@ -53,7 +53,7 @@ describe('auth', () => {
     await database
       .update(refreshTokens)
       .set({ revokedAt: new Date(Date.now() - 60_000) })
-      .where(eq(refreshTokens.tokenHash, sha256({ value: first })))
+      .where(eq(refreshTokens.tokenHash, sha({ value: first })))
     const thief = client()
 
     thief.cookies.set('refresh_token', first)

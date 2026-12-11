@@ -20,11 +20,15 @@ export const Dialog = DialogPrimitive.Root
  * otwarcia i wracamy na niego po zamknięciu. Gdy zniknął (np. usunięty wiersz) — na <main>.
  */
 function RestoreFocus() {
-  const [opener] = useState(() =>
-    typeof document === 'undefined'
+  const [opener] = useState(() => {
+    const isDocumentUndefined = typeof document === 'undefined'
+
+    const activeElement = isDocumentUndefined
       ? null
-      : (document.activeElement as HTMLElement | null),
-  )
+      : (document.activeElement as HTMLElement | null)
+
+    return activeElement
+  })
 
   useEffect(
     () => () => {
@@ -70,17 +74,26 @@ export function DialogContent({
   children,
   ...props
 }: DialogContentProps) {
+  const contentAriaDescribedby = description
+    ? undefined
+    : props['aria-describedby']
+  const isSm = size === 'sm'
+  const isLg = size === 'lg'
+
+  const smClasses = isSm ? 'max-w-md' : isLg ? 'max-w-3xl' : 'max-w-xl'
+  const descriptionView = description ? (
+    <DialogPrimitive.Description className="mt-1 text-sm text-ink-soft">
+      {description}
+    </DialogPrimitive.Description>
+  ) : null
+
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className={overlay} />
       <DialogPrimitive.Content
         {...props}
-        aria-describedby={description ? undefined : props['aria-describedby']}
-        className={cn(
-          panel,
-          size === 'sm' ? 'max-w-md' : size === 'lg' ? 'max-w-3xl' : 'max-w-xl',
-          className,
-        )}
+        aria-describedby={contentAriaDescribedby}
+        className={cn(panel, smClasses, className)}
       >
         <RestoreFocus />
         <div className="flex items-start justify-between gap-4 border-b border-line px-6 pt-5 pb-4">
@@ -88,11 +101,7 @@ export function DialogContent({
             <DialogPrimitive.Title className="type-heading text-2xl">
               {title}
             </DialogPrimitive.Title>
-            {description ? (
-              <DialogPrimitive.Description className="mt-1 text-sm text-ink-soft">
-                {description}
-              </DialogPrimitive.Description>
-            ) : null}
+            {descriptionView}
           </div>
           <DialogPrimitive.Close asChild>
             <Button
@@ -147,6 +156,8 @@ export function ConfirmDialog({
   disabled,
   children,
 }: ConfirmProps) {
+  const buttonVariant = destructive ? 'destructive' : 'default'
+
   return (
     <AlertPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <AlertPrimitive.Portal>
@@ -165,7 +176,7 @@ export function ConfirmDialog({
               <Button variant="outline">{cancelLabel}</Button>
             </AlertPrimitive.Cancel>
             <Button
-              variant={destructive ? 'destructive' : 'default'}
+              variant={buttonVariant}
               disabled={busy || disabled}
               aria-busy={busy}
               onClick={(event) => {

@@ -79,6 +79,12 @@ function SprintBanner({ viewModel }: SprintBannerProps) {
 
   const day = sprintDay({ sprint, today })
 
+  const hasEnded = sprint.endsOn < today
+
+  const sprintStatusText = hasEnded
+    ? messages.sprintEnded
+    : fmt({ template: messages.sprintDay, variables: day })
+
   return (
     <div className="mb-4 rounded-2xl border border-line bg-surface px-5 py-4 sm:px-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -90,9 +96,7 @@ function SprintBanner({ viewModel }: SprintBannerProps) {
             to: sprint.endsOn,
           })}
           <span aria-hidden> · </span>
-          {sprint.endsOn < today
-            ? messages.sprintEnded
-            : fmt({ template: messages.sprintDay, variables: day })}
+          {sprintStatusText}
         </p>
       </div>
       {sprint.goal && <p className="mt-1 text-[0.9375rem]">{sprint.goal}</p>}
@@ -111,6 +115,35 @@ function TaskStats({ viewModel }: TaskStatsProps) {
   const format = useFormat()
   const { totals, sprint } = viewModel
 
+  const statTileHint = sprint?.capacityStoryPoints
+    ? fmt({
+        template: messages.tiles.spOf,
+        variables: {
+          capacity: format.number(sprint.capacityStoryPoints),
+        },
+      })
+    : undefined
+  const minutesPerSp = totals.minutesPerSp
+  const noMinutesPerSp = minutesPerSp === null
+
+  const perSpHint = noMinutesPerSp
+    ? undefined
+    : fmt({
+        template: messages.tiles.perSp,
+        variables: {
+          time: format.minutes(minutesPerSp),
+        },
+      })
+  const statTileValue = viewModel.estimatedCount
+    ? String(viewModel.overCount)
+    : '–'
+  const overEstimateHint = viewModel.estimatedCount
+    ? fmt({
+        template: messages.tiles.overOf,
+        variables: { total: viewModel.estimatedCount },
+      })
+    : undefined
+
   return (
     <StatGrid className="mb-6">
       <StatTile
@@ -124,42 +157,17 @@ function TaskStats({ viewModel }: TaskStatsProps) {
       <StatTile
         label={messages.tiles.sp}
         value={format.number(viewModel.spTotal)}
-        hint={
-          sprint?.capacityStoryPoints
-            ? fmt({
-                template: messages.tiles.spOf,
-                variables: {
-                  capacity: format.number(sprint.capacityStoryPoints),
-                },
-              })
-            : undefined
-        }
+        hint={statTileHint}
       />
       <StatTile
         label={messages.tiles.time}
         value={format.minutes(totals.minutes)}
-        hint={
-          totals.minutesPerSp === null
-            ? undefined
-            : fmt({
-                template: messages.tiles.perSp,
-                variables: {
-                  time: format.minutes(totals.minutesPerSp),
-                },
-              })
-        }
+        hint={perSpHint}
       />
       <StatTile
         label={messages.tiles.over}
-        value={viewModel.estimatedCount ? String(viewModel.overCount) : '–'}
-        hint={
-          viewModel.estimatedCount
-            ? fmt({
-                template: messages.tiles.overOf,
-                variables: { total: viewModel.estimatedCount },
-              })
-            : undefined
-        }
+        value={statTileValue}
+        hint={overEstimateHint}
       />
     </StatGrid>
   )
@@ -193,24 +201,25 @@ function TaskList({ viewModel }: TaskListProps) {
 
   const hasNoVisibleTasks = viewModel.visible.length === 0
   if (hasNoVisibleTasks) {
+    const emptyLabel = viewModel.filtering ? messages.noMatch : messages.empty
+    const filteringView = viewModel.filtering ? (
+      <Button
+        variant="outline"
+        className="mt-4"
+        onClick={viewModel.clearFilters}
+      >
+        {messages.clear}
+      </Button>
+    ) : (
+      <Button variant="outline" className="mt-4" asChild>
+        <Link to="/app">{messages.emptyCta}</Link>
+      </Button>
+    )
+
     return (
       <div className="rounded-2xl border border-line bg-surface px-5 py-8 sm:px-6">
-        <p className="text-ink-soft">
-          {viewModel.filtering ? messages.noMatch : messages.empty}
-        </p>
-        {viewModel.filtering ? (
-          <Button
-            variant="outline"
-            className="mt-4"
-            onClick={viewModel.clearFilters}
-          >
-            {messages.clear}
-          </Button>
-        ) : (
-          <Button variant="outline" className="mt-4" asChild>
-            <Link to="/app">{messages.emptyCta}</Link>
-          </Button>
-        )}
+        <p className="text-ink-soft">{emptyLabel}</p>
+        {filteringView}
       </div>
     )
   }
@@ -219,10 +228,13 @@ function TaskList({ viewModel }: TaskListProps) {
     key: string
   }
 
-  const groupTitle = ({ key }: GroupTitleProps) =>
-    viewModel.grouping === TaskGrouping.Kind
+  const groupTitle = ({ key }: GroupTitleProps) => {
+    const isKindGrouping = viewModel.grouping === TaskGrouping.Kind
+    const isDayGrouping = viewModel.grouping === TaskGrouping.Day
+
+    const titleOfGroup = isKindGrouping
       ? (viewModel.typeOf(key)?.name ?? '?')
-      : viewModel.grouping === TaskGrouping.Day
+      : isDayGrouping
         ? formatDate({
             locale,
             date: key,
@@ -234,6 +246,9 @@ function TaskList({ viewModel }: TaskListProps) {
           })
         : messages.title
 
+    return titleOfGroup
+  }
+
   return (
     <>
       <p role="status" className="mb-3 text-sm text-ink-soft">
@@ -241,14 +256,15 @@ function TaskList({ viewModel }: TaskListProps) {
       </p>
       <div className="space-y-5">
         {viewModel.groups.map((group) => {
-          const type =
-            viewModel.grouping === TaskGrouping.Kind
-              ? viewModel.typeOf(group.key)
-              : undefined
+          const groupsByKind = viewModel.grouping === TaskGrouping.Kind
+
+          const type = groupsByKind ? viewModel.typeOf(group.key) : undefined
           const percent = percentOf({
             part: group.minutes,
             total: viewModel.totals.minutes,
           })
+
+          const isNotNoneGrouping = viewModel.grouping !== TaskGrouping.None
 
           return (
             <section
@@ -268,7 +284,7 @@ function TaskList({ viewModel }: TaskListProps) {
                   {format.plural(messages.group.count, group.items.length)}
                   <span aria-hidden> · </span>
                   {format.minutes(group.minutes)}
-                  {viewModel.grouping !== TaskGrouping.None && (
+                  {isNotNoneGrouping && (
                     <>
                       <span aria-hidden> · </span>
                       {fmt({

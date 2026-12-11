@@ -167,7 +167,9 @@ export function rangeFor({ steps, points }: RangeForProps) {
     return null
   }
 
-  const min = index === 0 ? 0 : sorted[index - 1]!.maxMinutes
+  const noIndex = index === 0
+
+  const min = noIndex ? 0 : sorted[index - 1]!.maxMinutes
 
   return {
     min,

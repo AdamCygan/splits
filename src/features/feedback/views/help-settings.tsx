@@ -26,6 +26,20 @@ export function HelpSettings() {
   const messages = useMessages({ dictionary: feedbackMessages })
   const reports = useMyFeedback()
 
+  const noReports = (reports.data ?? []).length === 0
+
+  const pendingView = reports.isPending ? (
+    <p className="text-ink-soft">…</p>
+  ) : noReports ? (
+    <p className="text-ink-soft">{messages.help.empty}</p>
+  ) : (
+    <ul className="divide-y divide-line">
+      {reports.data!.map((report) => (
+        <ReportItem key={report.id} report={report} />
+      ))}
+    </ul>
+  )
+
   return (
     <div>
       <SectionHeader title={messages.help.title} lead={messages.help.lead} />
@@ -39,17 +53,7 @@ export function HelpSettings() {
             </Button>
           }
         >
-          {reports.isPending ? (
-            <p className="text-ink-soft">…</p>
-          ) : (reports.data ?? []).length === 0 ? (
-            <p className="text-ink-soft">{messages.help.empty}</p>
-          ) : (
-            <ul className="divide-y divide-line">
-              {reports.data!.map((report) => (
-                <ReportItem key={report.id} report={report} />
-              ))}
-            </ul>
-          )}
+          {pendingView}
         </SettingsCard>
         <SettingsCard title={messages.help.contactTitle}>
           <p className="text-ink-soft">

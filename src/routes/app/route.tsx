@@ -167,10 +167,14 @@ function AppShell() {
           queryClient.clear()
           const here = `${window.location.pathname}${window.location.search}`
 
+          const hereStartsWithApp = here.startsWith('/app')
+
+          const optionalRedirect = hereStartsWithApp ? { redirect: here } : {}
+
           void navigate({
             to: '/login',
             search: {
-              ...(here.startsWith('/app') ? { redirect: here } : {}),
+              ...optionalRedirect,
               expired: true,
             },
             replace: true,
@@ -206,6 +210,8 @@ function AppShell() {
   if (boot.isPending) {
     return <AppPending />
   }
+
+  const isAdminUser = isAdmin({ roles: user?.roles ?? 0 })
 
   return (
     <>
@@ -256,7 +262,7 @@ function AppShell() {
                 {messages.nav[key]}
               </Link>
             ))}
-            {isAdmin({ roles: user?.roles ?? 0 }) && (
+            {isAdminUser && (
               <Link
                 to="/app/admin"
                 className="mt-3 flex items-center gap-3 rounded-lg border border-dashed border-line px-3 py-2.5 text-[0.9375rem] font-medium text-ink-soft hover:bg-muted hover:text-ink data-[status=active]:border-transparent data-[status=active]:bg-[var(--selected)] data-[status=active]:text-[var(--on-selected)]"
@@ -304,7 +310,7 @@ function AppShell() {
               <WorkspaceSwitcher compact />
             </div>
             <div className="flex items-center gap-1">
-              {isAdmin({ roles: user?.roles ?? 0 }) && (
+              {isAdminUser && (
                 <Link
                   to="/app/admin"
                   className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink-soft data-[status=active]:text-ink"
@@ -355,20 +361,20 @@ function AppShell() {
                   activeOptions={{ exact }}
                   className="flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-ink-soft data-[status=active]:text-ink"
                 >
-                  {({ isActive }) => (
-                    <>
-                      <span
-                        className={
-                          isActive
-                            ? 'grid h-7 w-12 place-items-center rounded-full bg-[var(--selected)] text-[var(--on-selected)]'
-                            : 'grid h-7 w-12 place-items-center'
-                        }
-                      >
-                        <Icon aria-hidden className="size-[1.125rem]" />
-                      </span>
-                      {messages.nav[key]}
-                    </>
-                  )}
+                  {({ isActive }) => {
+                    const labelClassName = isActive
+                      ? 'grid h-7 w-12 place-items-center rounded-full bg-[var(--selected)] text-[var(--on-selected)]'
+                      : 'grid h-7 w-12 place-items-center'
+
+                    return (
+                      <>
+                        <span className={labelClassName}>
+                          <Icon aria-hidden className="size-[1.125rem]" />
+                        </span>
+                        {messages.nav[key]}
+                      </>
+                    )
+                  }}
                 </Link>
               </li>
             ))}

@@ -27,15 +27,49 @@ export function DetailFields({ viewModel, focusNotes }: DetailFieldsProps) {
     return null
   }
 
-  const estimateMinutes = draft.estimate.trim()
+  const hasEstimate = draft.estimate.trim()
+
+  const estimateMinutes = hasEstimate
     ? parseDuration({ raw: draft.estimate })
     : null
   const noteLength = draft.note.length
   const nearLimit = noteLength > ENTRY_LIMITS.note * 0.9
 
+  const hasEstimateIssue = viewModel.issueText(EntryField.Estimate)
+
+  const estimateMinutesText = estimateMinutes
+    ? `= ${format.minutes(estimateMinutes)}. `
+    : ''
+
+  const estimateMessage = hasEstimateIssue ? (
+    <FieldError viewModel={viewModel} field={EntryField.Estimate} />
+  ) : (
+    <p
+      id={`${viewModel.fieldId('estimate')}-hint`}
+      className="mt-1.5 text-sm text-ink-soft"
+    >
+      {estimateMinutesText}
+      {messages.form.estimateHint}
+    </p>
+  )
+  const isRequiredDescriptionRequirement =
+    type.descriptionRequirement === FieldRequirement.Required
+
+  const fieldLabelNote = isRequiredDescriptionRequirement
+    ? messages.form.required
+    : messages.form.optional
+  const nearLimitClasses = nearLimit
+    ? 'font-medium text-destructive'
+    : 'text-ink-soft'
+
+  const hasProjects = viewModel.projects.length > 0
+  const isNotMeeting = type.kind !== WorkKind.Meeting
+  const isNotHiddenDescriptionRequirement =
+    type.descriptionRequirement !== FieldRequirement.Hidden
+
   return (
     <>
-      {viewModel.projects.length > 0 && (
+      {hasProjects && (
         <div>
           <FieldLabel htmlFor={viewModel.fieldId('project')}>
             {messages.form.project}
@@ -49,19 +83,23 @@ export function DetailFields({ viewModel, focusNotes }: DetailFieldsProps) {
             }
           >
             <option value="">{messages.form.noProject}</option>
-            {viewModel.projects.map((archivable) => (
-              <option key={archivable.id} value={archivable.id}>
-                {archivable.key
-                  ? `${archivable.name} (${archivable.key})`
-                  : archivable.name}
-              </option>
-            ))}
+            {viewModel.projects.map((archivable) => {
+              const keyText = archivable.key
+                ? `${archivable.name} (${archivable.key})`
+                : archivable.name
+
+              return (
+                <option key={archivable.id} value={archivable.id}>
+                  {keyText}
+                </option>
+              )
+            })}
           </Select>
         </div>
       )}
 
       {/* Estymata całego zadania: raport porówna ją z prawdziwym czasem */}
-      {type.kind !== WorkKind.Meeting && (
+      {isNotMeeting && (
         <div>
           <FieldLabel
             htmlFor={viewModel.fieldId('estimate')}
@@ -84,39 +122,22 @@ export function DetailFields({ viewModel, focusNotes }: DetailFieldsProps) {
               viewModel.update({ estimate: event.target.value })
             }
           />
-          {viewModel.issueText(EntryField.Estimate) ? (
-            <FieldError viewModel={viewModel} field={EntryField.Estimate} />
-          ) : (
-            <p
-              id={`${viewModel.fieldId('estimate')}-hint`}
-              className="mt-1.5 text-sm text-ink-soft"
-            >
-              {estimateMinutes ? `= ${format.minutes(estimateMinutes)}. ` : ''}
-              {messages.form.estimateHint}
-            </p>
-          )}
+          {estimateMessage}
         </div>
       )}
 
       {/* Notatki: co konkretnie zostało zrobione */}
-      {type.descriptionRequirement !== FieldRequirement.Hidden && (
+      {isNotHiddenDescriptionRequirement && (
         <div className="sm:col-span-2">
           <div className="flex items-baseline justify-between gap-3">
             <FieldLabel
               htmlFor={viewModel.fieldId('note')}
-              note={
-                type.descriptionRequirement === FieldRequirement.Required
-                  ? messages.form.required
-                  : messages.form.optional
-              }
+              note={fieldLabelNote}
             >
               {messages.form.notes}
             </FieldLabel>
             <span
-              className={cn(
-                'text-xs tabular-nums',
-                nearLimit ? 'font-medium text-destructive' : 'text-ink-soft',
-              )}
+              className={cn('text-xs tabular-nums', nearLimitClasses)}
               aria-hidden
             >
               {noteLength}/{ENTRY_LIMITS.note}

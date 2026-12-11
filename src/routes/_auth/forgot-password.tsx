@@ -100,19 +100,23 @@ function ForgotPasswordPage() {
           )}
         </form.Field>
         <form.Subscribe selector={(formState) => formState.isSubmitting}>
-          {(isSubmitting) => (
-            <Button
-              type="submit"
-              size="lg"
-              className="h-11 w-full text-base"
-              disabled={isSubmitting}
-              aria-busy={isSubmitting}
-            >
-              {isSubmitting
-                ? messages.forgot.submitting
-                : messages.forgot.submit}
-            </Button>
-          )}
+          {(isSubmitting) => {
+            const submitLabel = isSubmitting
+              ? messages.forgot.submitting
+              : messages.forgot.submit
+
+            return (
+              <Button
+                type="submit"
+                size="lg"
+                className="h-11 w-full text-base"
+                disabled={isSubmitting}
+                aria-busy={isSubmitting}
+              >
+                {submitLabel}
+              </Button>
+            )
+          }}
         </form.Subscribe>
         <Link
           to="/login"

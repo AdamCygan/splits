@@ -56,6 +56,8 @@ export function StatTile({
   className,
   children,
 }: StatTileProps) {
+  const warnClasses = warn ? 'font-medium text-warn' : 'text-ink-soft'
+
   return (
     <div className={cn('bg-surface px-4 py-3 sm:px-5', className)}>
       <dt className="flex items-center justify-between gap-2 text-sm text-ink-soft">
@@ -65,16 +67,7 @@ export function StatTile({
       <dd className="type-heading mt-0.5 text-xl tabular-nums sm:text-2xl">
         {value}
       </dd>
-      {hint && (
-        <dd
-          className={cn(
-            'mt-1 text-xs',
-            warn ? 'font-medium text-warn' : 'text-ink-soft',
-          )}
-        >
-          {hint}
-        </dd>
-      )}
+      {hint && <dd className={cn('mt-1 text-xs', warnClasses)}>{hint}</dd>}
       {children && <dd>{children}</dd>}
     </div>
   )

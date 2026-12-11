@@ -107,12 +107,18 @@ export async function apiRequest<T>({
   let response: Response
 
   try {
+    const requestBody = isBlob
+      ? body
+      : hasBody
+        ? JSON.stringify(body)
+        : undefined
+
     response = await fetch(`${environment.VITE_API_URL}${path}`, {
       method,
       signal,
       credentials: 'include', // sesja w ciasteczkach httpOnly
       headers,
-      body: isBlob ? body : hasBody ? JSON.stringify(body) : undefined,
+      body: requestBody,
     })
   } catch {
     return failure({
@@ -146,10 +152,14 @@ export async function apiRequest<T>({
     const data = problem.success ? problem.data : {}
     const reason = data.code ?? ''
 
+    const isKnown = isKnownReason(reason)
+
+    const knownReason = isKnown ? reason : null
+
     return failure({
       error: {
         code: errorCode,
-        reason: isKnownReason(reason) ? reason : null,
+        reason: knownReason,
         message: data.detail ?? data.title ?? '',
         fieldErrors: data.errors ?? {},
         traceId: data.traceId,
@@ -186,7 +196,11 @@ export interface FailureOfProps {
 
 /** Opis błędu API z dowolnego wyjątku (TanStack Query podaje `unknown`); null dla innych błędów. */
 export function failureOf({ error }: FailureOfProps): ApiFailure | null {
-  return error instanceof ApiError ? error.details : null
+  const isErrorApiError = error instanceof ApiError
+
+  const apiFailure = isErrorApiError ? error.details : null
+
+  return apiFailure
 }
 
 export interface HasErrorCodeProps {

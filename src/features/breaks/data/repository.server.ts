@@ -101,7 +101,9 @@ export async function getRunningBreak({ scope }: GetRunningBreakProps) {
     .from(schema.breaks)
     .where(and(mine({ scope }), eq(schema.breaks.running, true)))
 
-  return row ? toBreak(row) : null
+  const runningBreak = row ? toBreak(row) : null
+
+  return runningBreak
 }
 
 export interface StartBreakProps {
@@ -175,16 +177,18 @@ export async function endBreak({ scope, id, resume }: EndBreakProps) {
       .set(breakEndValues({ row, timezone }))
       .where(eq(schema.breaks.id, row.id))
       .returning()
-    const resumed =
-      resume && row.resumeEntryId
-        ? (
-            await resumeEntry({
-              transaction,
-              account: scope,
-              id: row.resumeEntryId,
-            })
-          ).started
-        : null
+    const resumeEntryId = row.resumeEntryId
+    const hasResumeAndHasResumeEntryId = resume && resumeEntryId
+
+    const resumed = hasResumeAndHasResumeEntryId
+      ? (
+          await resumeEntry({
+            transaction,
+            account: scope,
+            id: resumeEntryId,
+          })
+        ).started
+      : null
 
     return { ended: ended!, resumed }
   })
@@ -210,10 +214,13 @@ function breakMinutes({ input }: BreakMinutesProps) {
     return input.durationMinutes
   }
 
-  const between =
-    input.startTime && input.endTime
-      ? minutesBetween({ start: input.startTime, end: input.endTime })
-      : null
+  const endTime = input.endTime
+  const startTime = input.startTime
+  const hasStartTimeAndHasEndTime = startTime && endTime
+
+  const between = hasStartTimeAndHasEndTime
+    ? minutesBetween({ start: startTime, end: endTime })
+    : null
   const isInvalidSpan = between === null || between < 1
   if (isInvalidSpan) {
     throw invalid({ field: 'endTime' })

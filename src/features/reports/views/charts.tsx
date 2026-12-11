@@ -182,8 +182,10 @@ export function TimeChart({
     timeBucket: (typeof buckets)[number]
   }
 
-  const label = ({ timeBucket }: LabelProps) =>
-    unit === ChartUnit.Day
+  const label = ({ timeBucket }: LabelProps) => {
+    const isDay = unit === ChartUnit.Day
+
+    const bucketLabel = isDay
       ? format.day(timeBucket.from)
       : fmt({
           template: messages.week,
@@ -207,25 +209,37 @@ export function TimeChart({
           },
         })
 
+    return bucketLabel
+  }
+
   interface ShortProps {
     timeBucket: (typeof buckets)[number]
   }
 
-  const short = ({ timeBucket }: ShortProps) =>
-    formatDate({
+  const short = ({ timeBucket }: ShortProps) => {
+    const isDailyUnit = unit === ChartUnit.Day
+
+    const month = isDailyUnit ? undefined : 'short'
+
+    return formatDate({
       locale,
       date: timeBucket.from,
       options: {
         day: 'numeric',
-        month: unit === ChartUnit.Day ? undefined : 'short',
+        month,
       },
     })
+  }
+
   const every = Math.ceil(buckets.length / 10)
   const liveId = useId()
-  const lastWithData = buckets.reduce(
-    (last, timeBucket, index) => (timeBucket.minutes > 0 ? index : last),
-    0,
-  )
+  const lastWithData = buckets.reduce((last, timeBucket, index) => {
+    const hasMinutes = timeBucket.minutes > 0
+
+    const lastWithMinutes = hasMinutes ? index : last
+
+    return lastWithMinutes
+  }, 0)
 
   interface BreakdownProps {
     timeBucket: (typeof buckets)[number]
@@ -246,23 +260,39 @@ export function TimeChart({
     timeBucket: (typeof buckets)[number]
   }
 
-  const describe = ({ timeBucket }: DescribeProps) =>
-    `${label({ timeBucket })}: ${format.minutes(timeBucket.minutes)}${
-      timeBucket.minutes
-        ? `, ${breakdown({ timeBucket })
-            .map((row) => `${row.label} ${row.value}`)
-            .join(', ')}`
-        : ''
+  const describe = ({ timeBucket }: DescribeProps) => {
+    const breakdownSuffix = timeBucket.minutes
+      ? `, ${breakdown({ timeBucket })
+          .map((row) => `${row.label} ${row.value}`)
+          .join(', ')}`
+      : ''
+
+    return `${label({ timeBucket })}: ${format.minutes(timeBucket.minutes)}${
+      breakdownSuffix
     }`
+  }
+
+  const isDailyChart = unit === ChartUnit.Day
+
+  const chartCardTitle = isDailyChart
+    ? messages.daily.title
+    : messages.daily.titleWeekly
+  const boxAriaLabel = onOpen ? messages.daily.keysOpen : messages.daily.keys
+  const hasActive = active !== null
+
+  const activeText = hasActive ? describe({ timeBucket: buckets[active]! }) : ''
+  const tooltipHint = onOpen
+    ? isDailyChart
+      ? messages.daily.openDay
+      : messages.daily.openWeek
+    : undefined
+
+  const hasActiveAndHasMinutes = active !== null && buckets[active]!.minutes > 0
 
   return (
     <ChartCard
       className={className}
-      title={
-        unit === ChartUnit.Day
-          ? messages.daily.title
-          : messages.daily.titleWeekly
-      }
+      title={chartCardTitle}
       lead={messages.daily.lead}
       legend={
         <Legend
@@ -295,13 +325,19 @@ export function TimeChart({
                 <th scope="row" className="py-1 pr-3 font-normal">
                   {label({ timeBucket })}
                 </th>
-                {used.map((taskType) => (
-                  <td key={taskType.id} className="py-1 pr-3 text-right">
-                    {timeBucket.byType[taskType.id]
-                      ? format.minutes(timeBucket.byType[taskType.id]!)
-                      : '–'}
-                  </td>
-                ))}
+                {used.map((taskType) => {
+                  const hasByType = timeBucket.byType[taskType.id]
+
+                  const byTypeText = hasByType
+                    ? format.minutes(timeBucket.byType[taskType.id]!)
+                    : '–'
+
+                  return (
+                    <td key={taskType.id} className="py-1 pr-3 text-right">
+                      {byTypeText}
+                    </td>
+                  )
+                })}
                 <td className="py-1 text-right font-semibold">
                   {format.minutes(timeBucket.minutes)}
                 </td>
@@ -340,9 +376,7 @@ export function TimeChart({
             <div
               role="group"
               tabIndex={0}
-              aria-label={
-                onOpen ? messages.daily.keysOpen : messages.daily.keys
-              }
+              aria-label={boxAriaLabel}
               aria-describedby={liveId}
               className={cn(
                 'absolute inset-0 rounded-sm outline-offset-4',
@@ -375,13 +409,11 @@ export function TimeChart({
               }
               onBlur={() => setActive(null)}
               onKeyDown={(event) => {
-                const step =
-                  event.key === 'ArrowRight'
-                    ? 1
-                    : event.key === 'ArrowLeft'
-                      ? -1
-                      : 0
-                const timeBucket = active !== null ? buckets[active] : undefined
+                const isArrowRight = event.key === 'ArrowRight'
+                const isArrowLeft = event.key === 'ArrowLeft'
+
+                const step = isArrowRight ? 1 : isArrowLeft ? -1 : 0
+                const timeBucket = hasActive ? buckets[active] : undefined
                 const opensBucket =
                   (event.key === 'Enter' || event.key === ' ') &&
                   onOpen &&
@@ -426,8 +458,10 @@ export function TimeChart({
                     )}
                   >
                     <span className="flex h-full w-full max-w-6 flex-col-reverse items-stretch px-px">
-                      {used.map((taskType) =>
-                        timeBucket.byType[taskType.id] ? (
+                      {used.map((taskType) => {
+                        const hasTypeMinutes = timeBucket.byType[taskType.id]
+
+                        const typeRow = hasTypeMinutes ? (
                           <span
                             key={taskType.id}
                             className="block border-t-2 border-surface first:border-t-0 last:rounded-t-[4px]"
@@ -436,30 +470,24 @@ export function TimeChart({
                               background: taskType.color,
                             }}
                           />
-                        ) : null,
-                      )}
+                        ) : null
+
+                        return typeRow
+                      })}
                     </span>
                   </li>
                 ))}
               </ol>
             </div>
             <p id={liveId} aria-live="polite" className="sr-only">
-              {active !== null
-                ? describe({ timeBucket: buckets[active]! })
-                : ''}
+              {activeText}
             </p>
-            {active !== null && buckets[active]!.minutes > 0 && (
+            {hasActiveAndHasMinutes && (
               <Tooltip
                 left={((active + 0.5) / buckets.length) * 100}
                 title={`${label({ timeBucket: buckets[active]! })} · ${format.minutes(buckets[active]!.minutes)}`}
                 rows={breakdown({ timeBucket: buckets[active]! })}
-                hint={
-                  onOpen
-                    ? unit === ChartUnit.Day
-                      ? messages.daily.openDay
-                      : messages.daily.openWeek
-                    : undefined
-                }
+                hint={tooltipHint}
               />
             )}
           </div>
@@ -467,14 +495,20 @@ export function TimeChart({
             aria-hidden
             className="mt-1.5 flex justify-around text-xs text-ink-soft tabular-nums"
           >
-            {buckets.map((timeBucket, index) => (
-              <span
-                key={timeBucket.from}
-                className="min-w-0 flex-1 text-center"
-              >
-                {index % every === 0 ? short({ timeBucket }) : ''}
-              </span>
-            ))}
+            {buckets.map((timeBucket, index) => {
+              const isLabeledTick = index % every === 0
+
+              const shownText = isLabeledTick ? short({ timeBucket }) : ''
+
+              return (
+                <span
+                  key={timeBucket.from}
+                  className="min-w-0 flex-1 text-center"
+                >
+                  {shownText}
+                </span>
+              )
+            })}
           </div>
         </div>
       </div>
@@ -513,20 +547,31 @@ export function HourHeatmap({ entries, className }: HourHeatmapProps) {
     minutes: number
   }
 
-  const level = ({ minutes }: LevelProps) =>
-    minutes === 0
+  const level = ({ minutes }: LevelProps) => {
+    const noMinutes = minutes === 0
+
+    const heatLevel = noMinutes
       ? 0
       : Math.min(4, Math.ceil((minutes / Math.max(1, map.max)) * 4))
+
+    return heatLevel
+  }
+
   const SHADES = ['var(--muted)', '18%', '40%', '68%', '100%']
 
   interface FillProps {
     intensity: number
   }
 
-  const fill = ({ intensity }: FillProps) =>
-    intensity === 0
+  const fill = ({ intensity }: FillProps) => {
+    const noIntensity = intensity === 0
+
+    const fillColor = noIntensity
       ? SHADES[0]
       : `color-mix(in oklab, var(--wt-task) ${SHADES[intensity]}, var(--surface))`
+
+    return fillColor
+  }
 
   const isEmpty = map.max === 0
   if (isEmpty) {
@@ -576,15 +621,21 @@ export function HourHeatmap({ entries, className }: HourHeatmapProps) {
               <th scope="col" className="w-10">
                 <span className="sr-only">{messages.dayColumn}</span>
               </th>
-              {hours.map((hour) => (
-                <th
-                  key={hour}
-                  scope="col"
-                  className="font-normal text-ink-soft tabular-nums"
-                >
-                  {hour % 2 === 0 || hours.length < 10 ? hour : ''}
-                </th>
-              ))}
+              {hours.map((hour) => {
+                const showsHourLabel = hour % 2 === 0 || hours.length < 10
+
+                const shownText = showsHourLabel ? hour : ''
+
+                return (
+                  <th
+                    key={hour}
+                    scope="col"
+                    className="font-normal text-ink-soft tabular-nums"
+                  >
+                    {shownText}
+                  </th>
+                )
+              })}
             </tr>
           </thead>
           <tbody>
@@ -657,6 +708,8 @@ export function EstimateChart({ rows }: EstimateChartProps) {
     1,
   )
 
+  const hasFewMisses = misses.length < 3
+
   return (
     <ChartCard
       title={messages.estimates.title}
@@ -680,10 +733,17 @@ export function EstimateChart({ rows }: EstimateChartProps) {
       <ul className="space-y-3">
         {misses.map((estimateMiss) => {
           const width = (Math.abs(estimateMiss.diff) / scale) * 50
-          const value =
-            estimateMiss.diff === 0
-              ? messages.estimates.exact
-              : `${estimateMiss.diff > 0 ? '+' : '−'}${format.minutes(Math.abs(estimateMiss.diff))}`
+          const noDiff = estimateMiss.diff === 0
+          const hasDiff = estimateMiss.diff > 0
+
+          const diffSign = hasDiff ? '+' : '−'
+
+          const value = noDiff
+            ? messages.estimates.exact
+            : `${diffSign}${format.minutes(Math.abs(estimateMiss.diff))}`
+          const diffClasses = hasDiff
+            ? 'left-1/2 rounded-r-[4px] bg-wt-review'
+            : 'right-1/2 rounded-l-[4px] bg-[var(--wt-pair)]'
 
           return (
             <li key={estimateMiss.key}>
@@ -711,9 +771,7 @@ export function EstimateChart({ rows }: EstimateChartProps) {
                     aria-hidden
                     className={cn(
                       'absolute top-1/2 h-2.5 -translate-y-1/2',
-                      estimateMiss.diff > 0
-                        ? 'left-1/2 rounded-r-[4px] bg-wt-review'
-                        : 'right-1/2 rounded-l-[4px] bg-[var(--wt-pair)]',
+                      diffClasses,
                     )}
                     style={{ width: `${Math.max(width, 0.5)}%` }}
                   />
@@ -726,7 +784,7 @@ export function EstimateChart({ rows }: EstimateChartProps) {
           )
         })}
       </ul>
-      {misses.length < 3 && (
+      {hasFewMisses && (
         <p className="mt-4 border-t border-line pt-3 text-sm text-ink-soft">
           {messages.estimates.few}
         </p>
@@ -771,27 +829,33 @@ export function ColumnChart({
   return (
     <ChartCard title={title} lead={lead}>
       <ol className="flex h-40 items-end justify-around gap-1 border-b border-line">
-        {items.map((item) => (
-          <li
-            key={item.key}
-            className="flex h-full min-w-0 flex-1 flex-col items-center justify-end"
-          >
-            {/* Podpis słupka dla czytników (widoczne podpisy są pod osią, ukryte przed nimi). */}
-            <span className="sr-only">{item.label}: </span>
-            <span className="mb-1 text-xs font-semibold tabular-nums">
-              {item.display}
-            </span>
-            <span
-              aria-hidden
-              className="block w-full max-w-6 rounded-t-[4px]"
-              style={{
-                height: `${(item.value / max) * 80}%`,
-                minHeight: item.value > 0 ? 2 : 0,
-                background: color,
-              }}
-            />
-          </li>
-        ))}
+        {items.map((item) => {
+          const hasValue = item.value > 0
+
+          const minHeight = hasValue ? 2 : 0
+
+          return (
+            <li
+              key={item.key}
+              className="flex h-full min-w-0 flex-1 flex-col items-center justify-end"
+            >
+              {/* Podpis słupka dla czytników (widoczne podpisy są pod osią, ukryte przed nimi). */}
+              <span className="sr-only">{item.label}: </span>
+              <span className="mb-1 text-xs font-semibold tabular-nums">
+                {item.display}
+              </span>
+              <span
+                aria-hidden
+                className="block w-full max-w-6 rounded-t-[4px]"
+                style={{
+                  height: `${(item.value / max) * 80}%`,
+                  minHeight,
+                  background: color,
+                }}
+              />
+            </li>
+          )
+        })}
       </ol>
       <div
         aria-hidden

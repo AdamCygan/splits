@@ -32,19 +32,20 @@ export function ConfirmEmailPage({ token }: ConfirmEmailPageProps) {
 
   const isConfirmed = state.status === 'verified' || state.status === 'changed'
   if (isConfirmed) {
+    const isVerified = state.status === 'verified'
+
+    const shownChangedTitle = isVerified
+      ? messages.verifiedTitle
+      : messages.changedTitle
+    const shownChangedText = isVerified
+      ? messages.verifiedText
+      : messages.changedText
+
     return (
       <div role="status">
         <CircleCheck aria-hidden className="mb-4 size-10 text-ok" />
-        <h1 className="type-display text-5xl">
-          {state.status === 'verified'
-            ? messages.verifiedTitle
-            : messages.changedTitle}
-        </h1>
-        <p className="mt-3 text-ink-soft">
-          {state.status === 'verified'
-            ? messages.verifiedText
-            : messages.changedText}
-        </p>
+        <h1 className="type-display text-5xl">{shownChangedTitle}</h1>
+        <p className="mt-3 text-ink-soft">{shownChangedText}</p>
         <NextStep viewModel={viewModel} />
       </div>
     )
@@ -78,7 +79,7 @@ function NextStep({ viewModel, failed = false }: NextStepProps) {
     )
   }
 
-  return failed ? (
+  const content = failed ? (
     <Link to="/app/settings/account" className={className}>
       {messages.toAccount}
     </Link>
@@ -87,4 +88,6 @@ function NextStep({ viewModel, failed = false }: NextStepProps) {
       {messages.openApp}
     </Link>
   )
+
+  return content
 }

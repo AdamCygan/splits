@@ -46,32 +46,44 @@ export function useApplyMutation<TVars, TData>({
   const messages = useMessages({ dictionary: workspacesMessages }).apply
   const target = useApplyTarget()
   const { success, onSuccess, asks } = options
+  const successText = success
+    ? (data: TData, applied: Applied<TVars>) => {
+        const isSuccessFunction = typeof success === 'function'
+
+        const text = isSuccessFunction
+          ? success(data, applied.variables)
+          : success
+
+        const isAllApply = applied.apply === ApplyPreference.All
+
+        const appliedText = isAllApply ? `${text} ${messages.suffix}` : text
+
+        return appliedText
+      }
+    : undefined
+  const appliedOnSuccess = onSuccess
+    ? (data: TData, applied: Applied<TVars>) =>
+        onSuccess(data, applied.variables)
+    : undefined
+
   const inner = useDataMutation({
     callback: ({ variables, apply }: Applied<TVars>) =>
       callback(variables, apply),
     options: {
       invalidate: options.invalidate,
-      success: success
-        ? (data, applied) => {
-            const text =
-              typeof success === 'function'
-                ? success(data, applied.variables)
-                : success
-
-            return applied.apply === ApplyPreference.All
-              ? `${text} ${messages.suffix}`
-              : text
-          }
-        : undefined,
-      onSuccess: onSuccess
-        ? (data, applied) => onSuccess(data, applied.variables)
-        : undefined,
+      success: successText,
+      onSuccess: appliedOnSuccess,
     },
   })
   const { mutate: run, mutateAsync: runAsync } = inner
   const resolve = useCallback(
-    async (variables: TVars) =>
-      asks && !asks(variables) ? ApplyPreference.This : target(kind),
+    async (variables: TVars) => {
+      const skipsQuestion = asks && !asks(variables)
+
+      const resolvedTarget = skipsQuestion ? ApplyPreference.This : target(kind)
+
+      return resolvedTarget
+    },
     [asks, target, kind],
   )
   const mutate = useCallback(
@@ -81,12 +93,11 @@ export function useApplyMutation<TVars, TData>({
           return
         }
 
-        run(
-          { variables, apply },
-          call?.onSuccess
-            ? { onSuccess: (data) => call.onSuccess?.(data, variables) }
-            : undefined,
-        )
+        const callbacks = call?.onSuccess
+          ? { onSuccess: (data: TData) => call.onSuccess?.(data, variables) }
+          : undefined
+
+        run({ variables, apply }, callbacks)
       })
     },
     [resolve, run],
@@ -95,7 +106,9 @@ export function useApplyMutation<TVars, TData>({
     async (variables: TVars) => {
       const apply = await resolve(variables)
 
-      return apply ? runAsync({ variables, apply }) : undefined
+      const pendingRun = apply ? runAsync({ variables, apply }) : undefined
+
+      return pendingRun
     },
     [resolve, runAsync],
   )

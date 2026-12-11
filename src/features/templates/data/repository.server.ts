@@ -81,10 +81,12 @@ export async function checkTemplate({
   const hasHotkey = input.hotkey !== null
   if (hasHotkey) {
     const all = await listTemplates({ transaction, scope })
-    const isHotkeyTaken = all.some(
-      (otherTemplate) =>
-        otherTemplate.id !== exceptId && otherTemplate.hotkey === input.hotkey,
-    )
+    const isHotkeyTaken = all.some((otherTemplate) => {
+      const takesHotkey =
+        otherTemplate.id !== exceptId && otherTemplate.hotkey === input.hotkey
+
+      return takesHotkey
+    })
     if (isHotkeyTaken) {
       throw conflict({ reason: 'hotkey_taken', field: 'hotkey' })
     }

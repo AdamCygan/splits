@@ -23,8 +23,10 @@ export function TickingTime({ seconds, className }: TickingTimeProps) {
       aria-label={text}
       role="timer"
     >
-      {text.split('').map((char, index) =>
-        char === ':' ? (
+      {text.split('').map((char, index) => {
+        const isChar = char === ':'
+
+        const character = isChar ? (
           <span key={index} aria-hidden className="px-[0.04em] opacity-50">
             :
           </span>
@@ -36,8 +38,10 @@ export function TickingTime({ seconds, className }: TickingTimeProps) {
           >
             {char}
           </span>
-        ),
-      )}
+        )
+
+        return character
+      })}
     </span>
   )
 }

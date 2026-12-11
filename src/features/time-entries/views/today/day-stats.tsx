@@ -15,22 +15,19 @@ export function DayStats({ viewModel }: DayStatsProps) {
   const format = useFormat()
   const hasTarget = totals.targetMinutes > 0
 
+  const statTileValue = hasTarget
+    ? fmt({
+        template: messages.summary.ofTarget,
+        variables: {
+          time: format.minutes(totals.minutes),
+          target: format.minutes(totals.targetMinutes),
+        },
+      })
+    : format.minutes(totals.minutes)
+
   return (
     <StatGrid className="mb-6">
-      <StatTile
-        label={messages.summary.logged}
-        value={
-          hasTarget
-            ? fmt({
-                template: messages.summary.ofTarget,
-                variables: {
-                  time: format.minutes(totals.minutes),
-                  target: format.minutes(totals.targetMinutes),
-                },
-              })
-            : format.minutes(totals.minutes)
-        }
-      >
+      <StatTile label={messages.summary.logged} value={statTileValue}>
         {hasTarget && <ProgressBar value={totals.progress} className="mt-2" />}
       </StatTile>
       <StatTile

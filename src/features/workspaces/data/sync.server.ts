@@ -39,7 +39,11 @@ export interface ApplyOfProps {
 export function applyOf({ context }: ApplyOfProps): ApplyTarget | undefined {
   const value = context.req.query('apply')
 
-  return isApplyTarget(value) ? value : undefined
+  const isApplyTargetValue = isApplyTarget(value)
+
+  const apply = isApplyTargetValue ? value : undefined
+
+  return apply
 }
 
 export interface InTargetsProps<T> {
@@ -127,9 +131,15 @@ export async function snapshot({
     return null
   }
 
-  const name = 'name' in row ? row.name : null
-  const startsOn = 'startsOn' in row ? row.startsOn : null
-  const endsOn = 'endsOn' in row ? row.endsOn : null
+  const hasName = 'name' in row
+
+  const name = hasName ? row.name : null
+  const hasStartsOn = 'startsOn' in row
+
+  const startsOn = hasStartsOn ? row.startsOn : null
+  const hasEndsOn = 'endsOn' in row
+
+  const endsOn = hasEndsOn ? row.endsOn : null
 
   return {
     syncId: row.syncId,
@@ -345,36 +355,37 @@ async function counterpart({
 
     return (
       rows.find((row) => row.syncId === before.syncId) ??
-      rows.find(
-        (row) =>
-          row.startsOn === before.startsOn && row.endsOn === before.endsOn,
-      ) ??
+      rows.find((row) => {
+        const isSameDates =
+          row.startsOn === before.startsOn && row.endsOn === before.endsOn
+
+        return isSameDates
+      }) ??
       null
     )
   }
 
-  const table =
-    kind === 'workTypes'
-      ? schema.taskTypes
-      : kind === 'statuses'
-        ? schema.taskStatuses
-        : schema.tags
+  const isWorkTypes = kind === 'workTypes'
+  const isStatuses = kind === 'statuses'
+
+  const table = isWorkTypes
+    ? schema.taskTypes
+    : isStatuses
+      ? schema.taskStatuses
+      : schema.tags
   const rows = await transaction
     .select({ id: table.id, syncId: table.syncId, name: table.name })
     .from(table as typeof schema.tags)
     .where(inScope({ table, scope: target }))
 
-  return (
-    rows.find((row) => row.syncId === before.syncId) ??
-    (before.name
-      ? rows.find(
-          (row) =>
-            lowerName({ value: row.name }) ===
-            lowerName({ value: before.name! }),
-        )
-      : undefined) ??
-    null
-  )
+  const sameNameRow = before.name
+    ? rows.find(
+        (row) =>
+          lowerName({ value: row.name }) === lowerName({ value: before.name! }),
+      )
+    : undefined
+
+  return rows.find((row) => row.syncId === before.syncId) ?? sameNameRow ?? null
 }
 
 interface MirrorIntoProps {
@@ -399,15 +410,25 @@ async function mirrorInto({
     return
   }
 
+  const hasName = 'name' in source
+
+  const sourceName = hasName ? source.name : null
+  const hasStartsOn = 'startsOn' in source
+
+  const startsOn = hasStartsOn ? source.startsOn : null
+  const hasEndsOn = 'endsOn' in source
+
+  const endsOn = hasEndsOn ? source.endsOn : null
+
   const match = await counterpart({
     transaction,
     kind,
     target: to,
     before: before ?? {
       syncId: source.syncId,
-      name: 'name' in source ? source.name : null,
-      startsOn: 'startsOn' in source ? source.startsOn : null,
-      endsOn: 'endsOn' in source ? source.endsOn : null,
+      name: sourceName,
+      startsOn: startsOn,
+      endsOn: endsOn,
     },
   })
 
@@ -562,17 +583,23 @@ async function mirrorSprint({
     timeGoals: sourceSprint.timeGoals.flatMap((sprintTimeGoal) => {
       const typeId = types.get(sprintTimeGoal.taskTypeId)
 
-      return typeId ? [{ ...sprintTimeGoal, taskTypeId: typeId }] : []
+      const mappedGoals = typeId
+        ? [{ ...sprintTimeGoal, taskTypeId: typeId }]
+        : []
+
+      return mappedGoals
     }),
   }
   // Sprinty w przestrzeni nie mogą na siebie nachodzić (poza tym, który zmieniamy).
+  const matchFilter = match ? ne(schema.sprints.id, match.id) : undefined
+
   const overlapping = await transaction
     .select({ id: schema.sprints.id })
     .from(schema.sprints)
     .where(
       and(
         inScope({ table: schema.sprints, scope: to }),
-        match ? ne(schema.sprints.id, match.id) : undefined,
+        matchFilter,
         sql`${schema.sprints.startsOn} <= ${values.endsOn} and ${schema.sprints.endsOn} >= ${values.startsOn}`,
       ),
     )

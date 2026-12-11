@@ -24,7 +24,15 @@ function scrypt({ password, salt, options }: ScryptProps) {
       salt,
       KEY_LENGTH,
       options,
-      (error, key) => (error ? reject(error) : resolve(key)),
+      (error, key) => {
+        if (error) {
+          reject(error)
+
+          return
+        }
+
+        resolve(key)
+      },
     )
   })
 }

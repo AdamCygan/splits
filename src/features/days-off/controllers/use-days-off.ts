@@ -40,10 +40,15 @@ export function useSaveDaysOff({ replacing, onSaved }: SaveDaysOffOptions) {
     },
     options: {
       invalidate: [keys.daysOff],
-      success: (saved: Array<DayOff>) =>
-        saved.length === 0
+      success: (saved: Array<DayOff>) => {
+        const noSaved = saved.length === 0
+
+        const successMessage = noSaved
           ? messages.dialog.none
-          : format.plural(messages.dialog.saved, saved.length),
+          : format.plural(messages.dialog.saved, saved.length)
+
+        return successMessage
+      },
       onSuccess: onSaved,
     },
   })

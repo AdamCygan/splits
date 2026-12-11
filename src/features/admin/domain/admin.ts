@@ -44,8 +44,13 @@ export interface ConversionRateProps {
 }
 
 /** Odsetek płacących kont (0–100, jedno miejsce po przecinku); 0 bez kont. */
-export const conversionRate = ({ paid, users }: ConversionRateProps) =>
-  users > 0 ? Math.round((paid / users) * 1000) / 10 : 0
+export const conversionRate = ({ paid, users }: ConversionRateProps) => {
+  const hasUsers = users > 0
+
+  const ratePercent = hasUsers ? Math.round((paid / users) * 1000) / 10 : 0
+
+  return ratePercent
+}
 
 /** Statusy Stripe z nieudaną płatnością, przy których subskrypcja jeszcze trwa. */
 export const PAYMENT_PROBLEM_STATUSES = ['past_due', 'unpaid'] as const
@@ -87,15 +92,17 @@ export function nextAdminSort({
 }: NextAdminSortProps): AdminSortState {
   const isSameSort = current.sort === sort
   if (isSameSort) {
-    const dir = current.dir === SortDir.Asc ? SortDir.Desc : SortDir.Asc
+    const isAsc = current.dir === SortDir.Asc
+
+    const dir = isAsc ? SortDir.Desc : SortDir.Asc
 
     return { sort, dir }
   }
 
-  const dir =
+  const isNameOrEmail =
     sort === AdminUserSort.Name || sort === AdminUserSort.Email
-      ? SortDir.Asc
-      : SortDir.Desc
+
+  const dir = isNameOrEmail ? SortDir.Asc : SortDir.Desc
 
   return { sort, dir }
 }
@@ -153,26 +160,30 @@ export function adminUsersCsv({ rows }: AdminUsersCsvProps) {
   return toCsv({
     rows: [
       ADMIN_CSV_HEAD,
-      ...rows.map((adminCsvUser) => [
-        adminCsvUser.id,
-        adminCsvUser.username,
-        adminCsvUser.email,
-        adminCsvUser.displayName,
-        rolesLabel({ roles: adminCsvUser.roles }),
-        adminCsvUser.plan,
-        adminCsvUser.isDemo
+      ...rows.map((adminCsvUser) => {
+        const demoLine = adminCsvUser.isDemo
           ? 'demo'
           : adminCsvUser.disabledAt
             ? 'blocked'
-            : 'active',
-        adminCsvUser.emailVerified,
-        adminCsvUser.twoFactor,
-        adminCsvUser.subscription?.status ?? null,
-        adminCsvUser.createdAt,
-        adminCsvUser.lastLoginAt,
-        adminCsvUser.lastActiveAt,
-        adminCsvUser.entries,
-      ]),
+            : 'active'
+
+        return [
+          adminCsvUser.id,
+          adminCsvUser.username,
+          adminCsvUser.email,
+          adminCsvUser.displayName,
+          rolesLabel({ roles: adminCsvUser.roles }),
+          adminCsvUser.plan,
+          demoLine,
+          adminCsvUser.emailVerified,
+          adminCsvUser.twoFactor,
+          adminCsvUser.subscription?.status ?? null,
+          adminCsvUser.createdAt,
+          adminCsvUser.lastLoginAt,
+          adminCsvUser.lastActiveAt,
+          adminCsvUser.entries,
+        ]
+      }),
     ],
   })
 }

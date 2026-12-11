@@ -69,15 +69,19 @@ export function useReportsViewModel({
   const projects = useQuery(projectsQuery).data ?? []
   const today = todayIn({ timeZone: settings?.timezone })
   const isFree = !hasProAccess({ user })
+  const historyDays = isFree ? FREE_LIMITS.historyDays : null
+
   const oldest = historyStart({
     today,
-    historyDays: isFree ? FREE_LIMITS.historyDays : null,
+    historyDays,
   })
 
   const [editing, setEditing] = useState<TaskRef | null>(null)
-  const [chosen, setChosen] = useState<ReportPeriod | null>(
-    initialSprintId ? `sprint:${initialSprintId}` : null,
-  )
+  const initialChosen: ReportPeriod | null = initialSprintId
+    ? `sprint:${initialSprintId}`
+    : null
+
+  const [chosen, setChosen] = useState<ReportPeriod | null>(initialChosen)
   const [custom, setCustom] = useState<ReportRange>(() => ({
     from: addDays({ value: today, days: -13 }),
     to: today,
@@ -93,20 +97,27 @@ export function useReportsViewModel({
   const linked = sprints.find(
     (listedSprint) => listedSprint.id === initialSprintId,
   )
-  const recent =
-    linked && !started.includes(linked) ? [...started, linked] : started
+  const hasLinkedAndIsNotLinkedInStarted = linked && !started.includes(linked)
+
+  const recent = hasLinkedAndIsNotLinkedInStarted
+    ? [...started, linked]
+    : started
   const current = currentSprint({ sprints: recent, today })
   const fallback: ReportPeriod = current
     ? `sprint:${current.id}`
     : PeriodPreset.ThisWeek
   // Nieznany sprint w adresie (usunięty, cudzy) = zwykły domyślny okres.
-  const period: ReportPeriod =
+  const isStaleSprintChoice =
     chosen?.startsWith('sprint:') &&
     sprints.length > 0 &&
     !sprints.some((listedSprint) => `sprint:${listedSprint.id}` === chosen)
-      ? fallback
-      : (chosen ?? fallback)
-  const sprint = period.startsWith('sprint:')
+
+  const period: ReportPeriod = isStaleSprintChoice
+    ? fallback
+    : (chosen ?? fallback)
+  const periodStartsWithSprint = period.startsWith('sprint:')
+
+  const sprint = periodStartsWithSprint
     ? sprints.find((listedSprint) => `sprint:${listedSprint.id}` === period)
     : undefined
   const { range, clamped } = reportRange({
@@ -153,15 +164,23 @@ export function useReportsViewModel({
     : ''
   const pending = entries.isPending && valid
   const activeTypes = selectable({ items: types })
-  const chartEntries = (entries.data ?? []).filter(
-    (entry) => !typeId || entry.taskTypeId === typeId,
-  )
+  const chartEntries = (entries.data ?? []).filter((entry) => {
+    const matchesType = !typeId || entry.taskTypeId === typeId
+
+    return matchesType
+  })
   const totals = totalsOf({ rows })
   const sessions = rows.reduce((sum, taskRow) => sum + taskRow.sessions, 0)
   const percent = (minutes: number) =>
     percentOf({ part: minutes, total: allMinutes })
   const toggleType = (id: string) =>
-    setTypeId((currentTypeId) => (currentTypeId === id ? '' : id))
+    setTypeId((currentTypeId) => {
+      const isCurrentType = currentTypeId === id
+
+      const toggledTypeId = isCurrentType ? '' : id
+
+      return toggledTypeId
+    })
   const toggleSort = (by: TaskSort) =>
     setSort((currentSort) => nextSort({ sort: currentSort, by }))
   const closeEdit = () => setEditing(null)

@@ -28,96 +28,91 @@ export function BillingSection({ viewModel }: SectionProps) {
   const day = ({ value }: DayProps) =>
     formatDate({ locale, date: new Date(value) })
 
-  return (
-    <Panel title={messages.title}>
-      {!user.billing.enabled ? (
-        <p className="text-sm text-ink-soft">{messages.off}</p>
-      ) : (
-        <>
-          <dl className="text-[0.9375rem]">
-            <dt className="text-sm text-ink-soft">{messages.subscription}</dt>
-            <dd className="flex flex-wrap items-center gap-2 font-medium">
-              {subscription ? (
-                <>
-                  <Badge
-                    tone={
-                      isPaymentProblem({ status: subscription.status })
-                        ? 'warning'
-                        : subscription.active
-                          ? 'success'
-                          : 'muted'
-                    }
-                  >
-                    {messages.status[subscription.status] ??
-                      subscription.status}
-                  </Badge>
-                  {subscription.currentPeriodEnd &&
-                    fmt({
-                      template: subscription.cancelAtPeriodEnd
-                        ? messages.ends
-                        : messages.renews,
-                      variables: {
-                        date: day({ value: subscription.currentPeriodEnd }),
-                      },
-                    })}
-                </>
-              ) : (
-                messages.none
-              )}
-            </dd>
-          </dl>
-          {user.billing.stripeUrl && user.billing.stripeCustomerId ? (
-            <a
-              href={user.billing.stripeUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
-            >
-              <ExternalLink aria-hidden className="size-4" />
-              {messages.stripe}
-              <span className="sr-only">
-                {' '}
-                ({user.billing.stripeCustomerId})
-              </span>
-            </a>
-          ) : (
-            <p className="mt-3 text-sm text-ink-soft">{messages.noCustomer}</p>
-          )}
-          {user.billing.stripeCustomerId && (
-            <div className="mt-5 border-t border-line pt-5">
-              <h3 className="font-semibold">{messages.invoices}</h3>
-              {viewModel.showInvoices ? (
-                viewModel.invoicesPending ? (
-                  <div
-                    aria-hidden
-                    className="mt-3 h-20 animate-pulse rounded-lg bg-muted"
-                  />
-                ) : (
-                  <div className="mt-3">
-                    <InvoicesTable
-                      invoices={viewModel.invoices}
-                      caption={messages.invoices}
-                    />
-                  </div>
-                )
-              ) : (
-                <div className="mt-2 flex flex-wrap items-center gap-3">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={viewModel.loadInvoices}
-                  >
-                    {messages.showInvoices}
-                  </Button>
-                  <p className="text-sm text-ink-soft">
-                    {messages.invoicesHint}
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-        </>
-      )}
-    </Panel>
+  const hasPaymentProblem = isPaymentProblem({ status: subscription?.status })
+  const stripeUrl = user.billing.stripeUrl
+  const hasStripeLink = stripeUrl && user.billing.stripeCustomerId
+
+  const isActiveSubscription = subscription?.active
+  const statusTone = hasPaymentProblem
+    ? 'warning'
+    : isActiveSubscription
+      ? 'success'
+      : 'muted'
+  const cancelsAtPeriodEnd = subscription?.cancelAtPeriodEnd
+  const periodTemplate = cancelsAtPeriodEnd ? messages.ends : messages.renews
+
+  const subscriptionView = subscription ? (
+    <>
+      <Badge tone={statusTone}>
+        {messages.status[subscription.status] ?? subscription.status}
+      </Badge>
+      {subscription.currentPeriodEnd &&
+        fmt({
+          template: periodTemplate,
+          variables: {
+            date: day({ value: subscription.currentPeriodEnd }),
+          },
+        })}
+    </>
+  ) : (
+    messages.none
   )
+  const stripeLinkView = hasStripeLink ? (
+    <a
+      href={stripeUrl}
+      target="_blank"
+      rel="noreferrer noopener"
+      className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
+    >
+      <ExternalLink aria-hidden className="size-4" />
+      {messages.stripe}
+      <span className="sr-only"> ({user.billing.stripeCustomerId})</span>
+    </a>
+  ) : (
+    <p className="mt-3 text-sm text-ink-soft">{messages.noCustomer}</p>
+  )
+  const showInvoicesView = viewModel.showInvoices ? (
+    viewModel.invoicesPending ? (
+      <div
+        aria-hidden
+        className="mt-3 h-20 animate-pulse rounded-lg bg-muted"
+      />
+    ) : (
+      <div className="mt-3">
+        <InvoicesTable
+          invoices={viewModel.invoices}
+          caption={messages.invoices}
+        />
+      </div>
+    )
+  ) : (
+    <div className="mt-2 flex flex-wrap items-center gap-3">
+      <Button size="sm" variant="outline" onClick={viewModel.loadInvoices}>
+        {messages.showInvoices}
+      </Button>
+      <p className="text-sm text-ink-soft">{messages.invoicesHint}</p>
+    </div>
+  )
+
+  const enabledView = !user.billing.enabled ? (
+    <p className="text-sm text-ink-soft">{messages.off}</p>
+  ) : (
+    <>
+      <dl className="text-[0.9375rem]">
+        <dt className="text-sm text-ink-soft">{messages.subscription}</dt>
+        <dd className="flex flex-wrap items-center gap-2 font-medium">
+          {subscriptionView}
+        </dd>
+      </dl>
+      {stripeLinkView}
+      {user.billing.stripeCustomerId && (
+        <div className="mt-5 border-t border-line pt-5">
+          <h3 className="font-semibold">{messages.invoices}</h3>
+          {showInvoicesView}
+        </div>
+      )}
+    </>
+  )
+
+  return <Panel title={messages.title}>{enabledView}</Panel>
 }

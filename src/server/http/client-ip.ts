@@ -17,5 +17,9 @@ export interface ClientIpProps {
 export function clientIp({ request, headerName }: ClientIpProps) {
   const raw = request.header(headerName)?.split(',')[0]?.trim()
 
-  return raw && isIP(raw) ? raw : null
+  const isValidIp = raw && isIP(raw)
+
+  const validIp = isValidIp ? raw : null
+
+  return validIp
 }

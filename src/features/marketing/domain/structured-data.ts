@@ -16,20 +16,28 @@ const BILLING_DURATION: Readonly<Record<BillingInterval, string>> = {
 
 /** Trzy oferty z cennika: Free, Pro miesięczne i Pro roczne. */
 function pricingOffers(): Array<Record<string, unknown>> {
-  const pro = BILLING_INTERVALS.map((interval) => ({
-    '@type': 'Offer',
-    name: interval === BillingInterval.Month ? 'Pro (monthly)' : 'Pro (yearly)',
-    price: PRO_PRICES[interval],
-    priceCurrency: 'USD',
-    priceSpecification: {
-      '@type': 'UnitPriceSpecification',
+  const pro = BILLING_INTERVALS.map((interval) => {
+    const isMonth = interval === BillingInterval.Month
+
+    const offerName = isMonth ? 'Pro (monthly)' : 'Pro (yearly)'
+
+    const url = absoluteUrl({ path: `/register?plan=pro&interval=${interval}` })
+
+    return {
+      '@type': 'Offer',
+      name: offerName,
       price: PRO_PRICES[interval],
       priceCurrency: 'USD',
-      billingDuration: BILLING_DURATION[interval],
-      valueAddedTaxIncluded: true,
-    },
-    url: absoluteUrl({ path: `/register?plan=pro&interval=${interval}` }),
-  }))
+      priceSpecification: {
+        '@type': 'UnitPriceSpecification',
+        price: PRO_PRICES[interval],
+        priceCurrency: 'USD',
+        billingDuration: BILLING_DURATION[interval],
+        valueAddedTaxIncluded: true,
+      },
+      url,
+    }
+  })
 
   return [
     {

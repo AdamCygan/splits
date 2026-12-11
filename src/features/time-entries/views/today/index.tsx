@@ -35,6 +35,32 @@ export function TodayPage({
   })
   const { t: messages, isToday, workDate } = viewModel
 
+  const todayText = isToday
+    ? messages.form.lead
+    : fmt({
+        template: messages.day.pastLead,
+        variables: { date: viewModel.dateLabel },
+      })
+  const listTitle = isToday
+    ? messages.list.title
+    : fmt({
+        template: messages.day.listTitle,
+        variables: { date: viewModel.shortDate },
+      })
+  const noEntries = viewModel.entries.length === 0
+
+  const entriesPendingText = viewModel.entriesPending
+    ? '…'
+    : isToday
+      ? messages.list.empty
+      : messages.day.listEmpty
+
+  const entriesView = noEntries ? (
+    <p className="px-5 py-6 text-ink-soft sm:px-6">{entriesPendingText}</p>
+  ) : (
+    <EntryList entries={viewModel.entries} />
+  )
+
   return (
     <div className="mx-auto max-w-6xl">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -80,14 +106,7 @@ export function TodayPage({
             <h2 id="log-time" className="type-heading text-2xl">
               {messages.form.title}
             </h2>
-            <p className="mt-1 text-sm text-ink-soft">
-              {isToday
-                ? messages.form.lead
-                : fmt({
-                    template: messages.day.pastLead,
-                    variables: { date: viewModel.dateLabel },
-                  })}
-            </p>
+            <p className="mt-1 text-sm text-ink-soft">{todayText}</p>
           </header>
           <div className="px-5 py-5 sm:px-6">
             <TaskSearch isToday={isToday} onUse={viewModel.useTask} />
@@ -101,25 +120,10 @@ export function TodayPage({
         >
           <header className="border-b border-line px-5 py-4 sm:px-6">
             <h2 id="today-entries" className="type-heading text-2xl">
-              {isToday
-                ? messages.list.title
-                : fmt({
-                    template: messages.day.listTitle,
-                    variables: { date: viewModel.shortDate },
-                  })}
+              {listTitle}
             </h2>
           </header>
-          {viewModel.entries.length === 0 ? (
-            <p className="px-5 py-6 text-ink-soft sm:px-6">
-              {viewModel.entriesPending
-                ? '…'
-                : isToday
-                  ? messages.list.empty
-                  : messages.day.listEmpty}
-            </p>
-          ) : (
-            <EntryList entries={viewModel.entries} />
-          )}
+          {entriesView}
         </section>
       </div>
     </div>

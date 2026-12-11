@@ -39,7 +39,9 @@ export interface PosthogAssetsOriginProps {
 export function posthogAssetsOrigin({ host }: PosthogAssetsOriginProps) {
   const match = /^https:\/\/(eu|us)\.i\.posthog\.com$/.exec(host)
 
-  return match ? `https://${match[1]}-assets.i.posthog.com` : null
+  const assetsOrigin = match ? `https://${match[1]}-assets.i.posthog.com` : null
+
+  return assetsOrigin
 }
 
 export function contentSecurityPolicy({

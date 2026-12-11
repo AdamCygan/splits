@@ -76,6 +76,22 @@ export interface DaySummaryProps {
   types: ReadonlyArray<Pick<TaskType, 'id' | 'kind' | 'storyPointsRequirement'>>
 }
 
+interface ExtendRunProps {
+  run: MinuteRange | null
+  dayBlock: DayBlock
+}
+
+/** Skupienie trwa dalej, gdy następny blok pracy zaczyna się najpóźniej 5 minut po końcu poprzedniego. */
+const extendRun = ({ run, dayBlock }: ExtendRunProps): MinuteRange => {
+  const continuesRun = run !== null && dayBlock.start - run.end <= 5
+
+  const extended = continuesRun
+    ? { start: run.start, end: Math.max(run.end, dayBlock.end) }
+    : { start: dayBlock.start, end: dayBlock.end }
+
+  return extended
+}
+
 /**
  * Podsumowanie jednego dnia: sumy, oś godzin (praca i przerwy), zadania i podział na typy.
  * `entries` i `breaks` są z tego samego dnia; spotkania rozpoznajemy po rodzaju typu pracy.
@@ -143,10 +159,7 @@ export function daySummary({
       dayBlock.kind === DayBlockKind.Work &&
       kind.get(dayBlock.taskTypeId ?? '') !== WorkKind.Meeting
     if (focus) {
-      run =
-        run && dayBlock.start - run.end <= 5
-          ? { start: run.start, end: Math.max(run.end, dayBlock.end) }
-          : { start: dayBlock.start, end: dayBlock.end }
+      run = extendRun({ run, dayBlock })
       longestFocus = Math.max(longestFocus, run.end - run.start)
     } else {
       run = null
@@ -202,13 +215,14 @@ export function daySummary({
       taskKey: taskGroupKey({ entry: timeEntry }),
     }))
     .sort((left, right) => right.minutes - left.minutes)
-  const span =
-    blocks.length > 0
-      ? {
-          start: Math.min(...blocks.map((dayBlock) => dayBlock.start)),
-          end: Math.max(...blocks.map((dayBlock) => dayBlock.end)),
-        }
-      : null
+  const hasBlocks = blocks.length > 0
+
+  const span = hasBlocks
+    ? {
+        start: Math.min(...blocks.map((dayBlock) => dayBlock.start)),
+        end: Math.max(...blocks.map((dayBlock) => dayBlock.end)),
+      }
+    : null
 
   return {
     minutes: minutesValue,
@@ -242,7 +256,10 @@ export function timelineAxis({ span }: TimelineAxisProps) {
   const from = Math.floor(span.start / 60) * 60
   const to = Math.max(from + 60, Math.ceil(span.end / 60) * 60)
   const hours = (to - from) / 60
-  const step = hours > 12 ? 3 : hours > 8 ? 2 : 1
+  const isOverTwelveHours = hours > 12
+  const isOverEightHours = hours > 8
+
+  const step = isOverTwelveHours ? 3 : isOverEightHours ? 2 : 1
 
   const ticks = Array.from(
     { length: Math.floor(hours / step) + 1 },

@@ -39,11 +39,13 @@ export function sprintStats({
   entries,
   types,
 }: SprintStatsProps): SprintStats {
-  const own = entries.filter(
-    (timeEntry) =>
+  const own = entries.filter((timeEntry) => {
+    const isInSprint =
       timeEntry.workDate >= sprint.startsOn &&
-      timeEntry.workDate <= sprint.endsOn,
-  )
+      timeEntry.workDate <= sprint.endsOn
+
+    return isInSprint
+  })
   const rows = groupTasks({ entries: own, types })
   const totals = totalsOf({ rows })
 
@@ -71,9 +73,12 @@ export interface AverageMinutesPerSpProps {
 export function averageMinutesPerSp({
   stats,
 }: AverageMinutesPerSpProps): number | null {
-  const withSp = stats.filter(
-    (stat) => stat.minutesPerSp !== null && stat.storyPoints > 0,
-  )
+  const withSp = stats.filter((stat) => {
+    const hasMinutesPerSpAndHasStoryPoints =
+      stat.minutesPerSp !== null && stat.storyPoints > 0
+
+    return hasMinutesPerSpAndHasStoryPoints
+  })
   const points = withSp.reduce((sum, sprint) => sum + sprint.storyPoints, 0)
   const hasNoPoints = points === 0
   if (hasNoPoints) {
@@ -129,12 +134,14 @@ export function estimateOf({
   const hasOwnStats = own !== null
   if (hasOwnStats) {
     const min = Math.floor(own * 0.8)
-    const status: EstimateStatus =
-      row.minutes > own
-        ? EstimateStatus.Over
-        : row.minutes < min
-          ? EstimateStatus.Under
-          : EstimateStatus.Within
+    const isMinutesOverOwn = row.minutes > own
+    const isMinutesUnderMin = row.minutes < min
+
+    const status: EstimateStatus = isMinutesOverOwn
+      ? EstimateStatus.Over
+      : isMinutesUnderMin
+        ? EstimateStatus.Under
+        : EstimateStatus.Within
 
     const overBy = Math.max(0, row.minutes - own)
 
@@ -158,12 +165,14 @@ export function estimateOf({
     return null
   }
 
-  const status: EstimateStatus =
-    row.minutes > range.max
-      ? EstimateStatus.Over
-      : row.minutes <= range.min
-        ? EstimateStatus.Under
-        : EstimateStatus.Within
+  const isMinutesOverMax = row.minutes > range.max
+  const isMinutesAtMostMin = row.minutes <= range.min
+
+  const status: EstimateStatus = isMinutesOverMax
+    ? EstimateStatus.Over
+    : isMinutesAtMostMin
+      ? EstimateStatus.Under
+      : EstimateStatus.Within
 
   const overBy = Math.max(0, row.minutes - range.max)
 
@@ -218,12 +227,14 @@ export function timeGoalProgress({
     )
 
     const left = Math.max(0, sprintTimeGoal.minutes - minutes)
-    const statusValue =
-      minutes >= sprintTimeGoal.minutes
-        ? GoalPace.Done
-        : minutes >= expected * 0.9
-          ? GoalPace.OnTrack
-          : GoalPace.Behind
+    const reachedGoal = minutes >= sprintTimeGoal.minutes
+    const isNearGoal = minutes >= expected * 0.9
+
+    const statusValue = reachedGoal
+      ? GoalPace.Done
+      : isNearGoal
+        ? GoalPace.OnTrack
+        : GoalPace.Behind
 
     return {
       taskTypeId: sprintTimeGoal.taskTypeId,

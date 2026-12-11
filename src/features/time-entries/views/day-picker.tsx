@@ -32,6 +32,8 @@ export function DayPicker({
   const isToday = value === today
   const atMin = min !== null && value <= min
 
+  const hasLimitedAndHasAtMin = limited && atMin
+
   return (
     <div className="flex flex-col items-start gap-2 sm:items-end">
       <nav aria-label={messages.nav} className="flex items-center gap-2">
@@ -76,9 +78,12 @@ export function DayPicker({
                 return
               }
 
-              onChange(
-                next > today ? today : min !== null && next < min ? min : next,
-              )
+              const isFuture = next > today
+              const isBeforeMin = min !== null && next < min
+
+              const date = isFuture ? today : isBeforeMin ? min : next
+
+              onChange(date)
             }}
             className="absolute inset-0 size-full cursor-pointer opacity-0"
           />
@@ -98,7 +103,7 @@ export function DayPicker({
           </Button>
         )}
       </nav>
-      {limited && atMin && (
+      {hasLimitedAndHasAtMin && (
         <p className="text-sm text-ink-soft">
           {messages.freeLimit}{' '}
           <Link

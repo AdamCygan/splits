@@ -62,10 +62,15 @@ interface PriceOverrideProps {
   interval: BillingInterval
 }
 
-const priceOverride = ({ interval }: PriceOverrideProps) =>
-  interval === BillingInterval.Month
+const priceOverride = ({ interval }: PriceOverrideProps) => {
+  const isMonth = interval === BillingInterval.Month
+
+  const priceId = isMonth
     ? serverEnv.stripe?.priceProMonthly
     : serverEnv.stripe?.priceProYearly
+
+  return priceId
+}
 
 export interface PriceForProps {
   interval: BillingInterval

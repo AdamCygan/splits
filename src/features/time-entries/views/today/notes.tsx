@@ -14,16 +14,16 @@ export function Notes({ text, moreLabel, onSave }: NotesProps) {
   const long = text.length > 500 || text.split('\n').length > 8
   const folded = long && !open
 
+  const boxClassName = folded
+    ? 'max-h-40 overflow-hidden [mask-image:linear-gradient(to_bottom,black_60%,transparent)]'
+    : undefined
+
   return (
     <>
       <div
         // Zwinięta notatka jest nieaktywna (bez ukrytych linków i checkboxów pod Tabem), aż do „pokaż całość”.
         inert={folded}
-        className={
-          folded
-            ? 'max-h-40 overflow-hidden [mask-image:linear-gradient(to_bottom,black_60%,transparent)]'
-            : undefined
-        }
+        className={boxClassName}
       >
         <CheckableNote text={text} headingLevel={4} onSave={onSave} />
       </div>

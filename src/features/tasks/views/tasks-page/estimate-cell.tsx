@@ -25,51 +25,52 @@ export function EstimateCell({ row, estimate }: EstimateCellProps) {
     )
   }
 
-  const detail =
-    estimate.source === 'estimate'
-      ? fmt({
-          template: messages.ownEstimate,
-          variables: {
-            time: format.minutes(estimate.max),
-            actual: format.minutes(row.minutes),
-          },
-        })
-      : fmt({
-          template: messages.range,
-          variables: {
-            sp: format.sp(row.storyPoints ?? 0),
-            min: format.minutes(estimate.min),
-            max: format.minutes(estimate.max),
-          },
-        })
-  const Icon =
-    estimate.status === EstimateStatus.Over
-      ? TriangleAlert
-      : estimate.status === EstimateStatus.Under
-        ? Zap
-        : Check
+  const isEstimateSource = estimate.source === 'estimate'
+
+  const detail = isEstimateSource
+    ? fmt({
+        template: messages.ownEstimate,
+        variables: {
+          time: format.minutes(estimate.max),
+          actual: format.minutes(row.minutes),
+        },
+      })
+    : fmt({
+        template: messages.range,
+        variables: {
+          sp: format.sp(row.storyPoints ?? 0),
+          min: format.minutes(estimate.min),
+          max: format.minutes(estimate.max),
+        },
+      })
+  const isOver = estimate.status === EstimateStatus.Over
+  const isUnder = estimate.status === EstimateStatus.Under
+
+  const Icon = isOver ? TriangleAlert : isUnder ? Zap : Check
+  const overClasses = isOver
+    ? 'text-warn'
+    : isUnder
+      ? 'text-ok'
+      : 'text-ink-soft'
+  const overText = isOver
+    ? fmt({
+        template: messages.overShort,
+        variables: { time: format.minutes(estimate.overBy) },
+      })
+    : messages.badge[estimate.status]
 
   return (
     <p
       title={detail}
       className={cn(
         'flex items-center gap-1.5 text-sm font-medium',
-        estimate.status === EstimateStatus.Over
-          ? 'text-warn'
-          : estimate.status === EstimateStatus.Under
-            ? 'text-ok'
-            : 'text-ink-soft',
+        overClasses,
       )}
     >
       <Icon aria-hidden className="size-4 shrink-0" />
       <span>
         <span className="sr-only">{messages.columns.estimate}: </span>
-        {estimate.status === EstimateStatus.Over
-          ? fmt({
-              template: messages.overShort,
-              variables: { time: format.minutes(estimate.overBy) },
-            })
-          : messages.badge[estimate.status]}
+        {overText}
         <span className="sr-only">. {detail}</span>
       </span>
     </p>

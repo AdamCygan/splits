@@ -146,10 +146,12 @@ export function useCommandPaletteViewModel() {
   // Wyniki z serwera tylko dla bieżącego tekstu: przy szybkim pisaniu i Enterze przed końcem
   // opóźnienia stare wyniki (np. z poprzedniego otwarcia) nie mogą uruchomić złego zadania.
   const searching = debounced.length >= 2 && debounced === typed
+  const hasOpenAndHasSearching = open && searching
+
   const found = useQuery({
     queryKey: [...entryKeys.all, 'search-all', debounced],
     queryFn: () => unwrap({ promise: entriesApi.searchAll(debounced) }),
-    enabled: open && searching,
+    enabled: hasOpenAndHasSearching,
     staleTime: 30_000,
   })
 
@@ -205,10 +207,17 @@ export function useCommandPaletteViewModel() {
           void switchWorkspace(target)
         }
       },
-      newWorkspace: () =>
-        workspaces.canCreate
-          ? openNewWorkspace()
-          : void navigate({ to: '/app/settings/plan' }),
+      newWorkspace: () => {
+        const canCreateWorkspace = workspaces.canCreate
+
+        if (canCreateWorkspace) {
+          openNewWorkspace()
+
+          return
+        }
+
+        void navigate({ to: '/app/settings/plan' })
+      },
     },
   }
 
@@ -250,12 +259,20 @@ export function useCommandPaletteViewModel() {
   // Nowa lista wyników (albo ponowne otwarcie) zaczyna od pierwszej opcji już w tym samym
   // renderze, a nie dopiero po efekcie: Enter wciśnięty w międzyczasie nie trafi w starą pozycję.
   const resultKey = `${open}|${results.map((command) => command.id).join('|')}`
-  const active = selection.key === resultKey ? selection.index : 0
-  const setActive = (next: IndexUpdate) =>
-    setSelection({
+  const isSameResults = selection.key === resultKey
+
+  const active = isSameResults ? selection.index : 0
+
+  const setActive = (next: IndexUpdate) => {
+    const isNextFunction = typeof next === 'function'
+
+    const nextIndex = isNextFunction ? next(active) : next
+
+    return setSelection({
       key: resultKey,
-      index: typeof next === 'function' ? next(active) : next,
+      index: nextIndex,
     })
+  }
 
   useEffect(() => {
     listRef.current
@@ -300,14 +317,18 @@ export function useCommandPaletteViewModel() {
       ),
     [PaletteKey.ArrowUp]: () =>
       setActive((currentActive) => Math.max(0, currentActive - 1)),
-    [PaletteKey.Enter]: (event) =>
-      run(results.at(active), event.ctrlKey || event.metaKey),
+    [PaletteKey.Enter]: (event) => {
+      const hasCtrlKeyOrHasMetaKey = event.ctrlKey || event.metaKey
+
+      return run(results.at(active), hasCtrlKeyOrHasMetaKey)
+    },
   }
 
   const onInputKeyDown = (keyboardEvent: KeyboardEvent<HTMLInputElement>) => {
-    const action = isPaletteKey(keyboardEvent.key)
-      ? keyActions[keyboardEvent.key]
-      : undefined
+    const keyboardEventKey = keyboardEvent.key
+    const isPaletteKeyPress = isPaletteKey(keyboardEventKey)
+
+    const action = isPaletteKeyPress ? keyActions[keyboardEventKey] : undefined
     if (action) {
       keyboardEvent.preventDefault()
       action(keyboardEvent)

@@ -63,9 +63,13 @@ export function useSprintsViewModel() {
       ...daysOffQuery({ from, to: overview.lastDay }),
       enabled: shown.length > 0,
     }).data ?? []
+  const isPro = hasProAccess({ user })
+
+  const historyDays = isPro ? null : FREE_LIMITS.historyDays
+
   const oldest = historyStart({
     today,
-    historyDays: hasProAccess({ user }) ? null : FREE_LIMITS.historyDays,
+    historyDays,
   })
 
   const availability = (sprint: Pick<Sprint, 'startsOn' | 'endsOn'>) =>
@@ -79,15 +83,17 @@ export function useSprintsViewModel() {
   const clamped = oldest !== null && from < oldest
   const average = averageMinutesPerSp({ stats: basis })
   const averaged = basis.filter((sprint) => sprint.minutesPerSp !== null).length
-  const goals =
+  const tracksTimeGoals =
     current && currentStats && day && current.timeGoals.length > 0
-      ? timeGoalProgress({
-          goals: current.timeGoals,
-          types: currentStats.types,
-          day: day.day,
-          total: day.total,
-        })
-      : []
+
+  const goals = tracksTimeGoals
+    ? timeGoalProgress({
+        goals: current.timeGoals,
+        types: currentStats.types,
+        day: day.day,
+        total: day.total,
+      })
+    : []
   const typeOf = (id: string) => types.find((type) => type.id === id)
   const offSummary = (byKind: ReturnType<typeof availability>['byKind']) =>
     DAY_OFF_KINDS.filter((dayOffKind) => byKind[dayOffKind])

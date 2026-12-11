@@ -148,6 +148,8 @@ export async function readScreenshot({
   screenshotId,
   authorId,
 }: ReadScreenshotProps) {
+  const authorIdFilter = authorId ? eq(feedback.userId, authorId) : undefined
+
   const [row] = await database
     .select({
       contentType: feedbackAttachments.contentType,
@@ -159,7 +161,7 @@ export async function readScreenshot({
       and(
         eq(feedbackAttachments.id, screenshotId),
         eq(feedbackAttachments.feedbackId, feedbackId),
-        authorId ? eq(feedback.userId, authorId) : undefined,
+        authorIdFilter,
       ),
     )
   if (!row) {

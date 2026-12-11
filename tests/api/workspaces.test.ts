@@ -102,10 +102,12 @@ async function twoWorkspaces({ copy = [] }: TwoWorkspacesProps = {}) {
   const { apiClient } = account
   const first = (await apiClient.get<WorkspaceState>('/workspaces')).body
     .items[0]!
+  const copyFrom = copy.length ? first.id : null
+
   const created = await apiClient.post<Workspace>('/workspaces', {
     name: 'Globex',
     color: '#0F9F86',
-    copyFrom: copy.length ? first.id : null,
+    copyFrom,
     copy,
   })
 

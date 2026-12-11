@@ -45,6 +45,34 @@ if (isWeakSecret) {
   throw new Error('JWT_SECRET musi mieć co najmniej 32 znaki.')
 }
 
+const googleClientId = environment.GOOGLE_CLIENT_ID
+const googleClientSecret = environment.GOOGLE_CLIENT_SECRET
+const hasGoogleLogin = googleClientId && googleClientSecret
+
+const google = hasGoogleLogin
+  ? {
+      clientId: googleClientId,
+      clientSecret: googleClientSecret,
+    }
+  : null
+const stripe = environment.STRIPE_SECRET_KEY
+  ? {
+      secretKey: environment.STRIPE_SECRET_KEY,
+      webhookSecret: environment.STRIPE_WEBHOOK_SECRET ?? null,
+      /** Stripe Tax: VAT liczony z adresu klienta (wymaga konfiguracji w panelu Stripe). */
+      automaticTax: environment.STRIPE_AUTOMATIC_TAX === 'true',
+      /** Opcjonalnie id cen Pro zamiast wyszukiwania po lookup key. */
+      priceProMonthly: environment.STRIPE_PRICE_PRO_MONTHLY || null,
+      priceProYearly: environment.STRIPE_PRICE_PRO_YEARLY || null,
+    }
+  : null
+
+const isNotOffRATELIMITSOrProduction =
+  environment.RATE_LIMITS !== 'off' || isProduction
+const testRoutes =
+  environment.ENABLE_TEST_ROUTES === '1' &&
+  (!isProduction || /^http:\/\/localhost[:/]/.test(environment.APP_URL ?? ''))
+
 export const serverEnv = {
   isProduction,
   databaseUrl,
@@ -60,26 +88,10 @@ export const serverEnv = {
     environment.VITE_APP_URL ??
     'http://localhost:3000'
   ).replace(/\/$/, ''),
-  google:
-    environment.GOOGLE_CLIENT_ID && environment.GOOGLE_CLIENT_SECRET
-      ? {
-          clientId: environment.GOOGLE_CLIENT_ID,
-          clientSecret: environment.GOOGLE_CLIENT_SECRET,
-        }
-      : null,
+  google,
   resendApiKey: environment.RESEND_API_KEY ?? null,
   /** Płatności Stripe; bez STRIPE_SECRET_KEY przyciski zakupu są wyłączone. */
-  stripe: environment.STRIPE_SECRET_KEY
-    ? {
-        secretKey: environment.STRIPE_SECRET_KEY,
-        webhookSecret: environment.STRIPE_WEBHOOK_SECRET ?? null,
-        /** Stripe Tax: VAT liczony z adresu klienta (wymaga konfiguracji w panelu Stripe). */
-        automaticTax: environment.STRIPE_AUTOMATIC_TAX === 'true',
-        /** Opcjonalnie id cen Pro zamiast wyszukiwania po lookup key. */
-        priceProMonthly: environment.STRIPE_PRICE_PRO_MONTHLY || null,
-        priceProYearly: environment.STRIPE_PRICE_PRO_YEARLY || null,
-      }
-    : null,
+  stripe,
   /** Sentry (np. https://klucz@o1.ingest.de.sentry.io/123); bez niego błędy są tylko w logach. */
   sentryDsn: environment.SENTRY_DSN ?? null,
   /** Wersja aplikacji w zgłoszeniach błędów (Railway ustawia RAILWAY_GIT_COMMIT_SHA przy każdym deployu). */
@@ -110,10 +122,7 @@ export const serverEnv = {
     .trim()
     .toLowerCase(),
   /** Limity prób logowania/rejestracji w pamięci; RATE_LIMITS=off tylko w testach. */
-  rateLimits: environment.RATE_LIMITS !== 'off' || isProduction,
+  rateLimits: isNotOffRATELIMITSOrProduction,
   /** Tylko testy e2e: endpoint z danymi przykładowymi. Nigdy w produkcji. */
-  testRoutes:
-    environment.ENABLE_TEST_ROUTES === '1' &&
-    (!isProduction ||
-      /^http:\/\/localhost[:/]/.test(environment.APP_URL ?? '')),
+  testRoutes: testRoutes,
 } as const

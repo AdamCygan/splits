@@ -145,15 +145,12 @@ async function assertNoOverlap({
     throw new ApiError('sprint.dates', ErrorCode.Validation, 'endsOn')
   }
 
+  const exceptIdFilter = exceptId ? ne(schema.sprints.id, exceptId) : undefined
+
   const others = await transaction
     .select()
     .from(schema.sprints)
-    .where(
-      and(
-        inScope({ table: schema.sprints, scope }),
-        exceptId ? ne(schema.sprints.id, exceptId) : undefined,
-      ),
-    )
+    .where(and(inScope({ table: schema.sprints, scope }), exceptIdFilter))
   const overlapsOther = others.some((other) =>
     rangesOverlap({ span: other, other: range }),
   )

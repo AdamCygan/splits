@@ -68,10 +68,12 @@ export function summaryValues({
     forms: messages.days,
     count: stats.days.length,
   })
-  const storyPointsText =
-    stats.storyPoints === null
-      ? messages.noSp
-      : `${formatNumber({ locale, value: stats.storyPoints })} SP`
+  const storyPoints = stats.storyPoints
+  const noStoryPoints = storyPoints === null
+
+  const storyPointsText = noStoryPoints
+    ? messages.noSp
+    : `${formatNumber({ locale, value: storyPoints })} SP`
   const typeValue = type?.name ?? ''
   const key = taskKeyOf({ entry }) ?? ''
   const link = entry.link ?? ''
@@ -79,25 +81,35 @@ export function summaryValues({
   const last = stats.last ? dayLabel({ locale, date: stats.last }) : ''
   const notes = stats.notes.length
     ? stats.notes
-        .map(
-          ({ date, start, end, minutes, note }) =>
-            `- ${dayLabel({ locale, date })}, ${
-              start && end
-                ? `${clock({ locale, time: start })}–${clock({ locale, time: end })}`
-                : formatMinutes({ locale, total: minutes })
-            }: ${note.replace(/\n+/g, ' ').trim()}`,
-        )
+        .map(({ date, start, end, minutes, note }) => {
+          const hasStartAndHasEnd = start && end
+
+          const timeText = hasStartAndHasEnd
+            ? `${clock({ locale, time: start })}–${clock({ locale, time: end })}`
+            : formatMinutes({ locale, total: minutes })
+
+          return `- ${dayLabel({ locale, date })}, ${
+            timeText
+          }: ${note.replace(/\n+/g, ' ').trim()}`
+        })
         .join('\n')
     : messages.noNotes
   const intervals = stats.days
     .map(({ date }) => {
       const ranges = stats.intervals
         .filter((interval) => interval.date === date)
-        .map((interval) =>
-          interval.start && interval.end
-            ? `${clock({ locale, time: interval.start })}–${clock({ locale, time: interval.end })} (${formatMinutes({ locale, total: interval.minutes })})`
-            : formatMinutes({ locale, total: interval.minutes }),
-        )
+        .map((interval) => {
+          const intervalEnd = interval.end
+          const intervalStart = interval.start
+          const hasIntervalTimes = intervalStart && intervalEnd
+
+          const intervalMinutes = interval.minutes
+          const intervalText = hasIntervalTimes
+            ? `${clock({ locale, time: intervalStart })}–${clock({ locale, time: intervalEnd })} (${formatMinutes({ locale, total: intervalMinutes })})`
+            : formatMinutes({ locale, total: intervalMinutes })
+
+          return intervalText
+        })
 
       return `- ${dayLabel({ locale, date })}: ${ranges.join(', ')}`
     })
@@ -154,29 +166,39 @@ export interface SampleValuesProps {
 export function sampleValues({ locale }: SampleValuesProps): SummaryValues {
   const sample = settingsMessages[locale].summaries.sample
   const workDates = ['2026-11-02', '2026-11-03', '2026-11-04']
-  const entries: Array<TimeEntry> = [130, 95, 40].map((minutes, index) => ({
-    id: String(index),
-    taskTypeId: 'task',
-    projectId: null,
-    title: sample.task,
-    link: 'https://acme.atlassian.net/browse/PAY-142',
-    storyPoints: 3,
-    workDate: workDates[index]!,
-    startTime: ['09:15', '13:00', '06:40'][index]!,
-    endTime: ['11:25', '14:35', '07:20'][index]!,
-    durationMinutes: minutes,
-    note: sample.notes[index] ?? null,
-    overtimeMinutes: index === 2 ? 40 : null,
-    overtimeNote: index === 2 ? sample.overtime : null,
-    estimateMinutes: null,
-    extensionMinutes: null,
-    extensionNote: null,
-    finishedAt: null,
-    running: false,
-    paused: false,
-    startedAt: null,
-    createdAt: '',
-  }))
+  const entries: Array<TimeEntry> = [130, 95, 40].map((minutes, index) => {
+    const isThirdColumn = index === 2
+
+    const overtimeMinutes = isThirdColumn ? 40 : null
+    const overtimeNote = isThirdColumn ? sample.overtime : null
+
+    const id = String(index)
+    const note = sample.notes[index] ?? null
+
+    return {
+      id,
+      taskTypeId: 'task',
+      projectId: null,
+      title: sample.task,
+      link: 'https://acme.atlassian.net/browse/PAY-142',
+      storyPoints: 3,
+      workDate: workDates[index]!,
+      startTime: ['09:15', '13:00', '06:40'][index]!,
+      endTime: ['11:25', '14:35', '07:20'][index]!,
+      durationMinutes: minutes,
+      note,
+      overtimeMinutes,
+      overtimeNote,
+      estimateMinutes: null,
+      extensionMinutes: null,
+      extensionNote: null,
+      finishedAt: null,
+      running: false,
+      paused: false,
+      startedAt: null,
+      createdAt: '',
+    }
+  })
 
   return summaryValues({
     locale,

@@ -24,12 +24,18 @@ export interface IsLaterSessionProps {
 }
 
 /** Czy sesja `a` jest późniejsza od `b`: dzień, potem godzina startu, potem kolejność dodania. */
-export const isLaterSession = ({ entry, otherEntry }: IsLaterSessionProps) =>
-  entry.workDate !== otherEntry.workDate
+export const isLaterSession = ({ entry, otherEntry }: IsLaterSessionProps) => {
+  const daysDiffer = entry.workDate !== otherEntry.workDate
+  const startsDiffer = (entry.startTime ?? '') !== (otherEntry.startTime ?? '')
+
+  const isLater = daysDiffer
     ? entry.workDate > otherEntry.workDate
-    : (entry.startTime ?? '') !== (otherEntry.startTime ?? '')
+    : startsDiffer
       ? (entry.startTime ?? '') > (otherEntry.startTime ?? '')
       : entry.createdAt > otherEntry.createdAt
+
+  return isLater
+}
 
 export interface GroupEntriesByTaskProps {
   entries: ReadonlyArray<TimeEntry>
@@ -64,11 +70,16 @@ export function aggregateTasks({
 }: AggregateTasksProps): Array<TaskAggregate> {
   return [...groupEntriesByTask({ entries })]
     .map(([key, sessions]) => {
-      const latest = sessions.reduce((accumulator, timeEntry) =>
-        isLaterSession({ entry: timeEntry, otherEntry: accumulator })
-          ? timeEntry
-          : accumulator,
-      )
+      const latest = sessions.reduce((accumulator, timeEntry) => {
+        const isEntryLater = isLaterSession({
+          entry: timeEntry,
+          otherEntry: accumulator,
+        })
+
+        const laterEntry = isEntryLater ? timeEntry : accumulator
+
+        return laterEntry
+      })
 
       const workedMinutes = sessions.reduce(
         (accumulator, timeEntry) => accumulator + timeEntry.durationMinutes,
@@ -89,9 +100,16 @@ export function aggregateTasks({
         running: runningValue,
       }
     })
-    .sort((left, right) =>
-      isLaterSession({ entry: left.latest, otherEntry: right.latest }) ? -1 : 1,
-    )
+    .sort((left, right) => {
+      const isLeftLater = isLaterSession({
+        entry: left.latest,
+        otherEntry: right.latest,
+      })
+
+      const order = isLeftLater ? -1 : 1
+
+      return order
+    })
 }
 
 /** Zadanie na liście dnia: sesje chronologicznie i fakty pokazywane na karcie. */
@@ -135,11 +153,13 @@ export function dayTaskGroups({
   }
 
   const lastAdded = ({ list }: LastAddedProps) =>
-    list.reduce(
-      (max, timeEntry) =>
-        timeEntry.createdAt > max ? timeEntry.createdAt : max,
-      '',
-    )
+    list.reduce((max, timeEntry) => {
+      const isNewer = timeEntry.createdAt > max
+
+      const largerCreatedAt = isNewer ? timeEntry.createdAt : max
+
+      return largerCreatedAt
+    }, '')
 
   return [...groupEntriesByTask({ entries })]
     .map(([key, list]) => {

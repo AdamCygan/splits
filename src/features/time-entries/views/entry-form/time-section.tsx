@@ -20,6 +20,123 @@ export function TimeSection({ viewModel }: TimeSectionProps) {
   const { messages, format, draft, minutes } = viewModel
   const timeId = viewModel.fieldId('time')
 
+  const isTimer = draft.mode === TimerMode.Timer
+  const isRange = draft.mode === TimeInputMode.Range
+
+  const minutesText = minutes ? format.minutes(minutes) : ''
+  const minutesView = minutes ? (
+    <span className="font-medium text-ink">= {format.minutes(minutes)}. </span>
+  ) : null
+
+  const timerView = isTimer ? (
+    <div>
+      <label htmlFor={timeId} className="block text-sm text-ink-soft">
+        {messages.form.startedAt}
+      </label>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        <TimeInput
+          {...fieldA11y({
+            viewModel,
+            field: EntryField.Time,
+            hint: true,
+          })}
+          className="w-40"
+          value={draft.start}
+          onChange={(start) => viewModel.update({ start })}
+        />
+        <Button type="button" variant="outline" onClick={viewModel.startNow}>
+          <Clock aria-hidden className="size-4" />
+          {messages.form.now}
+        </Button>
+      </div>
+      <p id={`${timeId}-hint`} className="mt-1.5 text-sm text-ink-soft">
+        {messages.form.timerHint}
+      </p>
+    </div>
+  ) : isRange ? (
+    <div className="flex flex-wrap items-end gap-3">
+      <div>
+        <label htmlFor={timeId} className="block text-sm text-ink-soft">
+          {messages.form.start}
+        </label>
+        <TimeInput
+          {...fieldA11y({ viewModel, field: EntryField.Time })}
+          className="mt-1 w-40"
+          value={draft.start}
+          onChange={(start) => viewModel.update({ start })}
+        />
+      </div>
+      <div>
+        <label
+          htmlFor={viewModel.fieldId('end')}
+          className="block text-sm text-ink-soft"
+        >
+          {messages.form.end}
+        </label>
+        <TimeInput
+          {...fieldA11y({ viewModel, field: EntryField.Time })}
+          id={viewModel.fieldId('end')}
+          className="mt-1 w-40"
+          value={draft.end}
+          onChange={(end) => viewModel.update({ end })}
+        />
+      </div>
+      <p className="pb-3 text-sm font-medium tabular-nums" aria-live="polite">
+        {minutesText}
+      </p>
+    </div>
+  ) : (
+    <div>
+      <label htmlFor={timeId} className="sr-only">
+        {messages.form.duration}
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          {...fieldA11y({
+            viewModel,
+            field: EntryField.Time,
+            hint: true,
+          })}
+          inputMode="text"
+          autoComplete="off"
+          className="w-36"
+          placeholder="1h 15m"
+          value={draft.duration}
+          onChange={(event) =>
+            viewModel.update({ duration: event.target.value })
+          }
+        />
+        <div
+          role="group"
+          aria-label={messages.form.quick}
+          className="flex flex-wrap gap-1.5"
+        >
+          {QUICK_DURATIONS.map((quickDuration) => (
+            <button
+              key={quickDuration}
+              type="button"
+              aria-pressed={minutes === quickDuration}
+              onClick={() =>
+                viewModel.update({ duration: String(quickDuration) })
+              }
+              className={chipClass}
+            >
+              {format.minutes(quickDuration)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p id={`${timeId}-hint`} className="mt-1.5 text-sm text-ink-soft">
+        {minutesView}
+        {messages.form.durationHint}
+      </p>
+    </div>
+  )
+
+  const extensionMinutes = draft.extensionMinutes
+  const showsParagraph =
+    extensionMinutes !== null && !viewModel.issueText(EntryField.Extension)
+
   return (
     <div className="sm:col-span-2">
       <Segmented<DraftMode>
@@ -30,135 +147,20 @@ export function TimeSection({ viewModel }: TimeSectionProps) {
         options={viewModel.timeOptions}
       />
       <div className="mt-3">
-        {draft.mode === TimerMode.Timer ? (
-          <div>
-            <label htmlFor={timeId} className="block text-sm text-ink-soft">
-              {messages.form.startedAt}
-            </label>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <TimeInput
-                {...fieldA11y({
-                  viewModel,
-                  field: EntryField.Time,
-                  hint: true,
-                })}
-                className="w-40"
-                value={draft.start}
-                onChange={(start) => viewModel.update({ start })}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={viewModel.startNow}
-              >
-                <Clock aria-hidden className="size-4" />
-                {messages.form.now}
-              </Button>
-            </div>
-            <p id={`${timeId}-hint`} className="mt-1.5 text-sm text-ink-soft">
-              {messages.form.timerHint}
-            </p>
-          </div>
-        ) : draft.mode === TimeInputMode.Range ? (
-          <div className="flex flex-wrap items-end gap-3">
-            <div>
-              <label htmlFor={timeId} className="block text-sm text-ink-soft">
-                {messages.form.start}
-              </label>
-              <TimeInput
-                {...fieldA11y({ viewModel, field: EntryField.Time })}
-                className="mt-1 w-40"
-                value={draft.start}
-                onChange={(start) => viewModel.update({ start })}
-              />
-            </div>
-            <div>
-              <label
-                htmlFor={viewModel.fieldId('end')}
-                className="block text-sm text-ink-soft"
-              >
-                {messages.form.end}
-              </label>
-              <TimeInput
-                {...fieldA11y({ viewModel, field: EntryField.Time })}
-                id={viewModel.fieldId('end')}
-                className="mt-1 w-40"
-                value={draft.end}
-                onChange={(end) => viewModel.update({ end })}
-              />
-            </div>
-            <p
-              className="pb-3 text-sm font-medium tabular-nums"
-              aria-live="polite"
-            >
-              {minutes ? format.minutes(minutes) : ''}
-            </p>
-          </div>
-        ) : (
-          <div>
-            <label htmlFor={timeId} className="sr-only">
-              {messages.form.duration}
-            </label>
-            <div className="flex flex-wrap items-center gap-2">
-              <Input
-                {...fieldA11y({
-                  viewModel,
-                  field: EntryField.Time,
-                  hint: true,
-                })}
-                inputMode="text"
-                autoComplete="off"
-                className="w-36"
-                placeholder="1h 15m"
-                value={draft.duration}
-                onChange={(event) =>
-                  viewModel.update({ duration: event.target.value })
-                }
-              />
-              <div
-                role="group"
-                aria-label={messages.form.quick}
-                className="flex flex-wrap gap-1.5"
-              >
-                {QUICK_DURATIONS.map((quickDuration) => (
-                  <button
-                    key={quickDuration}
-                    type="button"
-                    aria-pressed={minutes === quickDuration}
-                    onClick={() =>
-                      viewModel.update({ duration: String(quickDuration) })
-                    }
-                    className={chipClass}
-                  >
-                    {format.minutes(quickDuration)}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <p id={`${timeId}-hint`} className="mt-1.5 text-sm text-ink-soft">
-              {minutes ? (
-                <span className="font-medium text-ink">
-                  = {format.minutes(minutes)}.{' '}
-                </span>
-              ) : null}
-              {messages.form.durationHint}
-            </p>
-          </div>
-        )}
+        {timerView}
         <FieldError viewModel={viewModel} field={EntryField.Time} />
         <FieldError viewModel={viewModel} field={EntryField.Extension} />
-        {draft.extensionMinutes !== null &&
-          !viewModel.issueText(EntryField.Extension) && (
-            <p className="mt-1.5 text-sm text-ink-soft">
-              {fmt({
-                template: messages.extension.inForm,
-                variables: {
-                  time: format.minutes(draft.extensionMinutes),
-                  reason: draft.extensionNote ?? '',
-                },
-              })}
-            </p>
-          )}
+        {showsParagraph && (
+          <p className="mt-1.5 text-sm text-ink-soft">
+            {fmt({
+              template: messages.extension.inForm,
+              variables: {
+                time: format.minutes(extensionMinutes),
+                reason: draft.extensionNote ?? '',
+              },
+            })}
+          </p>
+        )}
       </div>
     </div>
   )

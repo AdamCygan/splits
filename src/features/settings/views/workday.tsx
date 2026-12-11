@@ -57,21 +57,29 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
   const save = useSaveWorkday()
 
   const hours = Number(draft.targetHours.replace(',', '.'))
+  const isValidHours =
+    Number.isFinite(hours) &&
+    hours >= 0 &&
+    hours <= 24 &&
+    draft.targetHours.trim() !== ''
+
+  const target = isValidHours ? null : messages.targetError
+  const hasWorkingDays = draft.workingDays.length > 0
+
+  const workingDaysError = hasWorkingDays ? null : messages.workingDaysError
+  const noReminderOnOrMatchesTIMERE =
+    !draft.reminderOn || TIME_RE.test(draft.reminderTime)
+
+  const reminder = noReminderOnOrMatchesTIMERE ? null : messages.reminderError
+
   const errors = {
-    target:
-      Number.isFinite(hours) &&
-      hours >= 0 &&
-      hours <= 24 &&
-      draft.targetHours.trim() !== ''
-        ? null
-        : messages.targetError,
-    days: draft.workingDays.length > 0 ? null : messages.workingDaysError,
-    reminder:
-      !draft.reminderOn || TIME_RE.test(draft.reminderTime)
-        ? null
-        : messages.reminderError,
+    target,
+    days: workingDaysError,
+    reminder,
   }
   const valid = !errors.target && !errors.days && !errors.reminder
+
+  const dailyReminderAt = draft.reminderOn ? draft.reminderTime : null
 
   const next: UserSettings = {
     workdayTargetMinutes: Math.round(hours * 60),
@@ -80,7 +88,7 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
     timeRoundingMinutes: draft.timeRoundingMinutes,
     timezone: draft.timezone,
     locale: settings.locale,
-    dailyReminderAt: draft.reminderOn ? draft.reminderTime : null,
+    dailyReminderAt,
     summaryTemplate: settings.summaryTemplate,
     breakMinutes: draft.breakMinutes,
   }
@@ -131,7 +139,13 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
     error: string | null
   }
 
-  const show = ({ error }: ShowProps) => (submitted ? error : null)
+  const show = ({ error }: ShowProps) => {
+    const visibleError = submitted ? error : null
+
+    return visibleError
+  }
+
+  const isFreeAndNoReminderOn = isFree && !draft.reminderOn
 
   return (
     <form noValidate onSubmit={onSubmit} className="space-y-6">
@@ -175,16 +189,22 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
                   })
                 }
               >
-                {ROUNDING_OPTIONS.map((roundingOption) => (
-                  <option key={roundingOption} value={roundingOption}>
-                    {roundingOption === 0
-                      ? messages.roundingOff
-                      : fmt({
-                          template: messages.roundingValue,
-                          variables: { n: roundingOption },
-                        })}
-                  </option>
-                ))}
+                {ROUNDING_OPTIONS.map((roundingOption) => {
+                  const noRoundingOption = roundingOption === 0
+
+                  const roundingOptionText = noRoundingOption
+                    ? messages.roundingOff
+                    : fmt({
+                        template: messages.roundingValue,
+                        variables: { n: roundingOption },
+                      })
+
+                  return (
+                    <option key={roundingOption} value={roundingOption}>
+                      {roundingOptionText}
+                    </option>
+                  )
+                })}
               </Select>
             )}
           </Field>
@@ -202,16 +222,22 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
               >
                 {[...new Set([...BREAK_OPTIONS, draft.breakMinutes])]
                   .sort((left, right) => left - right)
-                  .map((count) => (
-                    <option key={count} value={count}>
-                      {count === 0
-                        ? messages.breakOff
-                        : fmt({
-                            template: messages.roundingValue,
-                            variables: { n: count },
-                          })}
-                    </option>
-                  ))}
+                  .map((count) => {
+                    const noCount = count === 0
+
+                    const countText = noCount
+                      ? messages.breakOff
+                      : fmt({
+                          template: messages.roundingValue,
+                          variables: { n: count },
+                        })
+
+                    return (
+                      <option key={count} value={count}>
+                        {countText}
+                      </option>
+                    )
+                  })}
               </Select>
             )}
           </Field>
@@ -289,7 +315,7 @@ function WorkdayForm({ settings }: WorkdayFormProps) {
             label={messages.reminder}
             description={messages.reminderHint}
             checked={draft.reminderOn}
-            disabled={isFree && !draft.reminderOn}
+            disabled={isFreeAndNoReminderOn}
             onCheckedChange={(isChecked) =>
               setDraft({ ...draft, reminderOn: isChecked })
             }

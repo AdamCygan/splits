@@ -64,12 +64,17 @@ const remarkPlainTextSafe: Plugin = function () {
 
 const plugins: PluggableList = [remarkGfm, remarkBreaks, remarkPlainTextSafe]
 
-const textOf = (node: HastNode | undefined): string =>
-  !node
+const textOf = (node: HastNode | undefined): string => {
+  const isText = node?.type === 'text'
+
+  const text = !node
     ? ''
-    : node.type === 'text'
+    : isText
       ? (node.value ?? '')
       : (node.children ?? []).map(textOf).join('')
+
+  return text
+}
 
 type Level = 1 | 2 | 3 | 4 | 5 | 6
 
@@ -102,11 +107,15 @@ export function NoteMarkdown({
       const level = Math.min(6, headingLevel + Math.max(0, depth - 2))
       const Tag = `h${level}` as 'h4'
 
+      const isTopHeading = depth === 1
+
+      const stateClasses = isTopHeading ? 'text-base' : 'text-[0.9375rem]'
+
       return (
         <Tag
           className={cn(
             'mt-3 mb-1 font-semibold text-ink first:mt-0',
-            depth === 1 ? 'text-base' : 'text-[0.9375rem]',
+            stateClasses,
           )}
         >
           {children}
@@ -135,16 +144,23 @@ export function NoteMarkdown({
       </a>
     ),
     // Obrazy w notatkach pokazujemy jako link (nic nie ładuje się samo z zewnątrz).
-    img: ({ src: source, alt: alternative }) => (
-      <a
-        href={typeof source === 'string' ? source : undefined}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="font-medium break-words underline underline-offset-4"
-      >
-        {alternative || (typeof source === 'string' ? source : '')}
-      </a>
-    ),
+    img: ({ src: source, alt: alternative }) => {
+      const isSourceString = typeof source === 'string'
+
+      const linkHref = isSourceString ? source : undefined
+      const sourceText = isSourceString ? source : ''
+
+      return (
+        <a
+          href={linkHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium break-words underline underline-offset-4"
+        >
+          {alternative || sourceText}
+        </a>
+      )
+    },
     // Zagnieżdżone listy wcinają się o szerokość znacznika; checkbox stoi w miejscu kropki.
     ul: ({ children }) => (
       <ul className="my-1.5 list-disc space-y-0.5 pl-5 [&_ol]:my-0.5 [&_ul]:my-0.5">
@@ -161,15 +177,23 @@ export function NoteMarkdown({
     ),
     li: (props) => <ListItem {...props} text={text} onTaskToggle={onChange} />,
     // Checkbox rysuje ListItem (z pozycją w tekście, żeby dało się go przełączyć).
-    input: ({ type, ...rest }) =>
-      type === 'checkbox' ? null : <input type={type} {...rest} />,
+    input: ({ type, ...rest }) => {
+      const isCheckbox = type === 'checkbox'
+
+      const inputView = isCheckbox ? null : <input type={type} {...rest} />
+
+      return inputView
+    },
     blockquote: ({ children }) => (
       <blockquote className="my-1.5 border-l-4 border-line pl-3 text-ink-soft">
         {children}
       </blockquote>
     ),
-    code: ({ className: language, children }) =>
-      language?.startsWith('language-') || String(children).includes('\n') ? (
+    code: ({ className: language, children }) => {
+      const isCodeBlock =
+        language?.startsWith('language-') || String(children).includes('\n')
+
+      const codeView = isCodeBlock ? (
         <code className="font-mono text-[0.8125rem]">
           {highlighted({
             code: String(children),
@@ -180,7 +204,10 @@ export function NoteMarkdown({
         <code className="rounded bg-ink/8 px-1 py-0.5 font-mono text-[0.8125em]">
           {children}
         </code>
-      ),
+      )
+
+      return codeView
+    },
     pre: ({ children }) => (
       <pre
         // Długie linie kodu przewijają się w poziomie; region musi być osiągalny z klawiatury.
@@ -232,16 +259,17 @@ function ListItem({
   const checked = Boolean(box?.properties?.checked)
   const offset = tree.position?.start.offset
   const label = textOf(tree).trim()
-  const toggle =
-    onTaskToggle && offset !== undefined
-      ? () => {
-          const next = toggleTaskAt({ text, offset })
-          const hasNextState = next !== null
-          if (hasNextState) {
-            onTaskToggle(next)
-          }
+  const hasOnTaskToggleAndHasOffset = onTaskToggle && offset !== undefined
+
+  const toggle = hasOnTaskToggleAndHasOffset
+    ? () => {
+        const next = toggleTaskAt({ text, offset })
+        const hasNextState = next !== null
+        if (hasNextState) {
+          onTaskToggle(next)
         }
-      : undefined
+      }
+    : undefined
 
   return (
     <li className="-ml-5 flex list-none items-start gap-2">
@@ -267,12 +295,14 @@ function ListItem({
 export function CheckableNote({ text, onSave, ...rest }: CheckableNoteProps) {
   const [local, setLocal] = useState<PendingNote | null>(null)
   // Lokalna zmiana obowiązuje tylko, dopóki serwer nie odda nowej wersji notatki.
-  const shown = local && local.base === text ? local.next : text
+  const hasPendingEdit = local && local.base === text
+
+  const shownText = hasPendingEdit ? local.next : text
 
   return (
     <NoteMarkdown
       {...rest}
-      text={shown}
+      text={shownText}
       onChange={
         onSave &&
         ((next) => {
@@ -293,18 +323,24 @@ interface HighlightedProps {
 function highlighted({ code, language = '' }: HighlightedProps) {
   const lines = code.replace(/\n$/, '').split('\n')
 
-  return lines.map((line, index) => (
-    <span key={index}>
-      {highlightCodeLine({ line, language }).map((part, position) =>
-        part.kind ? (
-          <span key={position} className={`tok-${part.kind}`}>
-            {part.text}
-          </span>
-        ) : (
-          part.text
-        ),
-      )}
-      {index < lines.length - 1 && '\n'}
-    </span>
-  ))
+  return lines.map((line, index) => {
+    const hasNextLine = index < lines.length - 1
+
+    return (
+      <span key={index}>
+        {highlightCodeLine({ line, language }).map((part, position) => {
+          const partView = part.kind ? (
+            <span key={position} className={`tok-${part.kind}`}>
+              {part.text}
+            </span>
+          ) : (
+            part.text
+          )
+
+          return partView
+        })}
+        {hasNextLine && '\n'}
+      </span>
+    )
+  })
 }

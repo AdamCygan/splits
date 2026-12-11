@@ -28,10 +28,19 @@ export function UserFilters({ viewModel }: UserFiltersProps) {
   const select = <TKey extends keyof AdminUserFilter>({
     key,
     value,
-  }: SelectProps<TKey>) =>
-    viewModel.setFilter({
-      [key]: value === '' ? undefined : value,
+  }: SelectProps<TKey>) => {
+    const isEmpty = value === ''
+
+    const filterValue = isEmpty ? undefined : value
+
+    return viewModel.setFilter({
+      [key]: filterValue,
     })
+  }
+
+  const exportLabel = viewModel.exporting ? messages.exporting : messages.export
+
+  const hasActiveFilters = viewModel.activeFilters > 0
 
   return (
     <section aria-label={messages.label} className="mb-4 space-y-3">
@@ -132,29 +141,37 @@ export function UserFilters({ viewModel }: UserFiltersProps) {
           )}
         </Field>
         <Field label={messages.inactive}>
-          {(control) => (
-            <Select
-              {...control}
-              value={filter.inactiveDays ? String(filter.inactiveDays) : ''}
-              onChange={(event) =>
-                viewModel.setFilter({
-                  inactiveDays: event.target.value
+          {(control) => {
+            const selectValue = filter.inactiveDays
+              ? String(filter.inactiveDays)
+              : ''
+
+            return (
+              <Select
+                {...control}
+                value={selectValue}
+                onChange={(event) => {
+                  const inactiveDays = event.target.value
                     ? Number(event.target.value)
-                    : undefined,
-                })
-              }
-            >
-              <option value="">{messages.anyActivity}</option>
-              {INACTIVE_DAY_OPTIONS.map((days) => (
-                <option key={days} value={days}>
-                  {format.plural(messages.inactiveDays, days)}
-                </option>
-              ))}
-            </Select>
-          )}
+                    : undefined
+
+                  return viewModel.setFilter({
+                    inactiveDays,
+                  })
+                }}
+              >
+                <option value="">{messages.anyActivity}</option>
+                {INACTIVE_DAY_OPTIONS.map((days) => (
+                  <option key={days} value={days}>
+                    {format.plural(messages.inactiveDays, days)}
+                  </option>
+                ))}
+              </Select>
+            )
+          }}
         </Field>
         <div className="flex items-end gap-2">
-          {viewModel.activeFilters > 0 && (
+          {hasActiveFilters && (
             <Button
               variant="ghost"
               className="h-11"
@@ -171,7 +188,7 @@ export function UserFilters({ viewModel }: UserFiltersProps) {
             onClick={() => void viewModel.exportCsv()}
           >
             <Download aria-hidden className="size-4" />
-            {viewModel.exporting ? messages.exporting : messages.export}
+            {exportLabel}
           </Button>
         </div>
       </div>

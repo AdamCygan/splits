@@ -77,7 +77,9 @@ export async function verifyAccessToken({
       return null
     }
 
-    const sessionIdValue = typeof sessionId === 'string' ? sessionId : null
+    const isSessionIdString = typeof sessionId === 'string'
+
+    const sessionIdValue = isSessionIdString ? sessionId : null
 
     return {
       userId,
@@ -92,7 +94,7 @@ export interface Sha256Props {
   value: string
 }
 
-export const sha256 = ({ value }: Sha256Props) =>
+export const sha = ({ value }: Sha256Props) =>
   createHash('sha256').update(value).digest('hex')
 
 export const randomToken = () => randomBytes(32).toString('base64url')
@@ -121,7 +123,7 @@ export async function issueRefreshToken({
   await transaction.insert(refreshTokens).values({
     userId,
     familyId,
-    tokenHash: sha256({ value: token }),
+    tokenHash: sha({ value: token }),
     expiresAt: new Date(Date.now() + REFRESH_TOKEN_DAYS * 86_400_000),
     userAgent: meta.userAgent?.slice(0, 300) ?? null,
     ip: meta.ip,
@@ -161,7 +163,7 @@ export async function rotateRefreshToken({
   const [row] = await transaction
     .select()
     .from(refreshTokens)
-    .where(eq(refreshTokens.tokenHash, sha256({ value: token })))
+    .where(eq(refreshTokens.tokenHash, sha({ value: token })))
     .for('update')
   if (!row) {
     return { ok: false }
@@ -253,7 +255,7 @@ export async function revokeToken({ transaction, token }: RevokeTokenProps) {
   const [row] = await transaction
     .select({ familyId: refreshTokens.familyId })
     .from(refreshTokens)
-    .where(eq(refreshTokens.tokenHash, sha256({ value: token })))
+    .where(eq(refreshTokens.tokenHash, sha({ value: token })))
   if (row) {
     await revokeFamily({ transaction, familyId: row.familyId })
   }
@@ -271,6 +273,10 @@ export async function revokeOtherSessions({
   userId,
   keepFamily,
 }: RevokeOtherSessionsProps) {
+  const keepFamilyFilter = keepFamily
+    ? ne(refreshTokens.familyId, keepFamily)
+    : undefined
+
   await transaction
     .update(refreshTokens)
     .set({ revokedAt: new Date() })
@@ -278,7 +284,7 @@ export async function revokeOtherSessions({
       and(
         eq(refreshTokens.userId, userId),
         isNull(refreshTokens.revokedAt),
-        keepFamily ? ne(refreshTokens.familyId, keepFamily) : undefined,
+        keepFamilyFilter,
       ),
     )
 }
@@ -318,7 +324,12 @@ export async function verifyMfaToken({
       algorithms: ['HS256'],
     })
 
-    return typeof payload.sub === 'string' ? payload.sub : null
+    const subject = payload.sub
+    const isSubString = typeof subject === 'string'
+
+    const userId = isSubString ? subject : null
+
+    return userId
   } catch {
     return null
   }

@@ -47,98 +47,98 @@ export function UsersTable({ viewModel }: UsersTableProps) {
     { value: AdminUserSort.Entries, label: columns[AdminUserSort.Entries] },
   ]
 
-  return (
-    <div
-      aria-busy={viewModel.usersFetching}
-      className="overflow-hidden rounded-2xl border border-line bg-surface"
-    >
-      {viewModel.usersPending ? (
-        <div role="status" className="space-y-3 p-5">
-          {[0, 1, 2, 3].map((index) => (
-            <div
-              key={index}
-              aria-hidden
-              className="h-12 animate-pulse rounded-lg bg-muted"
-            />
-          ))}
-        </div>
-      ) : viewModel.users.length === 0 ? (
-        <p className="px-5 py-8 text-ink-soft sm:px-6">{messages.empty}</p>
-      ) : (
-        <>
-          <SortPicker
-            options={sortOptions}
-            column={viewModel.sort.sort}
-            direction={viewModel.sort.dir}
-            onSort={viewModel.toggleSort}
-            className="border-b border-line px-5 py-3"
-          />
-          <RecordList label={messages.title}>
+  const noUsers = viewModel.users.length === 0
+
+  const usersPendingView = viewModel.usersPending ? (
+    <div role="status" className="space-y-3 p-5">
+      {[0, 1, 2, 3].map((index) => (
+        <div
+          key={index}
+          aria-hidden
+          className="h-12 animate-pulse rounded-lg bg-muted"
+        />
+      ))}
+    </div>
+  ) : noUsers ? (
+    <p className="px-5 py-8 text-ink-soft sm:px-6">{messages.empty}</p>
+  ) : (
+    <>
+      <SortPicker
+        options={sortOptions}
+        column={viewModel.sort.sort}
+        direction={viewModel.sort.dir}
+        onSort={viewModel.toggleSort}
+        className="border-b border-line px-5 py-3"
+      />
+      <RecordList label={messages.title}>
+        {viewModel.users.map((user) => (
+          <UserCard key={user.id} user={user} me={user.id === viewModel.meId} />
+        ))}
+      </RecordList>
+      <div
+        className="relative hidden overflow-x-auto sm:block"
+        role="region"
+        tabIndex={0}
+        aria-label={messages.title}
+      >
+        <table className="w-full min-w-[52rem] text-[0.9375rem]">
+          <thead>
+            <tr className="text-left text-sm text-ink-soft">
+              <SortHeader
+                viewModel={viewModel}
+                column={AdminUserSort.Name}
+                label={messages.columns.user}
+                first
+              />
+              <SortHeader
+                viewModel={viewModel}
+                column={AdminUserSort.Plan}
+                label={messages.columns[AdminUserSort.Plan]}
+              />
+              <SortHeader
+                viewModel={viewModel}
+                column={AdminUserSort.Created}
+                label={messages.columns.joined}
+              />
+              <SortHeader
+                viewModel={viewModel}
+                column={AdminUserSort.LastLogin}
+                label={messages.columns[AdminUserSort.LastLogin]}
+              />
+              <SortHeader
+                viewModel={viewModel}
+                column={AdminUserSort.LastActive}
+                label={messages.columns[AdminUserSort.LastActive]}
+              />
+              <SortHeader
+                viewModel={viewModel}
+                column={AdminUserSort.Entries}
+                label={messages.columns[AdminUserSort.Entries]}
+                numeric
+                last
+              />
+            </tr>
+          </thead>
+          <tbody>
             {viewModel.users.map((user) => (
-              <UserCard
+              <UserRow
                 key={user.id}
                 user={user}
                 me={user.id === viewModel.meId}
               />
             ))}
-          </RecordList>
-          <div
-            className="relative hidden overflow-x-auto sm:block"
-            role="region"
-            tabIndex={0}
-            aria-label={messages.title}
-          >
-            <table className="w-full min-w-[52rem] text-[0.9375rem]">
-              <thead>
-                <tr className="text-left text-sm text-ink-soft">
-                  <SortHeader
-                    viewModel={viewModel}
-                    column={AdminUserSort.Name}
-                    label={messages.columns.user}
-                    first
-                  />
-                  <SortHeader
-                    viewModel={viewModel}
-                    column={AdminUserSort.Plan}
-                    label={messages.columns[AdminUserSort.Plan]}
-                  />
-                  <SortHeader
-                    viewModel={viewModel}
-                    column={AdminUserSort.Created}
-                    label={messages.columns.joined}
-                  />
-                  <SortHeader
-                    viewModel={viewModel}
-                    column={AdminUserSort.LastLogin}
-                    label={messages.columns[AdminUserSort.LastLogin]}
-                  />
-                  <SortHeader
-                    viewModel={viewModel}
-                    column={AdminUserSort.LastActive}
-                    label={messages.columns[AdminUserSort.LastActive]}
-                  />
-                  <SortHeader
-                    viewModel={viewModel}
-                    column={AdminUserSort.Entries}
-                    label={messages.columns[AdminUserSort.Entries]}
-                    numeric
-                    last
-                  />
-                </tr>
-              </thead>
-              <tbody>
-                {viewModel.users.map((user) => (
-                  <UserRow
-                    key={user.id}
-                    user={user}
-                    me={user.id === viewModel.meId}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+
+  return (
+    <div
+      aria-busy={viewModel.usersFetching}
+      className="overflow-hidden rounded-2xl border border-line bg-surface"
+    >
+      {usersPendingView}
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm sm:px-6">
         <p role="status" className="text-ink-soft">
           {format.plural(messages.total, viewModel.total)}
@@ -167,8 +167,13 @@ function UserRow({ user, me }: UserRowProps) {
     value: string | null
   }
 
-  const day = ({ value }: DayProps) =>
-    value ? formatDate({ locale, date: new Date(value) }) : messages.never
+  const day = ({ value }: DayProps) => {
+    const dayText = value
+      ? formatDate({ locale, date: new Date(value) })
+      : messages.never
+
+    return dayText
+  }
 
   return (
     <tr className="row-hover border-t border-line">
@@ -208,8 +213,13 @@ function UserCard({ user, me }: UserRowProps) {
     value: string | null
   }
 
-  const day = ({ value }: DayParams) =>
-    value ? formatDate({ locale, date: new Date(value) }) : messages.never
+  const day = ({ value }: DayParams) => {
+    const dayText = value
+      ? formatDate({ locale, date: new Date(value) })
+      : messages.never
+
+    return dayText
+  }
 
   return (
     <RecordCard>
@@ -237,6 +247,19 @@ function UserCard({ user, me }: UserRowProps) {
 function UserHeading({ user, me }: UserRowProps) {
   const messages = useMessages({ dictionary: adminMessages })
 
+  const ownerView = user.isOwner ? (
+    <Badge tone="success">{messages.badges.owner}</Badge>
+  ) : (
+    isAdmin({ roles: user.roles }) && (
+      <Badge tone="info">{messages.badges.admin}</Badge>
+    )
+  )
+
+  const hasPaymentProblem = isPaymentProblem({
+    status: user.subscription?.status,
+  })
+  const noEmailVerifiedAndNotIsDemo = !user.emailVerified && !user.isDemo
+
   return (
     <>
       <span className="flex flex-wrap items-center gap-1.5">
@@ -248,21 +271,15 @@ function UserHeading({ user, me }: UserRowProps) {
           {user.displayName}
         </Link>
         {me && <Badge tone="muted">{messages.badges.you}</Badge>}
-        {user.isOwner ? (
-          <Badge tone="success">{messages.badges.owner}</Badge>
-        ) : (
-          isAdmin({ roles: user.roles }) && (
-            <Badge tone="info">{messages.badges.admin}</Badge>
-          )
-        )}
+        {ownerView}
         {user.isDemo && <Badge tone="muted">{messages.badges.demo}</Badge>}
         {user.disabledAt && (
           <Badge tone="warning">{messages.badges.blocked}</Badge>
         )}
-        {isPaymentProblem({ status: user.subscription?.status }) && (
+        {hasPaymentProblem && (
           <Badge tone="warning">{messages.badges.paymentProblem}</Badge>
         )}
-        {!user.emailVerified && !user.isDemo && (
+        {noEmailVerifiedAndNotIsDemo && (
           <Badge tone="muted">{messages.badges.unverified}</Badge>
         )}
         {user.twoFactor && (
@@ -294,25 +311,23 @@ function SortHeader({
 }: SortHeaderProps) {
   const messages = useMessages({ dictionary: adminMessages }).columns
   const active = viewModel.sort.sort === column
-  const Icon = !active
-    ? ArrowUpDown
-    : viewModel.sort.dir === SortDir.Asc
-      ? ArrowUp
-      : ArrowDown
+  const isAsc = viewModel.sort.dir === SortDir.Asc
+
+  const Icon = !active ? ArrowUpDown : isAsc ? ArrowUp : ArrowDown
+  const headerCellAriaSort = active
+    ? isAsc
+      ? 'ascending'
+      : 'descending'
+    : undefined
+  const firstClasses = first ? 'px-5 sm:px-6' : last ? 'px-5 sm:px-6' : 'px-3'
 
   return (
     <th
       scope="col"
-      aria-sort={
-        active
-          ? viewModel.sort.dir === SortDir.Asc
-            ? 'ascending'
-            : 'descending'
-          : undefined
-      }
+      aria-sort={headerCellAriaSort}
       className={cn(
         'py-1.5 font-medium whitespace-nowrap',
-        first ? 'px-5 sm:px-6' : last ? 'px-5 sm:px-6' : 'px-3',
+        firstClasses,
         numeric && 'text-right',
       )}
     >

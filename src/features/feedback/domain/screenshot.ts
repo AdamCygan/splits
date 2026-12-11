@@ -292,7 +292,10 @@ function stripJpeg({ bytes }: StripJpegProps) {
       return false
     }
 
-    return !isApp || KEPT_JPEG_APPS.has(segment.marker)
+    const notIsAppOrIsMarkerInKEPTJPEGAPPS =
+      !isApp || KEPT_JPEG_APPS.has(segment.marker)
+
+    return notIsAppOrIsMarkerInKEPTJPEGAPPS
   })
 
   return concat({
@@ -349,9 +352,11 @@ export function stripScreenshotMetadata({
   bytes,
   type,
 }: StripScreenshotMetadataProps) {
-  return type === ScreenshotType.ImagePng
-    ? stripPng({ bytes })
-    : stripJpeg({ bytes })
+  const isImagePng = type === ScreenshotType.ImagePng
+
+  const stripped = isImagePng ? stripPng({ bytes }) : stripJpeg({ bytes })
+
+  return stripped
 }
 
 export interface FittedSizeProps {

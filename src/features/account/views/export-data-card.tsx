@@ -10,6 +10,8 @@ export function ExportDataCard() {
   const messages = useMessages({ dictionary: panelMessages }).export
   const exportData = useExportData()
 
+  const buttonLabel = exportData.busy ? messages.busy : messages.button
+
   return (
     <SettingsCard title={messages.title} lead={messages.lead}>
       <Button
@@ -19,7 +21,7 @@ export function ExportDataCard() {
         onClick={exportData.start}
       >
         <Download aria-hidden className="size-4" />
-        {exportData.busy ? messages.busy : messages.button}
+        {buttonLabel}
       </Button>
     </SettingsCard>
   )

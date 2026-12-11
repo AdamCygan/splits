@@ -27,12 +27,16 @@ export function StatsPanel({ stats }: StatsPanelProps) {
     key: 'last30' | 'last365'
   }
 
-  const money = ({ key }: MoneyProps) =>
-    stats.revenue.length
+  const money = ({ key }: MoneyProps) => {
+    const amounts = stats.revenue.length
       ? stats.revenue
           .map((revenue) => format.money(revenue[key], revenue.currency))
           .join(' + ')
       : messages.noRevenue
+
+    return amounts
+  }
+
   const conversion = conversionRate({
     paid: stats.pro + stats.lifetime,
     users: stats.users,
@@ -41,6 +45,12 @@ export function StatsPanel({ stats }: StatsPanelProps) {
     .filter((revenue) => revenue.refunded365 > 0)
     .map((revenue) => format.money(revenue.refunded365, revenue.currency))
     .join(' + ')
+
+  const statTileHint = refunded
+    ? fmt({ template: messages.revenueHint, variables: { refunded } })
+    : undefined
+
+  const hasPaymentProblems = stats.paymentProblems > 0
 
   return (
     <section aria-label={messages.label} className="mb-6">
@@ -74,18 +84,14 @@ export function StatsPanel({ stats }: StatsPanelProps) {
         <StatTile
           label={messages.revenue365}
           value={money({ key: 'last365' })}
-          hint={
-            refunded
-              ? fmt({ template: messages.revenueHint, variables: { refunded } })
-              : undefined
-          }
+          hint={statTileHint}
         />
         <StatTile
           label={messages.problems}
           value={format.number(stats.paymentProblems, 0)}
           warn={stats.paymentProblems > 0}
         >
-          {stats.paymentProblems > 0 && (
+          {hasPaymentProblems && (
             <Link
               to="/app/admin"
               search={{ payment: 'problem' }}
@@ -170,21 +176,27 @@ function Signups({ rows }: SignupsProps) {
         {messages.signups}
       </figcaption>
       <ol className="mt-2 flex h-12 items-end gap-1">
-        {days.map((day, index) => (
-          <li
-            key={day}
-            title={label({ day, count: counts[index]! })}
-            className="bar-rise flex-1 rounded-sm bg-wt-task"
-            style={{
-              height: `${Math.max(6, (counts[index]! / peak) * 100)}%`,
-              opacity: counts[index] ? 1 : 0.18,
-            }}
-          >
-            <span className="sr-only">
-              {label({ day, count: counts[index]! })}
-            </span>
-          </li>
-        ))}
+        {days.map((day, index) => {
+          const hasCounts = counts[index]
+
+          const opacity = hasCounts ? 1 : 0.18
+
+          return (
+            <li
+              key={day}
+              title={label({ day, count: counts[index]! })}
+              className="bar-rise flex-1 rounded-sm bg-wt-task"
+              style={{
+                height: `${Math.max(6, (counts[index]! / peak) * 100)}%`,
+                opacity,
+              }}
+            >
+              <span className="sr-only">
+                {label({ day, count: counts[index]! })}
+              </span>
+            </li>
+          )
+        })}
       </ol>
     </figure>
   )

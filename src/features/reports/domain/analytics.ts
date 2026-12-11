@@ -48,7 +48,11 @@ export function stackOrder<T extends Pick<TaskType, 'kind' | 'sortOrder'>>({
   const rank = ({ key }: RankProps) => {
     const index = KIND_ORDER.indexOf(key as (typeof KIND_ORDER)[number])
 
-    return index === -1 ? KIND_ORDER.indexOf(WorkKind.Custom) : index
+    const isUnknownKind = index === -1
+
+    const kindRank = isUnknownKind ? KIND_ORDER.indexOf(WorkKind.Custom) : index
+
+    return kindRank
   }
 
   return [...types].sort(
@@ -92,31 +96,36 @@ export function timeBuckets({
   to,
 }: TimeBucketsProps): TimeBuckets {
   const days = diffDays({ from, to }) + 1
-  const unit = days > 31 ? ChartUnit.Week : ChartUnit.Day
+  const isLongerThanMonth = days > 31
+
+  const unit = isLongerThanMonth ? ChartUnit.Week : ChartUnit.Day
   const buckets: Array<TimeBucket> = []
-  const start = unit === ChartUnit.Week ? mondayOf({ date: from }) : from
+  const isWeek = unit === ChartUnit.Week
+
+  const start = isWeek ? mondayOf({ date: from }) : from
+  const stepDays = isWeek ? 7 : 1
 
   for (
     let index = start;
     index <= to;
-    index = addDays({ value: index, days: unit === ChartUnit.Week ? 7 : 1 })
+    index = addDays({ value: index, days: stepDays })
   ) {
-    const end =
-      unit === ChartUnit.Week ? addDays({ value: index, days: 6 }) : index
+    const end = isWeek ? addDays({ value: index, days: 6 }) : index
+
+    const passesRangeEnd = end > to
+
+    const smallerTo = passesRangeEnd ? to : end
 
     buckets.push({
       from: index,
-      to: end > to ? to : end,
+      to: smallerTo,
       minutes: 0,
       byType: {},
     })
   }
 
   for (const part of entries) {
-    const key =
-      unit === ChartUnit.Week
-        ? mondayOf({ date: part.workDate })
-        : part.workDate
+    const key = isWeek ? mondayOf({ date: part.workDate }) : part.workDate
     const bucket = buckets.find((timeBucket) => timeBucket.from === key)
     if (!bucket) {
       continue
@@ -152,11 +161,9 @@ export function hourHeatmap({ entries }: HourHeatmapProps): HourHeatmap {
     const start = toMinutes({ time: startTime })
     const end = toMinutes({ time: endTime })
 
-    for (
-      let index = Math.floor(start / 60);
-      index * 60 < end && index < 24;
-      index++
-    ) {
+    const lastHour = Math.min(23, Math.ceil(end / 60) - 1)
+
+    for (let index = Math.floor(start / 60); index <= lastHour; index++) {
       const overlap =
         Math.min(end, (index + 1) * 60) - Math.max(start, index * 60)
       const overlaps = overlap > 0
@@ -167,7 +174,13 @@ export function hourHeatmap({ entries }: HourHeatmapProps): HourHeatmap {
   }
 
   const used = cells.flatMap((row) =>
-    row.flatMap((minutes, hour) => (minutes > 0 ? [hour] : [])),
+    row.flatMap((minutes, hour) => {
+      const hasMinutes = minutes > 0
+
+      const hours = hasMinutes ? [hour] : []
+
+      return hours
+    }),
   )
 
   const max = Math.max(0, ...cells.flat())
@@ -204,19 +217,25 @@ export function estimateMisses({
   limit = 8,
 }: EstimateMissesProps): Array<EstimateMiss> {
   return rows
-    .flatMap((row) =>
-      row.estimateMinutes === null
+    .flatMap((row) => {
+      const estimateMinutes = row.estimateMinutes
+      const noEstimateMinutes = estimateMinutes === null
+
+      const rowMinutes = row.minutes
+      const estimateRows = noEstimateMinutes
         ? []
         : [
             {
               key: row.key,
               title: row.title,
-              estimate: row.estimateMinutes,
-              minutes: row.minutes,
-              diff: row.minutes - row.estimateMinutes,
+              estimate: estimateMinutes,
+              minutes: rowMinutes,
+              diff: rowMinutes - estimateMinutes,
             },
-          ],
-    )
+          ]
+
+      return estimateRows
+    })
     .sort((left, right) => Math.abs(right.diff) - Math.abs(left.diff))
     .slice(0, limit)
 }

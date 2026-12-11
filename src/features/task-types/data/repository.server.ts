@@ -120,6 +120,10 @@ export async function assertUniqueTypeName({
   name,
   exceptId,
 }: AssertUniqueTypeNameProps) {
+  const exceptIdFilter = exceptId
+    ? ne(schema.taskTypes.id, exceptId)
+    : undefined
+
   const [dupe] = await transaction
     .select({ id: schema.taskTypes.id })
     .from(schema.taskTypes)
@@ -130,7 +134,7 @@ export async function assertUniqueTypeName({
           nameKey({ column: schema.taskTypes.name }),
           lowerName({ value: name }),
         ),
-        exceptId ? ne(schema.taskTypes.id, exceptId) : undefined,
+        exceptIdFilter,
       ),
     )
   if (dupe) {
@@ -247,9 +251,11 @@ export async function setTaskTypeArchived({
       await assertTypeSlot({ transaction, scope })
     }
 
+    const archivedAt = archived ? new Date() : null
+
     const [updated] = await transaction
       .update(schema.taskTypes)
-      .set({ archivedAt: archived ? new Date() : null })
+      .set({ archivedAt })
       .where(eq(schema.taskTypes.id, id))
       .returning()
 

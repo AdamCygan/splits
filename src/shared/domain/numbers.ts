@@ -13,7 +13,9 @@ export function percentOf({ part, total, limit = false }: PercentOfProps) {
 
   const value = Math.round((part / total) * 100)
 
-  return limit ? Math.min(100, value) : value
+  const percent = limit ? Math.min(100, value) : value
+
+  return percent
 }
 
 export interface MaxOfProps {
@@ -22,9 +24,13 @@ export interface MaxOfProps {
 
 /** Największa znana wartość (null pomijane); null, gdy nie ma żadnej. */
 export function maxOf({ values }: MaxOfProps) {
-  const known = values.filter(
-    (part): part is number => part !== null && part !== undefined,
-  )
+  const known = values.filter((part): part is number => {
+    const hasPartAndHasPart = part !== null && part !== undefined
 
-  return known.length ? Math.max(...known) : null
+    return hasPartAndHasPart
+  })
+
+  const max = known.length ? Math.max(...known) : null
+
+  return max
 }

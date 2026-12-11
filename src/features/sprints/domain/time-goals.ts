@@ -36,7 +36,9 @@ export function goalsFromDrafts({
     minutes: parseDuration({ raw: goalDraft.time }) ?? 0,
   }))
 
-  return goals.every((goal) => goal.taskTypeId && goal.minutes > 0)
-    ? goals
-    : null
+  const allGoals = goals.every((goal) => goal.taskTypeId && goal.minutes > 0)
+
+  const completeGoals = allGoals ? goals : null
+
+  return completeGoals
 }

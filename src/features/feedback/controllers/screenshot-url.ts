@@ -15,5 +15,8 @@ export const screenshotUrl = ({
   feedbackId,
   screenshotId,
   asAdmin = false,
-}: ScreenshotUrlProps) =>
-  `${environment.VITE_API_URL}${base}${asAdmin ? '/admin' : ''}/feedback/${feedbackId}/screenshots/${screenshotId}`
+}: ScreenshotUrlProps) => {
+  const adminSegment = asAdmin ? '/admin' : ''
+
+  return `${environment.VITE_API_URL}${base}${adminSegment}/feedback/${feedbackId}/screenshots/${screenshotId}`
+}

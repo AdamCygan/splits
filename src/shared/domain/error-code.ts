@@ -84,7 +84,9 @@ export function errorCodeOf({ status }: ErrorCodeOfProps): ServerErrorCode {
 
   const isServerStatus = status >= FIRST_SERVER_STATUS
 
-  return isServerStatus ? ErrorCode.Server : ErrorCode.Validation
+  const errorCode = isServerStatus ? ErrorCode.Server : ErrorCode.Validation
+
+  return errorCode
 }
 
 const serverSideCodes = new Set<ErrorCode>([

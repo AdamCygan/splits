@@ -190,11 +190,17 @@ export function renderSummary({
   template,
   values,
 }: RenderSummaryProps): string {
-  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
-    (SUMMARY_PLACEHOLDERS as ReadonlyArray<string>).includes(name)
+  return template.replace(/\{(\w+)\}/g, (match, name: string) => {
+    const isNameInSUMMARYPLACEHOLDERS = (
+      SUMMARY_PLACEHOLDERS as ReadonlyArray<string>
+    ).includes(name)
+
+    const replacement = isNameInSUMMARYPLACEHOLDERS
       ? values[name as SummaryPlaceholder]
-      : match,
-  )
+      : match
+
+    return replacement
+  })
 }
 
 export interface UnknownPlaceholdersProps {
@@ -223,5 +229,8 @@ export interface TaskKeyOfProps {
   entry: Pick<TimeEntry, 'link'>
 }
 
-export const taskKeyOf = ({ entry }: TaskKeyOfProps) =>
-  entry.link ? extractTaskKey({ url: entry.link }) : null
+export const taskKeyOf = ({ entry }: TaskKeyOfProps) => {
+  const taskKey = entry.link ? extractTaskKey({ url: entry.link }) : null
+
+  return taskKey
+}

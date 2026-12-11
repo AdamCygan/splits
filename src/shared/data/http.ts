@@ -47,7 +47,9 @@ export const queryString = ({ params }: QueryStringProps) => {
 
   const text = query.toString()
 
-  return text ? `?${text}` : ''
+  const suffix = text ? `?${text}` : ''
+
+  return suffix
 }
 
 export interface ArchiveProps<T> {
@@ -65,15 +67,18 @@ export const archive = <T>({
   archived,
   schema,
   apply,
-}: ArchiveProps<T>) =>
-  send({
+}: ArchiveProps<T>) => {
+  const archiveAction = archived ? 'archive' : 'restore'
+
+  return send({
     method: HttpMethod.POST,
     path: withApply({
-      path: `/${resource}/${id}/${archived ? 'archive' : 'restore'}`,
+      path: `/${resource}/${id}/${archiveAction}`,
       apply,
     }),
     schema,
   })
+}
 
 export interface WithApplyProps {
   path: string
@@ -84,7 +89,13 @@ export interface WithApplyProps {
 export const withApply = ({
   path,
   apply = ApplyPreference.This,
-}: WithApplyProps) =>
-  apply === ApplyPreference.All
-    ? `${path}${path.includes('?') ? '&' : '?'}apply=all`
-    : path
+}: WithApplyProps) => {
+  const isAllApply = apply === ApplyPreference.All
+  const hasQuery = path.includes('?')
+
+  const separator = hasQuery ? '&' : '?'
+
+  const appliedPath = isAllApply ? `${path}${separator}apply=all` : path
+
+  return appliedPath
+}

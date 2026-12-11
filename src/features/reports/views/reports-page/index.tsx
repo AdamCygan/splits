@@ -26,6 +26,57 @@ export function ReportsPage({ initialSprintId }: ReportsPageProps) {
   const messages = useMessages({ dictionary: reportsMessages })
   const viewModel = useReportsViewModel({ initialSprintId })
 
+  const noAllRows = viewModel.allRows.length === 0
+
+  const pendingView = viewModel.pending ? (
+    <div role="status" className="space-y-3">
+      <span className="sr-only">…</span>
+      {[0, 1, 2].map((index) => (
+        <div
+          key={index}
+          aria-hidden
+          className="h-12 animate-pulse rounded-lg bg-muted"
+        />
+      ))}
+    </div>
+  ) : noAllRows ? (
+    <div className="rounded-2xl border border-line bg-surface px-5 py-10 text-center">
+      <p className="text-ink-soft">{messages.empty}</p>
+      <Link
+        to="/app"
+        className={cn(buttonVariants({ variant: 'outline' }), 'mt-4')}
+      >
+        {messages.emptyCta}
+      </Link>
+    </div>
+  ) : (
+    <>
+      <section aria-labelledby="report-charts" className="mb-6">
+        <h2 id="report-charts" className="sr-only">
+          {messages.charts.title}
+        </h2>
+        {/* Wykres dnia i podział na rodzaje pracy obok siebie, tabela zadań pod spodem na całą szerokość. */}
+        <div className="grid items-start gap-6 lg:grid-cols-3">
+          <TimeChart
+            className="lg:col-span-2"
+            entries={viewModel.chartEntries}
+            from={viewModel.range.from}
+            to={viewModel.range.to}
+            types={viewModel.types}
+            onOpen={viewModel.openBucket}
+          />
+          <TypeBreakdown viewModel={viewModel} />
+          <HourHeatmap
+            entries={viewModel.chartEntries}
+            className="lg:col-span-2"
+          />
+          <EstimateChart rows={viewModel.rows} />
+        </div>
+      </section>
+      <TaskTable viewModel={viewModel} />
+    </>
+  )
+
   return (
     <div className="mx-auto max-w-6xl">
       <header className="mb-6">
@@ -39,54 +90,7 @@ export function ReportsPage({ initialSprintId }: ReportsPageProps) {
       <FreeLimitNote viewModel={viewModel} />
       <ReportStats viewModel={viewModel} />
 
-      {viewModel.pending ? (
-        <div role="status" className="space-y-3">
-          <span className="sr-only">…</span>
-          {[0, 1, 2].map((index) => (
-            <div
-              key={index}
-              aria-hidden
-              className="h-12 animate-pulse rounded-lg bg-muted"
-            />
-          ))}
-        </div>
-      ) : viewModel.allRows.length === 0 ? (
-        <div className="rounded-2xl border border-line bg-surface px-5 py-10 text-center">
-          <p className="text-ink-soft">{messages.empty}</p>
-          <Link
-            to="/app"
-            className={cn(buttonVariants({ variant: 'outline' }), 'mt-4')}
-          >
-            {messages.emptyCta}
-          </Link>
-        </div>
-      ) : (
-        <>
-          <section aria-labelledby="report-charts" className="mb-6">
-            <h2 id="report-charts" className="sr-only">
-              {messages.charts.title}
-            </h2>
-            {/* Wykres dnia i podział na rodzaje pracy obok siebie, tabela zadań pod spodem na całą szerokość. */}
-            <div className="grid items-start gap-6 lg:grid-cols-3">
-              <TimeChart
-                className="lg:col-span-2"
-                entries={viewModel.chartEntries}
-                from={viewModel.range.from}
-                to={viewModel.range.to}
-                types={viewModel.types}
-                onOpen={viewModel.openBucket}
-              />
-              <TypeBreakdown viewModel={viewModel} />
-              <HourHeatmap
-                entries={viewModel.chartEntries}
-                className="lg:col-span-2"
-              />
-              <EstimateChart rows={viewModel.rows} />
-            </div>
-          </section>
-          <TaskTable viewModel={viewModel} />
-        </>
-      )}
+      {pendingView}
       {viewModel.editing && (
         <TaskDialog task={viewModel.editing} onClose={viewModel.closeEdit} />
       )}

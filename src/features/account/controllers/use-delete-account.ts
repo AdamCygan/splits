@@ -32,13 +32,18 @@ export function useDeleteAccountViewModel({
     callback: () => accountApi.sendDeleteCode(),
     options: {
       invalidate: [],
-      success: () =>
-        fmt({
-          template: codeSent ? messages.codeResent : messages.codeSent,
+      success: () => {
+        const messageTemplate = codeSent
+          ? messages.codeResent
+          : messages.codeSent
+
+        return fmt({
+          template: messageTemplate,
           variables: {
             email: user.email,
           },
-        }),
+        })
+      },
       onSuccess: () => setCodeSent(true),
     },
   })

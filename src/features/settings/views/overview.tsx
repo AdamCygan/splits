@@ -44,64 +44,78 @@ export function SettingsOverview() {
     days: number
   }
 
-  const lengthLabel = ({ days }: LengthLabelProps) =>
-    days in messages.sprints.lengths
+  const lengthLabel = ({ days }: LengthLabelProps) => {
+    const hasDays = days in messages.sprints.lengths
+
+    const lengthText = hasDays
       ? messages.sprints.lengths[days as 7 | 14 | 21 | 28]
       : format.plural(messages.counts.days, days)
+
+    return lengthText
+  }
+
+  const summary = settings
+    ? fmt({
+        template: messages.overview.steps.workday.done,
+        variables: {
+          hours: format.minutes(settings.workdayTargetMinutes),
+          days: settings.workingDays
+            .map((workingDay) => dayNames[workingDay])
+            .join(', '),
+        },
+      })
+    : null
+  const sprintsSummary = cadence
+    ? fmt({
+        template: messages.overview.steps.sprints.done,
+        variables: {
+          length: lengthLabel({ days: cadence.lengthDays }),
+          date: formatDate({ locale, date: cadence.anchorDate }),
+        },
+      })
+    : null
+  const scaleSummary = scale
+    ? format.plural(messages.counts.scaleValues, scale.length)
+    : null
+  const workTypesSummary = types
+    ? format.plural(
+        messages.counts.workTypes,
+        types.filter((type) => !type.archivedAt).length,
+      )
+    : null
+  const templatesSummary = templates?.length
+    ? format.plural(messages.counts.templates, templates.length)
+    : null
+
+  const done = marked.includes(SetupStep.Sprints) || Boolean(cadence)
+  const templatesDone =
+    marked.includes(SetupStep.Templates) || (templates?.length ?? 0) > 0
 
   const steps: Array<SetupStepView> = [
     {
       id: SetupStep.Workday,
       done: marked.includes(SetupStep.Workday),
-      summary: settings
-        ? fmt({
-            template: messages.overview.steps.workday.done,
-            variables: {
-              hours: format.minutes(settings.workdayTargetMinutes),
-              days: settings.workingDays
-                .map((workingDay) => dayNames[workingDay])
-                .join(', '),
-            },
-          })
-        : null,
+      summary,
     },
     {
       id: SetupStep.Sprints,
-      done: marked.includes(SetupStep.Sprints) || Boolean(cadence),
-      summary: cadence
-        ? fmt({
-            template: messages.overview.steps.sprints.done,
-            variables: {
-              length: lengthLabel({ days: cadence.lengthDays }),
-              date: formatDate({ locale, date: cadence.anchorDate }),
-            },
-          })
-        : null,
+      done: done,
+      summary: sprintsSummary,
     },
     {
       id: SetupStep.StoryPoints,
       done: marked.includes(SetupStep.StoryPoints),
-      summary: scale
-        ? format.plural(messages.counts.scaleValues, scale.length)
-        : null,
+      summary: scaleSummary,
     },
     {
       id: SetupStep.WorkTypes,
       done: marked.includes(SetupStep.WorkTypes),
-      summary: types
-        ? format.plural(
-            messages.counts.workTypes,
-            types.filter((type) => !type.archivedAt).length,
-          )
-        : null,
+      summary: workTypesSummary,
     },
     {
       id: SetupStep.Templates,
-      done:
-        marked.includes(SetupStep.Templates) || (templates?.length ?? 0) > 0,
-      summary: templates?.length
-        ? format.plural(messages.counts.templates, templates.length)
-        : null,
+      done: templatesDone,
+      summary: templatesSummary,
     },
   ]
   const doneCount = steps.filter((step) => step.done).length
@@ -154,35 +168,35 @@ export function SettingsOverview() {
         {steps.map((step) => {
           const copy = messages.overview.steps[step.id]
 
+          const doneView = step.done ? (
+            <CheckCircle2
+              aria-hidden
+              className="size-6 shrink-0 text-wt-pair"
+            />
+          ) : (
+            <Circle aria-hidden className="size-6 shrink-0 text-ink-soft" />
+          )
+          const shownTodoLabel = step.done
+            ? messages.overview.doneLabel
+            : messages.overview.todoLabel
+          const hasDoneAndHasSummary = step.done && step.summary
+
+          const stepText = hasDoneAndHasSummary ? step.summary : copy.text
+
           return (
             <li key={step.id}>
               <Link
                 to={stepRoutes[step.id]}
                 className="group flex items-center gap-4 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-ink-soft sm:p-5"
               >
-                {step.done ? (
-                  <CheckCircle2
-                    aria-hidden
-                    className="size-6 shrink-0 text-wt-pair"
-                  />
-                ) : (
-                  <Circle
-                    aria-hidden
-                    className="size-6 shrink-0 text-ink-soft"
-                  />
-                )}
+                {doneView}
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">
                     {copy.title}
-                    <span className="sr-only">
-                      ,{' '}
-                      {step.done
-                        ? messages.overview.doneLabel
-                        : messages.overview.todoLabel}
-                    </span>
+                    <span className="sr-only">, {shownTodoLabel}</span>
                   </span>
                   <span className="block text-sm text-ink-soft">
-                    {step.done && step.summary ? step.summary : copy.text}
+                    {stepText}
                   </span>
                 </span>
                 <span className="hidden text-sm font-medium text-ink-soft group-hover:text-ink sm:block">

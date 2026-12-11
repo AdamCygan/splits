@@ -102,23 +102,39 @@ export interface CleanProps {
 }
 
 /** Puste teksty zapisujemy jako null. */
-export const clean = ({ input }: CleanProps) => ({
-  ...input,
-  title: input.title.trim(),
-  link: input.link?.trim() || null,
-  note: input.note?.trim() ? input.note.trimEnd() : null,
-  overtimeMinutes: input.overtimeMinutes,
-  overtimeNote:
-    input.overtimeMinutes === null
-      ? null
-      : (input.overtimeNote?.trim() ?? null),
-  estimateMinutes: input.estimateMinutes ?? null,
-  extensionMinutes: input.extensionMinutes ?? null,
-  extensionNote:
-    (input.extensionMinutes ?? null) === null
-      ? null
-      : (input.extensionNote?.trim() ?? null),
-})
+export const clean = ({ input }: CleanProps) => {
+  const trimmedEndNote = input.note?.trimEnd() ?? ''
+  const hasNote = trimmedEndNote.trim() !== ''
+
+  const note = hasNote ? trimmedEndNote : null
+  const noOvertimeMinutes = input.overtimeMinutes === null
+
+  const overtimeNote = noOvertimeMinutes
+    ? null
+    : (input.overtimeNote?.trim() ?? null)
+  const noExtension = (input.extensionMinutes ?? null) === null
+
+  const extensionNote = noExtension
+    ? null
+    : (input.extensionNote?.trim() ?? null)
+
+  const title = input.title.trim()
+  const linkValue = input.link?.trim() || null
+  const estimateMinutesValue = input.estimateMinutes ?? null
+  const extensionMinutes = input.extensionMinutes ?? null
+
+  return {
+    ...input,
+    title,
+    link: linkValue,
+    note: note,
+    overtimeMinutes: input.overtimeMinutes,
+    overtimeNote,
+    estimateMinutes: estimateMinutesValue,
+    extensionMinutes,
+    extensionNote,
+  }
+}
 
 export interface CheckProps {
   transaction: Tx
@@ -223,7 +239,7 @@ export interface SameTaskAsProps {
 export function sameTaskAs({ ref }: SameTaskAsProps) {
   const link = ref.link?.trim()
 
-  return link
+  const linkFilter = link
     ? eq(schema.timeEntries.link, link)
     : and(
         isNull(schema.timeEntries.link),
@@ -233,6 +249,8 @@ export function sameTaskAs({ ref }: SameTaskAsProps) {
           ref.title.trim().toLowerCase(),
         ),
       )
+
+  return linkFilter
 }
 
 export interface StopRunningProps {
@@ -312,9 +330,11 @@ export async function setFinished({
   ref,
   finished,
 }: SetFinishedProps) {
+  const finishedAt = finished ? new Date() : null
+
   const rows = await transaction
     .update(schema.timeEntries)
-    .set({ finishedAt: finished ? new Date() : null })
+    .set({ finishedAt })
     .where(and(mine({ scope }), sameTaskAs({ ref })))
     .returning({ id: schema.timeEntries.id })
   if (finished) {
@@ -437,10 +457,16 @@ export interface TimerResultProps {
   timerRows: TimerRows
 }
 
-export const timerResult = ({ timerRows }: TimerResultProps) => ({
-  started: toEntry(timerRows.started),
-  stopped: timerRows.stopped ? toEntry(timerRows.stopped) : null,
-})
+export const timerResult = ({ timerRows }: TimerResultProps) => {
+  const stopped = timerRows.stopped ? toEntry(timerRows.stopped) : null
+
+  const started = toEntry(timerRows.started)
+
+  return {
+    started,
+    stopped: stopped,
+  }
+}
 
 export interface EntriesOnProps {
   transaction: Tx
@@ -568,7 +594,9 @@ export async function getRunningEntry({ scope }: GetRunningEntryProps) {
     .from(schema.timeEntries)
     .where(and(mine({ scope }), eq(schema.timeEntries.running, true)))
 
-  return row ? toEntry(row) : null
+  const runningEntry = row ? toEntry(row) : null
+
+  return runningEntry
 }
 
 export interface GetPausedTodayProps {
@@ -637,22 +665,25 @@ export async function searchAll({ scope, query }: SearchAllProps) {
   // Wszystkie sesje trafionych zadań (po tytule albo linku), żeby policzyć czas i sesje.
   const titles = [...new Set(hits.map((hit) => hit.title))].slice(0, 100)
   const links = [
-    ...new Set(hits.flatMap((hit) => (hit.link ? [hit.link] : []))),
+    ...new Set(
+      hits.flatMap((hit) => {
+        const hitLinks = hit.link ? [hit.link] : []
+
+        return hitLinks
+      }),
+    ),
   ].slice(0, 100)
+  const lengthFilter = links.length
+    ? or(
+        inArray(schema.timeEntries.title, titles),
+        inArray(schema.timeEntries.link, links),
+      )
+    : inArray(schema.timeEntries.title, titles)
+
   const rows = await database
     .select()
     .from(schema.timeEntries)
-    .where(
-      and(
-        mine({ scope }),
-        links.length
-          ? or(
-              inArray(schema.timeEntries.title, titles),
-              inArray(schema.timeEntries.link, links),
-            )
-          : inArray(schema.timeEntries.title, titles),
-      ),
-    )
+    .where(and(mine({ scope }), lengthFilter))
     .orderBy(
       desc(schema.timeEntries.workDate),
       desc(schema.timeEntries.createdAt),
@@ -1046,15 +1077,11 @@ export interface DeleteTaskProps {
  * zadania naraz (zadanie = wpisy z tym samym linkiem, a bez linku z tym samym typem i tytułem).
  */
 export async function deleteTask({ scope, input }: DeleteTaskProps) {
+  const eqs = input.date ? [eq(schema.timeEntries.workDate, input.date)] : []
+
   const deleted = await database
     .delete(schema.timeEntries)
-    .where(
-      and(
-        mine({ scope }),
-        sameTaskAs({ ref: input.ref }),
-        ...(input.date ? [eq(schema.timeEntries.workDate, input.date)] : []),
-      ),
-    )
+    .where(and(mine({ scope }), sameTaskAs({ ref: input.ref }), ...eqs))
     .returning({ id: schema.timeEntries.id })
   const isNotFound = deleted.length === 0
   if (isNotFound) {
@@ -1081,14 +1108,17 @@ export async function updateTask({ scope, input }: UpdateTaskProps) {
       throw notFound()
     }
 
+    const estimateMinutes = input.estimateMinutes
+    const noEstimateMinutes = estimateMinutes === undefined
+
+    const optionalEstimateMinutes = noEstimateMinutes ? {} : { estimateMinutes }
+
     const changes = {
       title: input.title,
       link: input.link,
       projectId: input.projectId,
       storyPoints: input.storyPoints,
-      ...(input.estimateMinutes === undefined
-        ? {}
-        : { estimateMinutes: input.estimateMinutes }),
+      ...optionalEstimateMinutes,
     }
     const updated = []
 
@@ -1181,13 +1211,17 @@ export async function updateEntry({ scope, id, input }: UpdateEntryProps) {
       input,
       timezone,
     })
+    const hasPausedAndNoRunning = entry.paused && !entry.running
+
+    const paused = input.running ? false : hasPausedAndNoRunning
+
     const [updated] = await transaction
       .update(schema.timeEntries)
       .set({
         ...clean({ input }),
         startedAt: timerStart({ input, previous: entry, timezone }),
         // Edycja działającego wpisu nie zmienia wstrzymania; zatrzymanie w formularzu je kończy.
-        paused: input.running ? false : entry.paused && !entry.running,
+        paused: paused,
       })
       .where(eq(schema.timeEntries.id, id))
       .returning()
@@ -1310,8 +1344,9 @@ export async function listEntriesInRange({
     }),
     days: -(FREE_LIMITS.historyDays - 1),
   })
-  const from =
-    !hasProAccess({ user }) && requestedFrom < oldest ? oldest : requestedFrom
+  const exceedsHistory = !hasProAccess({ user }) && requestedFrom < oldest
+
+  const from = exceedsHistory ? oldest : requestedFrom
   const isReversedRange = to < from
   if (isReversedRange) {
     return []

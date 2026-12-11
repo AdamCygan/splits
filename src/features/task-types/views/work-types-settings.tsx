@@ -48,6 +48,10 @@ export function WorkTypeSettings() {
   const workTypes = useWorkTypes()
   const { archive } = workTypes
 
+  const isNewEditing = editing === 'new'
+
+  const workTypeDialogType = isNewEditing ? null : editing
+
   return (
     <div>
       <SectionHeader title={messages.title} lead={messages.lead} />
@@ -59,6 +63,10 @@ export function WorkTypeSettings() {
           ).length
           const atLimit = workTypes.atLimit(customCount)
 
+          const buttonAriaDescribedby = atLimit ? 'type-limit' : undefined
+
+          const hasArchived = archived.length > 0
+
           return (
             <div className="space-y-6">
               <SettingsCard
@@ -67,7 +75,7 @@ export function WorkTypeSettings() {
                   <Button
                     onClick={() => setEditing('new')}
                     disabled={atLimit}
-                    aria-describedby={atLimit ? 'type-limit' : undefined}
+                    aria-describedby={buttonAriaDescribedby}
                   >
                     <Plus aria-hidden className="size-4" />
                     {messages.add}
@@ -78,71 +86,82 @@ export function WorkTypeSettings() {
                   <PlanLimit id="type-limit">{limits.workTypes}</PlanLimit>
                 )}
                 <ul className="divide-y divide-line">
-                  {active.map((type) => (
-                    <li
-                      key={type.id}
-                      className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"
-                    >
-                      <ColorDot color={type.color} className="size-4" />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-semibold">{type.name}</h3>
-                          <Badge tone={type.isSystem ? 'muted' : 'info'}>
-                            {type.isSystem ? messages.builtIn : messages.custom}
-                          </Badge>
-                          {!type.countsAsFocusWork && (
-                            <Badge tone="muted">{messages.notFocus}</Badge>
-                          )}
+                  {active.map((type) => {
+                    const badgeTone = type.isSystem ? 'muted' : 'info'
+                    const customLabel = type.isSystem
+                      ? messages.builtIn
+                      : messages.custom
+                    const spRequirement = type.storyPointsRequirement
+                    const isHiddenStoryPointsRequirement =
+                      spRequirement === FieldRequirement.Hidden
+                    const typeDefaultStoryPoints = type.defaultStoryPoints
+                    const noDefaultStoryPoints = typeDefaultStoryPoints === null
+
+                    const requirementTemplates = messages.summary.sp
+                    const defaultSpText = noDefaultStoryPoints
+                      ? messages.summary.spNoDefault
+                      : format.sp(typeDefaultStoryPoints)
+
+                    const hiddenStoryPointsRequirementText =
+                      isHiddenStoryPointsRequirement
+                        ? messages.summary.spHidden
+                        : fmt({
+                            template: requirementTemplates[spRequirement],
+                            variables: {
+                              sp: defaultSpText,
+                            },
+                          })
+
+                    return (
+                      <li
+                        key={type.id}
+                        className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"
+                      >
+                        <ColorDot color={type.color} className="size-4" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-semibold">{type.name}</h3>
+                            <Badge tone={badgeTone}>{customLabel}</Badge>
+                            {!type.countsAsFocusWork && (
+                              <Badge tone="muted">{messages.notFocus}</Badge>
+                            )}
+                          </div>
+                          <p className="text-sm text-ink-soft">
+                            {messages.summary.link[type.linkRequirement]},{' '}
+                            {messages.summary.time[type.defaultTimeInput]},{' '}
+                            {hiddenStoryPointsRequirementText}
+                            {type.defaultTitle &&
+                              `, ${fmt({ template: messages.summary.defaultTitle, variables: { title: type.defaultTitle } })}`}
+                          </p>
                         </div>
-                        <p className="text-sm text-ink-soft">
-                          {messages.summary.link[type.linkRequirement]},{' '}
-                          {messages.summary.time[type.defaultTimeInput]},{' '}
-                          {type.storyPointsRequirement ===
-                          FieldRequirement.Hidden
-                            ? messages.summary.spHidden
-                            : fmt({
-                                template:
-                                  messages.summary.sp[
-                                    type.storyPointsRequirement
-                                  ],
-                                variables: {
-                                  sp:
-                                    type.defaultStoryPoints === null
-                                      ? messages.summary.spNoDefault
-                                      : format.sp(type.defaultStoryPoints),
-                                },
-                              })}
-                          {type.defaultTitle &&
-                            `, ${fmt({ template: messages.summary.defaultTitle, variables: { title: type.defaultTitle } })}`}
-                        </p>
-                      </div>
-                      <div className="flex gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setEditing(type)}
-                        >
-                          <Pencil aria-hidden className="size-4" />
-                          {app.actions.edit}
-                          <span className="sr-only">: {type.name}</span>
-                        </Button>
-                        {!type.isSystem && (
+                        <div className="flex gap-1">
                           <Button
                             variant="ghost"
                             size="sm"
-                            disabled={archive.pending}
-                            onClick={() => archive.archive(type)}
+                            onClick={() => setEditing(type)}
                           >
-                            <Archive aria-hidden className="size-4" />
-                            {app.actions.archive}
+                            <Pencil aria-hidden className="size-4" />
+                            {app.actions.edit}
                             <span className="sr-only">: {type.name}</span>
                           </Button>
-                        )}
-                      </div>
-                    </li>
-                  ))}
+                          {!type.isSystem && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={archive.pending}
+                              onClick={() => archive.archive(type)}
+                            >
+                              <Archive aria-hidden className="size-4" />
+                              {app.actions.archive}
+                              <span className="sr-only">: {type.name}</span>
+                            </Button>
+                          )}
+                        </div>
+                      </li>
+                    )
+                  })}
                 </ul>
-                {archived.length > 0 && (
+                {hasArchived && (
                   <details className="mt-4">
                     <summary className="w-fit cursor-pointer rounded-md text-sm font-medium">
                       {fmt({
@@ -151,25 +170,30 @@ export function WorkTypeSettings() {
                       })}
                     </summary>
                     <ul className="mt-2 divide-y divide-line">
-                      {archived.map((type) => (
-                        <li
-                          key={type.id}
-                          className="flex items-center gap-3 py-2.5 text-ink-soft"
-                        >
-                          <ColorDot color={type.color} />
-                          <span className="flex-1">{type.name}</span>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={archive.pending || atLimit}
-                            onClick={() => archive.restore(type)}
+                      {archived.map((type) => {
+                        const hasPendingOrHasAtLimit =
+                          archive.pending || atLimit
+
+                        return (
+                          <li
+                            key={type.id}
+                            className="flex items-center gap-3 py-2.5 text-ink-soft"
                           >
-                            <ArchiveRestore aria-hidden className="size-4" />
-                            {app.actions.restore}
-                            <span className="sr-only">: {type.name}</span>
-                          </Button>
-                        </li>
-                      ))}
+                            <ColorDot color={type.color} />
+                            <span className="flex-1">{type.name}</span>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={hasPendingOrHasAtLimit}
+                              onClick={() => archive.restore(type)}
+                            >
+                              <ArchiveRestore aria-hidden className="size-4" />
+                              {app.actions.restore}
+                              <span className="sr-only">: {type.name}</span>
+                            </Button>
+                          </li>
+                        )
+                      })}
                     </ul>
                   </details>
                 )}
@@ -180,7 +204,7 @@ export function WorkTypeSettings() {
       </QueryView>
       {editing && (
         <WorkTypeDialog
-          type={editing === 'new' ? null : editing}
+          type={workTypeDialogType}
           onClose={() => setEditing(null)}
         />
       )}
@@ -199,27 +223,37 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
   const format = useFormat()
   const palette = usePalette()
   const scale = useQuery(scaleQuery).data ?? []
-  const [draft, setDraft] = useState<TaskTypeInput>(() =>
-    type ? { ...type } : blankType({ titleLabel: messages.previewTitle }),
-  )
+  const [draft, setDraft] = useState<TaskTypeInput>(() => {
+    const initialDraft = type
+      ? { ...type }
+      : blankType({ titleLabel: messages.previewTitle })
+
+    return initialDraft
+  })
   const [submitted, setSubmitted] = useState(false)
 
   const save = useSaveWorkType({ type, onSaved: onClose })
 
+  const isNameValid =
+    draft.name.trim() && draft.name.length <= LIMITS.taskTypeName
+
+  const nameError = isNameValid
+    ? mutationFieldError({ error: save.error, field: 'name' })
+    : messages.nameError
+  const isTitleLabelValid =
+    draft.titleLabel.trim() && draft.titleLabel.length <= LIMITS.linkLabel
+
+  const titleLabel = isTitleLabelValid ? null : messages.labelError
+  const isLinkLabelValid =
+    draft.linkRequirement === FieldRequirement.Hidden ||
+    (draft.linkLabel.trim() && draft.linkLabel.length <= LIMITS.linkLabel)
+
+  const linkLabel = isLinkLabelValid ? null : messages.labelError
+
   const errors = {
-    name:
-      draft.name.trim() && draft.name.length <= LIMITS.taskTypeName
-        ? mutationFieldError({ error: save.error, field: 'name' })
-        : messages.nameError,
-    titleLabel:
-      draft.titleLabel.trim() && draft.titleLabel.length <= LIMITS.linkLabel
-        ? null
-        : messages.labelError,
-    linkLabel:
-      draft.linkRequirement === FieldRequirement.Hidden ||
-      (draft.linkLabel.trim() && draft.linkLabel.length <= LIMITS.linkLabel)
-        ? null
-        : messages.labelError,
+    name: nameError,
+    titleLabel,
+    linkLabel,
   }
   const invalid =
     !draft.name.trim() ||
@@ -231,32 +265,45 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
     error: string | null
   }
 
-  const show = ({ error }: ShowProps) => (submitted ? error : null)
+  const show = ({ error }: ShowProps) => {
+    const visibleError = submitted ? error : null
+
+    return visibleError
+  }
+
   const requirementOptions = [
     FieldRequirement.Hidden,
     FieldRequirement.Optional,
     FieldRequirement.Required,
   ].map((value) => ({ value, label: messages.requirement[value] }))
-  const spOptions =
-    draft.defaultStoryPoints === null ||
-    scale.some((step) => step.points === draft.defaultStoryPoints)
-      ? scale
-      : [
-          ...scale,
-          { id: 'current', points: draft.defaultStoryPoints, maxMinutes: 0 },
-        ]
-  const setSpRequirement = (storyPointsRequirement: FieldRequirement) =>
-    setDraft({
+  const draftStoryPoints = draft.defaultStoryPoints
+  const fitsScale =
+    draftStoryPoints === null ||
+    scale.some((step) => step.points === draftStoryPoints)
+
+  const spOptions = fitsScale
+    ? scale
+    : [...scale, { id: 'current', points: draftStoryPoints, maxMinutes: 0 }]
+
+  const setSpRequirement = (storyPointsRequirement: FieldRequirement) => {
+    const isHiddenStoryPointsRequirement =
+      storyPointsRequirement === FieldRequirement.Hidden
+    const isRequiredStoryPointsRequirement =
+      storyPointsRequirement === FieldRequirement.Required
+
+    const defaultStoryPoints = isHiddenStoryPointsRequirement
+      ? null
+      : isRequiredStoryPointsRequirement
+        ? (draft.defaultStoryPoints ?? scale[0]?.points ?? 1)
+        : draft.defaultStoryPoints
+
+    return setDraft({
       ...draft,
       storyPointsRequirement,
       // Wymagane SP potrzebują wartości domyślnej, a typ bez SP nie ma żadnej.
-      defaultStoryPoints:
-        storyPointsRequirement === FieldRequirement.Hidden
-          ? null
-          : storyPointsRequirement === FieldRequirement.Required
-            ? (draft.defaultStoryPoints ?? scale[0]?.points ?? 1)
-            : draft.defaultStoryPoints,
+      defaultStoryPoints,
     })
+  }
 
   const onSubmit = (formEvent: FormEvent) => {
     formEvent.preventDefault()
@@ -273,18 +320,28 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
     }
   }
 
+  const dialogContentTitle = type
+    ? fmt({
+        template: messages.dialog.editTitle,
+        variables: { name: type.name },
+      })
+    : messages.dialog.addTitle
+  const pendingText = save.isPending
+    ? app.actions.saving
+    : type
+      ? app.actions.save
+      : messages.add
+
+  const isNotHiddenLinkRequirement =
+    draft.linkRequirement !== FieldRequirement.Hidden
+  const isNotHiddenStoryPointsRequirement =
+    draft.storyPointsRequirement !== FieldRequirement.Hidden
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         size="lg"
-        title={
-          type
-            ? fmt({
-                template: messages.dialog.editTitle,
-                variables: { name: type.name },
-              })
-            : messages.dialog.addTitle
-        }
+        title={dialogContentTitle}
         description={messages.dialog.description}
         closeLabel={app.actions.close}
         footer={
@@ -298,11 +355,7 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
               disabled={save.isPending}
               aria-busy={save.isPending}
             >
-              {save.isPending
-                ? app.actions.saving
-                : type
-                  ? app.actions.save
-                  : messages.add}
+              {pendingText}
             </Button>
           </>
         }
@@ -379,7 +432,7 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
               options={requirementOptions}
               size="sm"
             />
-            {draft.linkRequirement !== FieldRequirement.Hidden && (
+            {isNotHiddenLinkRequirement && (
               <Field
                 label={messages.fields.linkLabel}
                 hint={messages.fields.linkLabelHint}
@@ -439,36 +492,43 @@ function WorkTypeDialog({ type, onClose }: WorkTypeDialogProps) {
                 {messages.spRequirementHint[draft.storyPointsRequirement]}
               </p>
             </div>
-            {draft.storyPointsRequirement !== FieldRequirement.Hidden && (
+            {isNotHiddenStoryPointsRequirement && (
               <Field
                 label={messages.fields.defaultSp}
                 hint={messages.fields.defaultSpHint}
               >
-                {(fieldProps) => (
-                  <Select
-                    {...fieldProps}
-                    value={draft.defaultStoryPoints ?? ''}
-                    onChange={(event) =>
-                      setDraft({
-                        ...draft,
-                        defaultStoryPoints:
-                          event.target.value === ''
-                            ? null
-                            : Number(event.target.value),
-                      })
-                    }
-                  >
-                    {draft.storyPointsRequirement ===
-                      FieldRequirement.Optional && (
-                      <option value="">{messages.noSpOption}</option>
-                    )}
-                    {spOptions.map((spOption) => (
-                      <option key={spOption.points} value={spOption.points}>
-                        {format.sp(spOption.points)}
-                      </option>
-                    ))}
-                  </Select>
-                )}
+                {(fieldProps) => {
+                  const isOptionalStoryPointsRequirement =
+                    draft.storyPointsRequirement === FieldRequirement.Optional
+
+                  return (
+                    <Select
+                      {...fieldProps}
+                      value={draft.defaultStoryPoints ?? ''}
+                      onChange={(event) => {
+                        const isEmpty = event.target.value === ''
+
+                        const pickedStoryPoints = isEmpty
+                          ? null
+                          : Number(event.target.value)
+
+                        return setDraft({
+                          ...draft,
+                          defaultStoryPoints: pickedStoryPoints,
+                        })
+                      }}
+                    >
+                      {isOptionalStoryPointsRequirement && (
+                        <option value="">{messages.noSpOption}</option>
+                      )}
+                      {spOptions.map((spOption) => (
+                        <option key={spOption.points} value={spOption.points}>
+                          {format.sp(spOption.points)}
+                        </option>
+                      ))}
+                    </Select>
+                  )
+                }}
               </Field>
             )}
             <Switch
@@ -506,18 +566,67 @@ function EntryPreview({ draft, scale }: EntryPreviewProps) {
     requirement: FieldRequirement
   }
 
-  const label = ({ text, requirement }: LabelProps) => (
-    <p className="mb-1 text-xs font-medium">
-      {text}
-      {requirement === FieldRequirement.Required && (
-        <span className="text-ink-soft"> {app.status.required}</span>
-      )}
-      {requirement === FieldRequirement.Optional && (
-        <span className="text-ink-soft"> {app.status.optional}</span>
-      )}
-    </p>
-  )
+  const label = ({ text, requirement }: LabelProps) => {
+    const isRequiredRequirement = requirement === FieldRequirement.Required
+    const isOptionalRequirement = requirement === FieldRequirement.Optional
+
+    return (
+      <p className="mb-1 text-xs font-medium">
+        {text}
+        {isRequiredRequirement && (
+          <span className="text-ink-soft"> {app.status.required}</span>
+        )}
+        {isOptionalRequirement && (
+          <span className="text-ink-soft"> {app.status.optional}</span>
+        )}
+      </p>
+    )
+  }
+
   const box = <div className="h-8 rounded-md border border-input bg-surface" />
+
+  const isRangeDefaultTimeInput = draft.defaultTimeInput === TimeInputMode.Range
+
+  const rangeDefaultTimeInputView = isRangeDefaultTimeInput ? (
+    <div className="grid grid-cols-2 gap-2">
+      <div>
+        {label({
+          text: messages.previewStart,
+          requirement: FieldRequirement.Required,
+        })}
+        {box}
+      </div>
+      <div>
+        {label({
+          text: messages.previewEnd,
+          requirement: FieldRequirement.Required,
+        })}
+        {box}
+      </div>
+    </div>
+  ) : (
+    <div>
+      {label({
+        text: messages.previewDuration,
+        requirement: FieldRequirement.Required,
+      })}
+      {box}
+    </div>
+  )
+  const noDefaultStoryPoints = draft.defaultStoryPoints === null
+
+  const defaultStoryPointsClasses = noDefaultStoryPoints
+    ? 'border-[var(--selected)] bg-[var(--selected)] text-[var(--on-selected)]'
+    : 'border-line text-ink-soft'
+
+  const isNotHiddenLinkRequirement =
+    draft.linkRequirement !== FieldRequirement.Hidden
+  const isNotHiddenStoryPointsRequirement =
+    draft.storyPointsRequirement !== FieldRequirement.Hidden
+  const isOptionalStoryPointsRequirement =
+    draft.storyPointsRequirement === FieldRequirement.Optional
+  const isNotHiddenDescriptionRequirement =
+    draft.descriptionRequirement !== FieldRequirement.Hidden
 
   return (
     <aside
@@ -536,7 +645,7 @@ function EntryPreview({ draft, scale }: EntryPreviewProps) {
           })}
           {box}
         </div>
-        {draft.linkRequirement !== FieldRequirement.Hidden && (
+        {isNotHiddenLinkRequirement && (
           <div>
             {label({
               text: draft.linkLabel || 'Link',
@@ -545,65 +654,44 @@ function EntryPreview({ draft, scale }: EntryPreviewProps) {
             {box}
           </div>
         )}
-        {draft.defaultTimeInput === TimeInputMode.Range ? (
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              {label({
-                text: messages.previewStart,
-                requirement: FieldRequirement.Required,
-              })}
-              {box}
-            </div>
-            <div>
-              {label({
-                text: messages.previewEnd,
-                requirement: FieldRequirement.Required,
-              })}
-              {box}
-            </div>
-          </div>
-        ) : (
-          <div>
-            {label({
-              text: messages.previewDuration,
-              requirement: FieldRequirement.Required,
-            })}
-            {box}
-          </div>
-        )}
-        {draft.storyPointsRequirement !== FieldRequirement.Hidden && (
+        {rangeDefaultTimeInputView}
+        {isNotHiddenStoryPointsRequirement && (
           <div>
             {label({ text: 'SP', requirement: draft.storyPointsRequirement })}
             <div className="flex flex-wrap gap-1">
-              {draft.storyPointsRequirement === FieldRequirement.Optional && (
+              {isOptionalStoryPointsRequirement && (
                 <span
                   className={cn(
                     'rounded border px-1.5 py-0.5 text-xs',
-                    draft.defaultStoryPoints === null
-                      ? 'border-[var(--selected)] bg-[var(--selected)] text-[var(--on-selected)]'
-                      : 'border-line text-ink-soft',
+                    defaultStoryPointsClasses,
                   )}
                 >
                   {messages.noSpOption}
                 </span>
               )}
-              {scale.map((points) => (
-                <span
-                  key={points}
-                  className={cn(
-                    'rounded border px-1.5 py-0.5 text-xs',
-                    points === draft.defaultStoryPoints
-                      ? 'border-[var(--selected)] bg-[var(--selected)] text-[var(--on-selected)]'
-                      : 'border-line text-ink-soft',
-                  )}
-                >
-                  {points}
-                </span>
-              ))}
+              {scale.map((points) => {
+                const isDefaultPoints = points === draft.defaultStoryPoints
+
+                const pointsClasses = isDefaultPoints
+                  ? 'border-[var(--selected)] bg-[var(--selected)] text-[var(--on-selected)]'
+                  : 'border-line text-ink-soft'
+
+                return (
+                  <span
+                    key={points}
+                    className={cn(
+                      'rounded border px-1.5 py-0.5 text-xs',
+                      pointsClasses,
+                    )}
+                  >
+                    {points}
+                  </span>
+                )
+              })}
             </div>
           </div>
         )}
-        {draft.descriptionRequirement !== FieldRequirement.Hidden && (
+        {isNotHiddenDescriptionRequirement && (
           <div>
             {label({
               text: messages.previewDescription,

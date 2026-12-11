@@ -32,46 +32,54 @@ export function QuickTemplates({
           {messages.templates.title}
         </h2>
         <ul className="flex flex-wrap gap-2">
-          {viewModel.templates.map((template) => (
-            <li key={template.id}>
-              <button
-                type="button"
-                disabled={viewModel.busy}
-                onClick={() => viewModel.use(template)}
-                aria-haspopup={template.askProject ? 'dialog' : undefined}
-                aria-keyshortcuts={
-                  template.hotkey ? `Alt+${template.hotkey}` : undefined
-                }
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-surface pr-2 pl-3.5 text-sm font-medium hover:border-ink/40 disabled:opacity-60"
-              >
-                <span
-                  aria-hidden
-                  className="size-2.5 rounded-full"
-                  style={{
-                    background: viewModel.typeOf(template.taskTypeId)?.color,
-                  }}
-                />
-                {template.label}
-                {template.askProject && (
-                  <span className="sr-only">
-                    ({messages.templates.anyProject})
+          {viewModel.templates.map((template) => {
+            const buttonAriaHaspopup = template.askProject
+              ? 'dialog'
+              : undefined
+            const buttonAriaKeyshortcuts = template.hotkey
+              ? `Alt+${template.hotkey}`
+              : undefined
+            const defaultDurationMinutesText = template.defaultDurationMinutes
+              ? format.minutes(template.defaultDurationMinutes)
+              : viewModel.isToday
+                ? messages.form.timeModes.timer
+                : messages.templates.duration
+
+            return (
+              <li key={template.id}>
+                <button
+                  type="button"
+                  disabled={viewModel.busy}
+                  onClick={() => viewModel.use(template)}
+                  aria-haspopup={buttonAriaHaspopup}
+                  aria-keyshortcuts={buttonAriaKeyshortcuts}
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-surface pr-2 pl-3.5 text-sm font-medium hover:border-ink/40 disabled:opacity-60"
+                >
+                  <span
+                    aria-hidden
+                    className="size-2.5 rounded-full"
+                    style={{
+                      background: viewModel.typeOf(template.taskTypeId)?.color,
+                    }}
+                  />
+                  {template.label}
+                  {template.askProject && (
+                    <span className="sr-only">
+                      ({messages.templates.anyProject})
+                    </span>
+                  )}
+                  <span className="text-ink-soft">
+                    {defaultDurationMinutesText}
                   </span>
-                )}
-                <span className="text-ink-soft">
-                  {template.defaultDurationMinutes
-                    ? format.minutes(template.defaultDurationMinutes)
-                    : viewModel.isToday
-                      ? messages.form.timeModes.timer
-                      : messages.templates.duration}
-                </span>
-                {template.hotkey && (
-                  <kbd className="rounded-md border border-b-2 border-line px-1.5 py-0.5 font-sans text-xs text-ink-soft">
-                    Alt+{template.hotkey}
-                  </kbd>
-                )}
-              </button>
-            </li>
-          ))}
+                  {template.hotkey && (
+                    <kbd className="rounded-md border border-b-2 border-line px-1.5 py-0.5 font-sans text-xs text-ink-soft">
+                      Alt+{template.hotkey}
+                    </kbd>
+                  )}
+                </button>
+              </li>
+            )
+          })}
         </ul>
         {viewModel.picking && (
           <UseTemplateDialog

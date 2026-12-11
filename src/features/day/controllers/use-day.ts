@@ -42,7 +42,9 @@ export function useDayViewModel({ date }: DayViewModelProps) {
   const typeOf = (id: string | null) => types.find((type) => type.id === id)
 
   const previous = addDays({ value: date, days: -1 })
-  const next = date < today ? addDays({ value: date, days: 1 }) : null
+  const isPastDay = date < today
+
+  const next = isPastDay ? addDays({ value: date, days: 1 }) : null
   const target = settings?.workdayTargetMinutes ?? 0
   const empty = list.length === 0
   const colorOf = (id: string | null) => typeOf(id)?.color ?? 'var(--wt-custom)'
@@ -59,12 +61,14 @@ export function useDayViewModel({ date }: DayViewModelProps) {
       return
     }
 
+    const optionalLink = row.link ? { link: row.link } : {}
+
     void navigate({
       to: '/app/task',
       search: {
         type: row.taskTypeId,
         title: row.title,
-        ...(row.link ? { link: row.link } : {}),
+        ...optionalLink,
       },
     })
   }

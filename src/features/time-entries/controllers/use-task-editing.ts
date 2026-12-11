@@ -62,16 +62,22 @@ export function useSaveExtension({ entryId, onSaved }: SaveExtensionOptions) {
     callback: (input: TimeEntryInput) => entriesApi.update(entryId, input),
     options: {
       invalidate: [entryKeys.all],
-      success: (saved) =>
-        saved.extensionMinutes === null
+      success: (saved) => {
+        const extensionMinutes = saved.extensionMinutes
+        const noExtensionMinutes = extensionMinutes === null
+
+        const successMessage = noExtensionMinutes
           ? messages.extension.removed
           : fmt({
               template: messages.extension.saved,
               variables: {
-                time: format.minutes(saved.extensionMinutes),
+                time: format.minutes(extensionMinutes),
                 name: saved.title,
               },
-            }),
+            })
+
+        return successMessage
+      },
       onSuccess: onSaved,
     },
   })

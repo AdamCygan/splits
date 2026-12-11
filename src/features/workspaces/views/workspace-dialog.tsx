@@ -39,19 +39,27 @@ export function WorkspaceDialog({ workspace, onClose }: WorkspaceDialogProps) {
     form.submit()
   }
 
+  const dialogContentTitle = workspace
+    ? fmt({
+        template: messages.dialog.editTitle,
+        variables: { name: workspace.name },
+      })
+    : messages.dialog.addTitle
+  const dialogContentDescription = form.isNew
+    ? messages.settings.lead
+    : undefined
+  const pendingText = form.pending
+    ? app.actions.saving
+    : form.isNew
+      ? messages.dialog.create
+      : app.actions.save
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         size="md"
-        title={
-          workspace
-            ? fmt({
-                template: messages.dialog.editTitle,
-                variables: { name: workspace.name },
-              })
-            : messages.dialog.addTitle
-        }
-        description={form.isNew ? messages.settings.lead : undefined}
+        title={dialogContentTitle}
+        description={dialogContentDescription}
         closeLabel={app.actions.close}
         footer={
           <>
@@ -64,11 +72,7 @@ export function WorkspaceDialog({ workspace, onClose }: WorkspaceDialogProps) {
               disabled={form.pending}
               aria-busy={form.pending}
             >
-              {form.pending
-                ? app.actions.saving
-                : form.isNew
-                  ? messages.dialog.create
-                  : app.actions.save}
+              {pendingText}
             </Button>
           </>
         }
@@ -156,6 +160,8 @@ export function CopyDialog({ target, onClose }: CopyDialogProps) {
     form.submit()
   }
 
+  const notCanSubmitOrHasPending = !form.canSubmit || form.pending
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
@@ -174,7 +180,7 @@ export function CopyDialog({ target, onClose }: CopyDialogProps) {
             <Button
               type="submit"
               form="workspace-copy-form"
-              disabled={!form.canSubmit || form.pending}
+              disabled={notCanSubmitOrHasPending}
               aria-busy={form.pending}
             >
               {messages.settings.copyButton}
