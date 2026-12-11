@@ -4,6 +4,7 @@ import { failureOf } from '#/lib/api-client'
 import type { ApiFailure } from '#/lib/api-client'
 import { useErrorText } from '#/lib/use-error-text'
 import { ErrorCode } from '#/shared/domain/error-code'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 interface IsHandledElsewhereProps {
   failure: ApiFailure
@@ -21,7 +22,7 @@ const hasFieldErrors: FailureCheck = ({ failure }) =>
  */
 const handledElsewhere: Partial<Record<ErrorCode, FailureCheck>> = {
   [ErrorCode.Unauthorized]: ({ failure }) =>
-    failure.reason === 'auth.no_session',
+    failure.reason === ErrorReason.AuthNoSession,
   [ErrorCode.Validation]: hasFieldErrors,
   [ErrorCode.Conflict]: hasFieldErrors,
 }

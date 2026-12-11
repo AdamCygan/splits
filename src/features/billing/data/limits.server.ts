@@ -2,19 +2,13 @@ import { hasProAccess } from '#/features/billing/domain/plans'
 import { currentUser } from '#/features/account/data/repository.server'
 import { ApiError } from '#/server/http/errors'
 import { ErrorCode } from '#/shared/domain/error-code'
-
-/** Kod błędu przy przekroczeniu limitu planu Free (klucz w słowniku błędów). */
-export enum FreeLimitCode {
-  Projects = 'plan.limit_projects',
-  Templates = 'plan.limit_templates',
-  Statuses = 'plan.limit_statuses',
-}
+import type { ErrorReason } from '#/shared/domain/error-reason'
 
 export interface AssertFreeSlotProps {
   userId: string
   count: () => Promise<number>
   limit: number
-  code: FreeLimitCode
+  code: ErrorReason
 }
 
 /**

@@ -8,6 +8,7 @@ import { validateScale } from '../domain/sp-scale'
 import { scaleInput } from '../data/inputs.server'
 import { getScale, replaceScale } from '../data/repository.server'
 import { ErrorCode } from '#/shared/domain/error-code'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 export const scaleRoutes = new Hono<AppEnv>()
   .get('/', async (context) =>
@@ -17,7 +18,7 @@ export const scaleRoutes = new Hono<AppEnv>()
     const { steps } = await body({ context, schema: scaleInput })
     const hasScaleErrors = validateScale({ steps }).length > 0
     if (hasScaleErrors) {
-      throw new ApiError('scale.invalid', ErrorCode.Validation)
+      throw new ApiError(ErrorReason.ScaleInvalid, ErrorCode.Validation)
     }
 
     return context.json(

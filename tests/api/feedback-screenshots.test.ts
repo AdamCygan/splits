@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { registered, registeredAdmin } from './helpers'
 import { FeedbackKind } from '../../src/features/feedback/domain/feedback'
 import type { CodeBody } from './bodies'
+import { ErrorReason } from '../../src/shared/domain/error-reason'
 
 interface AsciiProps {
   text: string
@@ -161,7 +162,7 @@ describe('screenshots in bug reports', () => {
       Uint8Array.from(
         ascii({ text: '<html><script>alert(1)</script></html>' }),
       ),
-      'feedback.screenshot_type',
+      ErrorReason.FeedbackScreenshotType,
     ],
     [
       'an SVG with a script',
@@ -170,14 +171,14 @@ describe('screenshots in bug reports', () => {
           text: '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>',
         }),
       ),
-      'feedback.screenshot_type',
+      ErrorReason.FeedbackScreenshotType,
     ],
     [
       'an image bomb',
       png({ width: 8000, height: 8000 }),
-      'feedback.screenshot_dimensions',
+      ErrorReason.FeedbackScreenshotDimensions,
     ],
-    ['an empty file', new Uint8Array(), 'feedback.screenshot_size'],
+    ['an empty file', new Uint8Array(), ErrorReason.FeedbackScreenshotSize],
   ])('Should refuse %s', async (_name, bytes, reason) => {
     const { apiClient, reportId } = await reported()
     const refused = await apiClient.post<CodeBody>(
@@ -207,6 +208,6 @@ describe('screenshots in bug reports', () => {
     )
 
     expect(fourth.status).toBe(409)
-    expect(fourth.body.code).toBe('feedback.screenshot_limit')
+    expect(fourth.body.code).toBe(ErrorReason.FeedbackScreenshotLimit)
   })
 })

@@ -3,6 +3,7 @@ import { outbox } from '#/server/email'
 import { serverEnv } from '#/server/env'
 import { client, registered, registeredAdmin } from './helpers'
 import { PlanCode } from '../../src/features/auth/data/dto'
+import { AdminActionKind } from '../../src/features/admin/domain/admin'
 import {
   FeedbackStatus,
   FeedbackKind,
@@ -160,7 +161,10 @@ describe('feedback inbox (admin)', () => {
     )
 
     expect(log.body.items.map((item) => item.action)).toEqual(
-      expect.arrayContaining(['feedback.updated', 'feedback.replied']),
+      expect.arrayContaining([
+        AdminActionKind.FeedbackUpdated,
+        AdminActionKind.FeedbackReplied,
+      ]),
     )
   })
 

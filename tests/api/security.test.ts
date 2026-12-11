@@ -18,6 +18,7 @@ import type {
   RecoveryCodes,
   SecurityStatus,
 } from '../../src/features/account/data/dto'
+import { ErrorReason } from '../../src/shared/domain/error-reason'
 
 interface KindBody {
   kind: string
@@ -324,7 +325,7 @@ describe('deleting the account', () => {
 
     expect([response.status, response.body.code]).toEqual([
       400,
-      'auth.invalid_delete_code',
+      ErrorReason.AuthInvalidDeleteCode,
     ])
     expect((await apiClient.get('/account')).status).toBe(200)
   })

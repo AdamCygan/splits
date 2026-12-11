@@ -7,6 +7,7 @@ import { getLocale } from '#/i18n/locale'
 import { authMessages } from '#/i18n/messages/auth'
 import { errorMessages } from '#/i18n/messages/errors'
 import { seo } from '#/lib/seo'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 /** Błąd logowania przekazany w adresie po powrocie z Google. */
 export enum LoginError {
@@ -85,7 +86,7 @@ function LoginPage() {
   const isGoogle = error === LoginError.Google
 
   const disabledText = isDisabled
-    ? errors['auth.account_disabled']
+    ? errors[ErrorReason.AuthAccountDisabled]
     : isGoogle
       ? messages.googleError
       : messages.googleUnavailable

@@ -5,6 +5,7 @@ import { client, registered } from './helpers'
 import { ErrorCode } from '#/shared/domain/error-code'
 import { HttpMethod } from '../../src/lib/api-client'
 import type { TaskTypeBody } from './bodies'
+import { ErrorReason } from '../../src/shared/domain/error-reason'
 
 interface Problem {
   code: string
@@ -62,7 +63,7 @@ describe('API hardening', () => {
     })
 
     expect(response.status).toBe(413)
-    expect(response.body.code).toBe('validation.too_large')
+    expect(response.body.code).toBe(ErrorReason.ValidationTooLarge)
   })
 
   it('Should stop reading a streamed body without Content-Length at the limit', async () => {
@@ -81,7 +82,7 @@ describe('API hardening', () => {
     } as RequestInit)
 
     await expect(readBody({ request })).rejects.toMatchObject({
-      reason: 'validation.too_large',
+      reason: ErrorReason.ValidationTooLarge,
       code: ErrorCode.PayloadTooLarge,
       status: 413,
     })

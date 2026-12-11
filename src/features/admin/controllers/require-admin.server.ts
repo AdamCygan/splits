@@ -5,6 +5,7 @@ import { ApiError, notFound } from '#/server/http/errors'
 import { findUser } from '../data/shared.server'
 import { ErrorCode } from '#/shared/domain/error-code'
 import { isAdmin } from '#/shared/domain/roles'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 /**
  * Dostęp tylko dla roli „admin”, sprawdzanej w bazie przy każdym żądaniu (odebranie roli
@@ -34,7 +35,7 @@ export const requireAdmin: MiddlewareHandler<AppEnv> = async (
   const isMissingRequiredTwoFactor =
     serverEnv.adminRequire2fa && !user.totpEnabledAt
   if (isMissingRequiredTwoFactor) {
-    throw new ApiError('admin.two_factor_required', ErrorCode.Forbidden)
+    throw new ApiError(ErrorReason.AdminTwoFactorRequired, ErrorCode.Forbidden)
   }
 
   context.set('admin', user)

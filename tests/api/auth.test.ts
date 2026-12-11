@@ -6,6 +6,7 @@ import { refreshTokens } from '#/server/db/schema'
 import { client, inSequence, numbered, registered, sample } from './helpers'
 import { Locale } from '../../src/i18n/config'
 import type { IdBody, CodeBody, TitleBody } from './bodies'
+import { ErrorReason } from '../../src/shared/domain/error-reason'
 
 interface SessionRow {
   current: boolean
@@ -192,7 +193,7 @@ describe('auth', () => {
     const response = await apiClient.get<CodeBody>('/task-types')
 
     expect(response.status).toBe(401)
-    expect(response.body.code).toBe('auth.no_session')
+    expect(response.body.code).toBe(ErrorReason.AuthNoSession)
   })
 
   it('Should validate sign-up input and answer in the user’s language', async () => {
@@ -204,7 +205,7 @@ describe('auth', () => {
     )
 
     expect(response.status).toBe(400)
-    expect(response.body.code).toBe('validation.invalid')
+    expect(response.body.code).toBe(ErrorReason.ValidationInvalid)
     expect(response.body.detail).toBe('Popraw zaznaczone pola.')
     expect(Object.keys(response.body.errors)).toEqual(['username'])
   })
@@ -246,7 +247,7 @@ describe('auth', () => {
       password: 'brand new pass 8',
     })
 
-    expect(reused.body.code).toBe('auth.reset_invalid')
+    expect(reused.body.code).toBe(ErrorReason.AuthResetInvalid)
 
     // Stare sesje wygasły, nowe hasło działa.
     expect((await apiClient.post('/auth/refresh')).status).toBe(401)

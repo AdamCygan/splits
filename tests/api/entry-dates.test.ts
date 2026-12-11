@@ -7,6 +7,7 @@ import { users } from '#/server/db/schema'
 import { registered } from './helpers'
 import { PlanCode } from '../../src/features/auth/data/dto'
 import type { IdBody, WorkDateBody, TitleBody, ProblemBody } from './bodies'
+import { ErrorReason } from '../../src/shared/domain/error-reason'
 
 async function account() {
   const registeredAccount = await registered()
@@ -91,7 +92,7 @@ describe('entry dates', () => {
     )
 
     expect(blocked.status).toBe(403)
-    expect(blocked.body.code).toBe('plan.limit_history')
+    expect(blocked.body.code).toBe(ErrorReason.PlanLimitHistory)
 
     await database
       .update(users)

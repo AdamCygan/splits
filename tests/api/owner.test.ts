@@ -8,6 +8,7 @@ import { Role, isAdmin, withRole } from '../../src/shared/domain/roles'
 import { Locale } from '../../src/i18n/config'
 import { PlanCode } from '../../src/features/auth/data/dto'
 import type { WorkDateBody, CodeBody } from './bodies'
+import { ErrorReason } from '../../src/shared/domain/error-reason'
 
 interface TypeRecordBody extends Record<string, unknown> {
   id: string
@@ -201,7 +202,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
     })
 
     expect(checkout.status).toBe(409)
-    expect(checkout.body.code).toBe('billing.already_subscribed')
+    expect(checkout.body.code).toBe(ErrorReason.BillingAlreadySubscribed)
   })
 
   it('Should not be demoted, blocked or deleted by another admin', async () => {
@@ -237,14 +238,14 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
     expect(
       refused.map((response) => [response.status, response.body.code]),
     ).toEqual([
-      [400, 'admin.owner'],
-      [400, 'admin.owner'],
+      [400, ErrorReason.AdminOwner],
+      [400, ErrorReason.AdminOwner],
     ])
     const deleted = await other.apiClient.del<CodeBody>(
       `/admin/users/${boss.id}`,
     )
 
-    expect(deleted.body.code).toBe('admin.owner')
+    expect(deleted.body.code).toBe(ErrorReason.AdminOwner)
 
     // Zmiana planu właściciela jest dozwolona (np. testy płatności).
     expect(

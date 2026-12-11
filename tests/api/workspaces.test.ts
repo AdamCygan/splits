@@ -8,6 +8,7 @@ import { TimeInputMode } from '../../src/features/settings/data/dto'
 import { FieldRequirement } from '../../src/features/task-types/domain/work-types'
 import type { CodeBody } from './bodies'
 import type { Named } from '../../src/shared/domain/named'
+import { ErrorReason } from '../../src/shared/domain/error-reason'
 
 interface StartStopBody {
   started: Entry
@@ -183,7 +184,7 @@ describe('workspaces', () => {
     })
 
     expect(extra.status).toBe(403)
-    expect(extra.body.code).toBe('plan.limit_workspaces')
+    expect(extra.body.code).toBe(ErrorReason.PlanLimitWorkspaces)
 
     const { apiClient: pro } = await registered({
       locale: Locale.En,
@@ -482,7 +483,7 @@ describe('workspaces', () => {
     const last = await apiClient.del<CodeBody>(`/workspaces/${first.id}`)
 
     expect(last.status).toBe(409)
-    expect(last.body.code).toBe('workspace.last')
+    expect(last.body.code).toBe(ErrorReason.WorkspaceLast)
   })
 
   it('Should rename, reorder and remember preferences', async () => {

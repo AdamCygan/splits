@@ -1,189 +1,210 @@
 import type { Dictionary } from '../context'
+import { ErrorReason } from '#/shared/domain/error-reason'
+
+/** Tekst dla każdego powodu błędu. */
+export type ErrorMessages = Record<ErrorReason, string>
 
 /** Komunikaty dla szczegółowych kodów błędów (ErrorReason, ApiFailure.reason). */
-const english = {
-  'network.unreachable':
+const english: ErrorMessages = {
+  [ErrorReason.NetworkUnreachable]:
     'Can’t reach the server. Check your connection and try again.',
-  'auth.invalid_credentials': 'That username or password isn’t right.',
-  'auth.username_taken': 'This username is already taken.',
-  'auth.email_taken': 'An account with this email already exists.',
-  'auth.no_session': 'Your session has ended. Log in again.',
-  'auth.wrong_password': 'Your current password isn’t right.',
-  'auth.too_many_attempts':
+  [ErrorReason.AuthInvalidCredentials]:
+    'That username or password isn’t right.',
+  [ErrorReason.AuthUsernameTaken]: 'This username is already taken.',
+  [ErrorReason.AuthEmailTaken]: 'An account with this email already exists.',
+  [ErrorReason.AuthNoSession]: 'Your session has ended. Log in again.',
+  [ErrorReason.AuthWrongPassword]: 'Your current password isn’t right.',
+  [ErrorReason.AuthTooManyAttempts]:
     'Too many attempts. Wait a few minutes and try again.',
-  'auth.reset_invalid':
+  [ErrorReason.AuthResetInvalid]:
     'This reset link has expired or was already used. Ask for a new one.',
-  'auth.invalid_code':
+  [ErrorReason.AuthInvalidCode]:
     'That code isn’t right. Use the current code from your app or a backup code.',
-  'auth.mfa_expired': 'This sign-in took too long. Log in again.',
-  'auth.email_link_invalid':
+  [ErrorReason.AuthMfaExpired]: 'This sign-in took too long. Log in again.',
+  [ErrorReason.AuthEmailLinkInvalid]:
     'This link has expired or was already used. Ask for a new one in Settings.',
-  'auth.email_same': 'That’s already your email address.',
-  'auth.email_unverified':
+  [ErrorReason.AuthEmailSame]: 'That’s already your email address.',
+  [ErrorReason.AuthEmailUnverified]:
     'Confirm your email address first. We’ve sent you a link.',
-  'auth.already_verified': 'Your email address is already confirmed.',
-  'auth.invalid_delete_code':
+  [ErrorReason.AuthAlreadyVerified]: 'Your email address is already confirmed.',
+  [ErrorReason.AuthInvalidDeleteCode]:
     'That code isn’t right or has expired. Send a new one and try again.',
-  'admin.two_factor_required':
+  [ErrorReason.AdminTwoFactorRequired]:
     'The admin panel needs two-step login. Turn it on for your account first.',
-  'admin.confirm_email': 'Type the account’s email address exactly to confirm.',
-  'auth.google_unavailable':
+  [ErrorReason.AdminConfirmEmail]:
+    'Type the account’s email address exactly to confirm.',
+  [ErrorReason.AuthGoogleUnavailable]:
     'Signing in with Google isn’t available right now.',
-  'auth.google_failed': 'We couldn’t sign you in with Google. Try again.',
-  'auth.account_disabled':
+  [ErrorReason.AuthGoogleFailed]:
+    'We couldn’t sign you in with Google. Try again.',
+  [ErrorReason.AuthAccountDisabled]:
     'This account has been blocked. Contact support if you think it’s a mistake.',
-  'auth.forbidden': 'You don’t have access to this page.',
-  'demo.restricted':
+  [ErrorReason.AuthForbidden]: 'You don’t have access to this page.',
+  [ErrorReason.DemoRestricted]:
     'This isn’t available in the demo. Create a free account to use it.',
-  'demo.unavailable':
+  [ErrorReason.DemoUnavailable]:
     'The demo is busy right now. Try again in a few minutes or create a free account.',
-  'admin.self': 'You can’t do this to your own account.',
-  'admin.owner':
+  [ErrorReason.AdminSelf]: 'You can’t do this to your own account.',
+  [ErrorReason.AdminOwner]:
     'This is an owner account (ADMIN_EMAILS). It can’t be blocked, deleted or lose admin rights.',
-  'admin.last_admin': 'This is the last administrator. Add another one first.',
-  'billing.unavailable': 'Payments aren’t switched on yet. Try again later.',
-  'billing.already_subscribed':
+  [ErrorReason.AdminLastAdmin]:
+    'This is the last administrator. Add another one first.',
+  [ErrorReason.BillingUnavailable]:
+    'Payments aren’t switched on yet. Try again later.',
+  [ErrorReason.BillingAlreadySubscribed]:
     'You already have this plan. Manage it in Settings → Plan.',
-  'billing.failed':
+  [ErrorReason.BillingFailed]:
     'We couldn’t reach the payment provider. Try again in a moment.',
-  name_taken: 'You already have one with this name.',
-  key_taken: 'Another project already uses this key.',
-  hotkey_taken: 'Another template already uses this shortcut.',
-  'plan.limit_custom_types':
+  [ErrorReason.NameTaken]: 'You already have one with this name.',
+  [ErrorReason.KeyTaken]: 'Another project already uses this key.',
+  [ErrorReason.HotkeyTaken]: 'Another template already uses this shortcut.',
+  [ErrorReason.PlanLimitCustomTypes]:
     'The Free plan uses the built-in work types. Upgrade to Pro to add your own.',
-  'plan.limit_history':
+  [ErrorReason.PlanLimitHistory]:
     'On the Free plan you can add entries from the last 3 days. Upgrade to Pro to log older work.',
-  'plan.limit_projects':
+  [ErrorReason.PlanLimitProjects]:
     'The Free plan includes one project. Archive it or upgrade to Pro for more.',
-  'plan.limit_workspaces':
+  [ErrorReason.PlanLimitWorkspaces]:
     'The Free plan includes one workspace. Upgrade to Pro to keep separate workspaces for each job or client.',
-  'workspace.last':
+  [ErrorReason.WorkspaceLast]:
     'You need at least one workspace. Create another one before deleting this one.',
-  'plan.limit_templates':
+  [ErrorReason.PlanLimitTemplates]:
     'The Free plan includes two quick templates. Delete one or upgrade to Pro for more.',
-  'plan.limit_statuses':
+  [ErrorReason.PlanLimitStatuses]:
     'The Free plan uses the four default statuses. Upgrade to Pro to add your own.',
-  'plan.pro_feature': 'This is a Pro feature. Upgrade to turn it on.',
-  'break.running': 'A break is already running. End it first.',
-  'status.default_archive':
+  [ErrorReason.PlanProFeature]: 'This is a Pro feature. Upgrade to turn it on.',
+  [ErrorReason.BreakRunning]: 'A break is already running. End it first.',
+  [ErrorReason.StatusDefaultArchive]:
     'The default status can’t be archived. Make another status the default first.',
-  'status.system_archive': 'Built-in statuses can be renamed but not archived.',
-  'status.last_in_category': 'Keep at least one active status in each group.',
-  'type.system_archive': 'Built-in work types can be edited but not archived.',
-  'type.unknown': 'Choose an existing work type.',
-  'sprint.overlap': 'These dates overlap another sprint.',
-  'sprint.dates': 'The end date can’t be before the start date.',
-  'scale.invalid': 'Check the highlighted rows in the scale.',
-  'sprint.cadence_delete':
+  [ErrorReason.StatusSystemArchive]:
+    'Built-in statuses can be renamed but not archived.',
+  [ErrorReason.StatusLastInCategory]:
+    'Keep at least one active status in each group.',
+  [ErrorReason.TypeSystemArchive]:
+    'Built-in work types can be edited but not archived.',
+  [ErrorReason.TypeUnknown]: 'Choose an existing work type.',
+  [ErrorReason.SprintOverlap]: 'These dates overlap another sprint.',
+  [ErrorReason.SprintDates]: 'The end date can’t be before the start date.',
+  [ErrorReason.ScaleInvalid]: 'Check the highlighted rows in the scale.',
+  [ErrorReason.SprintCadenceDelete]:
     'Sprints from your schedule can’t be deleted. Edit it, or change the schedule instead.',
-  'validation.invalid': 'Check the highlighted fields.',
-  'validation.too_large': 'This is too much data to send at once.',
-  'feedback.screenshot_type': 'Attach a PNG or JPEG screenshot.',
-  'feedback.screenshot_size': 'The screenshot is too big. Keep it under 1 MB.',
-  'feedback.screenshot_dimensions':
+  [ErrorReason.ValidationInvalid]: 'Check the highlighted fields.',
+  [ErrorReason.ValidationTooLarge]: 'This is too much data to send at once.',
+  [ErrorReason.FeedbackScreenshotType]: 'Attach a PNG or JPEG screenshot.',
+  [ErrorReason.FeedbackScreenshotSize]:
+    'The screenshot is too big. Keep it under 1 MB.',
+  [ErrorReason.FeedbackScreenshotDimensions]:
     'The image is too large. Use a screenshot up to 8000 px on each side.',
-  'feedback.screenshot_limit': 'You can attach up to 3 screenshots.',
-  'feedback.screenshot_late':
+  [ErrorReason.FeedbackScreenshotLimit]: 'You can attach up to 3 screenshots.',
+  [ErrorReason.FeedbackScreenshotLate]:
     'Screenshots can be added only right after sending a report.',
-  not_found: 'This item no longer exists. Refresh the page.',
-  'server.unexpected': 'Something went wrong on our side. Try again.',
-  'response.invalid':
+  [ErrorReason.NotFound]: 'This item no longer exists. Refresh the page.',
+  [ErrorReason.ServerUnexpected]:
+    'Something went wrong on our side. Try again.',
+  [ErrorReason.ResponseInvalid]:
     'The server sent an unexpected response. Refresh the page and try again.',
 }
 
-export type ErrorMessages = Record<keyof typeof english, string>
-
 const polish: ErrorMessages = {
-  'network.unreachable':
+  [ErrorReason.NetworkUnreachable]:
     'Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.',
-  'auth.invalid_credentials': 'Nieprawidłowy login lub hasło.',
-  'auth.username_taken': 'Ten login jest już zajęty.',
-  'auth.email_taken': 'Konto z tym adresem e-mail już istnieje.',
-  'auth.no_session': 'Sesja wygasła. Zaloguj się ponownie.',
-  'auth.wrong_password': 'Obecne hasło jest nieprawidłowe.',
-  'auth.too_many_attempts':
+  [ErrorReason.AuthInvalidCredentials]: 'Nieprawidłowy login lub hasło.',
+  [ErrorReason.AuthUsernameTaken]: 'Ten login jest już zajęty.',
+  [ErrorReason.AuthEmailTaken]: 'Konto z tym adresem e-mail już istnieje.',
+  [ErrorReason.AuthNoSession]: 'Sesja wygasła. Zaloguj się ponownie.',
+  [ErrorReason.AuthWrongPassword]: 'Obecne hasło jest nieprawidłowe.',
+  [ErrorReason.AuthTooManyAttempts]:
     'Za dużo prób. Odczekaj kilka minut i spróbuj ponownie.',
-  'auth.reset_invalid': 'Ten link wygasł albo został już użyty. Poproś o nowy.',
-  'auth.invalid_code':
+  [ErrorReason.AuthResetInvalid]:
+    'Ten link wygasł albo został już użyty. Poproś o nowy.',
+  [ErrorReason.AuthInvalidCode]:
     'Ten kod jest nieprawidłowy. Wpisz aktualny kod z aplikacji albo kod zapasowy.',
-  'auth.mfa_expired': 'Logowanie trwało zbyt długo. Zaloguj się ponownie.',
-  'auth.email_link_invalid':
+  [ErrorReason.AuthMfaExpired]:
+    'Logowanie trwało zbyt długo. Zaloguj się ponownie.',
+  [ErrorReason.AuthEmailLinkInvalid]:
     'Ten link wygasł albo został już użyty. Poproś o nowy w Ustawieniach.',
-  'auth.email_same': 'To już jest Twój adres e-mail.',
-  'auth.email_unverified':
+  [ErrorReason.AuthEmailSame]: 'To już jest Twój adres e-mail.',
+  [ErrorReason.AuthEmailUnverified]:
     'Najpierw potwierdź adres e-mail. Wysłaliśmy Ci link.',
-  'auth.already_verified': 'Twój adres e-mail jest już potwierdzony.',
-  'auth.invalid_delete_code':
+  [ErrorReason.AuthAlreadyVerified]: 'Twój adres e-mail jest już potwierdzony.',
+  [ErrorReason.AuthInvalidDeleteCode]:
     'Ten kod jest nieprawidłowy albo wygasł. Wyślij nowy i spróbuj ponownie.',
-  'admin.two_factor_required':
+  [ErrorReason.AdminTwoFactorRequired]:
     'Panel admina wymaga logowania dwuetapowego. Najpierw włącz je na swoim koncie.',
-  'admin.confirm_email':
+  [ErrorReason.AdminConfirmEmail]:
     'Wpisz dokładnie adres e-mail tego konta, żeby potwierdzić.',
-  'auth.google_unavailable': 'Logowanie przez Google jest teraz niedostępne.',
-  'auth.google_failed':
+  [ErrorReason.AuthGoogleUnavailable]:
+    'Logowanie przez Google jest teraz niedostępne.',
+  [ErrorReason.AuthGoogleFailed]:
     'Nie udało się zalogować przez Google. Spróbuj ponownie.',
-  'auth.account_disabled':
+  [ErrorReason.AuthAccountDisabled]:
     'To konto zostało zablokowane. Jeśli to pomyłka, napisz do nas.',
-  'auth.forbidden': 'Nie masz dostępu do tej strony.',
-  'demo.restricted':
+  [ErrorReason.AuthForbidden]: 'Nie masz dostępu do tej strony.',
+  [ErrorReason.DemoRestricted]:
     'To nie działa w wersji demo. Załóż darmowe konto, żeby z tego korzystać.',
-  'demo.unavailable':
+  [ErrorReason.DemoUnavailable]:
     'Demo jest teraz zajęte. Spróbuj za kilka minut albo załóż darmowe konto.',
-  'admin.self': 'Nie możesz zrobić tego na własnym koncie.',
-  'admin.owner':
+  [ErrorReason.AdminSelf]: 'Nie możesz zrobić tego na własnym koncie.',
+  [ErrorReason.AdminOwner]:
     'To konto właściciela (ADMIN_EMAILS). Nie da się go zablokować, usunąć ani odebrać mu roli admina.',
-  'admin.last_admin': 'To ostatni administrator. Najpierw dodaj kolejnego.',
-  'billing.unavailable': 'Płatności nie są jeszcze włączone. Spróbuj później.',
-  'billing.already_subscribed':
+  [ErrorReason.AdminLastAdmin]:
+    'To ostatni administrator. Najpierw dodaj kolejnego.',
+  [ErrorReason.BillingUnavailable]:
+    'Płatności nie są jeszcze włączone. Spróbuj później.',
+  [ErrorReason.BillingAlreadySubscribed]:
     'Masz już ten plan. Zarządzasz nim w Ustawienia → Plan.',
-  'billing.failed':
+  [ErrorReason.BillingFailed]:
     'Nie udało się połączyć z operatorem płatności. Spróbuj za chwilę.',
-  name_taken: 'Masz już element o tej nazwie.',
-  key_taken: 'Ten klucz ma już inny projekt.',
-  hotkey_taken: 'Ten skrót ma już inny szablon.',
-  'plan.limit_custom_types':
+  [ErrorReason.NameTaken]: 'Masz już element o tej nazwie.',
+  [ErrorReason.KeyTaken]: 'Ten klucz ma już inny projekt.',
+  [ErrorReason.HotkeyTaken]: 'Ten skrót ma już inny szablon.',
+  [ErrorReason.PlanLimitCustomTypes]:
     'Plan Free korzysta z wbudowanych typów pracy. Przejdź na Pro, żeby dodać własne.',
-  'plan.limit_history':
+  [ErrorReason.PlanLimitHistory]:
     'W planie Free dodasz wpisy z ostatnich 3 dni. Przejdź na Pro, żeby wpisać starszą pracę.',
-  'plan.limit_projects':
+  [ErrorReason.PlanLimitProjects]:
     'Plan Free obejmuje jeden projekt. Zarchiwizuj go albo przejdź na Pro, żeby mieć więcej.',
-  'plan.limit_workspaces':
+  [ErrorReason.PlanLimitWorkspaces]:
     'Plan Free obejmuje jedną przestrzeń. Przejdź na Pro, żeby mieć osobne przestrzenie dla każdej pracy albo klienta.',
-  'workspace.last':
+  [ErrorReason.WorkspaceLast]:
     'Potrzebujesz co najmniej jednej przestrzeni. Najpierw utwórz inną, potem usuń tę.',
-  'plan.limit_templates':
+  [ErrorReason.PlanLimitTemplates]:
     'Plan Free obejmuje dwa szybkie szablony. Usuń jeden albo przejdź na Pro, żeby mieć więcej.',
-  'plan.limit_statuses':
+  [ErrorReason.PlanLimitStatuses]:
     'Plan Free korzysta z czterech domyślnych statusów. Przejdź na Pro, żeby dodać własne.',
-  'plan.pro_feature': 'To funkcja Pro. Przejdź na Pro, żeby ją włączyć.',
-  'break.running': 'Przerwa już trwa. Najpierw ją zakończ.',
-  'status.default_archive':
+  [ErrorReason.PlanProFeature]:
+    'To funkcja Pro. Przejdź na Pro, żeby ją włączyć.',
+  [ErrorReason.BreakRunning]: 'Przerwa już trwa. Najpierw ją zakończ.',
+  [ErrorReason.StatusDefaultArchive]:
     'Nie można zarchiwizować statusu domyślnego. Najpierw ustaw inny jako domyślny.',
-  'status.system_archive':
+  [ErrorReason.StatusSystemArchive]:
     'Wbudowane statusy można edytować, ale nie archiwizować.',
-  'status.last_in_category':
+  [ErrorReason.StatusLastInCategory]:
     'Zostaw przynajmniej jeden aktywny status w każdej grupie.',
-  'type.system_archive':
+  [ErrorReason.TypeSystemArchive]:
     'Wbudowane typy pracy można edytować, ale nie archiwizować.',
-  'type.unknown': 'Wybierz istniejący typ pracy.',
-  'sprint.overlap': 'Te daty nachodzą na inny sprint.',
-  'sprint.dates': 'Data końca nie może być wcześniejsza niż data startu.',
-  'scale.invalid': 'Popraw zaznaczone wiersze skali.',
-  'sprint.cadence_delete':
+  [ErrorReason.TypeUnknown]: 'Wybierz istniejący typ pracy.',
+  [ErrorReason.SprintOverlap]: 'Te daty nachodzą na inny sprint.',
+  [ErrorReason.SprintDates]:
+    'Data końca nie może być wcześniejsza niż data startu.',
+  [ErrorReason.ScaleInvalid]: 'Popraw zaznaczone wiersze skali.',
+  [ErrorReason.SprintCadenceDelete]:
     'Sprintów z harmonogramu nie można usunąć. Edytuj sprint albo zmień harmonogram.',
-  'validation.invalid': 'Popraw zaznaczone pola.',
-  'validation.too_large': 'Za dużo danych do wysłania naraz.',
-  'feedback.screenshot_type': 'Dołącz zrzut ekranu w formacie PNG albo JPEG.',
-  'feedback.screenshot_size': 'Zrzut jest za duży. Zmieść się w 1 MB.',
-  'feedback.screenshot_dimensions':
+  [ErrorReason.ValidationInvalid]: 'Popraw zaznaczone pola.',
+  [ErrorReason.ValidationTooLarge]: 'Za dużo danych do wysłania naraz.',
+  [ErrorReason.FeedbackScreenshotType]:
+    'Dołącz zrzut ekranu w formacie PNG albo JPEG.',
+  [ErrorReason.FeedbackScreenshotSize]:
+    'Zrzut jest za duży. Zmieść się w 1 MB.',
+  [ErrorReason.FeedbackScreenshotDimensions]:
     'Obraz jest za duży. Użyj zrzutu do 8000 px na bok.',
-  'feedback.screenshot_limit': 'Możesz dołączyć najwyżej 3 zrzuty.',
-  'feedback.screenshot_late':
+  [ErrorReason.FeedbackScreenshotLimit]: 'Możesz dołączyć najwyżej 3 zrzuty.',
+  [ErrorReason.FeedbackScreenshotLate]:
     'Zrzuty można dodać tylko zaraz po wysłaniu zgłoszenia.',
-  not_found: 'Ten element już nie istnieje. Odśwież stronę.',
-  'server.unexpected':
+  [ErrorReason.NotFound]: 'Ten element już nie istnieje. Odśwież stronę.',
+  [ErrorReason.ServerUnexpected]:
     'Coś poszło nie tak po naszej stronie. Spróbuj ponownie.',
-  'response.invalid':
+  [ErrorReason.ResponseInvalid]:
     'Serwer zwrócił nieoczekiwaną odpowiedź. Odśwież stronę i spróbuj ponownie.',
 }
 
@@ -191,9 +212,3 @@ export const errorMessages: Dictionary<ErrorMessages> = {
   en: english,
   pl: polish,
 }
-
-/** Szczegółowy kod błędu, np. 'auth.username_taken' (rodzaj błędu to osobny ErrorCode). */
-export type ErrorReason = keyof ErrorMessages
-
-export const isKnownReason = (reason: string): reason is ErrorReason =>
-  reason in english

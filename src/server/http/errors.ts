@@ -1,8 +1,8 @@
 import type { Locale } from '#/i18n/config'
 import { errorMessages } from '#/i18n/messages/errors'
-import type { ErrorReason } from '#/i18n/messages/errors'
 import { ErrorCode, httpStatusOf } from '#/shared/domain/error-code'
 import type { ErrorStatus, ServerErrorCode } from '#/shared/domain/error-code'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 interface PostgresErrorFields {
   code?: string
@@ -32,7 +32,8 @@ export class ApiError extends Error {
   }
 }
 
-export const notFound = () => new ApiError('not_found', ErrorCode.NotFound)
+export const notFound = () =>
+  new ApiError(ErrorReason.NotFound, ErrorCode.NotFound)
 export interface InvalidProps {
   field?: string
 }
@@ -40,7 +41,11 @@ export interface InvalidProps {
 export const invalid = (props: InvalidProps = {}) => {
   const { field } = props
 
-  return new ApiError('validation.invalid', ErrorCode.Validation, field)
+  return new ApiError(
+    ErrorReason.ValidationInvalid,
+    ErrorCode.Validation,
+    field,
+  )
 }
 
 export interface ConflictProps {
@@ -99,30 +104,33 @@ export function fromDatabaseError(
     const character = postgres.constraint ?? ''
     const isUsernameTaken = character.includes('username')
     if (isUsernameTaken) {
-      return conflict({ reason: 'auth.username_taken', field: 'username' })
+      return conflict({
+        reason: ErrorReason.AuthUsernameTaken,
+        field: 'username',
+      })
     }
 
     const isEmailTaken = character.includes('email')
     if (isEmailTaken) {
-      return conflict({ reason: 'auth.email_taken', field: 'email' })
+      return conflict({ reason: ErrorReason.AuthEmailTaken, field: 'email' })
     }
 
     const isHotkeyTaken = character.includes('hotkey')
     if (isHotkeyTaken) {
-      return conflict({ reason: 'hotkey_taken', field: 'hotkey' })
+      return conflict({ reason: ErrorReason.HotkeyTaken, field: 'hotkey' })
     }
 
     const isProjectKeyTaken = character === 'projects_key_key'
     if (isProjectKeyTaken) {
-      return conflict({ reason: 'key_taken', field: 'key' })
+      return conflict({ reason: ErrorReason.KeyTaken, field: 'key' })
     }
 
     const isNameTaken = character.includes('name')
     if (isNameTaken) {
-      return conflict({ reason: 'name_taken', field: 'name' })
+      return conflict({ reason: ErrorReason.NameTaken, field: 'name' })
     }
 
-    return conflict({ reason: 'validation.invalid' })
+    return conflict({ reason: ErrorReason.ValidationInvalid })
   }
 
   const isInvalidValue =

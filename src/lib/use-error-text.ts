@@ -1,24 +1,24 @@
 import { useCallback } from 'react'
 import { useMessages } from '#/i18n/context'
 import { errorMessages } from '#/i18n/messages/errors'
-import type { ErrorReason } from '#/i18n/messages/errors'
 import { ErrorCode } from '#/shared/domain/error-code'
 import type { ApiFailure } from './api-client'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 /** Komunikat dla rodzaju błędu, gdy serwer nie podał znanego powodu. */
 const fallbackReason = {
-  [ErrorCode.Validation]: 'validation.invalid',
-  [ErrorCode.Unauthorized]: 'auth.no_session',
-  [ErrorCode.Forbidden]: 'auth.forbidden',
-  [ErrorCode.NotFound]: 'not_found',
-  [ErrorCode.Conflict]: 'validation.invalid',
-  [ErrorCode.PayloadTooLarge]: 'validation.too_large',
-  [ErrorCode.RateLimited]: 'auth.too_many_attempts',
-  [ErrorCode.Server]: 'server.unexpected',
-  [ErrorCode.UpstreamFailed]: 'server.unexpected',
-  [ErrorCode.Unavailable]: 'server.unexpected',
-  [ErrorCode.Network]: 'network.unreachable',
-  [ErrorCode.InvalidResponse]: 'response.invalid',
+  [ErrorCode.Validation]: ErrorReason.ValidationInvalid,
+  [ErrorCode.Unauthorized]: ErrorReason.AuthNoSession,
+  [ErrorCode.Forbidden]: ErrorReason.AuthForbidden,
+  [ErrorCode.NotFound]: ErrorReason.NotFound,
+  [ErrorCode.Conflict]: ErrorReason.ValidationInvalid,
+  [ErrorCode.PayloadTooLarge]: ErrorReason.ValidationTooLarge,
+  [ErrorCode.RateLimited]: ErrorReason.AuthTooManyAttempts,
+  [ErrorCode.Server]: ErrorReason.ServerUnexpected,
+  [ErrorCode.UpstreamFailed]: ErrorReason.ServerUnexpected,
+  [ErrorCode.Unavailable]: ErrorReason.ServerUnexpected,
+  [ErrorCode.Network]: ErrorReason.NetworkUnreachable,
+  [ErrorCode.InvalidResponse]: ErrorReason.ResponseInvalid,
 } as const satisfies Record<ErrorCode, ErrorReason>
 
 /**

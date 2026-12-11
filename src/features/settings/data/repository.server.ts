@@ -11,6 +11,7 @@ import type { settingsInput } from './inputs.server'
 import { toSettings } from './mappers.server'
 import type { z } from 'zod'
 import { ErrorCode } from '#/shared/domain/error-code'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 export type SettingsInput = z.infer<typeof settingsInput>
 
@@ -85,7 +86,7 @@ export async function updateSettings(props: UpdateSettingsProps) {
         !hasProAccess({ user: await currentUser({ userId: scope.userId }) })
       if (needsProForReminder) {
         throw new ApiError(
-          'plan.pro_feature',
+          ErrorReason.PlanProFeature,
           ErrorCode.Forbidden,
           'dailyReminderAt',
         )

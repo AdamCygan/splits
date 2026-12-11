@@ -1,10 +1,9 @@
 import { z } from '#/lib/zod'
-import { isKnownReason } from '#/i18n/messages/errors'
-import type { ErrorReason } from '#/i18n/messages/errors'
 import { ErrorCode, errorCodeOf } from '#/shared/domain/error-code'
 import { environment } from './env'
 import { failure, success } from './result'
 import type { Result } from './result'
+import { ErrorReason, isKnownReason } from '#/shared/domain/error-reason'
 
 /**
  * Ujednolicony błąd z API. Backend zawsze zwraca Problem Details (RFC 9457);
@@ -14,7 +13,7 @@ import type { Result } from './result'
 export interface ApiFailure {
   /** Rodzaj błędu, np. ErrorCode.Unauthorized, ErrorCode.Network. */
   code: ErrorCode
-  /** Szczegółowy, znany kod z serwera (np. 'auth.username_taken'); null, gdy nieznany. */
+  /** Szczegółowy, znany kod z serwera (np. ErrorReason.AuthUsernameTaken); null, gdy nieznany. */
   reason: ErrorReason | null
   /** Tekst z serwera: zapas, gdy powód jest nieznany tej wersji aplikacji. */
   message: string
@@ -127,7 +126,7 @@ export async function apiRequest<T>(
     return failure({
       error: {
         code: ErrorCode.Network,
-        reason: 'network.unreachable',
+        reason: ErrorReason.NetworkUnreachable,
         message: '',
         fieldErrors: {},
       },
@@ -175,7 +174,7 @@ export async function apiRequest<T>(
     return failure({
       error: {
         code: ErrorCode.InvalidResponse,
-        reason: 'response.invalid',
+        reason: ErrorReason.ResponseInvalid,
         message: '',
         fieldErrors: {},
       },

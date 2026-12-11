@@ -25,6 +25,7 @@ import { serverEnv } from '#/server/env'
 import { ApiError } from '#/server/http/errors'
 import { ErrorCode } from '#/shared/domain/error-code'
 import type { IdentityInput } from '#/features/account/data/dto'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 type UserRow = typeof users.$inferSelect
 
@@ -219,14 +220,22 @@ export async function confirmIdentity(props: ConfirmIdentityProps) {
       stored: user.passwordHash,
     }))
   if (isWrongPassword) {
-    throw new ApiError('auth.wrong_password', ErrorCode.Validation, 'password')
+    throw new ApiError(
+      ErrorReason.AuthWrongPassword,
+      ErrorCode.Validation,
+      'password',
+    )
   }
 
   const isWrongSecondFactor =
     user.totpEnabledAt &&
     !(await useSecondFactor({ transaction, user, code: input.code ?? '' }))
   if (isWrongSecondFactor) {
-    throw new ApiError('auth.invalid_code', ErrorCode.Validation, 'code')
+    throw new ApiError(
+      ErrorReason.AuthInvalidCode,
+      ErrorCode.Validation,
+      'code',
+    )
   }
 }
 
@@ -308,7 +317,11 @@ export async function consumeDeletionCode(props: ConsumeDeletionCodeProps) {
     )
     .returning({ id: authTokens.id })
   if (!row) {
-    throw new ApiError('auth.invalid_delete_code', ErrorCode.Validation, 'code')
+    throw new ApiError(
+      ErrorReason.AuthInvalidDeleteCode,
+      ErrorCode.Validation,
+      'code',
+    )
   }
 }
 

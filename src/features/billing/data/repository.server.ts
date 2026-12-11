@@ -37,6 +37,7 @@ import { isAdmin } from '#/shared/domain/roles'
 import { Locale } from '#/i18n/config'
 import { BillingInterval } from '#/features/billing/domain/plans'
 import { PlanCode } from '#/features/auth/data/dto'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 /** Statusy, przy których plan działa (past_due: Stripe ponawia płatność, dajemy czas). */
 export const ACTIVE = ['active', 'trialing', 'past_due'] as const
@@ -205,7 +206,7 @@ export async function customerFor(props: CustomerForProps) {
       metadata: { userId: user.id },
     })
     .catch(() => {
-      throw new ApiError('billing.failed', ErrorCode.UpstreamFailed)
+      throw new ApiError(ErrorReason.BillingFailed, ErrorCode.UpstreamFailed)
     })
 
   await database
@@ -238,7 +239,7 @@ async function existingCustomer(props: ExistingCustomerProps) {
         return null
       }
 
-      throw new ApiError('billing.failed', ErrorCode.UpstreamFailed)
+      throw new ApiError(ErrorReason.BillingFailed, ErrorCode.UpstreamFailed)
     })
   const isUsable = customer !== null && !customer.deleted
 
@@ -272,7 +273,7 @@ export async function listInvoices(props: ListInvoicesProps) {
     .invoices.list({ customer: customerId, limit: 24 })
     .catch((error: unknown) => {
       console.error('[billing] invoices', error)
-      throw new ApiError('billing.failed', ErrorCode.UpstreamFailed)
+      throw new ApiError(ErrorReason.BillingFailed, ErrorCode.UpstreamFailed)
     })
 
   return list.data.map((invoice) => ({
@@ -471,7 +472,7 @@ export async function openCheckout(props: OpenCheckoutProps) {
   assertNotDemo({ user })
   const isBillingDisabled = !billingEnabled()
   if (isBillingDisabled) {
-    throw new ApiError('billing.unavailable', ErrorCode.Unavailable)
+    throw new ApiError(ErrorReason.BillingUnavailable, ErrorCode.Unavailable)
   }
 
   // Administrator ma Pro bez opłat, a Lifetime na zawsze: kupowanie nie ma sensu.
@@ -480,7 +481,7 @@ export async function openCheckout(props: OpenCheckoutProps) {
     user.plan === plan ||
     isAdmin({ roles: user.roles })
   if (alreadyHasPlan) {
-    throw new ApiError('billing.already_subscribed', ErrorCode.Conflict)
+    throw new ApiError(ErrorReason.BillingAlreadySubscribed, ErrorCode.Conflict)
   }
 
   const subscription = await latestSubscription({ userId: user.id })
@@ -489,7 +490,7 @@ export async function openCheckout(props: OpenCheckoutProps) {
     isActive({ status: subscription.status }) &&
     subscription.plan === plan
   if (isAlreadySubscribed) {
-    throw new ApiError('billing.already_subscribed', ErrorCode.Conflict)
+    throw new ApiError(ErrorReason.BillingAlreadySubscribed, ErrorCode.Conflict)
   }
 
   const [settings] = await database
@@ -522,10 +523,10 @@ export async function openCheckout(props: OpenCheckoutProps) {
     })
     .catch((error: unknown) => {
       console.error('[billing] checkout', error)
-      throw new ApiError('billing.failed', ErrorCode.UpstreamFailed)
+      throw new ApiError(ErrorReason.BillingFailed, ErrorCode.UpstreamFailed)
     })
   if (!session.url) {
-    throw new ApiError('billing.failed', ErrorCode.UpstreamFailed)
+    throw new ApiError(ErrorReason.BillingFailed, ErrorCode.UpstreamFailed)
   }
 
   return { url: session.url }
@@ -546,11 +547,11 @@ export async function syncCheckout(props: SyncCheckoutProps) {
   const session = await stripe()
     .checkout.sessions.retrieve(sessionId)
     .catch(() => {
-      throw new ApiError('billing.failed', ErrorCode.UpstreamFailed)
+      throw new ApiError(ErrorReason.BillingFailed, ErrorCode.UpstreamFailed)
     })
   const isForeignSession = session.client_reference_id !== userId
   if (isForeignSession) {
-    throw new ApiError('not_found', ErrorCode.NotFound)
+    throw new ApiError(ErrorReason.NotFound, ErrorCode.NotFound)
   }
 
   const sessionSubscription = session.subscription
@@ -585,7 +586,7 @@ export async function openPortal(props: OpenPortalProps) {
   assertNotDemo({ user })
 
   if (!user.stripeCustomerId) {
-    throw new ApiError('not_found', ErrorCode.NotFound)
+    throw new ApiError(ErrorReason.NotFound, ErrorCode.NotFound)
   }
 
   const session = await stripe()
@@ -594,7 +595,7 @@ export async function openPortal(props: OpenPortalProps) {
       return_url: `${serverEnv.appUrl}/app/settings/plan`,
     })
     .catch(() => {
-      throw new ApiError('billing.failed', ErrorCode.UpstreamFailed)
+      throw new ApiError(ErrorReason.BillingFailed, ErrorCode.UpstreamFailed)
     })
 
   return { url: session.url }

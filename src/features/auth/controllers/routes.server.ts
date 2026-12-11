@@ -47,6 +47,7 @@ import { jwtVerify } from 'jose'
 import { createHash } from 'node:crypto'
 import { ErrorCode } from '#/shared/domain/error-code'
 import { HttpMethod } from '#/lib/api-client'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 interface GoogleTokenResponse {
   id_token?: string
@@ -148,7 +149,7 @@ export const authRoutes = new Hono<AppEnv>()
   .post('/refresh', async (context) => {
     const token = getCookie(context, REFRESH_COOKIE)
     if (!token) {
-      throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
+      throw new ApiError(ErrorReason.AuthNoSession, ErrorCode.Unauthorized)
     }
 
     const opened = await refreshSession({
@@ -157,7 +158,7 @@ export const authRoutes = new Hono<AppEnv>()
     })
     if (!opened) {
       clearSessionCookies({ context })
-      throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
+      throw new ApiError(ErrorReason.AuthNoSession, ErrorCode.Unauthorized)
     }
 
     return context.json(respondWithSession({ context, opened }))

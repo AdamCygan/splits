@@ -79,6 +79,7 @@ import type { z } from 'zod'
 import { ErrorCode } from '#/shared/domain/error-code'
 import { Role, isAdmin, withRole } from '#/shared/domain/roles'
 import { PlanCode } from '#/features/auth/data/dto'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 export const MAX_FAILED_LOGINS = 10
 
@@ -233,7 +234,7 @@ export async function assertAvailable(props: AssertAvailableProps) {
     .from(users)
     .where(eq(sql`lower(${users.username})`, lower({ value: username })))
   if (byName) {
-    throw conflict({ reason: 'auth.username_taken', field: 'username' })
+    throw conflict({ reason: ErrorReason.AuthUsernameTaken, field: 'username' })
   }
 
   const [byEmail] = await transaction
@@ -241,7 +242,7 @@ export async function assertAvailable(props: AssertAvailableProps) {
     .from(users)
     .where(eq(sql`lower(${users.email})`, lower({ value: email })))
   if (byEmail) {
-    throw conflict({ reason: 'auth.email_taken', field: 'email' })
+    throw conflict({ reason: ErrorReason.AuthEmailTaken, field: 'email' })
   }
 }
 
@@ -565,7 +566,7 @@ export async function createDemoAccount(props: CreateDemoAccountProps) {
     await runMaintenance()
     const isStillFull = !(await hasFreeSlot())
     if (isStillFull) {
-      throw new ApiError('demo.unavailable', ErrorCode.Unavailable)
+      throw new ApiError(ErrorReason.DemoUnavailable, ErrorCode.Unavailable)
     }
   }
 
@@ -606,13 +607,16 @@ export async function loginWithPassword(props: LoginWithPasswordProps) {
   })
   if (!user?.passwordHash) {
     await burnPasswordCheck({ password: input.password })
-    throw new ApiError('auth.invalid_credentials', ErrorCode.Unauthorized)
+    throw new ApiError(
+      ErrorReason.AuthInvalidCredentials,
+      ErrorCode.Unauthorized,
+    )
   }
 
   const isLockedOut =
     user.lockoutUntil && user.lockoutUntil.getTime() > Date.now()
   if (isLockedOut) {
-    throw new ApiError('auth.too_many_attempts', ErrorCode.RateLimited)
+    throw new ApiError(ErrorReason.AuthTooManyAttempts, ErrorCode.RateLimited)
   }
 
   const isWrongPassword = !(await verifyPassword({
@@ -632,14 +636,17 @@ export async function loginWithPassword(props: LoginWithPasswordProps) {
       : { failedLoginCount: failed }
 
     await database.update(users).set(lockoutChange).where(eq(users.id, user.id))
-    throw new ApiError('auth.invalid_credentials', ErrorCode.Unauthorized)
+    throw new ApiError(
+      ErrorReason.AuthInvalidCredentials,
+      ErrorCode.Unauthorized,
+    )
   }
 
   resetRateLimit({ key: `login:${lower({ value: input.login })}` })
 
   // Dopiero po poprawnym haśle: odpowiedź nie zdradza obcym, że konto istnieje i jest zablokowane.
   if (user.disabledAt) {
-    throw new ApiError('auth.account_disabled', ErrorCode.Forbidden)
+    throw new ApiError(ErrorReason.AuthAccountDisabled, ErrorCode.Forbidden)
   }
 
   // 2FA: hasło się zgadza, ale sesja dopiero po kodzie z aplikacji (bilet ważny 5 min).
@@ -685,7 +692,7 @@ export async function loginWithSecondFactor(props: LoginWithSecondFactorProps) {
 
   const userId = await verifyMfaToken({ token: input.mfaToken })
   if (!userId) {
-    throw new ApiError('auth.mfa_expired', ErrorCode.Unauthorized)
+    throw new ApiError(ErrorReason.AuthMfaExpired, ErrorCode.Unauthorized)
   }
 
   rateLimit({ key: `mfa:${userId}`, max: 8, windowMs: 15 * 60_000 })
@@ -695,11 +702,11 @@ export async function loginWithSecondFactor(props: LoginWithSecondFactorProps) {
       .from(users)
       .where(eq(users.id, userId))
     if (!user?.totpEnabledAt) {
-      throw new ApiError('auth.mfa_expired', ErrorCode.Unauthorized)
+      throw new ApiError(ErrorReason.AuthMfaExpired, ErrorCode.Unauthorized)
     }
 
     if (user.disabledAt) {
-      throw new ApiError('auth.account_disabled', ErrorCode.Forbidden)
+      throw new ApiError(ErrorReason.AuthAccountDisabled, ErrorCode.Forbidden)
     }
 
     const isWrongSecondFactor = !(await useSecondFactor({
@@ -708,7 +715,11 @@ export async function loginWithSecondFactor(props: LoginWithSecondFactorProps) {
       code: input.code,
     }))
     if (isWrongSecondFactor) {
-      throw new ApiError('auth.invalid_code', ErrorCode.Validation, 'code')
+      throw new ApiError(
+        ErrorReason.AuthInvalidCode,
+        ErrorCode.Validation,
+        'code',
+      )
     }
 
     const [fresh] = await transaction
@@ -784,7 +795,7 @@ export async function confirmEmail(props: ConfirmEmailProps) {
         ),
       )
     if (taken) {
-      throw conflict({ reason: 'auth.email_taken', field: 'email' })
+      throw conflict({ reason: ErrorReason.AuthEmailTaken, field: 'email' })
     }
 
     await transaction
@@ -795,7 +806,11 @@ export async function confirmEmail(props: ConfirmEmailProps) {
     return { kind: 'changed' as const, user, oldEmail: user.email }
   })
   if (!result) {
-    throw new ApiError('auth.email_link_invalid', ErrorCode.Validation, 'token')
+    throw new ApiError(
+      ErrorReason.AuthEmailLinkInvalid,
+      ErrorCode.Validation,
+      'token',
+    )
   }
 
   if (result.oldEmail) {
@@ -900,7 +915,11 @@ export async function resetPassword(props: ResetPasswordProps) {
     return owner ?? true
   })
   if (!done) {
-    throw new ApiError('auth.reset_invalid', ErrorCode.Validation, 'token')
+    throw new ApiError(
+      ErrorReason.AuthResetInvalid,
+      ErrorCode.Validation,
+      'token',
+    )
   }
 
   const hasUserToNotify = typeof done === 'object'

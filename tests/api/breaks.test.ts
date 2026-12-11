@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addDays, todayIn } from '../../src/shared/domain/dates'
 import { registered } from './helpers'
 import type { IdKindBody, CodeBody } from './bodies'
+import { ErrorReason } from '../../src/shared/domain/error-reason'
 
 interface StartedBody {
   started: Entry
@@ -89,7 +90,7 @@ describe('breaks', () => {
     const twice = await apiClient.post<CodeBody>('/breaks/start')
 
     expect(twice.status).toBe(409)
-    expect(twice.body.code).toBe('break.running')
+    expect(twice.body.code).toBe(ErrorReason.BreakRunning)
 
     const ended = await apiClient.post<BreakResumedBody>(
       `/breaks/${started.body.break.id}/end`,

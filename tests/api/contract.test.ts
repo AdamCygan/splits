@@ -14,6 +14,7 @@ import {
   WorkKind,
   FieldRequirement,
 } from '../../src/features/task-types/domain/work-types'
+import { ErrorReason } from '../../src/shared/domain/error-reason'
 
 interface CookieJarEntry {
   value: string
@@ -86,20 +87,20 @@ async function value<T>(props: ValueProps<T>): Promise<T> {
   return result.value
 }
 
-interface ErrorReason {
+interface FailureWithReason {
   reason: string | null
 }
 
 interface ErrorReasonResult {
   ok: boolean
-  error?: ErrorReason
+  error?: FailureWithReason
 }
 
 interface ErrorCodeProps {
   promise: Promise<ErrorReasonResult>
 }
 
-/** Szczegółowy powód błędu (ApiFailure.reason), np. 'auth.username_taken'. */
+/** Szczegółowy powód błędu (ApiFailure.reason), np. ErrorReason.AuthUsernameTaken. */
 async function errorCode(props: ErrorCodeProps) {
   const { promise } = props
 
@@ -237,7 +238,7 @@ describe('API contract (frontend adapter against the real server)', () => {
           locale: Locale.En,
         }),
       }),
-    ).toBe('auth.username_taken')
+    ).toBe(ErrorReason.AuthUsernameTaken)
     expect(
       await errorCode({
         promise: data.auth.login({
@@ -245,7 +246,7 @@ describe('API contract (frontend adapter against the real server)', () => {
           password: 'nope',
         }),
       }),
-    ).toBe('auth.invalid_credentials')
+    ).toBe(ErrorReason.AuthInvalidCredentials)
     const session = await value({
       promise: data.auth.login({
         login: `Tester${stamp}${count}@example.com`,
@@ -298,7 +299,7 @@ describe('API contract (frontend adapter against the real server)', () => {
       await errorCode({
         promise: data.taskTypes.create({ ...base, name: 'custom 1' }),
       }),
-    ).toBe('name_taken')
+    ).toBe(ErrorReason.NameTaken)
     expect(
       await errorCode({
         promise: data.taskTypes.update(base.id, {
@@ -307,7 +308,7 @@ describe('API contract (frontend adapter against the real server)', () => {
           defaultStoryPoints: null,
         }),
       }),
-    ).toBe('validation.invalid')
+    ).toBe(ErrorReason.ValidationInvalid)
   })
 
   it('Should hold a Free account to its limits', async () => {
@@ -318,7 +319,7 @@ describe('API contract (frontend adapter against the real server)', () => {
       await errorCode({
         promise: data.taskTypes.create({ ...base, name: 'Custom' }),
       }),
-    ).toBe('plan.limit_custom_types')
+    ).toBe(ErrorReason.PlanLimitCustomTypes)
 
     await value({
       promise: data.projects.create({
@@ -335,7 +336,7 @@ describe('API contract (frontend adapter against the real server)', () => {
           color: '#3D3BF3',
         }),
       }),
-    ).toBe('plan.limit_projects')
+    ).toBe(ErrorReason.PlanLimitProjects)
 
     const type = (await value({ promise: data.taskTypes.list() }))[0]!
     const existing = (await value({ promise: data.templates.list() })).length
@@ -357,7 +358,7 @@ describe('API contract (frontend adapter against the real server)', () => {
           label: 'Third',
         }),
       }),
-    ).toBe('plan.limit_templates')
+    ).toBe(ErrorReason.PlanLimitTemplates)
 
     expect(
       await errorCode({
@@ -367,7 +368,7 @@ describe('API contract (frontend adapter against the real server)', () => {
           color: '#E5603B',
         }),
       }),
-    ).toBe('plan.limit_statuses')
+    ).toBe(ErrorReason.PlanLimitStatuses)
 
     const settings = await value({ promise: data.settings.get() })
 
@@ -378,7 +379,7 @@ describe('API contract (frontend adapter against the real server)', () => {
           dailyReminderAt: '17:00',
         }),
       }),
-    ).toBe('plan.pro_feature')
+    ).toBe(ErrorReason.PlanProFeature)
   })
 
   it('Should protect default and system statuses', async () => {
@@ -435,7 +436,7 @@ describe('API contract (frontend adapter against the real server)', () => {
           endsOn: '2030-01-20',
         }),
       }),
-    ).toBe('sprint.overlap')
+    ).toBe(ErrorReason.SprintOverlap)
     expect(
       await errorCode({
         promise: data.sprints.create({
@@ -444,7 +445,7 @@ describe('API contract (frontend adapter against the real server)', () => {
           endsOn: '2030-02-01',
         }),
       }),
-    ).toBe('sprint.dates')
+    ).toBe(ErrorReason.SprintDates)
   })
 
   it('Should store time goals per kind of work on a sprint', async () => {
@@ -489,7 +490,7 @@ describe('API contract (frontend adapter against the real server)', () => {
           timeGoals: goals(type!.id),
         }),
       }),
-    ).toBe('validation.invalid')
+    ).toBe(ErrorReason.ValidationInvalid)
   })
 
   it('Should not delete sprints that the cadence recreates', async () => {
@@ -507,7 +508,7 @@ describe('API contract (frontend adapter against the real server)', () => {
     expect(fromCadence.name).toBe('Sprint 1')
     expect(
       await errorCode({ promise: data.sprints.remove(fromCadence.id) }),
-    ).toBe('sprint.cadence_delete')
+    ).toBe(ErrorReason.SprintCadenceDelete)
   })
 
   it('Should keep hotkeys unique and projects keyed', async () => {
@@ -529,7 +530,7 @@ describe('API contract (frontend adapter against the real server)', () => {
       await errorCode({
         promise: data.templates.create({ ...input, label: 'Other' }),
       }),
-    ).toBe('hotkey_taken')
+    ).toBe(ErrorReason.HotkeyTaken)
     await value({
       promise: data.projects.create({
         name: 'Payments',
@@ -545,7 +546,7 @@ describe('API contract (frontend adapter against the real server)', () => {
           color: '#3D3BF3',
         }),
       }),
-    ).toBe('key_taken')
+    ).toBe(ErrorReason.KeyTaken)
   })
 
   it('Should store a recurring template with its own time per day', async () => {
@@ -589,7 +590,7 @@ describe('API contract (frontend adapter against the real server)', () => {
           ...bad,
         }),
       }),
-    ).toBe('validation.invalid')
+    ).toBe(ErrorReason.ValidationInvalid)
   })
 
   it('Should store an any-project template without a fixed project', async () => {
@@ -636,7 +637,7 @@ describe('API contract (frontend adapter against the real server)', () => {
           { points: 5, maxMinutes: 30 },
         ]),
       }),
-    ).toBe('scale.invalid')
+    ).toBe(ErrorReason.ScaleInvalid)
     const saved = await value({
       promise: data.spScale.replace([
         { points: 2, maxMinutes: 120 },
@@ -693,7 +694,7 @@ describe('API contract (frontend adapter against the real server)', () => {
 
     expect(
       await errorCode({ promise: data.entries.create({ ...input, ...bad }) }),
-    ).toBe('validation.invalid')
+    ).toBe(ErrorReason.ValidationInvalid)
   })
 
   it('Should store entries with notes, SP rules per work type and ranges', async () => {
@@ -747,7 +748,7 @@ describe('API contract (frontend adapter against the real server)', () => {
       await errorCode({
         promise: data.entries.create({ ...input, link: null }),
       }),
-    ).toBe('validation.invalid')
+    ).toBe(ErrorReason.ValidationInvalid)
     expect(
       await errorCode({
         promise: data.entries.create({
@@ -757,7 +758,7 @@ describe('API contract (frontend adapter against the real server)', () => {
           storyPoints: 1,
         }),
       }),
-    ).toBe('validation.invalid')
+    ).toBe(ErrorReason.ValidationInvalid)
     await value({
       promise: data.entries.create({
         ...input,
@@ -780,7 +781,7 @@ describe('API contract (frontend adapter against the real server)', () => {
     expect(task.map((timeEntry) => timeEntry.id)).toEqual([created.id])
     await value({ promise: data.entries.remove(created.id) })
     expect(await errorCode({ promise: data.entries.remove(created.id) })).toBe(
-      'not_found',
+      ErrorReason.NotFound,
     )
   })
 
@@ -923,7 +924,7 @@ describe('API contract (frontend adapter against the real server)', () => {
       await errorCode({
         promise: data.taskTypes.update(mine.id, { ...mine, name: 'Hijack' }),
       }),
-    ).toBe('not_found')
+    ).toBe(ErrorReason.NotFound)
     expect(
       await errorCode({
         promise: data.entries.create({
@@ -945,7 +946,7 @@ describe('API contract (frontend adapter against the real server)', () => {
           running: false,
         }),
       }),
-    ).toBe('type.unknown')
+    ).toBe(ErrorReason.TypeUnknown)
     expect((await value({ promise: data.taskTypes.list() }))[0]!.name).toBe(
       'Zadanie',
     )
@@ -965,7 +966,7 @@ describe('API contract (frontend adapter against the real server)', () => {
           newPassword: 'another horse 2',
         }),
       }),
-    ).toBe('auth.wrong_password')
+    ).toBe(ErrorReason.AuthWrongPassword)
     await value({
       promise: data.account.changePassword({
         currentPassword: 'correct horse 1',
@@ -979,10 +980,10 @@ describe('API contract (frontend adapter against the real server)', () => {
       await errorCode({
         promise: data.account.deleteAccount(otherCode({ code })),
       }),
-    ).toBe('auth.invalid_delete_code')
+    ).toBe(ErrorReason.AuthInvalidDeleteCode)
     await value({ promise: data.account.deleteAccount(code) })
     expect(await errorCode({ promise: data.account.me() })).toBe(
-      'auth.no_session',
+      ErrorReason.AuthNoSession,
     )
   })
 })

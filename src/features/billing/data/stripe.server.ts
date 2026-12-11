@@ -7,6 +7,7 @@ import {
   BillingInterval,
 } from '#/features/billing/domain/plans'
 import { ErrorCode } from '#/shared/domain/error-code'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 interface CachedPrice {
   id: string
@@ -25,7 +26,7 @@ export function stripe(): Stripe {
   }
 
   if (!serverEnv.stripe) {
-    throw new ApiError('billing.unavailable', ErrorCode.Unavailable)
+    throw new ApiError(ErrorReason.BillingUnavailable, ErrorCode.Unavailable)
   }
 
   client = new Stripe(serverEnv.stripe.secretKey, {
@@ -102,11 +103,11 @@ export async function priceFor(props: PriceForProps): Promise<string> {
       limit: 1,
     })
     .catch(() => {
-      throw new ApiError('billing.failed', ErrorCode.UpstreamFailed)
+      throw new ApiError(ErrorReason.BillingFailed, ErrorCode.UpstreamFailed)
     })
   const price = prices.data[0]
   if (!price) {
-    throw new ApiError('billing.unavailable', ErrorCode.Unavailable)
+    throw new ApiError(ErrorReason.BillingUnavailable, ErrorCode.Unavailable)
   }
 
   priceCache.set(interval, { id: price.id, at: Date.now() })

@@ -15,6 +15,7 @@ import {
   WorkKind,
   FieldRequirement,
 } from '#/features/task-types/domain/work-types'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 export interface OwnTaskTypeProps {
   transaction: Tx
@@ -75,7 +76,7 @@ export async function assertTypeSlot(props: AssertTypeSlotProps) {
     (await activeCustomTypes({ transaction, scope })) >=
       FREE_LIMITS.customWorkTypes
   if (isOverFreeLimit) {
-    throw new ApiError('plan.limit_custom_types', ErrorCode.Forbidden)
+    throw new ApiError(ErrorReason.PlanLimitCustomTypes, ErrorCode.Forbidden)
   }
 }
 
@@ -133,7 +134,7 @@ export async function assertUniqueTypeName(props: AssertUniqueTypeNameProps) {
       ),
     )
   if (dupe) {
-    throw conflict({ reason: 'name_taken', field: 'name' })
+    throw conflict({ reason: ErrorReason.NameTaken, field: 'name' })
   }
 }
 
@@ -238,7 +239,7 @@ export async function setTaskTypeArchived(props: SetTaskTypeArchivedProps) {
 
     const archivesSystemType = type.isSystem && archived
     if (archivesSystemType) {
-      throw conflict({ reason: 'type.system_archive' })
+      throw conflict({ reason: ErrorReason.TypeSystemArchive })
     }
 
     const restoresCustomType = !archived && !type.isSystem && type.archivedAt

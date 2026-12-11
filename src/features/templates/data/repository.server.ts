@@ -2,10 +2,7 @@ import { inScope, owner } from '#/server/db/scope'
 import type { Scope } from '#/server/db/scope'
 import { ownProject } from '#/features/projects/data/repository.server'
 import { ownTaskType } from '#/features/task-types/data/repository.server'
-import {
-  assertFreeSlot,
-  FreeLimitCode,
-} from '#/features/billing/data/limits.server'
+import { assertFreeSlot } from '#/features/billing/data/limits.server'
 import { FREE_LIMITS } from '#/features/billing/domain/plans'
 import { database } from '#/server/db/client'
 import type { Tx } from '#/server/db/client'
@@ -17,6 +14,7 @@ import type { z } from 'zod'
 import type { templateInput } from './inputs.server'
 import { toTemplate } from './mappers.server'
 import { ErrorCode } from '#/shared/domain/error-code'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 export interface TemplateCountProps {
   transaction: Tx
@@ -71,7 +69,11 @@ export async function checkTemplate(props: CheckTemplateProps) {
     id: input.taskTypeId,
   }))
   if (isForeignType) {
-    throw new ApiError('type.unknown', ErrorCode.Validation, 'taskTypeId')
+    throw new ApiError(
+      ErrorReason.TypeUnknown,
+      ErrorCode.Validation,
+      'taskTypeId',
+    )
   }
 
   const isForeignProject =
@@ -91,7 +93,7 @@ export async function checkTemplate(props: CheckTemplateProps) {
       return takesHotkey
     })
     if (isHotkeyTaken) {
-      throw conflict({ reason: 'hotkey_taken', field: 'hotkey' })
+      throw conflict({ reason: ErrorReason.HotkeyTaken, field: 'hotkey' })
     }
   }
 }
@@ -137,7 +139,7 @@ export async function createTemplate(props: CreateTemplateProps) {
       userId: scope.userId,
       count: () => templateCount({ transaction, scope }),
       limit: FREE_LIMITS.quickTemplates,
-      code: FreeLimitCode.Templates,
+      code: ErrorReason.PlanLimitTemplates,
     })
     await checkTemplate({ transaction, scope, input })
     const all = await listTemplates({ transaction, scope })

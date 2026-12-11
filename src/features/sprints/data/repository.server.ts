@@ -15,6 +15,7 @@ import type { z } from 'zod'
 import type { cadenceInput, sprintInput } from './inputs.server'
 import { toCadence, toSprint } from './mappers.server'
 import { ErrorCode } from '#/shared/domain/error-code'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 interface UserTodayProps {
   transaction: Tx
@@ -127,7 +128,11 @@ async function assertOwnTypes(props: AssertOwnTypesProps) {
   const ids = new Set(own.map((ownedSprint) => ownedSprint.id))
   const hasForeignType = goals.some((goal) => !ids.has(goal.taskTypeId))
   if (hasForeignType) {
-    throw new ApiError('validation.invalid', ErrorCode.Validation, 'timeGoals')
+    throw new ApiError(
+      ErrorReason.ValidationInvalid,
+      ErrorCode.Validation,
+      'timeGoals',
+    )
   }
 }
 
@@ -143,7 +148,7 @@ async function assertNoOverlap(props: AssertNoOverlapProps) {
 
   const isReversedRange = range.endsOn < range.startsOn
   if (isReversedRange) {
-    throw new ApiError('sprint.dates', ErrorCode.Validation, 'endsOn')
+    throw new ApiError(ErrorReason.SprintDates, ErrorCode.Validation, 'endsOn')
   }
 
   const exceptIdFilter = exceptId ? ne(schema.sprints.id, exceptId) : undefined
@@ -156,7 +161,7 @@ async function assertNoOverlap(props: AssertNoOverlapProps) {
     rangesOverlap({ span: other, other: range }),
   )
   if (overlapsOther) {
-    throw conflict({ reason: 'sprint.overlap', field: 'startsOn' })
+    throw conflict({ reason: ErrorReason.SprintOverlap, field: 'startsOn' })
   }
 }
 
@@ -325,7 +330,7 @@ export async function removeSprint(props: RemoveSprintProps) {
       sprint.fromCadence &&
       (await getCadence({ transaction, scope }))?.autoCreate
     if (isAutoCreated) {
-      throw conflict({ reason: 'sprint.cadence_delete' })
+      throw conflict({ reason: ErrorReason.SprintCadenceDelete })
     }
 
     await transaction.delete(schema.sprints).where(eq(schema.sprints.id, id))

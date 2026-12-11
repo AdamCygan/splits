@@ -25,6 +25,7 @@ import type { prefsInput } from './inputs.server'
 import { ErrorCode } from '#/shared/domain/error-code'
 import { Locale } from '#/i18n/config'
 import { ApplyPreference } from '#/shared/domain/apply'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 const toWorkspace = (
   row: typeof schema.workspaces.$inferSelect,
@@ -83,7 +84,7 @@ export async function resolveWorkspace(props: ResolveWorkspaceProps) {
     .from(schema.users)
     .where(eq(schema.users.id, userId))
   if (!user) {
-    throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
+    throw new ApiError(ErrorReason.AuthNoSession, ErrorCode.Unauthorized)
   }
 
   return database.transaction(async (transaction) => {
@@ -208,7 +209,7 @@ async function assertNameFree(props: AssertNameFreeProps) {
       ),
     )
   if (taken) {
-    throw conflict({ reason: 'name_taken', field: 'name' })
+    throw conflict({ reason: ErrorReason.NameTaken, field: 'name' })
   }
 }
 
@@ -230,7 +231,7 @@ export async function createWorkspace(props: CreateWorkspaceProps) {
     const isOverFreeLimit =
       !hasProAccess({ user }) && existing.length >= FREE_LIMITS.workspaces
     if (isOverFreeLimit) {
-      throw new ApiError('plan.limit_workspaces', ErrorCode.Forbidden)
+      throw new ApiError(ErrorReason.PlanLimitWorkspaces, ErrorCode.Forbidden)
     }
 
     await assertNameFree({ transaction, userId, name: input.name })
@@ -340,7 +341,7 @@ export async function deleteWorkspace(props: DeleteWorkspaceProps) {
     const all = await workspacesOf({ transaction, userId })
     const isLastWorkspace = all.length <= 1
     if (isLastWorkspace) {
-      throw new ApiError('workspace.last', ErrorCode.Conflict)
+      throw new ApiError(ErrorReason.WorkspaceLast, ErrorCode.Conflict)
     }
 
     await transaction
@@ -362,7 +363,11 @@ export async function copyToWorkspace(props: CopyToWorkspaceProps) {
 
   const isMovedWorkspace = id === from
   if (isMovedWorkspace) {
-    throw new ApiError('validation.invalid', ErrorCode.Validation, 'from')
+    throw new ApiError(
+      ErrorReason.ValidationInvalid,
+      ErrorCode.Validation,
+      'from',
+    )
   }
 
   await database.transaction(async (transaction) => {

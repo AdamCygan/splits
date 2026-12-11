@@ -8,6 +8,7 @@ import { adminFeedbackOpenQuery } from '#/features/feedback/data/queries'
 import { failureOf } from '#/lib/api-client'
 import { TwoFactorRequired } from './two-factor-required'
 import { adminStatsQuery } from '../data/queries'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 /**
  * Układ panelu admina: zakładki (Użytkownicy, Zgłoszenia, Dziennik zmian) i treść. Gdy serwer wymaga
@@ -23,7 +24,8 @@ export function AdminLayout() {
     select: (location) => location.pathname.startsWith('/app/admin/log'),
   })
   const blocked =
-    failureOf({ error: access.error })?.reason === 'admin.two_factor_required'
+    failureOf({ error: access.error })?.reason ===
+    ErrorReason.AdminTwoFactorRequired
   if (blocked) {
     return <TwoFactorRequired />
   }

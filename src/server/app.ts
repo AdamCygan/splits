@@ -50,6 +50,7 @@ import { workspaceRoutes } from '#/features/workspaces/controllers/routes.server
 import { resolveWorkspace } from '#/features/workspaces/data/repository.server'
 import { WORKSPACE_COOKIE } from '#/features/workspaces/domain/workspaces'
 import { MonitoringLevel } from '#/server/monitoring'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 const VERSION = '1.0.0'
 
@@ -150,7 +151,7 @@ api.use('*', async (context, next) => {
   })
   const isBlockedWrite = !isRead && !isStripeWebhook && !allowed
   if (isBlockedWrite) {
-    throw new ApiError('auth.forbidden', ErrorCode.Forbidden)
+    throw new ApiError(ErrorReason.AuthForbidden, ErrorCode.Forbidden)
   }
 
   await next()
@@ -163,7 +164,7 @@ const requireAuth: MiddlewareHandler<AppEnv> = async (context, next) => {
   // Konto zablokowane albo usunięte przed chwilą: token jeszcze ważny, ale dostęp już odcięty.
   const isAnonymousOrCutOff = !claims || isCutOff({ userId: claims.userId })
   if (isAnonymousOrCutOff) {
-    throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
+    throw new ApiError(ErrorReason.AuthNoSession, ErrorCode.Unauthorized)
   }
 
   context.set('userId', claims.userId)
@@ -275,7 +276,11 @@ api.notFound(async (context) => {
   if (claims) {
     return respond({
       context,
-      body: problem({ locale, reason: 'not_found', code: ErrorCode.NotFound }),
+      body: problem({
+        locale,
+        reason: ErrorReason.NotFound,
+        code: ErrorCode.NotFound,
+      }),
     })
   }
 
@@ -283,7 +288,7 @@ api.notFound(async (context) => {
     context,
     body: problem({
       locale,
-      reason: 'auth.no_session',
+      reason: ErrorReason.AuthNoSession,
       code: ErrorCode.Unauthorized,
     }),
   })
@@ -340,7 +345,7 @@ api.onError(async (error, context) => {
       context,
       body: problem({
         locale,
-        reason: 'validation.invalid',
+        reason: ErrorReason.ValidationInvalid,
         code: errorCodeOf({ status: error.status }),
         fields: [],
         traceId,
@@ -361,7 +366,7 @@ api.onError(async (error, context) => {
     context,
     body: problem({
       locale,
-      reason: 'server.unexpected',
+      reason: ErrorReason.ServerUnexpected,
       code: ErrorCode.Server,
       fields: [],
       traceId,

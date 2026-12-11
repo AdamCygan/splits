@@ -1,9 +1,6 @@
 import { inScope, owner } from '#/server/db/scope'
 import type { Scope } from '#/server/db/scope'
-import {
-  assertFreeSlot,
-  FreeLimitCode,
-} from '#/features/billing/data/limits.server'
+import { assertFreeSlot } from '#/features/billing/data/limits.server'
 import { FREE_LIMITS } from '#/features/billing/domain/plans'
 import { database } from '#/server/db/client'
 import type { Tx } from '#/server/db/client'
@@ -13,6 +10,7 @@ import { conflict, notFound } from '#/server/http/errors'
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm'
 import type { ProjectInput } from './dto'
 import { toProject } from './mappers.server'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 export interface OwnProjectProps {
   transaction: Tx
@@ -83,13 +81,13 @@ export async function assertProjectUnique(props: AssertProjectUniqueProps) {
       lowerName({ value: other.name }) === lowerName({ value: input.name }),
   )
   if (isNameTaken) {
-    throw conflict({ reason: 'name_taken', field: 'name' })
+    throw conflict({ reason: ErrorReason.NameTaken, field: 'name' })
   }
 
   const isKeyTaken =
     input.key && others.some((other) => other.key === input.key)
   if (isKeyTaken) {
-    throw conflict({ reason: 'key_taken', field: 'key' })
+    throw conflict({ reason: ErrorReason.KeyTaken, field: 'key' })
   }
 }
 
@@ -105,7 +103,7 @@ const freeProjectSlot = (props: FreeProjectSlotProps) => {
     userId: scope.userId,
     count: () => activeProjects({ transaction, scope }),
     limit: FREE_LIMITS.projects,
-    code: FreeLimitCode.Projects,
+    code: ErrorReason.PlanLimitProjects,
   })
 }
 

@@ -34,6 +34,7 @@ import {
 
 import type { z } from 'zod'
 import { ErrorCode } from '#/shared/domain/error-code'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 export type Row = typeof schema.breaks.$inferSelect
 
@@ -139,7 +140,7 @@ export async function startBreak(props: StartBreakProps) {
       )
       .for('update')
     if (running) {
-      throw new ApiError('break.running', ErrorCode.Conflict)
+      throw new ApiError(ErrorReason.BreakRunning, ErrorCode.Conflict)
     }
 
     const timezone = await userTimezone({ transaction, scope })
@@ -301,7 +302,7 @@ export async function updateBreak(props: UpdateBreakProps) {
     const current = await ownBreak({ transaction, scope, id })
     const isRunning = current.running
     if (isRunning) {
-      throw conflict({ reason: 'break.running' })
+      throw conflict({ reason: ErrorReason.BreakRunning })
     }
 
     await assertNotFuture({ transaction, scope, workDate: input.workDate })

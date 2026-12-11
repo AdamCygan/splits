@@ -3,16 +3,14 @@ import type { Scope } from '#/server/db/scope'
 import type { TaskStatusInput } from './dto'
 import { toStatus } from './mappers.server'
 import { FREE_LIMITS } from '#/features/billing/domain/plans'
-import {
-  assertFreeSlot,
-  FreeLimitCode,
-} from '#/features/billing/data/limits.server'
+import { assertFreeSlot } from '#/features/billing/data/limits.server'
 import { database } from '#/server/db/client'
 import type { Tx } from '#/server/db/client'
 import { countRows, lowerName, reorder } from '#/server/db/helpers'
 import * as schema from '#/server/db/schema'
 import { conflict, notFound } from '#/server/http/errors'
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 export interface ActiveStatusesProps {
   transaction: Tx
@@ -99,7 +97,7 @@ export async function assertNotLastInCategory(
     )
   const isUnused = (row?.n ?? 0) === 0
   if (isUnused) {
-    throw conflict({ reason: 'status.last_in_category' })
+    throw conflict({ reason: ErrorReason.StatusLastInCategory })
   }
 }
 
@@ -115,7 +113,7 @@ const freeStatusSlot = (props: FreeStatusSlotProps) => {
     userId: scope.userId,
     count: () => activeStatuses({ transaction, scope }),
     limit: FREE_LIMITS.statuses,
-    code: FreeLimitCode.Statuses,
+    code: ErrorReason.PlanLimitStatuses,
   })
 }
 
@@ -148,7 +146,7 @@ export async function createStatus(props: CreateStatusProps) {
         lowerName({ value: input.name }),
     )
     if (isNameTaken) {
-      throw conflict({ reason: 'name_taken', field: 'name' })
+      throw conflict({ reason: ErrorReason.NameTaken, field: 'name' })
     }
 
     const [created] = await transaction
@@ -202,7 +200,7 @@ export async function updateStatus(props: UpdateStatusProps) {
       return isDuplicateName
     })
     if (isNameTaken) {
-      throw conflict({ reason: 'name_taken', field: 'name' })
+      throw conflict({ reason: ErrorReason.NameTaken, field: 'name' })
     }
 
     const changesActiveCategory =
@@ -270,11 +268,11 @@ export async function setStatusArchived(props: SetStatusArchivedProps) {
     const status = await ownStatus({ transaction, scope, id })
     if (archived) {
       if (status.isSystem) {
-        throw conflict({ reason: 'status.system_archive' })
+        throw conflict({ reason: ErrorReason.StatusSystemArchive })
       }
 
       if (status.isDefault) {
-        throw conflict({ reason: 'status.default_archive' })
+        throw conflict({ reason: ErrorReason.StatusDefaultArchive })
       }
 
       await assertNotLastInCategory({ transaction, status })

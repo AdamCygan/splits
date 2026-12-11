@@ -18,6 +18,7 @@ import { PlanCode } from '../../src/features/auth/data/dto'
 import { AdminActionKind } from '../../src/features/admin/domain/admin'
 import { AccountStatusFilter } from '../../src/features/admin/data/dto'
 import type { IdBody, IdKindBody, CodeBody } from './bodies'
+import { ErrorReason } from '../../src/shared/domain/error-reason'
 
 interface PendingEmailBody {
   pendingEmail: string | null
@@ -360,7 +361,7 @@ describe('admin account page', () => {
 
     expect([again.status, again.body.code]).toEqual([
       409,
-      'auth.already_verified',
+      ErrorReason.AuthAlreadyVerified,
     ])
   })
 
@@ -468,7 +469,10 @@ describe('admin account page', () => {
       { reason: 'Lost my phone, honestly' },
     )
 
-    expect([response.status, response.body.code]).toEqual([400, 'admin.self'])
+    expect([response.status, response.body.code]).toEqual([
+      400,
+      ErrorReason.AdminSelf,
+    ])
   })
 
   it('Should log a look at the invoices of a Stripe customer', async () => {
@@ -599,7 +603,7 @@ describe('two-step login required for admins', () => {
 
     expect([closed.status, closed.body.code]).toEqual([
       403,
-      'admin.two_factor_required',
+      ErrorReason.AdminTwoFactorRequired,
     ])
     await turnOnTwoFactor({ userId: await idOf({ apiClient: boss.apiClient }) })
     expect((await boss.apiClient.get('/admin/stats')).status).toBe(200)

@@ -74,6 +74,7 @@ import { toEntry } from './mappers.server'
 import type { z } from 'zod'
 import { ErrorCode } from '#/shared/domain/error-code'
 import { FieldRequirement } from '#/features/task-types/domain/work-types'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 export type Row = typeof schema.timeEntries.$inferSelect
 
@@ -153,7 +154,11 @@ export async function check(props: CheckProps) {
 
   const type = await ownTaskType({ transaction, scope, id: input.taskTypeId })
   if (!type) {
-    throw new ApiError('type.unknown', ErrorCode.Validation, 'taskTypeId')
+    throw new ApiError(
+      ErrorReason.TypeUnknown,
+      ErrorCode.Validation,
+      'taskTypeId',
+    )
   }
 
   const isForeignProject =
@@ -228,7 +233,11 @@ export async function checkNewEntryDate(props: CheckNewEntryDateProps) {
     .where(eq(schema.users.id, scope.userId))
   const isFreePlan = !hasProAccess({ user })
   if (isFreePlan) {
-    throw new ApiError('plan.limit_history', ErrorCode.Forbidden, 'workDate')
+    throw new ApiError(
+      ErrorReason.PlanLimitHistory,
+      ErrorCode.Forbidden,
+      'workDate',
+    )
   }
 }
 

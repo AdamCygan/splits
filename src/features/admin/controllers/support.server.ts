@@ -12,6 +12,7 @@ import { ApiError, invalid, notFound } from '#/server/http/errors'
 import { body } from '#/server/http/inputs'
 import { findUser } from '../data/shared.server'
 import { ErrorCode } from '#/shared/domain/error-code'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 /**
  * Obsługa klienta: link potwierdzający, oczekująca zmiana e-maila, pojedyncze urządzenia,
@@ -26,7 +27,7 @@ export const supportRoutes = new Hono<AppEnv>()
     }
 
     if (user.emailVerifiedAt) {
-      throw new ApiError('auth.already_verified', ErrorCode.Conflict)
+      throw new ApiError(ErrorReason.AuthAlreadyVerified, ErrorCode.Conflict)
     }
 
     await resendUserVerification({ admin, user })
@@ -64,7 +65,7 @@ export const supportRoutes = new Hono<AppEnv>()
     const input = await body({ context, schema: twoFactorInput })
     const isSelf = user.id === admin.id
     if (isSelf) {
-      throw new ApiError('admin.self', ErrorCode.Validation)
+      throw new ApiError(ErrorReason.AdminSelf, ErrorCode.Validation)
     }
 
     if (!user.totpEnabledAt) {

@@ -10,11 +10,12 @@ import {
   ScreenshotProblem,
 } from '../domain/screenshot'
 import type { FeedbackScreenshot } from './dto'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 const problemReason = {
-  [ScreenshotProblem.Type]: 'feedback.screenshot_type',
-  [ScreenshotProblem.Size]: 'feedback.screenshot_size',
-  [ScreenshotProblem.Dimensions]: 'feedback.screenshot_dimensions',
+  [ScreenshotProblem.Type]: ErrorReason.FeedbackScreenshotType,
+  [ScreenshotProblem.Size]: ErrorReason.FeedbackScreenshotSize,
+  [ScreenshotProblem.Dimensions]: ErrorReason.FeedbackScreenshotDimensions,
 } as const satisfies Record<ScreenshotProblem, string>
 
 const meta = {
@@ -83,7 +84,7 @@ export async function addScreenshot(
     const ageMinutes = (Date.now() - report.createdAt.getTime()) / 60_000
     const isLate = ageMinutes > SCREENSHOT_LIMITS.attachWithinMinutes
     if (isLate) {
-      throw new ApiError('feedback.screenshot_late', ErrorCode.Conflict)
+      throw new ApiError(ErrorReason.FeedbackScreenshotLate, ErrorCode.Conflict)
     }
 
     const [attached] = await transaction
@@ -92,7 +93,10 @@ export async function addScreenshot(
       .where(eq(feedbackAttachments.feedbackId, report.id))
     const isFull = (attached?.n ?? 0) >= SCREENSHOT_LIMITS.perReport
     if (isFull) {
-      throw new ApiError('feedback.screenshot_limit', ErrorCode.Conflict)
+      throw new ApiError(
+        ErrorReason.FeedbackScreenshotLimit,
+        ErrorCode.Conflict,
+      )
     }
 
     const clean = stripScreenshotMetadata({ bytes, type: info.type })

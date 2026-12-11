@@ -9,6 +9,7 @@ import {
 } from '#/shared/domain/error-code'
 import type { ServerErrorCode } from '#/shared/domain/error-code'
 import { HttpMethod } from '../../src/lib/api-client'
+import { ErrorReason } from '../../src/shared/domain/error-reason'
 
 const serverCodes = Object.values(ErrorCode).filter(
   (code): code is ServerErrorCode => {
@@ -72,7 +73,7 @@ describe('api client failures', () => {
     respond({
       status: 409,
       body: {
-        code: 'auth.username_taken',
+        code: ErrorReason.AuthUsernameTaken,
         detail: 'Taken',
         errors: { username: ['Taken'] },
       },
@@ -90,7 +91,7 @@ describe('api client failures', () => {
       ok: false,
       error: {
         code: ErrorCode.Conflict,
-        reason: 'auth.username_taken',
+        reason: ErrorReason.AuthUsernameTaken,
         message: 'Taken',
         fieldErrors: { username: ['Taken'] },
         traceId: undefined,

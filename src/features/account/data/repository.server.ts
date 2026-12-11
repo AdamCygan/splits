@@ -57,6 +57,7 @@ import type { z } from 'zod'
 import * as schema from '#/server/db/schema'
 import { ErrorCode } from '#/shared/domain/error-code'
 import { EmailKind } from '#/server/email'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 export interface OwnedRow {
   userId: unknown
@@ -71,7 +72,7 @@ export async function currentUser(props: CurrentUserProps) {
 
   const [user] = await database.select().from(users).where(eq(users.id, userId))
   if (!user) {
-    throw new ApiError('auth.no_session', ErrorCode.Unauthorized)
+    throw new ApiError(ErrorReason.AuthNoSession, ErrorCode.Unauthorized)
   }
 
   return user
@@ -90,7 +91,7 @@ export function assertNotDemo(props: AssertNotDemoProps) {
   const { user } = props
 
   if (user.isDemo) {
-    throw new ApiError('demo.restricted', ErrorCode.Forbidden)
+    throw new ApiError(ErrorReason.DemoRestricted, ErrorCode.Forbidden)
   }
 }
 
@@ -141,7 +142,7 @@ export async function resendVerification(props: ResendVerificationProps) {
   assertNotDemo({ user })
 
   if (user.emailVerifiedAt) {
-    throw new ApiError('auth.already_verified', ErrorCode.Conflict)
+    throw new ApiError(ErrorReason.AuthAlreadyVerified, ErrorCode.Conflict)
   }
 
   await database.transaction((transaction) =>
@@ -397,7 +398,11 @@ export async function requestEmailChange(props: RequestEmailChangeProps) {
     await confirmIdentity({ transaction, user, input })
     const isSameEmail = email.toLowerCase() === user.email.toLowerCase()
     if (isSameEmail) {
-      throw new ApiError('auth.email_same', ErrorCode.Validation, 'email')
+      throw new ApiError(
+        ErrorReason.AuthEmailSame,
+        ErrorCode.Validation,
+        'email',
+      )
     }
 
     const [taken] = await transaction
@@ -410,7 +415,7 @@ export async function requestEmailChange(props: RequestEmailChangeProps) {
         ),
       )
     if (taken) {
-      throw conflict({ reason: 'auth.email_taken', field: 'email' })
+      throw conflict({ reason: ErrorReason.AuthEmailTaken, field: 'email' })
     }
 
     await sendEmailConfirmation({ transaction, user, newEmail: email })
@@ -462,7 +467,11 @@ export async function newRecoveryCodesRequest(
   await database.transaction(async (transaction) => {
     const user = await currentUser({ userId })
     if (!user.totpEnabledAt) {
-      throw new ApiError('auth.invalid_code', ErrorCode.Validation, 'code')
+      throw new ApiError(
+        ErrorReason.AuthInvalidCode,
+        ErrorCode.Validation,
+        'code',
+      )
     }
 
     await confirmIdentity({ transaction, user, input })
@@ -500,7 +509,7 @@ export async function enableTwoFactorRequest(
       }))
     if (isWrongPassword) {
       throw new ApiError(
-        'auth.wrong_password',
+        ErrorReason.AuthWrongPassword,
         ErrorCode.Validation,
         'password',
       )
@@ -513,7 +522,11 @@ export async function enableTwoFactorRequest(
     })
     const isInvalidCode = step === null
     if (isInvalidCode) {
-      throw new ApiError('auth.invalid_code', ErrorCode.Validation, 'code')
+      throw new ApiError(
+        ErrorReason.AuthInvalidCode,
+        ErrorCode.Validation,
+        'code',
+      )
     }
 
     await transaction
@@ -579,7 +592,7 @@ export async function changePasswordRequest(props: ChangePasswordRequestProps) {
     }))
   if (isWrongPassword) {
     throw new ApiError(
-      'auth.wrong_password',
+      ErrorReason.AuthWrongPassword,
       ErrorCode.Validation,
       'currentPassword',
     )

@@ -17,6 +17,7 @@ import type {
   IdEmailBody,
   ActionLogBody,
 } from './bodies'
+import { ErrorReason } from '../../src/shared/domain/error-reason'
 
 interface BootUser {
   isDemo: boolean
@@ -180,7 +181,7 @@ describe('demo account', () => {
     const response = await request(apiClient)
 
     expect(response.status).toBe(403)
-    expect(response.body.code).toBe('demo.restricted')
+    expect(response.body.code).toBe(ErrorReason.DemoRestricted)
   })
 
   it('Should let a demo account log time as usual', async () => {
@@ -415,7 +416,7 @@ describe('admin panel API', () => {
 
     expect(again.status).toBe(403)
     expect((again.body as unknown as CodeBody).code).toBe(
-      'auth.account_disabled',
+      ErrorReason.AuthAccountDisabled,
     )
     // Złe hasło do zablokowanego konta wygląda jak każde inne złe hasło.
     const wrong = await client().post<CodeBody>('/auth/login', {
@@ -423,7 +424,7 @@ describe('admin panel API', () => {
       password: 'wrong password 1',
     })
 
-    expect(wrong.body.code).toBe('auth.invalid_credentials')
+    expect(wrong.body.code).toBe(ErrorReason.AuthInvalidCredentials)
 
     await boss.apiClient.patch(`/admin/users/${id}`, { disabled: false })
     const back = client()
@@ -444,12 +445,12 @@ describe('admin panel API', () => {
     expect(
       refused.map((response) => [response.status, response.body.code]),
     ).toEqual([
-      [400, 'admin.self'],
-      [400, 'admin.self'],
+      [400, ErrorReason.AdminSelf],
+      [400, ErrorReason.AdminSelf],
     ])
     expect(
       (await boss.apiClient.del<CodeBody>(`/admin/users/${id}`)).body.code,
-    ).toBe('admin.self')
+    ).toBe(ErrorReason.AdminSelf)
   })
 
   it.each([0, 2, 8, 1.5])(
@@ -494,7 +495,7 @@ describe('admin panel API', () => {
 
     expect([wrong.status, wrong.body.code]).toEqual([
       400,
-      'admin.confirm_email',
+      ErrorReason.AdminConfirmEmail,
     ])
     expect(
       (

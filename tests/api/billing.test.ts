@@ -20,6 +20,7 @@ import type {
   WorkDateBody,
 } from './bodies'
 import type { RedirectUrl } from '../../src/features/billing/data/dto'
+import { ErrorReason } from '../../src/shared/domain/error-reason'
 
 interface CustomerState {
   id: string
@@ -530,7 +531,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
           plan: PlanCode.Pro,
         })
       ).body.code,
-    ).toBe('billing.already_subscribed')
+    ).toBe(ErrorReason.BillingAlreadySubscribed)
 
     const event = {
       id: `evt_${++count}`,

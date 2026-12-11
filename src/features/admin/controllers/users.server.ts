@@ -18,6 +18,7 @@ import { findUser } from '../data/shared.server'
 import { userFilterInput } from '../data/users-query.server'
 import { ErrorCode } from '#/shared/domain/error-code'
 import { isAdmin } from '#/shared/domain/roles'
+import { ErrorReason } from '#/shared/domain/error-reason'
 
 export const userRoutes = new Hono<AppEnv>()
   .get('/users', async (context) => {
@@ -51,7 +52,7 @@ export const userRoutes = new Hono<AppEnv>()
     const changesOwnAccess =
       self && (input.roles !== undefined || input.disabled !== undefined)
     if (changesOwnAccess) {
-      throw new ApiError('admin.self', ErrorCode.Validation)
+      throw new ApiError(ErrorReason.AdminSelf, ErrorCode.Validation)
     }
 
     const changesDemoAccount =
@@ -66,7 +67,7 @@ export const userRoutes = new Hono<AppEnv>()
       ((input.roles !== undefined && !isAdmin({ roles: input.roles })) ||
         input.disabled === true)
     if (demotesOwner) {
-      throw new ApiError('admin.owner', ErrorCode.Validation)
+      throw new ApiError(ErrorReason.AdminOwner, ErrorCode.Validation)
     }
 
     return context.json(await changeUser({ admin, user, input }))
@@ -91,12 +92,12 @@ export const userRoutes = new Hono<AppEnv>()
     const user = await findUser({ id: context.req.param('id') })
     const isSelf = user.id === admin.id
     if (isSelf) {
-      throw new ApiError('admin.self', ErrorCode.Validation)
+      throw new ApiError(ErrorReason.AdminSelf, ErrorCode.Validation)
     }
 
     const isOwnerAccount = isOwner({ user })
     if (isOwnerAccount) {
-      throw new ApiError('admin.owner', ErrorCode.Validation)
+      throw new ApiError(ErrorReason.AdminOwner, ErrorCode.Validation)
     }
 
     const input = await body({ context, schema: deleteInput })
@@ -104,7 +105,7 @@ export const userRoutes = new Hono<AppEnv>()
       input.confirmEmail.toLowerCase() !== user.email.toLowerCase()
     if (isEmailMismatch) {
       throw new ApiError(
-        'admin.confirm_email',
+        ErrorReason.AdminConfirmEmail,
         ErrorCode.Validation,
         'confirmEmail',
       )
