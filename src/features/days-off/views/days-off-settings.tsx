@@ -16,7 +16,12 @@ import { fmt, formatDate, formatDateRange } from '#/i18n/format'
 import { appMessages } from '#/i18n/messages/app'
 import { daysOffMessages } from '#/i18n/messages/days-off'
 import { DAY_OFF_COLORS, DAY_OFF_ICONS, DayOffDialog } from './day-off-dialog'
-import type { DayOffDraft } from './day-off-dialog'
+import type { DayOffInput } from '#/features/days-off/data/dto'
+
+interface DayOffDialogState {
+  initial: DayOffInput
+  replacing?: DayOffRange
+}
 
 /** Ustawienia → Dni wolne: urlopy, L4 i święta z poprzedniego, bieżącego i następnego roku. */
 export function DaysOffSettings() {
@@ -36,10 +41,7 @@ export function DaysOffSettings() {
   })
   const upcoming = ranges.filter((dayOffRange) => dayOffRange.to >= today)
   const past = ranges.filter((dayOffRange) => dayOffRange.to < today).reverse()
-  const [dialog, setDialog] = useState<{
-    initial: DayOffDraft
-    replacing?: DayOffRange
-  } | null>(null)
+  const [dialog, setDialog] = useState<DayOffDialogState | null>(null)
   const [removing, setRemoving] = useState<DayOffRange | null>(null)
 
   const thisYear = (days.data ?? []).filter((dayOff) =>

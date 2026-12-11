@@ -14,12 +14,13 @@ import {
   TaskGrouping,
 } from '../../src/features/tasks/domain/task-list'
 import { EstimateStatus } from '../../src/features/sprints/domain/sprint-stats'
+import type { TaskRowHolder } from '../../src/features/tasks/domain/task-list'
 
 interface RowProps {
   over: Partial<TaskRow>
 }
 
-const row = ({ over }: RowProps): { row: TaskRow } => ({
+const row = ({ over }: RowProps): TaskRowHolder => ({
   row: {
     key: over.title ?? 'x',
     title: 'x',

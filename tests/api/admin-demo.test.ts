@@ -9,9 +9,74 @@ import { Role, withRole } from '../../src/shared/domain/roles'
 import { AdminActionKind } from '../../src/features/admin/domain/admin'
 import { PlanCode } from '../../src/features/auth/data/dto'
 import { Locale } from '../../src/i18n/config'
+import type {
+  CodeBody,
+  IdKindBody,
+  IdBody,
+  PlanBody,
+  IdEmailBody,
+  ActionLogBody,
+} from './bodies'
+
+interface BootUser {
+  isDemo: boolean
+}
+
+interface BootSettings {
+  locale: string
+  timezone: string
+}
+
+interface BootBody {
+  user: BootUser
+  settings: BootSettings
+  taskTypes: Array<unknown>
+  entries: Array<unknown>
+  today: string
+}
+
+interface TodayBody {
+  today: string
+}
+
+interface CodeTitleBody {
+  code: string
+  title: string
+}
+
+interface SignupDay {
+  day: string
+  count: number
+}
+
+interface StatsBody {
+  users: number
+  new7: number
+  free: number
+  demo: number
+  signups: Array<SignupDay>
+}
+
+interface AdminLogItem {
+  action: string
+  detail: string
+  targetEmail: string
+  adminEmail: string
+}
+
+interface AdminLogBody {
+  items: Array<AdminLogItem>
+}
+
+interface SessionUser {
+  id: string
+  isDemo: boolean
+  plan: string
+  roles: number
+}
 
 interface Session {
-  user: { id: string; isDemo: boolean; plan: string; roles: number }
+  user: SessionUser
 }
 interface AdminUser {
   id: string
@@ -59,13 +124,7 @@ describe('demo account', () => {
       roles: Role.Client,
     })
 
-    const boot = await apiClient.get<{
-      user: { isDemo: boolean }
-      settings: { locale: string; timezone: string }
-      taskTypes: Array<unknown>
-      entries: Array<unknown>
-      today: string
-    }>('/bootstrap')
+    const boot = await apiClient.get<BootBody>('/bootstrap')
 
     expect(boot.status).toBe(200)
     expect(boot.body.settings).toMatchObject({
@@ -83,24 +142,22 @@ describe('demo account', () => {
     expect(range.body.length).toBeGreaterThan(10)
   })
 
-  it.each<
-    [string, (apiClient: ApiClient) => Promise<ApiResponse<{ code: string }>>]
-  >([
+  it.each<[string, (apiClient: ApiClient) => Promise<ApiResponse<CodeBody>>]>([
     [
       'buy Pro',
       (apiClient) =>
-        apiClient.post<{ code: string }>('/billing/checkout', {
+        apiClient.post<CodeBody>('/billing/checkout', {
           plan: PlanCode.Pro,
         }),
     ],
     [
       'open the billing portal',
-      (apiClient) => apiClient.post<{ code: string }>('/billing/portal'),
+      (apiClient) => apiClient.post<CodeBody>('/billing/portal'),
     ],
     [
       'change the profile',
       (apiClient) =>
-        apiClient.put<{ code: string }>('/account/profile', {
+        apiClient.put<CodeBody>('/account/profile', {
           displayName: 'X',
           email: 'x@example.com',
         }),
@@ -108,7 +165,7 @@ describe('demo account', () => {
     [
       'change the password',
       (apiClient) =>
-        apiClient.post<{ code: string }>('/account/password', {
+        apiClient.post<CodeBody>('/account/password', {
           currentPassword: '',
           newPassword: 'new password 42',
         }),
@@ -127,10 +184,9 @@ describe('demo account', () => {
     const apiClient = client()
 
     await apiClient.post('/auth/demo', {})
-    const types =
-      await apiClient.get<Array<{ id: string; kind: string }>>('/task-types')
+    const types = await apiClient.get<Array<IdKindBody>>('/task-types')
     const meeting = types.body.find((taskType) => taskType.kind === 'meeting')!
-    const boot = await apiClient.get<{ today: string }>('/bootstrap')
+    const boot = await apiClient.get<TodayBody>('/bootstrap')
     const created = await apiClient.post('/time-entries', {
       taskTypeId: meeting.id,
       projectId: null,
@@ -166,7 +222,7 @@ describe('demo account', () => {
 describe('maintenance', () => {
   it('Should delete expired and long-revoked refresh tokens and keep live ones', async () => {
     const { apiClient } = await registered()
-    const me = await apiClient.get<{ id: string }>('/account')
+    const me = await apiClient.get<IdBody>('/account')
     const day = 86_400_000
 
     await database.insert(refreshTokens).values([
@@ -211,12 +267,8 @@ describe('admin panel API', () => {
     'Should hide %s from regular users behind the same 404 as a made-up path',
     async (path) => {
       const { apiClient } = await registered()
-      const response = await apiClient.get<{ code: string; title: string }>(
-        path,
-      )
-      const madeUp = await apiClient.get<{ code: string; title: string }>(
-        '/no-such-thing/users',
-      )
+      const response = await apiClient.get<CodeTitleBody>(path)
+      const madeUp = await apiClient.get<CodeTitleBody>('/no-such-thing/users')
 
       expect(response.status).toBe(404)
       expect([response.body.code, response.body.title]).toEqual([
@@ -235,7 +287,7 @@ describe('admin panel API', () => {
         '/no-such-thing',
         '/wp-admin/setup',
       ].map(async (path) => {
-        const response = await guest.get<{ code: string }>(path)
+        const response = await guest.get<CodeBody>(path)
 
         return [response.status, response.body.code]
       }),
@@ -288,13 +340,7 @@ describe('admin panel API', () => {
       (await apiClient.get<Page>('/admin/users?q=%25%25')).body.total,
     ).toBe(0)
 
-    const stats = await apiClient.get<{
-      users: number
-      new7: number
-      free: number
-      demo: number
-      signups: Array<{ day: string; count: number }>
-    }>('/admin/stats')
+    const stats = await apiClient.get<StatsBody>('/admin/stats')
 
     expect(stats.body.users).toBeGreaterThanOrEqual(3)
     expect(stats.body.new7).toBeGreaterThanOrEqual(3)
@@ -306,7 +352,7 @@ describe('admin panel API', () => {
   it('Should change a plan and write it to the audit log', async () => {
     const boss = await admin()
     const other = await registered()
-    const id = (await other.apiClient.get<{ id: string }>('/account')).body.id
+    const id = (await other.apiClient.get<IdBody>('/account')).body.id
 
     const response = await boss.apiClient.patch<AdminUser>(
       `/admin/users/${id}`,
@@ -317,18 +363,13 @@ describe('admin panel API', () => {
 
     expect(response.status).toBe(200)
     expect(response.body.plan).toBe('lifetime')
-    expect(
-      (await other.apiClient.get<{ plan: string }>('/account')).body.plan,
-    ).toBe('lifetime')
+    expect((await other.apiClient.get<PlanBody>('/account')).body.plan).toBe(
+      'lifetime',
+    )
 
-    const log = await boss.apiClient.get<{
-      items: Array<{
-        action: string
-        detail: string
-        targetEmail: string
-        adminEmail: string
-      }>
-    }>(`/admin/actions?targetId=${id}`)
+    const log = await boss.apiClient.get<AdminLogBody>(
+      `/admin/actions?targetId=${id}`,
+    )
 
     expect(log.body.items[0]).toMatchObject({
       action: AdminActionKind.PlanChanged,
@@ -355,7 +396,7 @@ describe('admin panel API', () => {
   it('Should block a user at once and let them back in after unblocking', async () => {
     const boss = await admin()
     const other = await registered()
-    const id = (await other.apiClient.get<{ id: string }>('/account')).body.id
+    const id = (await other.apiClient.get<IdBody>('/account')).body.id
 
     expect(
       (
@@ -370,11 +411,11 @@ describe('admin panel API', () => {
     const again = await login({ apiClient: client(), account: other })
 
     expect(again.status).toBe(403)
-    expect((again.body as unknown as { code: string }).code).toBe(
+    expect((again.body as unknown as CodeBody).code).toBe(
       'auth.account_disabled',
     )
     // Złe hasło do zablokowanego konta wygląda jak każde inne złe hasło.
-    const wrong = await client().post<{ code: string }>('/auth/login', {
+    const wrong = await client().post<CodeBody>('/auth/login', {
       login: other.username,
       password: 'wrong password 1',
     })
@@ -390,10 +431,10 @@ describe('admin panel API', () => {
 
   it('Should protect the admin from locking themselves out', async () => {
     const boss = await admin()
-    const id = (await boss.apiClient.get<{ id: string }>('/account')).body.id
+    const id = (await boss.apiClient.get<IdBody>('/account')).body.id
     const refused = await Promise.all(
       [{ roles: Role.Client }, { disabled: true }].map((change) =>
-        boss.apiClient.patch<{ code: string }>(`/admin/users/${id}`, change),
+        boss.apiClient.patch<CodeBody>(`/admin/users/${id}`, change),
       ),
     )
 
@@ -404,8 +445,7 @@ describe('admin panel API', () => {
       [400, 'admin.self'],
     ])
     expect(
-      (await boss.apiClient.del<{ code: string }>(`/admin/users/${id}`)).body
-        .code,
+      (await boss.apiClient.del<CodeBody>(`/admin/users/${id}`)).body.code,
     ).toBe('admin.self')
   })
 
@@ -414,7 +454,7 @@ describe('admin panel API', () => {
     async (roles) => {
       const boss = await admin()
       const other = await registered()
-      const id = (await other.apiClient.get<{ id: string }>('/account')).body.id
+      const id = (await other.apiClient.get<IdBody>('/account')).body.id
 
       expect(
         (await boss.apiClient.patch(`/admin/users/${id}`, { roles })).status,
@@ -425,7 +465,7 @@ describe('admin panel API', () => {
   it('Should grant and remove the admin role with immediate effect', async () => {
     const boss = await admin()
     const other = await registered()
-    const id = (await other.apiClient.get<{ id: string }>('/account')).body.id
+    const id = (await other.apiClient.get<IdBody>('/account')).body.id
 
     await boss.apiClient.patch(`/admin/users/${id}`, {
       roles: withRole({ roles: Role.Client, role: Role.Admin, enabled: true }),
@@ -438,21 +478,16 @@ describe('admin panel API', () => {
   it('Should log a user out everywhere and delete an account with its data', async () => {
     const boss = await admin()
     const victim = await sample()
-    const { id, email } = (
-      await victim.get<{ id: string; email: string }>('/account')
-    ).body
+    const { id, email } = (await victim.get<IdEmailBody>('/account')).body
 
     expect(
       (await boss.apiClient.post(`/admin/users/${id}/revoke-sessions`)).status,
     ).toBe(204)
     expect((await victim.post('/auth/refresh')).status).toBe(401)
 
-    const wrong = await boss.apiClient.del<{ code: string }>(
-      `/admin/users/${id}`,
-      {
-        confirmEmail: 'someone@example.com',
-      },
-    )
+    const wrong = await boss.apiClient.del<CodeBody>(`/admin/users/${id}`, {
+      confirmEmail: 'someone@example.com',
+    })
 
     expect([wrong.status, wrong.body.code]).toEqual([
       400,
@@ -467,7 +502,7 @@ describe('admin panel API', () => {
     ).toBe(204)
     expect((await boss.apiClient.get(`/admin/users/${id}`)).status).toBe(404)
     expect((await victim.get('/account')).status).toBe(401)
-    const log = await boss.apiClient.get<{ items: Array<{ action: string }> }>(
+    const log = await boss.apiClient.get<ActionLogBody>(
       `/admin/actions?targetId=${id}`,
     )
 

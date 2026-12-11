@@ -4,17 +4,19 @@ import { Switch as SwitchPrimitive } from 'radix-ui'
 import { Check, ChevronDown } from 'lucide-react'
 import { cn } from '#/lib/utils'
 
+interface ControlAttributes {
+  id: string
+  'aria-describedby'?: string
+  'aria-invalid'?: true
+}
+
 /** Wspólna oprawa pola: etykieta, podpowiedź i błędy podpięte przez aria-describedby. */
 interface FieldProps {
   label: ReactNode
   hint?: ReactNode
   error?: string | null
   /** Render-prop dostaje id i atrybuty ARIA do podpięcia pod kontrolkę. */
-  children: (control: {
-    id: string
-    'aria-describedby'?: string
-    'aria-invalid'?: true
-  }) => ReactNode
+  children: (control: ControlAttributes) => ReactNode
   className?: string
   required?: boolean
   requiredLabel?: string
@@ -148,11 +150,16 @@ export function Switch({
   )
 }
 
+interface CheckboxGroupOption<T extends string | number> {
+  value: T
+  label: string
+}
+
 interface CheckboxGroupProps<T extends string | number> {
   legend: string
   hint?: string
   error?: string | null
-  options: ReadonlyArray<{ value: T; label: string }>
+  options: ReadonlyArray<CheckboxGroupOption<T>>
   value: ReadonlyArray<T>
   onChange: (value: Array<T>) => void
 }

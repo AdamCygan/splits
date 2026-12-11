@@ -6,15 +6,19 @@ import { z } from '#/lib/zod'
 import { get, send } from '#/shared/data/http'
 import type { R } from '#/shared/data/http'
 import { HttpMethod } from '#/lib/api-client'
+import type {
+  RedirectUrl,
+  CheckoutConfirmation,
+} from '#/features/billing/data/dto'
 
 export interface BillingApi {
   status: () => R<BillingStatus>
   /** Adres Stripe Checkout dla Pro (miesięcznie albo rocznie). */
-  checkout: (interval: BillingInterval) => R<{ url: string }>
+  checkout: (interval: BillingInterval) => R<RedirectUrl>
   /** Po powrocie z płatności: plan od razu, bez czekania na webhook. */
-  sync: (sessionId: string) => R<{ plan: PlanCode; paid: boolean }>
+  sync: (sessionId: string) => R<CheckoutConfirmation>
   /** Adres Stripe Customer Portal (faktury, karta, anulowanie). */
-  portal: () => R<{ url: string }>
+  portal: () => R<RedirectUrl>
   invoices: () => R<Array<Invoice>>
 }
 

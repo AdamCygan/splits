@@ -1,4 +1,5 @@
 import { z } from '#/lib/zod'
+import type { TimeEntry } from '#/features/time-entries/data/dto'
 
 /** Kontrakt API (breaks): typy DTO i schematy Zod sprawdzające odpowiedzi serwera. */
 
@@ -32,3 +33,15 @@ export const workBreakSchema = z.object({
   startedAt: z.string().nullable(),
   resumeEntryId: z.string().nullable(),
 })
+
+/** Rozpoczęta przerwa i wpis, któremu wstrzymała timer. */
+export interface PausedForBreak {
+  break: WorkBreak
+  paused: TimeEntry | null
+}
+
+/** Zakończona przerwa i wznowiony po niej wpis. */
+export interface ResumedAfterBreak {
+  break: WorkBreak
+  resumed: TimeEntry | null
+}

@@ -379,7 +379,7 @@ function DevicesCard() {
         {sessions.map((session) => {
           const device = describeDevice({ userAgent: session.userAgent })
           const name = device
-            ? fmt({ template: messages.deviceOn, variables: device })
+            ? fmt({ template: messages.deviceOn, variables: { ...device } })
             : messages.unknownDevice
 
           return (

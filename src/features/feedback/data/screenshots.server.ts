@@ -26,7 +26,7 @@ const meta = {
   byteSize: feedbackAttachments.byteSize,
 }
 
-type MetaRow = Omit<FeedbackScreenshot, 'contentType'> & {
+interface MetaRow extends Omit<FeedbackScreenshot, 'contentType'> {
   feedbackId: string
   contentType: string
 }

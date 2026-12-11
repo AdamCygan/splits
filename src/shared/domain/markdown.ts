@@ -1,3 +1,8 @@
+interface ListMarker {
+  indent: number
+  marker: string
+}
+
 /**
  * Notatki to Markdown (GFM). Stare notatki to zwykły tekst i tak zostają w bazie:
  * renderer zachowuje pojedyncze nowe linie, a konstrukcje, które łatwo złapać przypadkiem
@@ -335,7 +340,7 @@ export function indentList({
   }
 
   const previous = ({ upTo }: PreviousProps) => {
-    const items: Array<{ indent: number; marker: string }> = []
+    const items: Array<ListMarker> = []
 
     for (let index = upTo.length - 1; index >= 0; index--) {
       const line = upTo[index]!

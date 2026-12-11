@@ -18,14 +18,45 @@ import {
   FieldRequirement,
 } from '#/features/task-types/domain/work-types'
 
+export interface EditEntryDialog {
+  kind: 'edit'
+  entry: TimeEntry
+  notes: boolean
+}
+
+export interface DuplicateEntryDialog {
+  kind: 'duplicate'
+  entry: TimeEntry
+}
+
+export interface ExtendEntryDialog {
+  kind: 'extend'
+  entry: TimeEntry
+}
+
+export interface SummaryEntryDialog {
+  kind: 'summary'
+  entry: TimeEntry
+}
+
+export interface DeleteEntryDialog {
+  kind: 'delete'
+  entry: TimeEntry
+}
+
+export interface DeleteTaskDialog {
+  kind: 'deleteTask'
+  group: DayTaskGroup
+}
+
 /** Okno otwarte z listy dnia (jedno naraz). */
 export type EntryListDialog =
-  | { kind: 'edit'; entry: TimeEntry; notes: boolean }
-  | { kind: 'duplicate'; entry: TimeEntry }
-  | { kind: 'extend'; entry: TimeEntry }
-  | { kind: 'summary'; entry: TimeEntry }
-  | { kind: 'delete'; entry: TimeEntry }
-  | { kind: 'deleteTask'; group: DayTaskGroup }
+  | EditEntryDialog
+  | DuplicateEntryDialog
+  | ExtendEntryDialog
+  | SummaryEntryDialog
+  | DeleteEntryDialog
+  | DeleteTaskDialog
 
 export interface EntryListViewModelProps {
   entries: ReadonlyArray<TimeEntry>

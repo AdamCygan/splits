@@ -15,11 +15,16 @@ import {
   FieldRequirement,
 } from '../../src/features/task-types/domain/work-types'
 
+interface CookieJarEntry {
+  value: string
+  path: string
+}
+
 /**
  * Prawdziwy adapter frontendu (httpSource + api-client + schematy Zod) na prawdziwym API i bazie.
  * fetch przeglądarki zastępujemy wywołaniem aplikacji Hono, z ciasteczkami jak w przeglądarce.
  */
-const jar = new Map<string, { value: string; path: string }>()
+const jar = new Map<string, CookieJarEntry>()
 
 globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(String(input), 'http://localhost:3000')
@@ -56,8 +61,18 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 
 const { frontendApi: data } = await import('../support/frontend-api')
 
+interface OkValue<T> {
+  ok: true
+  value: T
+}
+
+interface FailedValue {
+  ok: false
+  error: unknown
+}
+
 interface ValueProps<T> {
-  promise: Promise<{ ok: true; value: T } | { ok: false; error: unknown }>
+  promise: Promise<OkValue<T> | FailedValue>
 }
 
 async function value<T>({ promise }: ValueProps<T>): Promise<T> {
@@ -69,8 +84,17 @@ async function value<T>({ promise }: ValueProps<T>): Promise<T> {
   return result.value
 }
 
+interface ErrorReason {
+  reason: string | null
+}
+
+interface ErrorReasonResult {
+  ok: boolean
+  error?: ErrorReason
+}
+
 interface ErrorCodeProps {
-  promise: Promise<{ ok: boolean; error?: { reason: string | null } }>
+  promise: Promise<ErrorReasonResult>
 }
 
 /** Szczegółowy powód błędu (ApiFailure.reason), np. 'auth.username_taken'. */

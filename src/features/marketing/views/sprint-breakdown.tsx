@@ -8,13 +8,15 @@ import { fmt, formatDateRange } from '#/i18n/format'
 import { commonMessages } from '#/i18n/messages/common'
 import { marketingMessages } from '#/i18n/messages/marketing'
 
-/** Przykładowe podsumowanie sprintu: SP i godziny per rodzaj pracy. */
-const sprint: Array<{
+interface SprintDemoRow {
   kind: WorkKind
   sp: number
   minutes: number
   items: number
-}> = [
+}
+
+/** Przykładowe podsumowanie sprintu: SP i godziny per rodzaj pracy. */
+const sprint: Array<SprintDemoRow> = [
   { kind: WorkKind.Task, sp: 21, minutes: 2280, items: 7 },
   { kind: WorkKind.CodeReview, sp: 6.5, minutes: 610, items: 13 },
   { kind: WorkKind.PairProgramming, sp: 4, minutes: 420, items: 4 },

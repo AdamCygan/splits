@@ -14,7 +14,10 @@ import {
   sql,
 } from 'drizzle-orm'
 
-import type { TimeEntryInput } from '#/features/time-entries/data/dto'
+import type {
+  TimeEntryInput,
+  InterruptedTask,
+} from '#/features/time-entries/data/dto'
 
 import { endRunningBreak } from '#/features/breaks/data/end.server'
 import { addDays, nowTimeIn, todayIn } from '#/shared/domain/dates'
@@ -789,15 +792,6 @@ export async function getTaskSessions({ scope, ref }: GetTaskSessionsProps) {
     )
 
   return rows.map(toEntry)
-}
-
-/** Zadanie, któremu wpis dopisany w trakcie timera zabrał czas (do komunikatu „wstrzymane”). */
-export interface InterruptedTask {
-  title: string
-  from: string
-  to: string
-  /** true = liczy dalej od końca wpisu; false = czeka wstrzymane, aż skończysz spotkanie. */
-  resumed: boolean
 }
 
 interface PauseRunningForProps {

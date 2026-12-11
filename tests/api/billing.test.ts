@@ -11,6 +11,38 @@ import { client, lastDeleteCode, registered } from './helpers'
 import { PlanCode } from '../../src/features/auth/data/dto'
 import { BillingInterval } from '../../src/features/billing/domain/plans'
 import { AccountStatusFilter } from '../../src/features/admin/data/dto'
+import type {
+  IdBody,
+  IdEmailBody,
+  EmailBody,
+  PlanBody,
+  CodeBody,
+  WorkDateBody,
+} from './bodies'
+import type { RedirectUrl } from '../../src/features/billing/data/dto'
+
+interface CustomerState {
+  id: string
+  email: string
+  metadata: Record<string, string>
+}
+
+interface CheckoutSessionBody {
+  client_reference_id: string
+  subscription: string | null
+  payment_status: string
+}
+
+interface WebhookBody {
+  received?: boolean
+  duplicate?: boolean
+  code?: string
+}
+
+interface SyncedBody {
+  plan: string
+  paid: boolean
+}
 
 /**
  * Płatności na prawdziwym API i bazie, z fałszywym klientem Stripe (bez sieci).
@@ -19,6 +51,26 @@ import { AccountStatusFilter } from '../../src/features/admin/data/dto'
 const SECRET = 'whsec_test_secret'
 const real = new Stripe('sk_test_fake')
 
+interface PriceRecurring {
+  interval: string
+}
+
+interface ItemPrice {
+  id: string
+  lookup_key: string | null
+  recurring?: PriceRecurring
+}
+
+interface SubscriptionItem {
+  price: ItemPrice
+  quantity: number
+  current_period_end: number
+}
+
+interface SubscriptionItems {
+  data: Array<SubscriptionItem>
+}
+
 interface Sub {
   id: string
   customer: string
@@ -26,33 +78,12 @@ interface Sub {
   metadata: Record<string, string>
   cancel_at_period_end: boolean
   cancel_at: number | null
-  items: {
-    data: Array<{
-      price: {
-        id: string
-        lookup_key: string | null
-        recurring?: { interval: string }
-      }
-      quantity: number
-      current_period_end: number
-    }>
-  }
+  items: SubscriptionItems
 }
 
 const state = {
-  customers: [] as Array<{
-    id: string
-    email: string
-    metadata: Record<string, string>
-  }>,
-  sessions: new Map<
-    string,
-    {
-      client_reference_id: string
-      subscription: string | null
-      payment_status: string
-    }
-  >(),
+  customers: [] as Array<CustomerState>,
+  sessions: new Map<string, CheckoutSessionBody>(),
   subscriptions: new Map<string, Sub>(),
   checkoutParams: [] as Array<Record<string, unknown>>,
   canceled: [] as Array<string>,
@@ -205,10 +236,14 @@ const fake = {
 setStripeClient({ fake: fake as unknown as Stripe })
 afterAll(() => setStripeClient({ fake: null }))
 
+interface StripeEventData {
+  object: unknown
+}
+
 interface StripeEvent {
   id: string
   type: string
-  data: { object: unknown }
+  data: StripeEventData
 }
 
 interface WebhookProps {
@@ -228,11 +263,7 @@ async function webhook({ event, secret = SECRET }: WebhookProps) {
     secret,
   })
 
-  return client().post<{
-    received?: boolean
-    duplicate?: boolean
-    code?: string
-  }>('/stripe/webhook', undefined, {
+  return client().post<WebhookBody>('/stripe/webhook', undefined, {
     'Stripe-Signature': signature,
     'Content-Type': 'application/json',
     __raw: payload,
@@ -268,16 +299,18 @@ function makeSub({ userId, customer, patch = {} }: MakeSubProps): Sub {
   }
 }
 
+interface BillingSubscriptionBody {
+  status: string
+  interval: 'month' | 'year' | null
+  active: boolean
+  currentPeriodEnd: string | null
+  cancelAtPeriodEnd: boolean
+}
+
 interface Billing {
   enabled: boolean
   plan: string
-  subscription: null | {
-    status: string
-    interval: 'month' | 'year' | null
-    active: boolean
-    currentPeriodEnd: string | null
-    cancelAtPeriodEnd: boolean
-  }
+  subscription: null | BillingSubscriptionBody
 }
 
 interface BuyProProps {
@@ -287,8 +320,8 @@ interface BuyProProps {
 /** Konto po zakupie Pro: koszyk → Checkout → webhook checkout.session.completed. */
 async function buyPro({ price = PRICES.year }: BuyProProps = {}) {
   const { apiClient } = await registered()
-  const me = await apiClient.get<{ id: string }>('/account')
-  const checkout = await apiClient.post<{ url: string }>('/billing/checkout', {
+  const me = await apiClient.get<IdBody>('/account')
+  const checkout = await apiClient.post<RedirectUrl>('/billing/checkout', {
     plan: PlanCode.Pro,
   })
   const sessionId = /cs_test_\d+/.exec(checkout.body.url)![0]
@@ -344,7 +377,7 @@ beforeEach(() => {
 describe('billing (Stripe, Pro monthly or yearly)', () => {
   it('Should open a yearly Pro checkout for a free account', async () => {
     const { apiClient } = await registered()
-    const me = await apiClient.get<{ id: string; email: string }>('/account')
+    const me = await apiClient.get<IdEmailBody>('/account')
     const status = await apiClient.get<Billing>('/billing')
 
     expect(status.body).toEqual({
@@ -353,12 +386,9 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
       subscription: null,
     })
 
-    const response = await apiClient.post<{ url: string }>(
-      '/billing/checkout',
-      {
-        plan: PlanCode.Pro,
-      },
-    )
+    const response = await apiClient.post<RedirectUrl>('/billing/checkout', {
+      plan: PlanCode.Pro,
+    })
 
     expect(response.status).toBe(200)
     expect(response.body.url).toMatch(/^https:\/\/checkout\.stripe\.com\//)
@@ -392,25 +422,22 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
 
   it('Should replace a customer saved in test mode when the server switches to live keys', async () => {
     const { apiClient } = await registered()
-    const me = await apiClient.get<{ id: string }>('/account')
+    const me = await apiClient.get<IdBody>('/account')
 
     await database
       .update(users)
       .set({ stripeCustomerId: 'cus_from_test_mode' })
       .where(eq(users.id, me.body.id))
 
-    const response = await apiClient.post<{ url: string }>(
-      '/billing/checkout',
-      {
-        plan: PlanCode.Pro,
-      },
-    )
+    const response = await apiClient.post<RedirectUrl>('/billing/checkout', {
+      plan: PlanCode.Pro,
+    })
 
     expect(response.status).toBe(200)
     const customer = state.customers.at(-1)!
 
     expect(customer.email).toBe(
-      (await apiClient.get<{ email: string }>('/account')).body.email,
+      (await apiClient.get<EmailBody>('/account')).body.email,
     )
     expect(state.checkoutParams.at(-1)!.customer).toBe(customer.id)
     const [row] = await database
@@ -424,13 +451,10 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
   it('Should open a monthly Pro checkout with the monthly price', async () => {
     const { apiClient } = await registered()
     const before = state.checkoutParams.length
-    const response = await apiClient.post<{ url: string }>(
-      '/billing/checkout',
-      {
-        plan: PlanCode.Pro,
-        interval: BillingInterval.Month,
-      },
-    )
+    const response = await apiClient.post<RedirectUrl>('/billing/checkout', {
+      plan: PlanCode.Pro,
+      interval: BillingInterval.Month,
+    })
 
     expect(response.status).toBe(200)
     const params = state.checkoutParams[before]!
@@ -457,9 +481,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
   it('Should turn Pro on from a signed webhook and process each event once', async () => {
     const { apiClient, sub: subscription } = await buyPro()
 
-    expect((await apiClient.get<{ plan: string }>('/account')).body.plan).toBe(
-      'pro',
-    )
+    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe('pro')
     const status = await apiClient.get<Billing>('/billing')
 
     expect(status.body.subscription).toMatchObject({
@@ -473,7 +495,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
     ).toBe(nextYear * 1000)
     expect(
       (
-        await apiClient.post<{ code: string }>('/billing/checkout', {
+        await apiClient.post<CodeBody>('/billing/checkout', {
           plan: PlanCode.Pro,
         })
       ).body.code,
@@ -510,9 +532,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
   ])('Should turn Pro on for %s', async (_unused, price, interval) => {
     const { apiClient } = await buyPro({ price })
 
-    expect((await apiClient.get<{ plan: string }>('/account')).body.plan).toBe(
-      'pro',
-    )
+    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe('pro')
     expect(
       (await apiClient.get<Billing>('/billing')).body.subscription?.interval,
     ).toBe(interval)
@@ -548,9 +568,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
         data: { object: { id: subscription.id, object: 'subscription' } },
       },
     })
-    expect((await apiClient.get<{ plan: string }>('/account')).body.plan).toBe(
-      'free',
-    )
+    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe('free')
     expect(
       (await apiClient.get<Billing>('/billing')).body.subscription?.active,
     ).toBe(false)
@@ -570,9 +588,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
         data: { object: { id: subscription.id, object: 'subscription' } },
       },
     })
-    expect((await apiClient.get<{ plan: string }>('/account')).body.plan).toBe(
-      'pro',
-    )
+    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe('pro')
     expect(
       (await apiClient.get<Billing>('/billing')).body.subscription?.status,
     ).toBe('past_due')
@@ -580,13 +596,10 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
 
   it('Should sync right after returning from checkout, only for the owner', async () => {
     const { apiClient } = await registered()
-    const me = await apiClient.get<{ id: string }>('/account')
-    const checkout = await apiClient.post<{ url: string }>(
-      '/billing/checkout',
-      {
-        plan: PlanCode.Pro,
-      },
-    )
+    const me = await apiClient.get<IdBody>('/account')
+    const checkout = await apiClient.post<RedirectUrl>('/billing/checkout', {
+      plan: PlanCode.Pro,
+    })
     const sessionId = /cs_test_\d+/.exec(checkout.body.url)![0]
     const subscription = makeSub({
       userId: me.body.id,
@@ -603,18 +616,17 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
     const other = (await registered()).apiClient
 
     expect((await other.post('/billing/sync', { sessionId })).status).toBe(404)
-    const synced = await apiClient.post<{ plan: string; paid: boolean }>(
-      '/billing/sync',
-      { sessionId },
-    )
+    const synced = await apiClient.post<SyncedBody>('/billing/sync', {
+      sessionId,
+    })
 
     expect(synced.body).toEqual({ plan: PlanCode.Pro, paid: true })
   })
 
   it('Should open the customer portal and cancel billing when the account is deleted', async () => {
     const { apiClient, sub: subscription, customer } = await buyPro()
-    const me = await apiClient.get<{ email: string }>('/account')
-    const portal = await apiClient.post<{ url: string }>('/billing/portal')
+    const me = await apiClient.get<EmailBody>('/account')
+    const portal = await apiClient.post<RedirectUrl>('/billing/portal')
 
     expect(portal.body.url).toBe(
       `https://billing.stripe.com/p/session/${customer}`,
@@ -652,17 +664,13 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
       200,
     )
     expect(state.canceled).not.toContain(subscription.id)
-    expect((await apiClient.get<{ plan: string }>('/account')).body.plan).toBe(
-      'pro',
-    )
+    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe('pro')
 
     expect((await webhook({ event: charge({ refunded: true }) })).status).toBe(
       200,
     )
     expect(state.canceled).toContain(subscription.id)
-    expect((await apiClient.get<{ plan: string }>('/account')).body.plan).toBe(
-      'free',
-    )
+    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe('free')
     expect(
       (await apiClient.get<Billing>('/billing')).body.subscription,
     ).toMatchObject({
@@ -673,7 +681,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
 
   it('Should record each payment and its refunds for the revenue numbers', async () => {
     const { apiClient, customer } = await buyPro()
-    const me = await apiClient.get<{ id: string }>('/account')
+    const me = await apiClient.get<IdBody>('/account')
     const chargeId = `ch_revenue_${++count}`
 
     interface ChargeParams {
@@ -720,7 +728,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
 
   it('Should limit Free reports to the last 30 days on the server', async () => {
     const { apiClient, email } = await registered()
-    const types = await apiClient.get<Array<{ id: string }>>('/task-types')
+    const types = await apiClient.get<Array<IdBody>>('/task-types')
     const today = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Europe/Warsaw',
     }).format(new Date())
@@ -760,7 +768,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
       .set({ plan: PlanCode.Free })
       .where(sql`lower(${users.email}) = ${email}`)
     await apiClient.post('/time-entries', entry({ workDate: today }))
-    const range = await apiClient.get<Array<{ workDate: string }>>(
+    const range = await apiClient.get<Array<WorkDateBody>>(
       `/time-entries?from=2000-01-01&to=${today}`,
     )
 

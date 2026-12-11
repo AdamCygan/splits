@@ -12,17 +12,38 @@ import {
 import { Role } from '../../src/shared/domain/roles'
 import { Locale } from '../../src/i18n/config'
 import { PlanCode } from '../../src/features/auth/data/dto'
+import type { CodeBody, EmailBody } from './bodies'
+import type {
+  TwoFactorSetup,
+  RecoveryCodes,
+  SecurityStatus,
+} from '../../src/features/account/data/dto'
 
-interface Security {
-  emailVerified: boolean
-  pendingEmail: string | null
-  twoFactor: boolean
-  recoveryCodesLeft: number
-  google: boolean
-  hasPassword: boolean
+interface KindBody {
+  kind: string
 }
+
+interface FirstStepBody {
+  mfaRequired: boolean
+  mfaToken: string
+}
+
+interface MfaTokenBody {
+  mfaToken: string
+}
+
+interface SessionRow {
+  id: string
+  current: boolean
+}
+
+interface SessionUser {
+  email: string
+  roles: number
+}
+
 interface Session {
-  user: { email: string; roles: number }
+  user: SessionUser
 }
 const PASSWORD = 'correct horse 42'
 
@@ -46,28 +67,24 @@ describe('email confirmation', () => {
       'Confirm your email for Timeblame',
     )
     expect(
-      (await apiClient.get<Security>('/account/security')).body.emailVerified,
+      (await apiClient.get<SecurityStatus>('/account/security')).body
+        .emailVerified,
     ).toBe(false)
     // Bez potwierdzonego adresu nie da się kupić planu.
-    const checkout = await apiClient.post<{ code: string }>(
-      '/billing/checkout',
-      {
-        plan: PlanCode.Pro,
-      },
-    )
+    const checkout = await apiClient.post<CodeBody>('/billing/checkout', {
+      plan: PlanCode.Pro,
+    })
 
     expect([403, 503]).toContain(checkout.status)
 
-    const confirmed = await apiClient.post<{ kind: string }>(
-      '/auth/email/confirm',
-      {
-        token: lastToken({ to: email }),
-      },
-    )
+    const confirmed = await apiClient.post<KindBody>('/auth/email/confirm', {
+      token: lastToken({ to: email }),
+    })
 
     expect(confirmed.body.kind).toBe('verified')
     expect(
-      (await apiClient.get<Security>('/account/security')).body.emailVerified,
+      (await apiClient.get<SecurityStatus>('/account/security')).body
+        .emailVerified,
     ).toBe(true)
     expect((await apiClient.post('/account/email/verify')).status).toBe(409)
     // Link działa tylko raz.
@@ -103,24 +120,20 @@ describe('changing the email address', () => {
       ).status,
     ).toBe(204)
     // Do potwierdzenia adres się nie zmienia, a stary dostaje ostrzeżenie.
-    const pending = await apiClient.get<Security>('/account/security')
+    const pending = await apiClient.get<SecurityStatus>('/account/security')
 
     expect(pending.body.pendingEmail).toBe(next)
-    expect(
-      (await apiClient.get<{ email: string }>('/account')).body.email,
-    ).toBe(email)
+    expect((await apiClient.get<EmailBody>('/account')).body.email).toBe(email)
     expect(mailsTo({ to: email }).at(-1)?.subject).toBe(
       'Your Timeblame email is about to change',
     )
 
-    const done = await client().post<{ kind: string }>('/auth/email/confirm', {
+    const done = await client().post<KindBody>('/auth/email/confirm', {
       token: lastToken({ to: next }),
     })
 
     expect(done.body.kind).toBe('changed')
-    expect(
-      (await apiClient.get<{ email: string }>('/account')).body.email,
-    ).toBe(next)
+    expect((await apiClient.get<EmailBody>('/account')).body.email).toBe(next)
     expect(mailsTo({ to: email }).at(-1)?.subject).toBe(
       'Your Timeblame email was changed',
     )
@@ -154,19 +167,18 @@ describe('changing the email address', () => {
 describe('two-step login', () => {
   async function withTwoFactor() {
     const account = await registered()
-    const setup = await account.apiClient.post<{
-      secret: string
-      otpauthUrl: string
-    }>('/account/2fa/setup')
+    const setup =
+      await account.apiClient.post<TwoFactorSetup>('/account/2fa/setup')
 
     expect(setup.body.otpauthUrl).toMatch(/^otpauth:\/\/totp\/Timeblame/)
-    const enabled = await account.apiClient.post<{
-      recoveryCodes: Array<string>
-    }>('/account/2fa/enable', {
-      secret: setup.body.secret,
-      code: totpAt({ secret: setup.body.secret, step: currentStep() }),
-      password: PASSWORD,
-    })
+    const enabled = await account.apiClient.post<RecoveryCodes>(
+      '/account/2fa/enable',
+      {
+        secret: setup.body.secret,
+        code: totpAt({ secret: setup.body.secret, step: currentStep() }),
+        password: PASSWORD,
+      },
+    )
 
     expect(enabled.status).toBe(200)
     expect(enabled.body.recoveryCodes).toHaveLength(10)
@@ -181,10 +193,10 @@ describe('two-step login', () => {
   it('Should ask for a code after the password and accept a backup code once', async () => {
     const { username, codes } = await withTwoFactor()
     const apiClient = client()
-    const first = await apiClient.post<{
-      mfaRequired: boolean
-      mfaToken: string
-    }>('/auth/login', { login: username, password: PASSWORD })
+    const first = await apiClient.post<FirstStepBody>('/auth/login', {
+      login: username,
+      password: PASSWORD,
+    })
 
     expect(first.body.mfaRequired).toBe(true)
     // Sam bilet nie daje dostępu do API.
@@ -204,7 +216,7 @@ describe('two-step login', () => {
     expect(ok.status).toBe(200)
     expect((await apiClient.get('/account')).status).toBe(200)
 
-    const again = await client().post<{ mfaToken: string }>('/auth/login', {
+    const again = await client().post<MfaTokenBody>('/auth/login', {
       login: username,
       password: PASSWORD,
     })
@@ -218,7 +230,7 @@ describe('two-step login', () => {
 
   it('Should accept the app code and turn off with it', async () => {
     const { apiClient, username, secret, codes } = await withTwoFactor()
-    const first = await client().post<{ mfaToken: string }>('/auth/login', {
+    const first = await client().post<MfaTokenBody>('/auth/login', {
       login: username,
       password: PASSWORD,
     })
@@ -230,7 +242,7 @@ describe('two-step login', () => {
 
     expect(login.status).toBe(200)
 
-    const security = await apiClient.get<Security>('/account/security')
+    const security = await apiClient.get<SecurityStatus>('/account/security')
 
     expect(security.body).toMatchObject({
       twoFactor: true,
@@ -252,7 +264,7 @@ describe('two-step login', () => {
 
     expect(off.status).toBe(204)
     expect(
-      (await apiClient.get<Security>('/account/security')).body.twoFactor,
+      (await apiClient.get<SecurityStatus>('/account/security')).body.twoFactor,
     ).toBe(false)
   })
 })
@@ -264,10 +276,7 @@ describe('devices', () => {
 
     await phone.post('/auth/login', { login: username, password: PASSWORD })
 
-    const list =
-      await apiClient.get<Array<{ id: string; current: boolean }>>(
-        '/account/sessions',
-      )
+    const list = await apiClient.get<Array<SessionRow>>('/account/sessions')
 
     expect(list.body).toHaveLength(2)
     expect(list.body[0]!.current).toBe(true)
@@ -306,7 +315,7 @@ describe('deleting the account', () => {
     const { apiClient, email } = await registered()
 
     await apiClient.post('/account/delete-code')
-    const response = await apiClient.del<{ code: string }>('/account', {
+    const response = await apiClient.del<CodeBody>('/account', {
       code: otherCode({ code: lastDeleteCode({ to: email }) }),
     })
 
@@ -324,7 +333,7 @@ describe('deleting the account', () => {
     const first = lastDeleteCode({ to: email })
 
     await apiClient.post('/account/delete-code')
-    const response = await apiClient.del<{ code: string }>('/account', {
+    const response = await apiClient.del<CodeBody>('/account', {
       code: first,
     })
 

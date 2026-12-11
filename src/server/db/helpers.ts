@@ -17,8 +17,12 @@ export interface LowerNameProps {
 export const lowerName = ({ value }: LowerNameProps) =>
   value.trim().toLowerCase()
 
+export interface CountRow {
+  n: number
+}
+
 export interface CountRowsProps {
-  rows: Promise<Array<{ n: number }>>
+  rows: Promise<Array<CountRow>>
 }
 
 export const countRows = async ({ rows }: CountRowsProps) =>

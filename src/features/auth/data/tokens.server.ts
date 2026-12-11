@@ -130,8 +130,18 @@ export async function issueRefreshToken({
   return token
 }
 
-export type RotateResult =
-  { ok: true; userId: string; familyId: string; token: string } | { ok: false }
+export interface RotatedSession {
+  ok: true
+  userId: string
+  familyId: string
+  token: string
+}
+
+export interface RotationFailed {
+  ok: false
+}
+
+export type RotateResult = RotatedSession | RotationFailed
 
 export interface RotateRefreshTokenProps {
   transaction: Tx

@@ -55,6 +55,11 @@ const codeRules = [
       'Use an enum-keyed registry instead of switch: `const handlers: Record<State, Handler | Component | value> = { [State.A]: … }` and look the state up.',
   },
   {
+    selector: 'TSTypeLiteral',
+    message:
+      'Name the object type: declare an interface at the top of the file (or in a shared dto/types file when several files use it) instead of an inline `{ … }` type.',
+  },
+  {
     selector:
       ':function > :matches(Identifier, ObjectPattern, ArrayPattern).params > TSTypeAnnotation > TSTypeLiteral',
     message:

@@ -2,9 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { addDays, todayIn } from '../../src/shared/domain/dates'
 import { registered } from './helpers'
 import { Locale } from '../../src/i18n/config'
+import type { TaskTypeBody, IdBody } from './bodies'
+
+interface ResultEntry {
+  id: string
+  title: string
+}
 
 interface Result {
-  entry: { id: string; title: string }
+  entry: ResultEntry
   workedMinutes: number
   sessions: number
   finished: boolean
@@ -14,10 +20,7 @@ interface Result {
 describe('task search', () => {
   it('Should find tasks by title or link, finished ones too, and only your own', async () => {
     const { apiClient } = await registered({ locale: Locale.En, pro: true })
-    const types =
-      await apiClient.get<
-        Array<{ id: string; kind: string; storyPointsRequirement: string }>
-      >('/task-types')
+    const types = await apiClient.get<Array<TaskTypeBody>>('/task-types')
     const task = types.body.find((taskType) => taskType.kind === 'task')!
     const today = todayIn({ timeZone: 'Europe/Warsaw' })
 
@@ -28,7 +31,7 @@ describe('task search', () => {
     }
 
     const log = ({ title, link, daysAgo }: LogProps) =>
-      apiClient.post<{ id: string }>('/time-entries', {
+      apiClient.post<IdBody>('/time-entries', {
         taskTypeId: task.id,
         projectId: null,
         title,
@@ -91,10 +94,7 @@ describe('task search', () => {
 
   it('Should search notes and every word, ranking title matches first', async () => {
     const { apiClient } = await registered({ locale: Locale.En, pro: true })
-    const types =
-      await apiClient.get<
-        Array<{ id: string; kind: string; storyPointsRequirement: string }>
-      >('/task-types')
+    const types = await apiClient.get<Array<TaskTypeBody>>('/task-types')
     const task = types.body.find((taskType) => taskType.kind === 'task')!
     const today = todayIn({ timeZone: 'Europe/Warsaw' })
 
@@ -105,7 +105,7 @@ describe('task search', () => {
     }
 
     const log = ({ title, note, daysAgo }: LogParams) =>
-      apiClient.post<{ id: string }>('/time-entries', {
+      apiClient.post<IdBody>('/time-entries', {
         taskTypeId: task.id,
         projectId: null,
         title,
@@ -128,7 +128,9 @@ describe('task search', () => {
     await log({ title: 'Payment gateway', note: null, daysAgo: 1 })
     await log({ title: 'Ledger export', note: 'Nothing about it', daysAgo: 1 })
 
-    type Ranked = Result & { snippet: string | null }
+    interface Ranked extends Result {
+      snippet: string | null
+    }
     const response = await apiClient.get<Array<Ranked>>(
       '/time-entries/search/all?q=webhook retry',
     )

@@ -54,3 +54,26 @@ export const activeSessionSchema = z.object({
   lastActiveAt: z.string(),
   current: z.boolean(),
 })
+
+/** Nowy adres e-mail z potwierdzeniem tożsamości. */
+export interface EmailChangeInput extends IdentityInput {
+  email: string
+}
+
+/** Włączenie 2FA: sekret, pierwszy kod z aplikacji i (gdy jest) hasło. */
+export interface TwoFactorEnableInput {
+  secret: string
+  code: string
+  password?: string
+}
+
+/** Sekret 2FA do zeskanowania w aplikacji uwierzytelniającej. */
+export interface TwoFactorSetup {
+  secret: string
+  otpauthUrl: string
+}
+
+/** Nowe kody zapasowe (pokazywane tylko raz). */
+export interface RecoveryCodes {
+  recoveryCodes: Array<string>
+}

@@ -1,3 +1,7 @@
+interface NonceStoreHolder {
+  [KEY]?: NonceStore
+}
+
 /**
  * Nonce z nagłówka Content-Security-Policy bieżącego żądania (tylko serwer).
  * Serwer (src/server.ts) trzyma go w AsyncLocalStorage i rejestruje tu przez globalThis,
@@ -10,7 +14,7 @@ interface NonceStore {
 
 const KEY = Symbol.for('timeblame.cspNonce')
 
-type WithNonceStore = typeof globalThis & { [KEY]?: NonceStore }
+type WithNonceStore = typeof globalThis & NonceStoreHolder
 
 export interface RegisterNonceStoreProps {
   store: NonceStore

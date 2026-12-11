@@ -6,6 +6,12 @@ import type { TimeEntry } from '#/features/time-entries/data/dto'
 import { weekday } from '#/shared/domain/dates'
 import { fromMinutes, toMinutes } from '#/features/time-entries/domain/entries'
 
+interface ScheduleRun {
+  from: number
+  to: number
+  time: string
+}
+
 export interface ScheduledMeeting {
   template: QuickTemplate
   start: string
@@ -89,13 +95,13 @@ export interface ScheduleRunsProps {
 export function scheduleRuns({
   schedule,
   weekStartsOn,
-}: ScheduleRunsProps): Array<{ from: number; to: number; time: string }> {
+}: ScheduleRunsProps): Array<ScheduleRun> {
   const order = Array.from(
     { length: 7 },
     (_unused, index) => (weekStartsOn + index) % 7,
   )
   const byDay = new Map(schedule.map((slot) => [slot.day, slot.time]))
-  const runs: Array<{ from: number; to: number; time: string }> = []
+  const runs: Array<ScheduleRun> = []
   let previous: number | null = null
 
   for (const day of order) {

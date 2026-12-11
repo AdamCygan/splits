@@ -80,10 +80,18 @@ export const defaultChoice = ({
   minutes: null,
 })
 
+export interface EntryTemplatePlan {
+  kind: 'entry'
+  input: TimeEntryInput
+}
+
+export interface TimerTemplatePlan {
+  kind: 'timer'
+  input: TimerStartInput
+}
+
 /** Jak zapisać szablon: gotowy wpis albo start timera (szablon bez czasu, dziś). */
-export type TemplatePlan =
-  | { kind: 'entry'; input: TimeEntryInput }
-  | { kind: 'timer'; input: TimerStartInput }
+export type TemplatePlan = EntryTemplatePlan | TimerTemplatePlan
 
 export interface TemplatePlanOptions {
   workDate: string

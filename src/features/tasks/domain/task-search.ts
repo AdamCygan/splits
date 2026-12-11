@@ -1,9 +1,15 @@
 import type {
   TaskSearchResult,
   TimeEntry,
+  RankedSearchResult,
 } from '#/features/time-entries/data/dto'
 import { aggregateTasks, isLaterSession } from './task-groups'
 import type { TaskAggregate } from './task-groups'
+
+interface ScoredResult {
+  result: RankedSearchResult
+  score: number
+}
 
 export const TASK_SEARCH_LIMIT = 8
 
@@ -94,11 +100,6 @@ export function noteSnippet({ note, words }: NoteSnippetProps) {
   return `${start > 0 ? '…' : ''}${text.slice(start, end).trim()}${end < text.length ? '…' : ''}`
 }
 
-export type RankedSearchResult = TaskSearchResult & {
-  /** Fragment notatki, gdy zadanie znalazło się dzięki notatce. */
-  snippet: string | null
-}
-
 export interface RankSearchResultsProps {
   entries: ReadonlyArray<TimeEntry>
   query: string
@@ -125,7 +126,7 @@ export function rankSearchResults({
     [timeEntry.note, timeEntry.overtimeNote, timeEntry.extensionNote]
       .filter(Boolean)
       .join('\n')
-  const scored: Array<{ result: RankedSearchResult; score: number }> = []
+  const scored: Array<ScoredResult> = []
 
   // aggregateTasks zwraca zadania od ostatnio ruszanego; sort niżej jest stabilny,
   // więc w obrębie tej samej punktacji ta kolejność zostaje.

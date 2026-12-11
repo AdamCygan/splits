@@ -17,21 +17,23 @@ export interface Invoice {
   url: string | null
 }
 
+export interface BillingSubscription {
+  status: string
+  plan: PlanCode
+  /** Okres rozliczenia; null dla starych subskrypcji sprzed migracji. */
+  interval: BillingInterval | null
+  active: boolean
+  /** Koniec opłaconego okresu (odnowienie albo koniec planu). */
+  currentPeriodEnd: string | null
+  cancelAtPeriodEnd: boolean
+}
+
 /** Stan płatności konta (GET /billing): Pro płatne co miesiąc albo co rok. */
 export interface BillingStatus {
   /** false = serwer nie ma klucza Stripe; zakup jest wyłączony. */
   enabled: boolean
   plan: PlanCode
-  subscription: {
-    status: string
-    plan: PlanCode
-    /** Okres rozliczenia; null dla starych subskrypcji sprzed migracji. */
-    interval: BillingInterval | null
-    active: boolean
-    /** Koniec opłaconego okresu (odnowienie albo koniec planu). */
-    currentPeriodEnd: string | null
-    cancelAtPeriodEnd: boolean
-  } | null
+  subscription: BillingSubscription | null
 }
 
 export const billingSchema = z.object({
@@ -59,3 +61,14 @@ export const invoiceSchema = z.object({
   pdfUrl: z.string().nullable(),
   url: z.string().nullable(),
 })
+
+/** Plan po powrocie z checkoutu i czy płatność przeszła. */
+export interface CheckoutConfirmation {
+  plan: PlanCode
+  paid: boolean
+}
+
+/** Adres strony Stripe (checkout albo portal klienta). */
+export interface RedirectUrl {
+  url: string
+}

@@ -22,8 +22,13 @@ export interface QuickTemplate {
   schedule: TemplateSchedule
 }
 
+export interface ScheduleSlot {
+  day: number
+  time: string
+}
+
 /** Dzień tygodnia (0 = niedziela … 6 = sobota) i godzina startu 'HH:MM'. */
-export type TemplateSchedule = Array<{ day: number; time: string }>
+export type TemplateSchedule = Array<ScheduleSlot>
 
 export type QuickTemplateInput = Omit<QuickTemplate, 'id' | 'sortOrder'>
 

@@ -9,6 +9,39 @@ import { cn } from '#/lib/utils'
 import { highlightCodeLine } from '#/shared/domain/highlight'
 import { toggleTaskAt } from '#/shared/domain/markdown'
 
+interface ProcessorData {
+  micromarkExtensions?: Array<unknown>
+}
+
+interface ListItemProps extends ComponentProps<'li'>, ExtraProps {
+  text: string
+  onTaskToggle?: (next: string) => void
+}
+
+interface NodePoint {
+  offset?: number
+}
+
+interface NodePosition {
+  start: NodePoint
+}
+
+interface PositionedNode extends HastNode {
+  position?: NodePosition
+}
+
+export interface CheckableNoteProps extends Omit<
+  ComponentProps<typeof NoteMarkdown>,
+  'onChange'
+> {
+  onSave?: (next: string) => Promise<unknown>
+}
+
+interface PendingNote {
+  base: string
+  next: string
+}
+
 interface HastNode {
   type: string
   value?: string
@@ -22,7 +55,7 @@ interface HastNode {
  * wcięcie 4 spacjami nie robi bloku kodu, a linia `---` pod tekstem nie robi z niego nagłówka.
  */
 const remarkPlainTextSafe: Plugin = function () {
-  const data = this.data() as { micromarkExtensions?: Array<unknown> }
+  const data = this.data() as ProcessorData
 
   ;(data.micromarkExtensions ??= []).push({
     disable: { null: ['codeIndented', 'setextUnderline'] },
@@ -188,11 +221,8 @@ function ListItem({
   className,
   text,
   onTaskToggle,
-}: ComponentProps<'li'> &
-  ExtraProps & { text: string; onTaskToggle?: (next: string) => void }) {
-  const tree = node as unknown as HastNode & {
-    position?: { start: { offset?: number } }
-  }
+}: ListItemProps) {
+  const tree = node as unknown as PositionedNode
   const isNotTaskItem = !className?.includes('task-list-item')
   if (isNotTaskItem) {
     return <li>{children}</li>
@@ -234,16 +264,8 @@ function ListItem({
  * Notatka z odhaczaniem checkboxów w miejscu: zmiana widać od razu, zapis idzie w tle,
  * a gdy się nie uda, wraca poprzedni stan.
  */
-export function CheckableNote({
-  text,
-  onSave,
-  ...rest
-}: Omit<ComponentProps<typeof NoteMarkdown>, 'onChange'> & {
-  onSave?: (next: string) => Promise<unknown>
-}) {
-  const [local, setLocal] = useState<{ base: string; next: string } | null>(
-    null,
-  )
+export function CheckableNote({ text, onSave, ...rest }: CheckableNoteProps) {
+  const [local, setLocal] = useState<PendingNote | null>(null)
   // Lokalna zmiana obowiązuje tylko, dopóki serwer nie odda nowej wersji notatki.
   const shown = local && local.base === text ? local.next : text
 

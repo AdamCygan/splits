@@ -3,6 +3,10 @@ import { expect, request, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { Locale } from '../../src/i18n/config'
 
+interface StoredSession {
+  user: SampleAccount
+}
+
 export interface SampleAccountOptions {
   locale?: Locale
   /** Domyślnie potwierdzony adres e-mail. */
@@ -50,7 +54,7 @@ export async function signInWithSamples({
   })
 
   expect(response.status()).toBe(201)
-  const session = (await response.json()) as { user: SampleAccount }
+  const session = (await response.json()) as StoredSession
 
   await page.goto('/app')
   await expect(page).toHaveURL(/\/app/)
@@ -84,7 +88,7 @@ export async function createSampleAccount({
   })
 
   expect(response.status()).toBe(201)
-  const session = (await response.json()) as { user: SampleAccount }
+  const session = (await response.json()) as StoredSession
 
   await context.dispose()
 

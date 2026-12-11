@@ -40,13 +40,41 @@ export const scalePresets: Record<
   ],
 }
 
+export interface EmptyScaleIssue {
+  code: 'empty'
+}
+
+export interface TooManyScaleIssue {
+  code: 'too_many'
+}
+
+export interface PointsRangeScaleIssue {
+  code: 'points_range'
+  index: number
+}
+
+export interface MinutesRangeScaleIssue {
+  code: 'minutes_range'
+  index: number
+}
+
+export interface DuplicatePointsScaleIssue {
+  code: 'duplicate_points'
+  index: number
+}
+
+export interface NotIncreasingScaleIssue {
+  code: 'not_increasing'
+  index: number
+}
+
 export type ScaleIssue =
-  | { code: 'empty' }
-  | { code: 'too_many' }
-  | { code: 'points_range'; index: number }
-  | { code: 'minutes_range'; index: number }
-  | { code: 'duplicate_points'; index: number }
-  | { code: 'not_increasing'; index: number }
+  | EmptyScaleIssue
+  | TooManyScaleIssue
+  | PointsRangeScaleIssue
+  | MinutesRangeScaleIssue
+  | DuplicatePointsScaleIssue
+  | NotIncreasingScaleIssue
 
 export interface ValidateScaleProps {
   steps: ReadonlyArray<ScaleStepDraft>

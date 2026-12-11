@@ -6,16 +6,12 @@ import { database } from '#/server/db/client'
 import { users } from '#/server/db/schema'
 import { registered } from './helpers'
 import { PlanCode } from '../../src/features/auth/data/dto'
-
-interface Problem {
-  code: string
-  errors?: Record<string, unknown>
-}
+import type { IdBody, WorkDateBody, TitleBody, ProblemBody } from './bodies'
 
 async function account() {
   const registeredAccount = await registered()
   const types =
-    await registeredAccount.apiClient.get<Array<{ id: string }>>('/task-types')
+    await registeredAccount.apiClient.get<Array<IdBody>>('/task-types')
   const today = todayIn({ timeZone: 'Europe/Warsaw' })
   const entry = (workDate: string, extra: Record<string, unknown> = {}) => ({
     taskTypeId: types.body[0]!.id,
@@ -39,14 +35,14 @@ describe('entry dates', () => {
   it('Should add a forgotten entry to a past day and list it on that day', async () => {
     const { apiClient, today, entry } = await account()
     const day = addDays({ value: today, days: -2 })
-    const created = await apiClient.post<{ workDate: string }>(
+    const created = await apiClient.post<WorkDateBody>(
       '/time-entries',
       entry(day),
     )
 
     expect(created.status).toBe(201)
     expect(created.body.workDate).toBe(day)
-    const list = await apiClient.get<Array<{ title: string }>>(
+    const list = await apiClient.get<Array<TitleBody>>(
       `/time-entries?date=${day}`,
     )
 
@@ -60,7 +56,7 @@ describe('entry dates', () => {
 
   it('Should reject entries in the future', async () => {
     const { apiClient, today, entry } = await account()
-    const response = await apiClient.post<Problem>(
+    const response = await apiClient.post<ProblemBody>(
       '/time-entries',
       entry(addDays({ value: today, days: 1 })),
     )
@@ -71,7 +67,7 @@ describe('entry dates', () => {
 
   it('Should start a timer only for today', async () => {
     const { apiClient, today, entry } = await account()
-    const past = await apiClient.post<Problem>('/time-entries/timer', {
+    const past = await apiClient.post<ProblemBody>('/time-entries/timer', {
       ...entry(addDays({ value: today, days: -1 })),
       // Północ nigdy nie jest „w przyszłości”, więc test nie zależy od pory dnia.
       startTime: '00:00',
@@ -89,7 +85,10 @@ describe('entry dates', () => {
     expect((await apiClient.post('/time-entries', entry(edge))).status).toBe(
       201,
     )
-    const blocked = await apiClient.post<Problem>('/time-entries', entry(older))
+    const blocked = await apiClient.post<ProblemBody>(
+      '/time-entries',
+      entry(older),
+    )
 
     expect(blocked.status).toBe(403)
     expect(blocked.body.code).toBe('plan.limit_history')

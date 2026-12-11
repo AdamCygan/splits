@@ -339,8 +339,12 @@ export interface GoogleOutcome {
   opened?: OpenedSession
 }
 
+export interface VerifiedGoogleClaims extends GoogleClaims {
+  email: string
+}
+
 export interface SignInWithGoogleProps {
-  claims: GoogleClaims & { email: string }
+  claims: VerifiedGoogleClaims
   locale: Locale
   timeZone: string
   meta: ClientMeta

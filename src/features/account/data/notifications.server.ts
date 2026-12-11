@@ -24,6 +24,7 @@ import { accountEmail, sendEmail, EmailKind } from '#/server/email'
 import { serverEnv } from '#/server/env'
 import { ApiError } from '#/server/http/errors'
 import { ErrorCode } from '#/shared/domain/error-code'
+import type { IdentityInput } from '#/features/account/data/dto'
 
 type UserRow = typeof users.$inferSelect
 
@@ -193,15 +194,10 @@ export async function useSecondFactor({
   return false
 }
 
-export interface IdentityProof {
-  password?: string | null
-  code?: string | null
-}
-
 export interface ConfirmIdentityProps {
   transaction: Tx
   user: UserRow
-  input: IdentityProof
+  input: IdentityInput
 }
 
 /**

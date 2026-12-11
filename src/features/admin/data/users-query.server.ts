@@ -141,9 +141,14 @@ function orderOf({ sort, dir }: UserFilter): Array<SQL> {
   ]
 }
 
+export interface PageRequest {
+  size: number
+  number: number
+}
+
 export interface FindUsersProps {
   filter: UserFilter
-  page: { size: number; number: number } | null
+  page: PageRequest | null
 }
 
 /** Strona listy kont (albo całość do eksportu, gdy `page` = null) z liczbą wszystkich trafień. */
@@ -182,13 +187,15 @@ export async function findUsers({ filter, page }: FindUsersProps) {
   }
 }
 
+interface UserActivityStats {
+  entries: number | null
+  lastEntryOn: string | null
+  lastActiveAt: Date | string | null
+}
+
 interface StatsRow {
   user: UserRow
-  stats: {
-    entries: number | null
-    lastEntryOn: string | null
-    lastActiveAt: Date | string | null
-  } | null
+  stats: UserActivityStats | null
 }
 
 export interface DescribeProps {

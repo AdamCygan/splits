@@ -9,6 +9,14 @@ import { cn } from '#/lib/utils'
 import { fromMinutes, toMinutes } from '#/shared/domain/minutes'
 import { Input } from './input'
 
+export interface TimeInputProps extends Omit<
+  ComponentProps<'input'>,
+  'value' | 'onChange' | 'type'
+> {
+  value: string
+  onChange: (value: string) => void
+}
+
 const SLOTS = Array.from({ length: 96 }, (_unused, index) => {
   const hash = String(Math.floor(index / 4)).padStart(2, '0')
   const match = String((index % 4) * 15).padStart(2, '0')
@@ -28,10 +36,7 @@ export function TimeInput({
   onChange,
   className,
   ...props
-}: Omit<ComponentProps<'input'>, 'value' | 'onChange' | 'type'> & {
-  value: string
-  onChange: (value: string) => void
-}) {
+}: TimeInputProps) {
   const { tag } = useI18n()
   const messages = useMessages({ dictionary: commonMessages }).time
   const twelve = uses12h({ tag, preference: useClockPref() })

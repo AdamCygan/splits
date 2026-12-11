@@ -7,6 +7,11 @@ import {
   FeedbackStatus,
   FeedbackKind,
 } from '../../src/features/feedback/domain/feedback'
+import type { IdBody, ActionLogBody } from './bodies'
+
+interface MineReport extends Report {
+  note?: unknown
+}
 
 interface Report {
   id: string
@@ -17,16 +22,26 @@ interface Report {
   reply: string | null
 }
 
+interface ReportUser {
+  email: string
+  plan: string
+}
+
 interface AdminReport extends Report {
   note: string | null
   userAgent: string | null
-  user: { email: string; plan: string }
+  user: ReportUser
+}
+
+interface InboxOpenCounts {
+  new: number
+  inProgress: number
 }
 
 interface Inbox {
   items: Array<AdminReport>
   total: number
-  open: { new: number; inProgress: number }
+  open: InboxOpenCounts
 }
 
 const report = {
@@ -131,8 +146,7 @@ describe('feedback inbox (admin)', () => {
 
     expect(reply?.text).toContain('Fixed in today’s release')
 
-    const mine =
-      await apiClient.get<Array<Report & { note?: unknown }>>('/feedback')
+    const mine = await apiClient.get<Array<MineReport>>('/feedback')
 
     expect(mine.body[0]).toMatchObject({
       status: 'done',
@@ -140,8 +154,8 @@ describe('feedback inbox (admin)', () => {
     })
     expect(mine.body[0]).not.toHaveProperty('note')
 
-    const authorId = (await apiClient.get<{ id: string }>('/account')).body.id
-    const log = await admin.apiClient.get<{ items: Array<{ action: string }> }>(
+    const authorId = (await apiClient.get<IdBody>('/account')).body.id
+    const log = await admin.apiClient.get<ActionLogBody>(
       `/admin/actions?targetId=${authorId}`,
     )
 

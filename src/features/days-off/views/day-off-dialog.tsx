@@ -13,6 +13,8 @@ import { useMessages } from '#/i18n/context'
 import { appMessages } from '#/i18n/messages/app'
 import { daysOffMessages } from '#/i18n/messages/days-off'
 import { cn } from '#/lib/utils'
+import type { DayOffInput } from '#/features/days-off/data/dto'
+import type { DateRange } from '#/features/days-off/controllers/use-days-off'
 
 export const DAY_OFF_ICONS: Record<DayOffKind, LucideIcon> = {
   [DayOffKind.Vacation]: Palmtree,
@@ -29,16 +31,9 @@ export const DAY_OFF_COLORS: Record<DayOffKind, string> = {
   [DayOffKind.Other]: 'var(--wt-meeting)',
 }
 
-export interface DayOffDraft {
-  from: string
-  to: string
-  kind: DayOffKind
-  note: string | null
-}
-
 export interface DayOffDialogProps {
-  initial: DayOffDraft
-  replacing?: { from: string; to: string }
+  initial: DayOffInput
+  replacing?: DateRange
   /** Najpóźniejsza data do wyboru (brak = bez limitu, urlop można zaplanować z góry). */
   max?: string
   onClose: () => void

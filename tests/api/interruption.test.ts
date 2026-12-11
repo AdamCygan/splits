@@ -6,6 +6,26 @@ import {
 } from '../../src/features/time-entries/domain/entries'
 import { registered } from './helpers'
 import { WorkKind } from '../../src/features/task-types/domain/work-types'
+import type { IdKindBody } from './bodies'
+
+interface StartedBody {
+  started: Entry
+}
+
+interface TrimmedEntry {
+  id: string
+  endTime: string
+}
+
+interface MovedBody extends Entry {
+  trimmed: Array<TrimmedEntry>
+}
+
+interface InterruptedEntry {
+  title: string
+  from: string
+  to: string
+}
 
 interface Entry {
   id: string
@@ -15,7 +35,7 @@ interface Entry {
   durationMinutes: number
   running: boolean
   paused: boolean
-  interrupted?: { title: string; from: string; to: string } | null
+  interrupted?: InterruptedEntry | null
 }
 
 const zone = 'Europe/Warsaw'
@@ -33,10 +53,7 @@ const hasTimeLeftToday = now + 60 <= 24 * 60 - 31
 
 async function withTaskTimer() {
   const account = await registered()
-  const types =
-    await account.apiClient.get<Array<{ id: string; kind: string }>>(
-      '/task-types',
-    )
+  const types = await account.apiClient.get<Array<IdKindBody>>('/task-types')
 
   interface TypeIdProps {
     kind: string
@@ -50,7 +67,7 @@ async function withTaskTimer() {
     workDate: todayIn({ timeZone: zone }),
     note: null,
   }
-  const timer = await account.apiClient.post<{ started: Entry }>(
+  const timer = await account.apiClient.post<StartedBody>(
     '/time-entries/timer',
     {
       ...base,
@@ -214,7 +231,7 @@ describe('editing entry times', () => {
       })
 
       expect(previous.status).toBe(201)
-      const timer = await account.apiClient.post<{ started: Entry }>(
+      const timer = await account.apiClient.post<StartedBody>(
         '/time-entries/timer',
         {
           ...base,
@@ -228,18 +245,19 @@ describe('editing entry times', () => {
         },
       )
       const running = timer.body.started
-      const moved = await account.apiClient.put<
-        Entry & { trimmed: Array<{ id: string; endTime: string }> }
-      >(`/time-entries/${running.id}`, {
-        ...base,
-        taskTypeId: typeId('task'),
-        title: 'PAY-7 Checkout',
-        storyPoints: 2,
-        startTime: ago({ minutes: 45 }),
-        endTime: null,
-        durationMinutes: 0,
-        running: true,
-      })
+      const moved = await account.apiClient.put<MovedBody>(
+        `/time-entries/${running.id}`,
+        {
+          ...base,
+          taskTypeId: typeId('task'),
+          title: 'PAY-7 Checkout',
+          storyPoints: 2,
+          startTime: ago({ minutes: 45 }),
+          endTime: null,
+          durationMinutes: 0,
+          running: true,
+        },
+      )
 
       expect(moved.status).toBe(200)
       expect(moved.body.trimmed).toEqual([
@@ -264,10 +282,7 @@ describe('editing entry times', () => {
 
 async function withTwoTasks() {
   const account = await registered()
-  const types =
-    await account.apiClient.get<Array<{ id: string; kind: string }>>(
-      '/task-types',
-    )
+  const types = await account.apiClient.get<Array<IdKindBody>>('/task-types')
   const typeId = (kind: string) =>
     types.body.find((taskType) => taskType.kind === kind)!.id
   const base = {

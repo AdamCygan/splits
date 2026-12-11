@@ -1,16 +1,34 @@
 import { legal } from './legal'
 import { site } from './site'
 
+export interface LaunchOperator {
+  name: string
+  address: string
+  ids: string
+}
+
+export interface LaunchEmails {
+  privacy: string
+}
+
+export interface LaunchProcessors {
+  hosting: string
+  database: string
+  email: string
+}
+
+export interface LaunchLegal {
+  operator: LaunchOperator
+  email: LaunchEmails
+  processors: LaunchProcessors
+}
+
 /**
  * Co jeszcze blokuje publiczny start: placeholdery w danych firmy i przykładowe adresy e-mail.
  * Dokumenty prawne pokazują te wartości dosłownie, a Stripe sprawdza dane sprzedawcy na stronie.
  */
 export interface LaunchInput {
-  legal: {
-    operator: { name: string; address: string; ids: string }
-    email: { privacy: string }
-    processors: { hosting: string; database: string; email: string }
-  }
+  legal: LaunchLegal
   supportEmail: string
   appUrl: string
 }

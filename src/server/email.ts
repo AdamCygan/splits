@@ -2,6 +2,11 @@ import { Locale } from '#/i18n/config'
 import { serverEnv } from './env'
 import { HttpMethod } from '#/lib/api-client'
 
+interface EmailTemplate {
+  subject: string
+  body: (variables: Record<string, string>) => string
+}
+
 interface Email {
   to: string
   subject: string
@@ -99,13 +104,7 @@ export enum EmailKind {
   FeedbackNew = 'feedbackNew',
 }
 
-const accountTexts: Record<
-  Locale,
-  Record<
-    EmailKind,
-    { subject: string; body: (variables: Record<string, string>) => string }
-  >
-> = {
+const accountTexts: Record<Locale, Record<EmailKind, EmailTemplate>> = {
   [Locale.En]: {
     [EmailKind.Verify]: {
       subject: 'Confirm your email for Timeblame',

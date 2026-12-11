@@ -12,6 +12,12 @@ import { templatesQuery } from '#/features/templates/data/queries'
 import { useSetupSteps, SetupStep } from '../controllers/setup-progress'
 import { SectionHeader } from './ui'
 
+interface SetupStepView {
+  id: SetupStep
+  done: boolean
+  summary: string | null
+}
+
 const stepRoutes: Record<SetupStep, string> = {
   [SetupStep.Workday]: '/app/settings/workday',
   [SetupStep.Sprints]: '/app/settings/sprints',
@@ -43,62 +49,61 @@ export function SettingsOverview() {
       ? messages.sprints.lengths[days as 7 | 14 | 21 | 28]
       : format.plural(messages.counts.days, days)
 
-  const steps: Array<{ id: SetupStep; done: boolean; summary: string | null }> =
-    [
-      {
-        id: SetupStep.Workday,
-        done: marked.includes(SetupStep.Workday),
-        summary: settings
-          ? fmt({
-              template: messages.overview.steps.workday.done,
-              variables: {
-                hours: format.minutes(settings.workdayTargetMinutes),
-                days: settings.workingDays
-                  .map((workingDay) => dayNames[workingDay])
-                  .join(', '),
-              },
-            })
-          : null,
-      },
-      {
-        id: SetupStep.Sprints,
-        done: marked.includes(SetupStep.Sprints) || Boolean(cadence),
-        summary: cadence
-          ? fmt({
-              template: messages.overview.steps.sprints.done,
-              variables: {
-                length: lengthLabel({ days: cadence.lengthDays }),
-                date: formatDate({ locale, date: cadence.anchorDate }),
-              },
-            })
-          : null,
-      },
-      {
-        id: SetupStep.StoryPoints,
-        done: marked.includes(SetupStep.StoryPoints),
-        summary: scale
-          ? format.plural(messages.counts.scaleValues, scale.length)
-          : null,
-      },
-      {
-        id: SetupStep.WorkTypes,
-        done: marked.includes(SetupStep.WorkTypes),
-        summary: types
-          ? format.plural(
-              messages.counts.workTypes,
-              types.filter((type) => !type.archivedAt).length,
-            )
-          : null,
-      },
-      {
-        id: SetupStep.Templates,
-        done:
-          marked.includes(SetupStep.Templates) || (templates?.length ?? 0) > 0,
-        summary: templates?.length
-          ? format.plural(messages.counts.templates, templates.length)
-          : null,
-      },
-    ]
+  const steps: Array<SetupStepView> = [
+    {
+      id: SetupStep.Workday,
+      done: marked.includes(SetupStep.Workday),
+      summary: settings
+        ? fmt({
+            template: messages.overview.steps.workday.done,
+            variables: {
+              hours: format.minutes(settings.workdayTargetMinutes),
+              days: settings.workingDays
+                .map((workingDay) => dayNames[workingDay])
+                .join(', '),
+            },
+          })
+        : null,
+    },
+    {
+      id: SetupStep.Sprints,
+      done: marked.includes(SetupStep.Sprints) || Boolean(cadence),
+      summary: cadence
+        ? fmt({
+            template: messages.overview.steps.sprints.done,
+            variables: {
+              length: lengthLabel({ days: cadence.lengthDays }),
+              date: formatDate({ locale, date: cadence.anchorDate }),
+            },
+          })
+        : null,
+    },
+    {
+      id: SetupStep.StoryPoints,
+      done: marked.includes(SetupStep.StoryPoints),
+      summary: scale
+        ? format.plural(messages.counts.scaleValues, scale.length)
+        : null,
+    },
+    {
+      id: SetupStep.WorkTypes,
+      done: marked.includes(SetupStep.WorkTypes),
+      summary: types
+        ? format.plural(
+            messages.counts.workTypes,
+            types.filter((type) => !type.archivedAt).length,
+          )
+        : null,
+    },
+    {
+      id: SetupStep.Templates,
+      done:
+        marked.includes(SetupStep.Templates) || (templates?.length ?? 0) > 0,
+      summary: templates?.length
+        ? format.plural(messages.counts.templates, templates.length)
+        : null,
+    },
+  ]
   const doneCount = steps.filter((step) => step.done).length
 
   return (

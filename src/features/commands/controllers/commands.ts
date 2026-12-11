@@ -45,6 +45,11 @@ import { Theme } from '#/lib/theme'
 import { TimerMode } from '#/features/time-entries/domain/entry-form'
 import { openFeedback } from '#/features/feedback/controllers/open-feedback'
 
+interface CommandIconProps {
+  'aria-hidden'?: boolean
+  className?: string
+}
+
 /**
  * Model palety poleceń (M w MVVM): jakie polecenia istnieją, jak pasują do wpisanego
  * tekstu i w jakiej kolejności się pokazują. Bez Reacta: dane i akcje przychodzą
@@ -85,7 +90,7 @@ export interface Command {
   hint?: string
   /** Druga linia (np. fragment notatki). */
   detail?: string
-  icon: ComponentType<{ 'aria-hidden'?: boolean; className?: string }>
+  icon: ComponentType<CommandIconProps>
   color?: string
   /** Dodatkowe słowa do wyszukiwania (oba języki), np. „create task, nowy wpis”. */
   keywords?: string
@@ -128,6 +133,22 @@ export const KEYWORDS = {
 type AppText = (typeof appMessages)['en']
 type SettingsText = (typeof settingsMessages)['en']
 
+export interface PaletteActions {
+  go: (to: string, search?: Record<string, string>) => void
+  pause: (entry: TimeEntry) => void
+  stop: (entry: TimeEntry) => void
+  resume: (entry: TimeEntry) => void
+  startBreak: () => void
+  endBreak: (id: string) => void
+  setTheme: (theme: Theme) => void
+  setClock: (preference: ClockPref) => void
+  setLocale: (locale: Locale) => void
+  signOut: () => void
+  showShortcuts: () => void
+  switchWorkspace: (id: string) => void
+  newWorkspace: () => void
+}
+
 /** Wszystko, czego model potrzebuje z aplikacji: dane, teksty, formatowanie i akcje. */
 export interface PaletteContext {
   text: AppText
@@ -147,21 +168,7 @@ export interface PaletteContext {
   typeOf: (id: string) => TaskType | undefined
   formatMinutes: (minutes: number) => string
   formatDay: (date: string) => string
-  actions: {
-    go: (to: string, search?: Record<string, string>) => void
-    pause: (entry: TimeEntry) => void
-    stop: (entry: TimeEntry) => void
-    resume: (entry: TimeEntry) => void
-    startBreak: () => void
-    endBreak: (id: string) => void
-    setTheme: (theme: Theme) => void
-    setClock: (preference: ClockPref) => void
-    setLocale: (locale: Locale) => void
-    signOut: () => void
-    showShortcuts: () => void
-    switchWorkspace: (id: string) => void
-    newWorkspace: () => void
-  }
+  actions: PaletteActions
 }
 
 export interface PaletteWorkspace {

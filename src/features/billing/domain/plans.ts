@@ -50,8 +50,13 @@ export interface PlanByIdProps {
 export const planById = ({ id }: PlanByIdProps) =>
   plans.find((plan) => plan.id === id)!
 
+export interface ProAccessUser {
+  plan: PlanCode
+  roles: number
+}
+
 export interface HasProAccessProps {
-  user: { plan: PlanCode; roles: number } | null | undefined
+  user: ProAccessUser | null | undefined
 }
 
 /**

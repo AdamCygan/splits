@@ -18,15 +18,20 @@ export interface Interrupter {
   times: number
 }
 
+export interface TaskGapEntry extends Pick<
+  TimeEntry,
+  'id' | 'title' | 'taskTypeId'
+> {
+  minutes: number
+}
+
 /** Przerwa w zadaniu: koniec jednej sesji, start kolejnej tego samego dnia, i co było pomiędzy. */
 export interface TaskGap {
   date: string
   from: string
   to: string
   minutes: number
-  between: Array<
-    Pick<TimeEntry, 'id' | 'title' | 'taskTypeId'> & { minutes: number }
-  >
+  between: Array<TaskGapEntry>
 }
 
 export interface TaskInsights {

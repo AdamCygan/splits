@@ -57,7 +57,7 @@ export type TimeEntryInput = Omit<
 >
 
 /** Start timera: wszystko jak we wpisie, ale tylko godzina startu (domyślnie „teraz”). */
-export type TimerStartInput = Omit<
+export interface TimerStartInput extends Omit<
   TimeEntryInput,
   | 'endTime'
   | 'durationMinutes'
@@ -68,15 +68,20 @@ export type TimerStartInput = Omit<
   | 'extensionMinutes'
   | 'extensionNote'
   | 'estimateMinutes'
-> & { startTime: string; estimateMinutes?: number | null }
+> {
+  startTime: string
+  estimateMinutes?: number | null
+}
 
 export type TaskRef = Pick<TimeEntry, 'title' | 'link' | 'taskTypeId'>
 
 /** Zmiana zadania we wszystkich jego wpisach. */
-export type TaskUpdateInput = Pick<
+export interface TaskUpdateInput extends Pick<
   TimeEntry,
   'title' | 'link' | 'projectId' | 'storyPoints'
-> & { estimateMinutes?: number | null }
+> {
+  estimateMinutes?: number | null
+}
 
 export interface TimerStartResult {
   started: TimeEntry
@@ -84,7 +89,7 @@ export interface TimerStartResult {
 }
 
 /** Zadanie z wyszukiwarki: najświeższa sesja, sumy i stan (zakończone / trwa). */
-export type TaskSearchResult = UnfinishedTask & {
+export interface TaskSearchResult extends UnfinishedTask {
   finished: boolean
   running: boolean
 }
@@ -134,7 +139,9 @@ export interface InterruptedTask {
 }
 
 /** Odpowiedź na dopisanie wpisu: wpis i ewentualnie wstrzymane na jego czas zadanie. */
-export type CreatedEntry = TimeEntry & { interrupted: InterruptedTask | null }
+export interface CreatedEntry extends TimeEntry {
+  interrupted: InterruptedTask | null
+}
 
 /** Sąsiedni wpis przycięty, bo edycja godzin zaczęła na niego nachodzić. */
 export interface TrimmedEntry {
@@ -146,13 +153,15 @@ export interface TrimmedEntry {
 }
 
 /** Wynik zapisu z formularza albo szablonu: przy edycji bez informacji o pauzie. */
-export type SavedEntry = TimeEntry & {
+export interface SavedEntry extends TimeEntry {
   interrupted?: InterruptedTask | null
   trimmed?: Array<TrimmedEntry>
 }
 
 /** Odpowiedź na zmianę wpisu: wpis i przycięci sąsiedzi. */
-export type UpdatedEntry = TimeEntry & { trimmed: Array<TrimmedEntry> }
+export interface UpdatedEntry extends TimeEntry {
+  trimmed: Array<TrimmedEntry>
+}
 
 export const updatedEntrySchema = timeEntrySchema.extend({
   trimmed: z
@@ -179,3 +188,19 @@ export const createdEntrySchema = timeEntrySchema.extend({
     .nullable()
     .default(null),
 })
+
+/** Liczba zmienionych wpisów. */
+export interface UpdatedCount {
+  updated: number
+}
+
+/** Wynik wyszukiwania zadań z fragmentem notatki, która go dopasowała. */
+export interface RankedSearchResult extends TaskSearchResult {
+  /** Fragment notatki, gdy zadanie znalazło się dzięki notatce. */
+  snippet: string | null
+}
+
+/** Liczba usuniętych wpisów. */
+export interface DeletedCount {
+  deleted: number
+}

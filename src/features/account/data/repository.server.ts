@@ -58,6 +58,10 @@ import * as schema from '#/server/db/schema'
 import { ErrorCode } from '#/shared/domain/error-code'
 import { EmailKind } from '#/server/email'
 
+export interface OwnedRow {
+  userId: unknown
+}
+
 export interface CurrentUserProps {
   userId: string
 }
@@ -203,11 +207,11 @@ export interface ExportAccountProps {
 export async function exportAccount({ userId }: ExportAccountProps) {
   const user = await currentUser({ userId })
 
-  interface OwnProps<T extends { userId: unknown }> {
+  interface OwnProps<T extends OwnedRow> {
     rows: Array<T>
   }
 
-  const own = <T extends { userId: unknown }>({ rows }: OwnProps<T>) =>
+  const own = <T extends OwnedRow>({ rows }: OwnProps<T>) =>
     rows.map(({ userId: _owner, ...rest }) => rest)
   const [
     settings,

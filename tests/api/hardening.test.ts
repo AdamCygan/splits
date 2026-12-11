@@ -4,24 +4,19 @@ import { MAX_BODY_BYTES, readBody } from '#/server/http/body-limit'
 import { client, registered } from './helpers'
 import { ErrorCode } from '#/shared/domain/error-code'
 import { HttpMethod } from '../../src/lib/api-client'
+import type { TaskTypeBody } from './bodies'
 
 interface Problem {
   code: string
   errors: Record<string, Array<string>>
 }
-interface TaskType {
-  id: string
-  kind: string
-  storyPointsRequirement: string
-}
-
 interface EntryWithLinkProps {
   link: string
 }
 
 async function entryWithLink({ link }: EntryWithLinkProps) {
   const { apiClient } = await registered()
-  const types = await apiClient.get<Array<TaskType>>('/task-types')
+  const types = await apiClient.get<Array<TaskTypeBody>>('/task-types')
   const task = types.body.find((taskType) => taskType.kind === 'task')!
 
   return apiClient.post<Problem>('/time-entries', {

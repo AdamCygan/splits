@@ -7,6 +7,14 @@ import { byType, groupTasks, totalsOf } from '#/features/reports/domain/report'
 import type { TaskRow, TypeRow } from '#/features/reports/domain/report'
 import { rangeFor } from '#/features/story-points/domain/sp-scale'
 
+export interface TaskEstimate {
+  status: EstimateStatus
+  min: number
+  max: number
+  overBy: number
+  source: 'estimate' | 'scale'
+}
+
 export interface SprintStats {
   sprint: Sprint
   minutes: number
@@ -113,13 +121,10 @@ export interface EstimateOfProps {
  * powyżej niej = dłużej, poniżej 80% = szybciej. Bez estymaty: przedział czasu dla SP ze skali
  * w Ustawieniach. null = brak estymaty i SP albo SP spoza skali.
  */
-export function estimateOf({ row, scale }: EstimateOfProps): {
-  status: EstimateStatus
-  min: number
-  max: number
-  overBy: number
-  source: 'estimate' | 'scale'
-} | null {
+export function estimateOf({
+  row,
+  scale,
+}: EstimateOfProps): TaskEstimate | null {
   const own = row.estimateMinutes ?? null
   const hasOwnStats = own !== null
   if (hasOwnStats) {

@@ -17,6 +17,32 @@ import { Locale } from '../../src/i18n/config'
 import { PlanCode } from '../../src/features/auth/data/dto'
 import { AdminActionKind } from '../../src/features/admin/domain/admin'
 import { AccountStatusFilter } from '../../src/features/admin/data/dto'
+import type { IdBody, IdKindBody, CodeBody } from './bodies'
+
+interface PendingEmailBody {
+  pendingEmail: string | null
+}
+
+interface RevenueRow {
+  currency: string
+  last30: number
+  last365: number
+  refunded365: number
+}
+
+interface StatsBody {
+  revenue: Array<RevenueRow>
+  active7: number
+  active30: number
+}
+
+interface Active7Body {
+  active7: number
+}
+
+interface EnvironmentFlags {
+  adminRequire2fa: boolean
+}
 
 interface Row {
   id: string
@@ -41,14 +67,26 @@ interface ActionPage {
   total: number
   pageSize: number
 }
+interface DetailSecurity {
+  emailVerified: boolean
+  pendingEmail: string | null
+  twoFactor: boolean
+}
+
+interface DetailSession {
+  id: string
+  userAgent: string | null
+}
+
+interface DetailBilling {
+  enabled: boolean
+  stripeCustomerId: string | null
+}
+
 interface Detail extends Row {
-  security: {
-    emailVerified: boolean
-    pendingEmail: string | null
-    twoFactor: boolean
-  }
-  sessions: Array<{ id: string; userAgent: string | null }>
-  billing: { enabled: boolean; stripeCustomerId: string | null }
+  security: DetailSecurity
+  sessions: Array<DetailSession>
+  billing: DetailBilling
 }
 
 const DAY = 86_400_000
@@ -58,7 +96,7 @@ interface IdOfProps {
 }
 
 const idOf = async ({ apiClient }: IdOfProps) =>
-  (await apiClient.get<{ id: string }>('/account')).body.id
+  (await apiClient.get<IdBody>('/account')).body.id
 
 interface TurnOnTwoFactorProps {
   userId: string
@@ -106,8 +144,7 @@ interface LogTimeProps {
 
 /** Jeden wpis czasu dodany teraz (aktywność konta). */
 async function logTime({ apiClient }: LogTimeProps) {
-  const types =
-    await apiClient.get<Array<{ id: string; kind: string }>>('/task-types')
+  const types = await apiClient.get<Array<IdKindBody>>('/task-types')
   const meeting = types.body.find((taskType) => taskType.kind === 'meeting')!
 
   await apiClient.post('/time-entries', {
@@ -291,7 +328,7 @@ describe('admin account page', () => {
     )
 
     const verified = await registered()
-    const again = await boss.apiClient.post<{ code: string }>(
+    const again = await boss.apiClient.post<CodeBody>(
       `/admin/users/${await idOf({ apiClient: verified.apiClient })}/email/verify`,
     )
 
@@ -315,11 +352,8 @@ describe('admin account page', () => {
       (await boss.apiClient.del(`/admin/users/${id}/email/pending`)).status,
     ).toBe(204)
     expect(
-      (
-        await other.apiClient.get<{ pendingEmail: string | null }>(
-          '/account/security',
-        )
-      ).body.pendingEmail,
+      (await other.apiClient.get<PendingEmailBody>('/account/security')).body
+        .pendingEmail,
     ).toBeNull()
     expect(
       (await boss.apiClient.del(`/admin/users/${id}/email/pending`)).status,
@@ -403,7 +437,7 @@ describe('admin account page', () => {
     const id = await idOf({ apiClient: boss.apiClient })
 
     await turnOnTwoFactor({ userId: id })
-    const response = await boss.apiClient.post<{ code: string }>(
+    const response = await boss.apiClient.post<CodeBody>(
       `/admin/users/${id}/2fa/disable`,
       { reason: 'Lost my phone, honestly' },
     )
@@ -490,16 +524,7 @@ describe('admin numbers', () => {
         paid({ days: 100, amountRefunded: 1000 }),
         paid({ days: 400, amountRefunded: 0 }),
       ])
-    const stats = await boss.apiClient.get<{
-      revenue: Array<{
-        currency: string
-        last30: number
-        last365: number
-        refunded365: number
-      }>
-      active7: number
-      active30: number
-    }>('/admin/stats')
+    const stats = await boss.apiClient.get<StatsBody>('/admin/stats')
 
     expect(
       stats.body.revenue.find((revenue) => revenue.currency === 'xts'),
@@ -514,24 +539,20 @@ describe('admin numbers', () => {
 
   it('Should count an account as active only after it logs time', async () => {
     const boss = await registeredAdmin()
-    const before = (
-      await boss.apiClient.get<{ active7: number }>('/admin/stats')
-    ).body
+    const before = (await boss.apiClient.get<Active7Body>('/admin/stats')).body
     const worker = await registered()
 
     // Samo logowanie (rejestracja) nie robi z konta aktywnego.
     await registered()
     await logTime({ apiClient: worker.apiClient })
-    const after = (
-      await boss.apiClient.get<{ active7: number }>('/admin/stats')
-    ).body
+    const after = (await boss.apiClient.get<Active7Body>('/admin/stats')).body
 
     expect(after.active7 - before.active7).toBe(1)
   })
 })
 
 describe('two-step login required for admins', () => {
-  const environment = serverEnv as { adminRequire2fa: boolean }
+  const environment = serverEnv as EnvironmentFlags
 
   afterEach(() => {
     environment.adminRequire2fa = false
@@ -541,7 +562,7 @@ describe('two-step login required for admins', () => {
     const boss = await registeredAdmin()
 
     environment.adminRequire2fa = true
-    const closed = await boss.apiClient.get<{ code: string }>('/admin/stats')
+    const closed = await boss.apiClient.get<CodeBody>('/admin/stats')
 
     expect([closed.status, closed.body.code]).toEqual([
       403,

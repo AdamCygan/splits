@@ -40,6 +40,11 @@ export interface UntimedEntry {
   taskKey: string
 }
 
+export interface DayTypeMinutes {
+  taskTypeId: string
+  minutes: number
+}
+
 export interface DaySummary {
   minutes: number
   /** Praca bez spotkań. */
@@ -62,7 +67,7 @@ export interface DaySummary {
   span: MinuteRange | null
   blocks: Array<DayBlock>
   tasks: Array<TaskRow>
-  byType: Array<{ taskTypeId: string; minutes: number }>
+  byType: Array<DayTypeMinutes>
 }
 
 export interface DaySummaryProps {
@@ -129,7 +134,7 @@ export function daySummary({
 
   // Ciągła praca bez spotkań: sąsiednie sesje (do 5 min odstępu) sklejamy w jeden odcinek.
   let longestFocus = 0
-  let run: { start: number; end: number } | null = null
+  let run: MinuteRange | null = null
   let switches = 0
   let previousTask: string | null = null
 

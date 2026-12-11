@@ -11,11 +11,7 @@ import { keys } from '#/shared/data/query-keys'
 import { statusesApi } from '../data/api'
 import type { TaskStatus, TaskStatusInput } from '../data/dto'
 import { ApplyKind } from '#/features/workspaces/domain/workspaces'
-
-interface NamedItem {
-  id: string
-  name: string
-}
+import type { Named } from '#/shared/domain/named'
 
 export interface StatusesProps {
   activeCount: number
@@ -30,7 +26,7 @@ export function useStatuses({ activeCount }: StatusesProps) {
   })
   const makeDefault = useApplyMutation({
     kind: ApplyKind.Statuses,
-    callback: ({ id }: NamedItem, apply) => statusesApi.setDefault(id, apply),
+    callback: ({ id }: Named, apply) => statusesApi.setDefault(id, apply),
     options: {
       invalidate: [keys.statuses],
       success: (_result, status) =>

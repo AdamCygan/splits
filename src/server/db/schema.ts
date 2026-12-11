@@ -35,6 +35,11 @@ import { PlanCode } from '#/features/auth/data/dto'
 import { BillingInterval } from '#/features/billing/domain/plans'
 import type { ApplyPreference } from '#/shared/domain/apply'
 
+interface ByteaColumn {
+  data: Buffer
+  driverData: Buffer
+}
+
 const id = () => uuid('id').primaryKey().defaultRandom()
 const userId = () =>
   uuid('user_id')
@@ -802,7 +807,7 @@ export const feedback = pgTable(
 )
 
 /** Surowe bajty (bytea): zrzuty ekranu w zgłoszeniach. */
-const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+const bytea = customType<ByteaColumn>({
   dataType: () => 'bytea',
 })
 

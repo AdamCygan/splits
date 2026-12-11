@@ -9,7 +9,9 @@ import { TimerMode } from '#/features/time-entries/domain/entry-form'
 import type { DraftMode } from '#/features/time-entries/domain/entry-form'
 import { TimeInputMode } from '#/features/settings/data/dto'
 
-type TodaySearch = TodayRequest & { date?: string }
+interface TodaySearch extends TodayRequest {
+  date?: string
+}
 
 const MODES: ReadonlyArray<DraftMode> = [
   TimerMode.Timer,

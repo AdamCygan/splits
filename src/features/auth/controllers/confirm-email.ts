@@ -2,11 +2,30 @@ import { authApi } from '../data/api'
 import type { ApiFailure } from '#/lib/api-client'
 import { refreshSession } from '../data/session'
 
+export interface MissingConfirmState {
+  status: 'missing'
+}
+
+export interface CheckingConfirmState {
+  status: 'checking'
+}
+
+export interface ConfirmedState {
+  status: 'verified' | 'changed'
+  signedIn: boolean
+}
+
+export interface FailedConfirmState {
+  status: 'failed'
+  error: ApiFailure
+  signedIn: boolean
+}
+
 export type ConfirmState =
-  | { status: 'missing' }
-  | { status: 'checking' }
-  | { status: 'verified' | 'changed'; signedIn: boolean }
-  | { status: 'failed'; error: ApiFailure; signedIn: boolean }
+  | MissingConfirmState
+  | CheckingConfirmState
+  | ConfirmedState
+  | FailedConfirmState
 
 const attempts = new Map<string, Promise<ConfirmState>>()
 

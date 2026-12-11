@@ -50,7 +50,9 @@ const overlay =
 const panel =
   'fixed top-1/2 left-1/2 z-50 flex max-h-[min(90dvh,48rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl border border-line bg-surface shadow-[0_24px_80px_-20px_rgba(20,22,43,0.45)] outline-none data-[state=open]:animate-[dialog-in_180ms_cubic-bezier(0.2,0.7,0.2,1)]'
 
-type DialogContentProps = ComponentProps<typeof DialogPrimitive.Content> & {
+interface DialogContentProps extends ComponentProps<
+  typeof DialogPrimitive.Content
+> {
   title: string
   description?: ReactNode
   closeLabel: string

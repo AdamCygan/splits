@@ -6,6 +6,18 @@ import type { TaskRow } from './report'
 import { WorkKind } from '#/features/task-types/domain/work-types'
 import { ChartUnit } from '#/features/reports/domain/charts'
 
+export interface TimeBuckets {
+  unit: ChartUnit
+  buckets: Array<TimeBucket>
+}
+
+export interface HourHeatmap {
+  cells: Array<Array<number>>
+  max: number
+  firstHour: number
+  lastHour: number
+}
+
 /**
  * Kolejność warstw w wykresach wg rodzaju pracy: dobrana walidatorem palety tak, żeby
  * sąsiednie kolory były jak najłatwiejsze do odróżnienia (także przy daltonizmie).
@@ -74,10 +86,11 @@ export interface TimeBucketsProps {
  * Czas w okresie podzielony na dni (do 31 dni) albo tygodnie (dłuższe okresy),
  * z rozbiciem na typy pracy. Puste dni też są kubełkami, żeby oś czasu była ciągła.
  */
-export function timeBuckets({ entries, from, to }: TimeBucketsProps): {
-  unit: ChartUnit
-  buckets: Array<TimeBucket>
-} {
+export function timeBuckets({
+  entries,
+  from,
+  to,
+}: TimeBucketsProps): TimeBuckets {
   const days = diffDays({ from, to }) + 1
   const unit = days > 31 ? ChartUnit.Week : ChartUnit.Day
   const buckets: Array<TimeBucket> = []
@@ -125,12 +138,7 @@ export interface HourHeatmapProps {
  * Kiedy pracujesz: minuty w siatce dzień tygodnia (0 = poniedziałek) × godzina.
  * Liczą się tylko wpisy z godzinami od–do, rozłożone na pełne godziny, w które wpadają.
  */
-export function hourHeatmap({ entries }: HourHeatmapProps): {
-  cells: Array<Array<number>>
-  max: number
-  firstHour: number
-  lastHour: number
-} {
+export function hourHeatmap({ entries }: HourHeatmapProps): HourHeatmap {
   const cells = Array.from({ length: 7 }, () => Array<number>(24).fill(0))
 
   for (const part of entries) {

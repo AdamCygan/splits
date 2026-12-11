@@ -48,6 +48,10 @@ import { createHash } from 'node:crypto'
 import { ErrorCode } from '#/shared/domain/error-code'
 import { HttpMethod } from '#/lib/api-client'
 
+interface GoogleTokenResponse {
+  id_token?: string
+}
+
 export const authRoutes = new Hono<AppEnv>()
   .get('/providers', (context) =>
     context.json({ google: serverEnv.google !== null }),
@@ -274,9 +278,8 @@ export const authRoutes = new Hono<AppEnv>()
       return fail()
     }
 
-    const { id_token: idToken } = (await tokenResponse.json()) as {
-      id_token?: string
-    }
+    const { id_token: idToken } =
+      (await tokenResponse.json()) as GoogleTokenResponse
     if (!idToken) {
       return fail()
     }

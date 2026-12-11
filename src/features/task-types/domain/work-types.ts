@@ -1,3 +1,13 @@
+export interface WorkKindColor {
+  color: string
+  ink: string
+}
+
+export interface SpScaleStep {
+  points: number
+  maxMinutes: number
+}
+
 /**
  * Kolory typów pracy — te same na landing page, w formularzu, w filmie i w analityce.
  * Kolor w interfejsie Timeblame oznacza zawsze rodzaj pracy, nigdy dekorację.
@@ -41,21 +51,17 @@ export const defaultSpRequirement: Record<WorkKind, FieldRequirement> = {
   [WorkKind.Custom]: FieldRequirement.Optional,
 }
 
-export const workKindColors: Record<WorkKind, { color: string; ink: string }> =
-  {
-    [WorkKind.Task]: { color: 'var(--wt-task)', ink: '#ffffff' },
-    [WorkKind.CodeReview]: { color: 'var(--wt-review)', ink: 'var(--ink)' },
-    [WorkKind.PairProgramming]: { color: 'var(--wt-pair)', ink: '#ffffff' },
-    [WorkKind.AdditionalWork]: { color: 'var(--wt-extra)', ink: '#ffffff' },
-    [WorkKind.Meeting]: { color: 'var(--wt-meeting)', ink: '#ffffff' },
-    [WorkKind.Custom]: { color: 'var(--wt-custom)', ink: '#ffffff' },
-  }
+export const workKindColors: Record<WorkKind, WorkKindColor> = {
+  [WorkKind.Task]: { color: 'var(--wt-task)', ink: '#ffffff' },
+  [WorkKind.CodeReview]: { color: 'var(--wt-review)', ink: 'var(--ink)' },
+  [WorkKind.PairProgramming]: { color: 'var(--wt-pair)', ink: '#ffffff' },
+  [WorkKind.AdditionalWork]: { color: 'var(--wt-extra)', ink: '#ffffff' },
+  [WorkKind.Meeting]: { color: 'var(--wt-meeting)', ink: '#ffffff' },
+  [WorkKind.Custom]: { color: 'var(--wt-custom)', ink: '#ffffff' },
+}
 
 /** Domyślna skala SP (konfigurowalna przez użytkownika). */
-export const defaultSpScale: ReadonlyArray<{
-  points: number
-  maxMinutes: number
-}> = [
+export const defaultSpScale: ReadonlyArray<SpScaleStep> = [
   { points: 0.5, maxMinutes: 30 },
   { points: 1, maxMinutes: 60 },
   { points: 2, maxMinutes: 120 },

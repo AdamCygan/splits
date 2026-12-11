@@ -4,11 +4,7 @@ import { asc } from 'drizzle-orm'
 import { database } from '#/server/db/client'
 import * as schema from '#/server/db/schema'
 import { toScaleStep } from './mappers.server'
-
-export interface ScaleStepInput {
-  points: number
-  maxMinutes: number
-}
+import type { SpScaleStep } from '#/features/task-types/domain/work-types'
 
 export interface GetScaleProps {
   scope: Scope
@@ -27,7 +23,7 @@ export async function getScale({ scope }: GetScaleProps) {
 
 export interface ReplaceScaleProps {
   scope: Scope
-  steps: ReadonlyArray<ScaleStepInput>
+  steps: ReadonlyArray<SpScaleStep>
 }
 
 /** Zastępuje całą skalę nowymi krokami (jedna transakcja). */

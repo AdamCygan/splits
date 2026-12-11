@@ -8,6 +8,11 @@ import {
 } from '#/features/billing/domain/plans'
 import { ErrorCode } from '#/shared/domain/error-code'
 
+interface CachedPrice {
+  id: string
+  at: number
+}
+
 /**
  * Klient Stripe tworzony leniwie (bez klucza aplikacja działa, tylko bez płatności).
  * Testy podmieniają go na fałszywy przez setStripeClient().
@@ -51,7 +56,7 @@ export const PRICE_LOOKUP_KEYS: Readonly<Record<BillingInterval, string>> = {
 /** Dawna cena roczna (24 USD): obecni subskrybenci zostają na niej z pełnym Pro. */
 const LEGACY_PRO_KEYS = ['splits_pro_yearly']
 
-const priceCache = new Map<BillingInterval, { id: string; at: number }>()
+const priceCache = new Map<BillingInterval, CachedPrice>()
 
 interface PriceOverrideProps {
   interval: BillingInterval
@@ -98,7 +103,7 @@ export async function priceFor({ interval }: PriceForProps): Promise<string> {
   return price.id
 }
 
-type PriceInfo = Pick<Stripe.Price, 'id' | 'lookup_key'> & {
+interface PriceInfo extends Pick<Stripe.Price, 'id' | 'lookup_key'> {
   metadata?: Stripe.Metadata | null
   recurring?: Pick<Stripe.Price.Recurring, 'interval'> | null
 }

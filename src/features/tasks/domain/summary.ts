@@ -51,30 +51,45 @@ export function sameTask({ entry, otherEntry }: SameTaskProps) {
   )
 }
 
+export interface TaskDayMinutes {
+  date: string
+  minutes: number
+}
+
+export interface TaskInterval {
+  date: string
+  start: string | null
+  end: string | null
+  minutes: number
+}
+
+export interface TaskNote {
+  date: string
+  start: string | null
+  end: string | null
+  minutes: number
+  note: string
+}
+
+export interface TaskOvertimeNote {
+  date: string
+  minutes: number
+  note: string
+}
+
 export interface TaskStats {
   totalMinutes: number
   sessions: number
-  days: Array<{ date: string; minutes: number }>
+  days: Array<TaskDayMinutes>
   /** Odcinki czasu w kolejności: start i koniec ('HH:MM') albo null dla wpisów „sam czas”. */
-  intervals: Array<{
-    date: string
-    start: string | null
-    end: string | null
-    minutes: number
-  }>
+  intervals: Array<TaskInterval>
   /** Największa wartość SP z wpisów (SP opisuje zadanie, nie sesję); null = zadanie bez SP. */
   storyPoints: number | null
   /** Notatki z sesji, od najstarszej, z godzinami sesji (null dla wpisów „sam czas”). */
-  notes: Array<{
-    date: string
-    start: string | null
-    end: string | null
-    minutes: number
-    note: string
-  }>
+  notes: Array<TaskNote>
   /** Nadgodziny zadania: łączny czas i opisy z wpisów, od najstarszego. */
   overtimeMinutes: number
-  overtimeNotes: Array<{ date: string; minutes: number; note: string }>
+  overtimeNotes: Array<TaskOvertimeNote>
   first: string
   last: string
 }

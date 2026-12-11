@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { todayIn } from '../../src/shared/domain/dates'
 import { registered } from './helpers'
+import type { IdKindBody } from './bodies'
+
+interface StartedBody {
+  started: Entry
+}
 
 interface Entry {
   id: string
@@ -17,8 +22,7 @@ interface Problem {
 
 async function setup() {
   const { apiClient } = await registered()
-  const types =
-    await apiClient.get<Array<{ id: string; kind: string }>>('/task-types')
+  const types = await apiClient.get<Array<IdKindBody>>('/task-types')
   const today = todayIn({ timeZone: 'Europe/Warsaw' })
   const base = {
     projectId: null,
@@ -155,7 +159,7 @@ describe('task estimate', () => {
       [180, 180],
     )
 
-    const resumed = await apiClient.post<{ started: Entry }>(
+    const resumed = await apiClient.post<StartedBody>(
       `/time-entries/${second.body.id}/resume`,
     )
 

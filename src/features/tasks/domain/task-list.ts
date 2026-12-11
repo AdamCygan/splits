@@ -1,6 +1,21 @@
 import { addDays } from '#/shared/domain/dates'
 import type { TaskRow } from '#/features/reports/domain/report'
+import type { DateSpan } from '#/features/sprints/domain/sprints'
 import type { EstimateStatus } from '#/features/sprints/domain/sprint-stats'
+
+/** Cokolwiek, co niesie wiersz zadania (element listy, wynik filtra). */
+export interface TaskRowHolder {
+  row: TaskRow
+}
+
+export interface EstimateStatusHolder {
+  status: EstimateStatus
+}
+
+export interface TaskListItem {
+  row: TaskRow
+  estimate: EstimateStatusHolder | null
+}
 
 export enum TaskGrouping {
   Kind = 'kind',
@@ -49,7 +64,7 @@ export interface TaskGroup<T> {
   minutes: number
 }
 
-export interface GroupTaskListProps<T extends { row: TaskRow }> {
+export interface GroupTaskListProps<T extends TaskRowHolder> {
   items: ReadonlyArray<T>
   by: TaskGrouping
 }
@@ -58,7 +73,7 @@ export interface GroupTaskListProps<T extends { row: TaskRow }> {
  * Grupy listy zadań: według rodzaju pracy (najwięcej czasu najpierw), według dnia
  * ostatniej pracy (najnowszy najpierw) albo jedna grupa. Kolejność w grupie zostaje.
  */
-export function groupTaskList<T extends { row: TaskRow }>({
+export function groupTaskList<T extends TaskRowHolder>({
   items,
   by,
 }: GroupTaskListProps<T>): Array<TaskGroup<T>> {
@@ -102,7 +117,7 @@ export type TaskPeriodChoice = TaskPeriodId | `sprint:${string}`
 
 export interface TaskPeriodRangeOptions {
   choice: TaskPeriodChoice
-  sprint: { startsOn: string; endsOn: string } | undefined
+  sprint: DateSpan | undefined
   today: string
   oldest: string | null
   freeDays: number | null
@@ -166,18 +181,18 @@ export const matchesTaskQuery = ({ row, query }: MatchesTaskQueryProps) =>
   (row.link?.toLocaleLowerCase().includes(query) ?? false) ||
   (row.taskKey?.toLocaleLowerCase().includes(query) ?? false)
 
-export interface FilterTaskRowsProps<
-  T extends { row: TaskRow; estimate: { status: EstimateStatus } | null },
-> {
+export interface FilterTaskRowsProps<T extends TaskListItem> {
   rows: ReadonlyArray<T>
   filters: TaskFilters
   finished: ReadonlySet<string>
 }
 
 /** Zadania po filtrach (rodzaj, wycena, stan, tekst). */
-export function filterTaskRows<
-  T extends { row: TaskRow; estimate: { status: EstimateStatus } | null },
->({ rows, filters, finished }: FilterTaskRowsProps<T>): Array<T> {
+export function filterTaskRows<T extends TaskListItem>({
+  rows,
+  filters,
+  finished,
+}: FilterTaskRowsProps<T>): Array<T> {
   return rows.filter(
     ({ row, estimate }) =>
       (!filters.typeId || row.taskTypeId === filters.typeId) &&

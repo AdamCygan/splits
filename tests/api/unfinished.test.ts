@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, todayIn } from '../../src/shared/domain/dates'
 import { registered } from './helpers'
+import type { TaskTypeBody } from './bodies'
+import type { UpdatedCount } from '../../src/features/time-entries/data/dto'
+
+interface ResumedEntry extends Entry {
+  running: boolean
+  workDate: string
+}
+
+interface ResumedBody {
+  started: ResumedEntry
+}
+
+interface StartedBody {
+  started: Entry
+}
 
 interface Entry {
   id: string
@@ -16,10 +31,7 @@ interface Unfinished {
 
 async function setup() {
   const { apiClient } = await registered()
-  const types =
-    await apiClient.get<
-      Array<{ id: string; kind: string; storyPointsRequirement: string }>
-    >('/task-types')
+  const types = await apiClient.get<Array<TaskTypeBody>>('/task-types')
   const task = types.body.find((taskType) => taskType.kind === 'task')!
   const meeting = types.body.find((taskType) => taskType.kind === 'meeting')!
   const today = todayIn({ timeZone: 'Europe/Warsaw' })
@@ -69,7 +81,7 @@ describe('unfinished tasks from previous days', () => {
     expect(list.body[0]).toMatchObject({ workedMinutes: 90, sessions: 2 })
 
     const ref = { taskTypeId: task.id, title: 'Checkout refactor', link: null }
-    const done = await apiClient.post<{ updated: number }>(
+    const done = await apiClient.post<UpdatedCount>(
       '/time-entries/task/finish',
       {
         ref,
@@ -101,9 +113,9 @@ describe('unfinished tasks from previous days', () => {
 
     await apiClient.post('/time-entries/task/finish', { ref, finished: true })
 
-    const resumed = await apiClient.post<{
-      started: Entry & { running: boolean; workDate: string }
-    }>(`/time-entries/${old.body.id}/resume`)
+    const resumed = await apiClient.post<ResumedBody>(
+      `/time-entries/${old.body.id}/resume`,
+    )
 
     expect(resumed.status).toBe(201)
     expect(resumed.body.started).toMatchObject({
@@ -124,19 +136,16 @@ describe('unfinished tasks from previous days', () => {
 
   it('Should mark the whole task finished when a paused task is marked “done”', async () => {
     const { apiClient, task } = await setup()
-    const started = await apiClient.post<{ started: Entry }>(
-      '/time-entries/timer',
-      {
-        taskTypeId: task.id,
-        projectId: null,
-        title: 'Paused one',
-        link: null,
-        storyPoints: task.storyPointsRequirement === 'required' ? 3 : null,
-        workDate: todayIn({ timeZone: 'Europe/Warsaw' }),
-        startTime: '00:00',
-        note: null,
-      },
-    )
+    const started = await apiClient.post<StartedBody>('/time-entries/timer', {
+      taskTypeId: task.id,
+      projectId: null,
+      title: 'Paused one',
+      link: null,
+      storyPoints: task.storyPointsRequirement === 'required' ? 3 : null,
+      workDate: todayIn({ timeZone: 'Europe/Warsaw' }),
+      startTime: '00:00',
+      note: null,
+    })
 
     expect(started.status).toBe(201)
     await apiClient.post(`/time-entries/${started.body.started.id}/pause`)

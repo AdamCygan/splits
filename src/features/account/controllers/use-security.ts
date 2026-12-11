@@ -7,6 +7,7 @@ import { keys } from '#/shared/data/query-keys'
 import { accountApi } from '../data/api'
 import type { IdentityInput } from '../data/dto'
 import { sessionsQuery } from '../data/queries'
+import type { TwoFactorSetup } from '#/features/account/data/dto'
 
 export interface TwoFactorActionsOptions {
   /** Po wyłączeniu 2FA albo wygenerowaniu kodów (czyszczenie formularza). */
@@ -64,10 +65,7 @@ export function useTwoFactorSetup({
   onEnabled,
 }: TwoFactorSetupOptions) {
   const messages = useMessages({ dictionary: settingsMessages }).security
-  const [secret, setSecret] = useState<{
-    secret: string
-    otpauthUrl: string
-  } | null>(null)
+  const [secret, setSecret] = useState<TwoFactorSetup | null>(null)
   const [qrCode, setQr] = useState('')
   const start = useDataMutation({
     callback: () => accountApi.twoFactorSetup(),

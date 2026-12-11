@@ -75,6 +75,11 @@ describe('TOTP', () => {
   })
 })
 
+interface RowDates {
+  revokedAt: Date | null
+  expiresAt: Date
+}
+
 describe('active sessions', () => {
   interface AtProps {
     isoDate: string
@@ -85,7 +90,7 @@ describe('active sessions', () => {
   interface RowProps {
     familyId: string
     created: string
-    over?: Partial<{ revokedAt: Date | null; expiresAt: Date }>
+    over?: Partial<RowDates>
   }
 
   const row = ({ familyId, created, over = {} }: RowProps) => ({

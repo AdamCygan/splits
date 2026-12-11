@@ -2,6 +2,19 @@ import { describe, expect, it } from 'vitest'
 import { todayIn } from '../../src/shared/domain/dates'
 import { client, registered, registeredAdmin } from './helpers'
 import { FeedbackKind } from '../../src/features/feedback/domain/feedback'
+import type { IdKindBody, TitleBody } from './bodies'
+
+interface PercentBody {
+  entry: TitleBody
+}
+
+interface TotalBody {
+  total: number
+}
+
+interface SentBody {
+  message: string
+}
 
 /**
  * Typowe ładunki ataków wpisywane w formularze. Zapytania idą przez Drizzle z parametrami,
@@ -21,10 +34,7 @@ interface Entry {
 
 async function withTypes() {
   const account = await registered()
-  const types =
-    await account.apiClient.get<Array<{ id: string; kind: string }>>(
-      '/task-types',
-    )
+  const types = await account.apiClient.get<Array<IdKindBody>>('/task-types')
   const taskType = types.body.find((type) => type.kind === 'task')!
   const logEntry = (title: string) =>
     account.apiClient.post<Entry>('/time-entries', {
@@ -66,7 +76,7 @@ describe('injection through forms', () => {
 
     await logEntry('PAY-1 Checkout')
     await logEntry('100% coverage for refunds')
-    const percent = await apiClient.get<Array<{ entry: { title: string } }>>(
+    const percent = await apiClient.get<Array<PercentBody>>(
       `/time-entries/search?q=${encodeURIComponent('0%')}`,
     )
 
@@ -83,7 +93,7 @@ describe('injection through forms', () => {
   it('Should not find every user with a wildcard in the admin search', async () => {
     await registered()
     const admin = await registeredAdmin()
-    const found = await admin.apiClient.get<{ total: number }>(
+    const found = await admin.apiClient.get<TotalBody>(
       `/admin/users?q=${encodeURIComponent('%')}`,
     )
 
@@ -114,7 +124,7 @@ describe('injection through forms', () => {
   it('Should keep a bug report with HTML and SQL as plain text', async () => {
     const { apiClient } = await registered()
     const message = `<img src=x onerror=alert(1)> ${sqlPayloads.at(0)}`
-    const sent = await apiClient.post<{ message: string }>('/feedback', {
+    const sent = await apiClient.post<SentBody>('/feedback', {
       kind: FeedbackKind.Bug,
       message,
       page: 'javascript:alert(1)',

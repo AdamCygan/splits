@@ -12,6 +12,13 @@ import { commonMessages } from '#/i18n/messages/common'
 import { marketingMessages } from '#/i18n/messages/marketing'
 import type { MarketingMessages } from '#/i18n/messages/marketing'
 
+interface DemoTemplate {
+  kind: WorkKind
+  title: TitleKey
+  duration: number
+  storyPoints: number
+}
+
 /**
  * Interaktywne demo w hero: jeden dzień pracy na osi 9:00–17:00.
  * Szybkie szablony dopisują wpisy, timer można zatrzymać — sumy liczą się na żywo.
@@ -77,12 +84,7 @@ const initialEntries: Array<DemoEntry> = [
   },
 ]
 
-const templates: Array<{
-  kind: WorkKind
-  title: TitleKey
-  duration: number
-  storyPoints: number
-}> = [
+const templates: Array<DemoTemplate> = [
   { kind: WorkKind.CodeReview, title: 'cr486', duration: 25, storyPoints: 0.5 },
   {
     kind: WorkKind.Meeting,

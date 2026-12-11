@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, todayIn } from '../../src/shared/domain/dates'
 import { inSequence, registered } from './helpers'
+import type { IdBody, ProblemBody } from './bodies'
+import type { DeletedCount } from '../../src/features/time-entries/data/dto'
+
+interface TypesBody {
+  id: string
+  storyPointsRequirement: string
+}
 
 interface Entry {
   id: string
@@ -10,21 +17,14 @@ interface Entry {
   storyPoints: number | null
   durationMinutes: number
 }
-interface Problem {
-  code: string
-  errors?: Record<string, unknown>
-}
 
 async function task() {
   const { apiClient } = await registered()
-  const types =
-    await apiClient.get<Array<{ id: string; storyPointsRequirement: string }>>(
-      '/task-types',
-    )
+  const types = await apiClient.get<Array<TypesBody>>('/task-types')
   const type = types.body.find(
     (taskType) => taskType.storyPointsRequirement !== 'hidden',
   )!
-  const project = await apiClient.post<{ id: string }>('/projects', {
+  const project = await apiClient.post<IdBody>('/projects', {
     name: 'Payments',
     key: 'PAY',
     color: '#3D3BF3',
@@ -94,7 +94,7 @@ describe('task edit from the report', () => {
 
   it('Should validate the change and leave the task untouched on error', async () => {
     const { apiClient, ref } = await task()
-    const bad = await apiClient.put<Problem>('/time-entries/task', {
+    const bad = await apiClient.put<ProblemBody>('/time-entries/task', {
       ref,
       title: '   ',
       link: ref.link,
@@ -133,7 +133,7 @@ describe('task delete', () => {
   it('Should delete a task from one day or from every day', async () => {
     const { apiClient, ref } = await task()
     const today = todayIn({ timeZone: 'Europe/Warsaw' })
-    const day = await apiClient.post<{ deleted: number }>(
+    const day = await apiClient.post<DeletedCount>(
       '/time-entries/task/delete',
       {
         ref,
@@ -155,7 +155,7 @@ describe('task delete', () => {
         .status,
     ).toBe(404)
 
-    const all = await apiClient.post<{ deleted: number }>(
+    const all = await apiClient.post<DeletedCount>(
       '/time-entries/task/delete',
       {
         ref,

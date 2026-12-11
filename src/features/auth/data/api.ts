@@ -1,10 +1,14 @@
 import { sessionSchema, loginResultSchema } from './dto'
 import type { AuthSession, LoginInput, LoginResult, RegisterInput } from './dto'
-import type { Locale } from '#/i18n/config'
 import { apiRequest, emptyResponse, HttpMethod } from '#/lib/api-client'
 import { z } from '#/lib/zod'
 import { base } from '#/shared/data/http'
 import type { R } from '#/shared/data/http'
+import type {
+  EmailConfirmation,
+  GoogleAvailability,
+  DemoInput,
+} from '#/features/auth/data/dto'
 
 interface AuthProps<T> {
   path: string
@@ -30,15 +34,15 @@ export interface AuthApi {
   /** Drugi krok logowania: kod z aplikacji albo kod zapasowy. */
   loginWithCode: (mfaToken: string, code: string) => R<AuthSession>
   /** Link z e-maila: potwierdzenie adresu albo nowego adresu. */
-  confirmEmail: (token: string) => R<{ kind: 'verified' | 'changed' }>
+  confirmEmail: (token: string) => R<EmailConfirmation>
   /** Odtwarza sesję z refresh tokenu (ciasteczko httpOnly). */
   restore: () => R<AuthSession>
   logout: () => R<undefined>
   forgotPassword: (email: string) => R<undefined>
   resetPassword: (token: string, password: string) => R<undefined>
-  providers: () => R<{ google: boolean }>
+  providers: () => R<GoogleAvailability>
   /** Konto demo z przykładowymi danymi, bez rejestracji (usuwane po 24 h). */
-  demo: (input: { locale: Locale; timezone?: string }) => R<AuthSession>
+  demo: (input: DemoInput) => R<AuthSession>
 }
 
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */

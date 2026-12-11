@@ -632,10 +632,16 @@ export interface TimedSpan {
   endTime: string | null
 }
 
+export interface EntryTimes {
+  startTime: string
+  endTime: string
+  durationMinutes: number
+}
+
 /** Jak podzielić działający timer: sesja przed wpisem i wznowienie po nim (albo pauza). */
 export interface Interruption {
   /** Sesja zadania do początku wpisu; null, gdy wpis zaczął się razem z timerem i już się skończył. */
-  before: { startTime: string; endTime: string; durationMinutes: number } | null
+  before: EntryTimes | null
   /**
    * Od której godziny timer liczy dalej (koniec wpisu). Null = wpis jeszcze trwa (np. daily
    * kliknięte na początku spotkania): zadanie zostaje wstrzymane i wraca przyciskiem „Kontynuuj”.

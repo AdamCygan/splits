@@ -1,6 +1,12 @@
 import { useSyncExternalStore } from 'react'
 import { getCurrentUser } from '#/features/auth/data/session'
 
+interface SetupCache {
+  key: string
+  raw: string
+  value: Array<SetupStep>
+}
+
 /**
  * Lista kroków "na start": krok, który nie wynika z danych (np. przejrzana skala SP),
  * odhaczamy po pierwszym zapisie w danej sekcji. To wygoda per przeglądarka, więc localStorage.
@@ -26,7 +32,7 @@ function read(): Array<SetupStep> {
   }
 }
 
-let cache: { key: string; raw: string; value: Array<SetupStep> } | null = null
+let cache: SetupCache | null = null
 
 function snapshot(): Array<SetupStep> {
   let raw = '[]'

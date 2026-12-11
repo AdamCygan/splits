@@ -2,15 +2,22 @@ import type { QueryKey } from '@tanstack/react-query'
 import type { R } from '#/shared/data/http'
 import { fmt } from '#/i18n/format'
 import { useDataMutation } from '../data/mutations'
+import type { Named } from '#/shared/domain/named'
 
-interface Named {
-  id: string
-  name: string
+/** Teksty powiadomień po archiwizacji i przywróceniu. */
+export interface ArchiveMessages {
+  archived: string
+  restored: string
+}
+
+/** Zmiana stanu archiwum jednego elementu. */
+export interface ArchiveChange extends Named {
+  archived: boolean
 }
 
 export interface ArchiveOptions {
   invalidate: QueryKey
-  messages: { archived: string; restored: string }
+  messages: ArchiveMessages
 }
 
 export interface ArchiveProps<TData> {
@@ -27,8 +34,7 @@ export function useArchive<TData>({
   options,
 }: ArchiveProps<TData>) {
   const mutation = useDataMutation({
-    callback: ({ id, archived }: Named & { archived: boolean }) =>
-      setArchived(id, archived),
+    callback: ({ id, archived }: ArchiveChange) => setArchived(id, archived),
     options: {
       invalidate: [options.invalidate],
       success: (_result, change) =>

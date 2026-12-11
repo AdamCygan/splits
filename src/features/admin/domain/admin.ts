@@ -103,6 +103,10 @@ export function nextAdminSort({
 /** Okresy bez aktywności do filtra „nieaktywni od …”. */
 export const INACTIVE_DAY_OPTIONS = [7, 30, 90, 180, 365] as const
 
+export interface AdminCsvSubscription {
+  status: string
+}
+
 /** Wiersz eksportu listy kont (bez treści wpisów: tylko dane konta i liczniki). */
 export interface AdminCsvUser {
   id: string
@@ -116,7 +120,7 @@ export interface AdminCsvUser {
   disabledAt: string | null
   emailVerified: boolean
   twoFactor: boolean
-  subscription: { status: string } | null
+  subscription: AdminCsvSubscription | null
   createdAt: string
   lastLoginAt: string | null
   lastActiveAt: string | null

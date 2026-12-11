@@ -11,9 +11,13 @@ import {
 } from './dropdown-menu'
 import { cn } from '#/lib/utils'
 
+interface ActionIconProps {
+  'aria-hidden'?: boolean
+}
+
 export interface Action {
   label: string
-  icon: ComponentType<{ 'aria-hidden'?: boolean }>
+  icon: ComponentType<ActionIconProps>
   onSelect: () => void
   destructive?: boolean
 }

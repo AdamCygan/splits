@@ -1,23 +1,23 @@
 import { workBreakSchema } from './dto'
 import type { WorkBreak, WorkBreakInput } from './dto'
 import { timeEntrySchema } from '#/features/time-entries/data/dto'
-import type { TimeEntry } from '#/features/time-entries/data/dto'
 import { emptyResponse, HttpMethod } from '#/lib/api-client'
 import { z } from '#/lib/zod'
 import { get, send } from '#/shared/data/http'
 import type { R } from '#/shared/data/http'
+import type {
+  PausedForBreak,
+  ResumedAfterBreak,
+} from '#/features/breaks/data/dto'
 
 /** Przerwy w pracy (nie są czasem pracy). */
 export interface BreaksApi {
   list: (date: string) => R<Array<WorkBreak>>
   running: () => R<WorkBreak | null>
   /** Start przerwy; działający timer zadania zostaje wstrzymany. */
-  start: () => R<{ break: WorkBreak; paused: TimeEntry | null }>
+  start: () => R<PausedForBreak>
   /** Koniec przerwy; `resume` wznawia zadanie wstrzymane na jej czas. */
-  end: (
-    id: string,
-    resume: boolean,
-  ) => R<{ break: WorkBreak; resumed: TimeEntry | null }>
+  end: (id: string, resume: boolean) => R<ResumedAfterBreak>
   add: (input: WorkBreakInput) => R<WorkBreak>
   /** Poprawka zapisanej (zakończonej) przerwy. */
   update: (id: string, input: WorkBreakInput) => R<WorkBreak>

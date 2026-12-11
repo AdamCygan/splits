@@ -18,6 +18,11 @@ import { get, queryString, send } from '#/shared/data/http'
 import type { R } from '#/shared/data/http'
 import { HttpMethod } from '#/lib/api-client'
 
+export interface FeedbackAdminApi {
+  list: (filter: AdminFeedbackFilter) => R<AdminFeedbackPage>
+  update: (id: string, change: AdminFeedbackChange) => R<AdminFeedback>
+}
+
 /** Zgłoszenia „Zgłoś problem / pomysł” i skrzynka zgłoszeń w panelu admina. */
 export interface FeedbackApi {
   send: (input: FeedbackInput) => R<Feedback>
@@ -25,10 +30,7 @@ export interface FeedbackApi {
   attach: (id: string, image: Blob) => R<FeedbackScreenshot>
   /** Moje zgłoszenia, od najnowszych (ze stanem i odpowiedzią). */
   mine: () => R<Array<Feedback>>
-  admin: {
-    list: (filter: AdminFeedbackFilter) => R<AdminFeedbackPage>
-    update: (id: string, change: AdminFeedbackChange) => R<AdminFeedback>
-  }
+  admin: FeedbackAdminApi
 }
 
 /** Wywołania API (/api/v1) tej funkcji; kształt odpowiedzi sprawdzają schematy z dto.ts. */

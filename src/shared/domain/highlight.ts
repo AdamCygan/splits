@@ -1,3 +1,8 @@
+interface OpenFence {
+  marker: string
+  language: string
+}
+
 /**
  * Lekkie podświetlanie dla notatek: składnia kodu (słowa kluczowe, napisy, komentarze,
  * liczby) i Markdown w polu edycji. Każdy fragment zachowuje dokładnie swoje znaki, więc
@@ -268,7 +273,7 @@ export function markdownLines({
   text,
 }: MarkdownLinesProps): Array<MarkdownLine> {
   const out: Array<MarkdownLine> = []
-  let fence: { marker: string; language: string } | null = null
+  let fence: OpenFence | null = null
 
   for (const line of text.split('\n')) {
     const open = /^(\s*)(`{3,}|~{3,})\s*([\w+#.-]*)/.exec(line)

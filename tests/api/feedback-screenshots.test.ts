@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { registered, registeredAdmin } from './helpers'
 import { FeedbackKind } from '../../src/features/feedback/domain/feedback'
+import type { CodeBody } from './bodies'
 
 interface AsciiProps {
   text: string
@@ -165,7 +166,7 @@ describe('screenshots in bug reports', () => {
     ['an empty file', new Uint8Array(), 'feedback.screenshot_size'],
   ])('Should refuse %s', async (_name, bytes, reason) => {
     const { apiClient, reportId } = await reported()
-    const refused = await apiClient.post<{ code: string }>(
+    const refused = await apiClient.post<CodeBody>(
       `/feedback/${reportId}/screenshots`,
       bytes,
     )
@@ -186,7 +187,7 @@ describe('screenshots in bug reports', () => {
     }
 
     expect(statuses).toEqual([201, 201, 201])
-    const fourth = await apiClient.post<{ code: string }>(
+    const fourth = await apiClient.post<CodeBody>(
       `/feedback/${reportId}/screenshots`,
       png(),
     )

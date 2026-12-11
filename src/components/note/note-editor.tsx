@@ -36,6 +36,20 @@ import { isApplePlatform } from '#/lib/platform'
 import { cn } from '#/lib/utils'
 import { NoteMarkdown } from './note-markdown'
 
+export interface NoteEditorProps extends Omit<
+  ComponentProps<'textarea'>,
+  'value' | 'onChange'
+> {
+  value: string
+  onValueChange: (next: string) => void
+  headingLevel?: 1 | 2 | 3 | 4 | 5 | 6
+}
+
+interface SelectionRange {
+  start: number
+  end: number
+}
+
 interface Action {
   id: string
   icon: LucideIcon
@@ -55,14 +69,10 @@ export function NoteEditor({
   headingLevel = 3,
   className,
   ...textarea
-}: Omit<ComponentProps<'textarea'>, 'value' | 'onChange'> & {
-  value: string
-  onValueChange: (next: string) => void
-  headingLevel?: 1 | 2 | 3 | 4 | 5 | 6
-}) {
+}: NoteEditorProps) {
   const messages = useMessages({ dictionary: entriesMessages }).noteEditor
   const ref = useRef<HTMLTextAreaElement>(null)
-  const pending = useRef<{ start: number; end: number } | null>(null)
+  const pending = useRef<SelectionRange | null>(null)
   const [preview, setPreview] = useState(false)
   const module = isApplePlatform() ? '⌘' : 'Ctrl+'
 

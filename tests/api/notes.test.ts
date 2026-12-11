@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { todayIn } from '../../src/shared/domain/dates'
 import { registered } from './helpers'
 
+interface TypesBody {
+  id: string
+  kind: string
+  storyPointsRequirement: string
+  descriptionRequirement: string
+}
+
 interface Entry {
   id: string
   note: string | null
@@ -10,14 +17,7 @@ interface Entry {
 
 async function setup() {
   const { apiClient } = await registered()
-  const types = await apiClient.get<
-    Array<{
-      id: string
-      kind: string
-      storyPointsRequirement: string
-      descriptionRequirement: string
-    }>
-  >('/task-types')
+  const types = await apiClient.get<Array<TypesBody>>('/task-types')
   const task = types.body.find((taskType) => taskType.kind === 'task')!
   const add = (note: string | null) =>
     apiClient.post<Entry>('/time-entries', {

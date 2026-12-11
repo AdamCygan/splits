@@ -5,9 +5,28 @@ import { database } from '#/server/db/client'
 import { refreshTokens } from '#/server/db/schema'
 import { client, inSequence, numbered, registered, sample } from './helpers'
 import { Locale } from '../../src/i18n/config'
+import type { IdBody, CodeBody, TitleBody } from './bodies'
+
+interface SessionRow {
+  current: boolean
+}
+
+interface ValidationErrorBody {
+  code: string
+  detail: string
+  errors: Record<string, unknown>
+}
+
+interface StatusBody {
+  status: string
+}
+
+interface NameBody {
+  name: string
+}
 
 interface Session {
-  user: { id: string }
+  user: IdBody
 }
 
 describe('auth', () => {
@@ -132,8 +151,7 @@ describe('auth', () => {
       ).status,
     ).toBe(200)
     // Refresh token ma Path=/api/v1/auth, więc trasy konta go nie dostają; bieżącą sesję zna access token.
-    const sessions =
-      await apiClient.get<Array<{ current: boolean }>>('/account/sessions')
+    const sessions = await apiClient.get<Array<SessionRow>>('/account/sessions')
 
     expect(sessions.body.map((session) => session.current)).toEqual([
       true,
@@ -171,7 +189,7 @@ describe('auth', () => {
 
     expect((await apiClient.get('/task-types')).status).toBe(401)
     apiClient.cookies.set('access_token', 'not-a-jwt')
-    const response = await apiClient.get<{ code: string }>('/task-types')
+    const response = await apiClient.get<CodeBody>('/task-types')
 
     expect(response.status).toBe(401)
     expect(response.body.code).toBe('auth.no_session')
@@ -179,11 +197,7 @@ describe('auth', () => {
 
   it('Should validate sign-up input and answer in the user’s language', async () => {
     const apiClient = client()
-    const response = await apiClient.post<{
-      code: string
-      detail: string
-      errors: Record<string, unknown>
-    }>(
+    const response = await apiClient.post<ValidationErrorBody>(
       '/auth/register',
       { username: 'x', email: 'nope', password: 'short', locale: Locale.Pl },
       { 'Accept-Language': 'pl-PL,pl;q=0.9' },
@@ -227,13 +241,10 @@ describe('auth', () => {
     })
 
     expect(reset.status).toBe(204)
-    const reused = await client().post<{ code: string }>(
-      '/auth/reset-password',
-      {
-        token,
-        password: 'brand new pass 8',
-      },
-    )
+    const reused = await client().post<CodeBody>('/auth/reset-password', {
+      token,
+      password: 'brand new pass 8',
+    })
 
     expect(reused.body.code).toBe('auth.reset_invalid')
 
@@ -265,7 +276,7 @@ describe('auth', () => {
 
   it('Should create a sample account for end-to-end tests', async () => {
     const sampleUser = await sample()
-    const entries = await sampleUser.get<Array<{ title: string }>>(
+    const entries = await sampleUser.get<Array<TitleBody>>(
       '/time-entries?from=2000-01-01&to=2100-01-01',
     )
 
@@ -278,12 +289,8 @@ describe('auth', () => {
   it('Should report health and app info', async () => {
     const apiClient = client()
 
-    expect(
-      (await apiClient.get<{ status: string }>('/health')).body.status,
-    ).toBe('ok')
-    expect((await apiClient.get<{ name: string }>('/meta')).body.name).toBe(
-      'Timeblame',
-    )
+    expect((await apiClient.get<StatusBody>('/health')).body.status).toBe('ok')
+    expect((await apiClient.get<NameBody>('/meta')).body.name).toBe('Timeblame')
     // Gość nie odróżni zmyślonego adresu od prawdziwego endpointu.
     expect((await apiClient.get('/nope')).status).toBe(401)
     const { apiClient: signedIn } = await registered()

@@ -69,8 +69,14 @@ export function ChartCard({
   )
 }
 
+interface LegendItem {
+  key: string
+  label: string
+  color: string
+}
+
 interface LegendProps {
-  items: Array<{ key: string; label: string; color: string }>
+  items: Array<LegendItem>
 }
 
 function Legend({ items }: LegendProps) {
@@ -90,10 +96,17 @@ function Legend({ items }: LegendProps) {
   )
 }
 
+interface TooltipRow {
+  key: string
+  color?: string
+  label: string
+  value: string
+}
+
 interface TooltipProps {
   left: number
   title: string
-  rows: Array<{ key: string; color?: string; label: string; value: string }>
+  rows: Array<TooltipRow>
   hint?: string
 }
 
@@ -722,10 +735,17 @@ export function EstimateChart({ rows }: EstimateChartProps) {
   )
 }
 
+export interface ColumnItem {
+  key: string
+  label: string
+  value: number
+  display: string
+}
+
 export interface ColumnChartProps {
   title: string
   lead?: string
-  items: Array<{ key: string; label: string; value: number; display: string }>
+  items: Array<ColumnItem>
   color?: string
 }
 

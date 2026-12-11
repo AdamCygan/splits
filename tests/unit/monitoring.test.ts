@@ -7,6 +7,11 @@ import {
 } from '#/server/monitoring'
 import { HttpMethod } from '../../src/lib/api-client'
 
+interface FetchCall {
+  url: string
+  init: RequestInit
+}
+
 const DSN = 'https://abc123@o42.ingest.de.sentry.io/7'
 
 afterEach(() => setMonitoringForTests({ options: { fetch, dsn: undefined } }))
@@ -80,7 +85,7 @@ describe('monitoring (Sentry envelope)', () => {
   })
 
   it('Should send one envelope with the error and no personal request data', async () => {
-    const calls: Array<{ url: string; init: RequestInit }> = []
+    const calls: Array<FetchCall> = []
 
     setMonitoringForTests({
       options: {

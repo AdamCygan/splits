@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { signInWithSamples, testEach } from './helpers'
 
+interface InjectedWindow {
+  __injected?: boolean
+}
+
 /**
  * Nagłówki bezpieczeństwa w przeglądarce: CSP z nonce'em nie może blokować niczego, czego
  * strona potrzebuje (hydracja, motyw, JSON-LD), a wstrzyknięty skrypt bez nonce'a nie działa.
@@ -109,7 +113,7 @@ test.describe('security headers', () => {
     })
     expect(
       await page.evaluate(
-        () => (window as unknown as { __injected?: boolean }).__injected,
+        () => (window as unknown as InjectedWindow).__injected,
       ),
     ).toBeUndefined()
     expect(violations.length).toBeGreaterThan(0)

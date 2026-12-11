@@ -15,6 +15,11 @@ import { emptyResponse, HttpMethod } from '#/lib/api-client'
 import { z } from '#/lib/zod'
 import { get, send } from '#/shared/data/http'
 import type { R } from '#/shared/data/http'
+import type {
+  UpdatedCount,
+  RankedSearchResult,
+  DeletedCount,
+} from '#/features/time-entries/data/dto'
 
 export interface EntriesApi {
   /** Wpisy z jednego dnia (YYYY-MM-DD), od najnowszych. */
@@ -31,19 +36,17 @@ export interface EntriesApi {
   /** Zmienia tytuł, link, projekt i SP we wszystkich wpisach zadania; zwraca je od najstarszego. */
   updateTask: (ref: TaskRef, input: TaskUpdateInput) => R<Array<TimeEntry>>
   /** Zadanie zakończone albo z powrotem w toku (wszystkie sesje); zwraca liczbę sesji. */
-  finishTask: (ref: TaskRef, finished: boolean) => R<{ updated: number }>
+  finishTask: (ref: TaskRef, finished: boolean) => R<UpdatedCount>
   /** Zadania (także zakończone) pasujące do tytułu albo linku, najnowsze najpierw. */
   search: (query: string) => R<Array<TaskSearchResult>>
   /** Paleta poleceń: cała historia, tytuł, link i notatki; fragment notatki przy trafieniu w nią. */
-  searchAll: (
-    query: string,
-  ) => R<Array<TaskSearchResult & { snippet: string | null }>>
+  searchAll: (query: string) => R<Array<RankedSearchResult>>
   /** Niezakończone zadania z poprzednich dni, najświeższe najpierw. */
   unfinished: () => R<Array<UnfinishedTask>>
   /** Zmienia samą notatkę wpisu (np. odhaczony checkbox). */
   updateNote: (id: string, note: string | null) => R<TimeEntry>
   /** Usuwa wszystkie sesje zadania (albo tylko z `date`); zwraca ich liczbę. */
-  removeTask: (ref: TaskRef, date: string | null) => R<{ deleted: number }>
+  removeTask: (ref: TaskRef, date: string | null) => R<DeletedCount>
   /** Działający timer albo null. */
   running: () => R<TimeEntry | null>
   /** Startuje timer; poprzedni działający zatrzymuje się automatycznie. */

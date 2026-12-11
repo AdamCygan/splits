@@ -12,6 +12,12 @@ import { extractTaskKey } from '#/features/task-types/domain/rules'
 import { maxEstimate, maxPoints } from '#/features/tasks/domain/summary'
 import { SortDir } from '#/shared/domain/sort'
 import { FieldRequirement } from '#/features/task-types/domain/work-types'
+import type { DateSpan } from '#/features/sprints/domain/sprints'
+
+export interface ClampedRange {
+  range: ReportRange
+  clamped: boolean
+}
 
 /** Jeden wiersz raportu: zadanie (wszystkie jego wpisy w okresie) z SP i czasem. */
 export interface TaskRow {
@@ -49,6 +55,12 @@ export interface TypeRow {
   withoutSp: number
 }
 
+export interface EstimatedTotals {
+  tasks: number
+  estimateMinutes: number
+  actualMinutes: number
+}
+
 export interface ReportTotals {
   minutes: number
   /** Nadgodziny w okresie (część `minutes`). */
@@ -60,7 +72,7 @@ export interface ReportTotals {
   /** Przedłużenia w okresie (część `minutes`). */
   extensionMinutes: number
   /** Zadania z estymatą: ile ich jest, suma estymat i suma ich prawdziwego czasu. */
-  estimated: { tasks: number; estimateMinutes: number; actualMinutes: number }
+  estimated: EstimatedTotals
 }
 
 export interface TaskGroupKeyProps {
@@ -475,7 +487,7 @@ export type ReportPeriod = `sprint:${string}` | PeriodPreset | CustomPeriod
 
 export interface ReportRangeOptions {
   period: ReportPeriod
-  sprint: { startsOn: string; endsOn: string } | undefined
+  sprint: DateSpan | undefined
   custom: ReportRange
   today: string
   weekStartsOn: number
@@ -490,10 +502,7 @@ export interface ReportRangeProps {
  * Daty raportu dla wybranego okresu, przycięte do historii planu (`oldest`, null = bez
  * limitu). `clamped` mówi, że część okresu jest poza planem (pokazujemy wtedy informację).
  */
-export function reportRange({ options }: ReportRangeProps): {
-  range: ReportRange
-  clamped: boolean
-} {
+export function reportRange({ options }: ReportRangeProps): ClampedRange {
   const { period, sprint, oldest } = options
   const requested: ReportRange = sprint
     ? { from: sprint.startsOn, to: sprint.endsOn }

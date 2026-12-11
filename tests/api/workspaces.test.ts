@@ -6,20 +6,67 @@ import { Locale } from '../../src/i18n/config'
 import { DayOffKind } from '../../src/features/days-off/data/dto'
 import { TimeInputMode } from '../../src/features/settings/data/dto'
 import { FieldRequirement } from '../../src/features/task-types/domain/work-types'
+import type { CodeBody } from './bodies'
+import type { Named } from '../../src/shared/domain/named'
+
+interface StartStopBody {
+  started: Entry
+  stopped: Entry | null
+}
+
+interface WorkspaceStateBody {
+  workspaces: WorkspaceState
+}
+
+interface WorkdayTargetBody {
+  workdayTargetMinutes: number
+}
+
+interface BreakMinutesBody {
+  breakMinutes: number
+}
+
+interface DateBody {
+  date: string
+}
+
+interface TimeGoalRef {
+  taskTypeId: string
+}
+
+interface TheirsBody extends Named {
+  timeGoals: Array<TimeGoalRef>
+}
+
+interface RunningElsewhere {
+  workspaceId: string
+  entry: Entry
+}
+
+interface RunningBody {
+  running: Entry | null
+  runningElsewhere: RunningElsewhere | null
+}
+
+interface ExportedBody {
+  workspaces: Array<Named>
+  workspaceSettings: Array<unknown>
+}
 
 interface Workspace {
   id: string
   name: string
   color: string
 }
+interface WorkspacePrefs {
+  apply: Record<string, string>
+  askDaily: boolean
+}
+
 interface WorkspaceState {
   current: string
   items: Array<Workspace>
-  prefs: { apply: Record<string, string>; askDaily: boolean }
-}
-interface Named {
-  id: string
-  name: string
+  prefs: WorkspacePrefs
 }
 interface TaskType extends Named {
   kind: string
@@ -82,10 +129,7 @@ interface StartTimerProps {
 
 async function startTimer({ apiClient, title }: StartTimerProps) {
   const types = await apiClient.get<Array<TaskType>>('/task-types')
-  const response = await apiClient.post<{
-    started: Entry
-    stopped: Entry | null
-  }>('/time-entries/timer', {
+  const response = await apiClient.post<StartStopBody>('/time-entries/timer', {
     taskTypeId: types.body.find((taskType) => taskType.kind === 'meeting')!.id,
     projectId: null,
     title,
@@ -117,16 +161,14 @@ describe('workspaces', () => {
         .name,
     ).toBe('Moja przestrzeń')
 
-    const boot = await english.apiClient.get<{ workspaces: WorkspaceState }>(
-      '/bootstrap',
-    )
+    const boot = await english.apiClient.get<WorkspaceStateBody>('/bootstrap')
 
     expect(boot.body.workspaces.items).toHaveLength(1)
   })
 
   it('Should allow one workspace on Free and more on Pro', async () => {
     const { apiClient } = await registered()
-    const extra = await apiClient.post<{ code: string }>('/workspaces', {
+    const extra = await apiClient.post<CodeBody>('/workspaces', {
       name: 'Side gig',
       color: '#3D3BF3',
     })
@@ -143,7 +185,7 @@ describe('workspaces', () => {
       (await pro.post('/workspaces', { name: 'Side gig', color: '#3D3BF3' }))
         .status,
     ).toBe(201)
-    const taken = await pro.post<{ code: string }>('/workspaces', {
+    const taken = await pro.post<CodeBody>('/workspaces', {
       name: 'side GIG',
       color: '#3D3BF3',
     })
@@ -193,13 +235,13 @@ describe('workspaces', () => {
       workdayTargetMinutes: 240,
     })
     expect(
-      (await apiClient.get<{ workdayTargetMinutes: number }>('/settings')).body
+      (await apiClient.get<WorkdayTargetBody>('/settings')).body
         .workdayTargetMinutes,
     ).toBe(240)
 
     await use({ apiClient, id: first.id })
     expect(
-      (await apiClient.get<{ workdayTargetMinutes: number }>('/settings')).body
+      (await apiClient.get<WorkdayTargetBody>('/settings')).body
         .workdayTargetMinutes,
     ).toBe(480)
     expect((await apiClient.get<Array<Named>>('/projects')).body).toHaveLength(
@@ -261,8 +303,7 @@ describe('workspaces', () => {
       types.filter((taskType) => taskType.kind === 'meeting'),
     ).toHaveLength(1)
     expect(
-      (await apiClient.get<{ breakMinutes: number }>('/settings')).body
-        .breakMinutes,
+      (await apiClient.get<BreakMinutesBody>('/settings')).body.breakMinutes,
     ).toBe(45)
     // Tagów nie wybrano, więc nie przeszły.
     expect((await apiClient.get<Array<Named>>('/tags')).body).toEqual([])
@@ -303,11 +344,8 @@ describe('workspaces', () => {
 
     await use({ apiClient, id: second.id })
     expect(
-      (
-        await apiClient.get<Array<{ date: string }>>(
-          `/days-off?from=${day}&to=${day}`,
-        )
-      ).body,
+      (await apiClient.get<Array<DateBody>>(`/days-off?from=${day}&to=${day}`))
+        .body,
     ).toHaveLength(1)
     expect(
       (await apiClient.get<Array<Named>>('/tags')).body.map(
@@ -315,7 +353,7 @@ describe('workspaces', () => {
       ),
     ).toEqual(['operations'])
     expect(
-      (await apiClient.get<{ workdayTargetMinutes: number }>('/settings')).body
+      (await apiClient.get<WorkdayTargetBody>('/settings')).body
         .workdayTargetMinutes,
     ).toBe(420)
 
@@ -370,9 +408,7 @@ describe('workspaces', () => {
 
     await use({ apiClient, id: second.id })
     const theirs = (
-      await apiClient.get<
-        Array<Named & { timeGoals: Array<{ taskTypeId: string }> }>
-      >('/sprints')
+      await apiClient.get<Array<TheirsBody>>('/sprints')
     ).body.find((listedSprint) => listedSprint.name === 'Hardening')!
     const theirTypes = (await apiClient.get<Array<TaskType>>('/task-types'))
       .body
@@ -390,10 +426,7 @@ describe('workspaces', () => {
     const acmeTimer = await startTimer({ apiClient, title: 'Acme bugfix' })
 
     await use({ apiClient, id: second.id })
-    const boot = await apiClient.get<{
-      running: Entry | null
-      runningElsewhere: { workspaceId: string; entry: Entry } | null
-    }>('/bootstrap')
+    const boot = await apiClient.get<RunningBody>('/bootstrap')
 
     expect(boot.body.running).toBeNull()
     expect(boot.body.runningElsewhere).toMatchObject({
@@ -437,9 +470,7 @@ describe('workspaces', () => {
     expect(state.items).toHaveLength(1)
     expect((await apiClient.get<Array<Named>>('/projects')).body).toEqual([])
 
-    const last = await apiClient.del<{ code: string }>(
-      `/workspaces/${first.id}`,
-    )
+    const last = await apiClient.del<CodeBody>(`/workspaces/${first.id}`)
 
     expect(last.status).toBe(409)
     expect(last.body.code).toBe('workspace.last')
@@ -478,10 +509,7 @@ describe('workspaces', () => {
 
   it('Should include every workspace in the data export', async () => {
     const { apiClient } = await twoWorkspaces()
-    const exported = await apiClient.get<{
-      workspaces: Array<Named>
-      workspaceSettings: Array<unknown>
-    }>('/account/export')
+    const exported = await apiClient.get<ExportedBody>('/account/export')
 
     expect(exported.body.workspaces.map((named) => named.name)).toEqual([
       'My workspace',

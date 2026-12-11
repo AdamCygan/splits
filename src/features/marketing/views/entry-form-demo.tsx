@@ -11,6 +11,10 @@ import { marketingMessages } from '#/i18n/messages/marketing'
 import type { MarketingMessages } from '#/i18n/messages/marketing'
 import { cn } from '#/lib/utils'
 
+interface FieldKindOf<TKind> {
+  kind: TKind
+}
+
 /**
  * Formularz, który zmienia się z typem pracy.
  * Odzwierciedla konfigurację typów pracy (link wymagany/opcjonalny, opis, czas).
@@ -266,7 +270,7 @@ function TogglesField({ messages }: FieldViewProps<TogglesSpec>) {
 
 type FieldViews = {
   [Kind in DemoField]: ComponentType<
-    FieldViewProps<Extract<FieldSpec, { kind: Kind }>>
+    FieldViewProps<Extract<FieldSpec, FieldKindOf<Kind>>>
   >
 }
 

@@ -1,5 +1,9 @@
 import type { UserSettings } from '#/features/settings/data/dto'
 
+interface IntlWithSupportedValues {
+  supportedValuesOf?: (key: string) => Array<string>
+}
+
 export interface TimeZonesProps {
   current: string
 }
@@ -7,9 +11,7 @@ export interface TimeZonesProps {
 /** Lista stref IANA z przeglądarki; na starszych silnikach przynajmniej bieżąca i UTC. */
 export function timeZones({ current }: TimeZonesProps) {
   // Starsze przeglądarki (Safari < 15.4) nie mają supportedValuesOf.
-  const formatter = Intl as unknown as {
-    supportedValuesOf?: (key: string) => Array<string>
-  }
+  const formatter = Intl as unknown as IntlWithSupportedValues
   const list = formatter.supportedValuesOf?.('timeZone') ?? []
 
   return [...new Set(['UTC', current, ...list])].sort()
@@ -18,7 +20,7 @@ export function timeZones({ current }: TimeZonesProps) {
 /** Dzienny limit przerw do wyboru (minuty); 0 = bez limitu. */
 export const BREAK_OPTIONS = [0, 10, 15, 20, 30, 45, 60, 90, 120]
 
-export type Draft = UserSettings & {
+export interface Draft extends UserSettings {
   targetHours: string
   reminderOn: boolean
   reminderTime: string

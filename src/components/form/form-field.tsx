@@ -25,7 +25,7 @@ export function errorMessages({ errors }: ErrorMessagesProps): Array<string> {
   return [...new Set(messages)]
 }
 
-type TextFieldProps = Omit<ComponentProps<typeof Input>, 'id'> & {
+interface TextFieldProps extends Omit<ComponentProps<typeof Input>, 'id'> {
   label: string
   errors: Array<string>
   hint?: ReactNode

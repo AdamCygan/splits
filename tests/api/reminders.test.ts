@@ -8,6 +8,7 @@ import { registered } from './helpers'
 import type { ApiClient } from './helpers'
 import { PlanCode } from '../../src/features/auth/data/dto'
 import { Locale } from '../../src/i18n/config'
+import type { IdBody } from './bodies'
 
 interface RemindersProps {
   to: string
@@ -25,7 +26,7 @@ interface RemindAtProps {
 
 /** Przypomnienie ustawione bezpośrednio w bazie (z pominięciem blokady planu w API). */
 async function remindAt({ apiClient, time }: RemindAtProps) {
-  const me = await apiClient.get<{ id: string }>('/account')
+  const me = await apiClient.get<IdBody>('/account')
 
   await database
     .update(userSettings)

@@ -37,8 +37,13 @@ export interface AuthSession {
   user: User
 }
 
+export interface MfaChallenge {
+  mfaRequired: true
+  mfaToken: string
+}
+
 /** Wynik logowania hasłem: sesja albo prośba o kod 2FA (bilet ważny 5 min). */
-export type LoginResult = AuthSession | { mfaRequired: true; mfaToken: string }
+export type LoginResult = AuthSession | MfaChallenge
 
 export interface RegisterInput {
   username: string
@@ -82,3 +87,19 @@ export const sessionSchema = z.object({
   expiresIn: z.number(),
   user: userSchema,
 })
+
+/** Wynik linku z e-maila: potwierdzony adres albo zmieniony e-mail. */
+export interface EmailConfirmation {
+  kind: 'verified' | 'changed'
+}
+
+/** Czy logowanie przez Google jest włączone. */
+export interface GoogleAvailability {
+  google: boolean
+}
+
+/** Język i strefa czasowa nowego konta demo. */
+export interface DemoInput {
+  locale: Locale
+  timezone?: string
+}

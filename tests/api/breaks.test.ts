@@ -1,6 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, todayIn } from '../../src/shared/domain/dates'
 import { registered } from './helpers'
+import type { IdKindBody, CodeBody } from './bodies'
+
+interface StartedBody {
+  started: Entry
+}
+
+interface BreakPausedBody {
+  break: Break
+  paused: Entry | null
+}
+
+interface BreakResumedBody {
+  break: Break
+  resumed: Entry | null
+}
+
+interface BreakBody {
+  break: Break
+}
+
+interface ResumedBody {
+  resumed: Entry | null
+}
 
 interface Break {
   id: string
@@ -20,11 +43,8 @@ interface Entry {
 
 async function withTimer() {
   const account = await registered()
-  const types =
-    await account.apiClient.get<Array<{ id: string; kind: string }>>(
-      '/task-types',
-    )
-  const timer = await account.apiClient.post<{ started: Entry }>(
+  const types = await account.apiClient.get<Array<IdKindBody>>('/task-types')
+  const timer = await account.apiClient.post<StartedBody>(
     '/time-entries/timer',
     {
       taskTypeId: types.body.find((taskType) => taskType.kind === 'meeting')!
@@ -50,10 +70,7 @@ async function withTimer() {
 describe('breaks', () => {
   it('Should pause the running task and resume it when the break ends', async () => {
     const { apiClient, entry } = await withTimer()
-    const started = await apiClient.post<{
-      break: Break
-      paused: Entry | null
-    }>('/breaks/start')
+    const started = await apiClient.post<BreakPausedBody>('/breaks/start')
 
     expect(started.status).toBe(201)
     expect(started.body.break).toMatchObject({
@@ -69,12 +86,12 @@ describe('breaks', () => {
     ).toBe(started.body.break.id)
 
     // Druga przerwa naraz nie ruszy.
-    const twice = await apiClient.post<{ code: string }>('/breaks/start')
+    const twice = await apiClient.post<CodeBody>('/breaks/start')
 
     expect(twice.status).toBe(409)
     expect(twice.body.code).toBe('break.running')
 
-    const ended = await apiClient.post<{ break: Break; resumed: Entry | null }>(
+    const ended = await apiClient.post<BreakResumedBody>(
       `/breaks/${started.body.break.id}/end`,
       { resume: true },
     )
@@ -96,10 +113,10 @@ describe('breaks', () => {
 
   it('Should end the break when a task timer starts', async () => {
     const { apiClient, entry } = await withTimer()
-    const started = await apiClient.post<{ break: Break }>('/breaks/start')
+    const started = await apiClient.post<BreakBody>('/breaks/start')
 
     expect(started.status).toBe(201)
-    const resumed = await apiClient.post<{ started: Entry }>(
+    const resumed = await apiClient.post<StartedBody>(
       `/time-entries/${entry.id}/resume`,
     )
 
@@ -116,8 +133,8 @@ describe('breaks', () => {
 
   it('Should end a break without resuming the task', async () => {
     const { apiClient } = await withTimer()
-    const started = await apiClient.post<{ break: Break }>('/breaks/start')
-    const ended = await apiClient.post<{ resumed: Entry | null }>(
+    const started = await apiClient.post<BreakBody>('/breaks/start')
+    const ended = await apiClient.post<ResumedBody>(
       `/breaks/${started.body.break.id}/end`,
       { resume: false },
     )
@@ -234,7 +251,7 @@ describe('breaks', () => {
   it('Should not edit a running break or a break of another user', async () => {
     const { apiClient } = await withTimer()
     const workDate = todayIn({ timeZone: 'Europe/Warsaw' })
-    const started = await apiClient.post<{ break: Break }>('/breaks/start')
+    const started = await apiClient.post<BreakBody>('/breaks/start')
     const change = {
       workDate,
       startTime: null,

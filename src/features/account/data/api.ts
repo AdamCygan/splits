@@ -12,6 +12,12 @@ import { emptyResponse, HttpMethod } from '#/lib/api-client'
 import { z } from '#/lib/zod'
 import { get, send } from '#/shared/data/http'
 import type { R } from '#/shared/data/http'
+import type {
+  EmailChangeInput,
+  TwoFactorSetup,
+  TwoFactorEnableInput,
+  RecoveryCodes,
+} from '#/features/account/data/dto'
 
 export interface AccountApi {
   me: () => R<User>
@@ -22,19 +28,13 @@ export interface AccountApi {
   deleteAccount: (code: string) => R<undefined>
   security: () => R<SecurityStatus>
   /** Zmiana e-maila: link na nowy adres, zmiana dopiero po kliknięciu. */
-  changeEmail: (input: { email: string } & IdentityInput) => R<undefined>
+  changeEmail: (input: EmailChangeInput) => R<undefined>
   cancelEmailChange: () => R<undefined>
   resendVerification: () => R<undefined>
-  twoFactorSetup: () => R<{ secret: string; otpauthUrl: string }>
-  twoFactorEnable: (input: {
-    secret: string
-    code: string
-    password?: string
-  }) => R<{ recoveryCodes: Array<string> }>
+  twoFactorSetup: () => R<TwoFactorSetup>
+  twoFactorEnable: (input: TwoFactorEnableInput) => R<RecoveryCodes>
   twoFactorDisable: (input: IdentityInput) => R<undefined>
-  newRecoveryCodes: (
-    input: IdentityInput,
-  ) => R<{ recoveryCodes: Array<string> }>
+  newRecoveryCodes: (input: IdentityInput) => R<RecoveryCodes>
   sessions: () => R<Array<ActiveSession>>
   revokeSession: (id: string) => R<undefined>
   revokeOtherSessions: () => R<undefined>

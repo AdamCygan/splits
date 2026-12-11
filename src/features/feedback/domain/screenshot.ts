@@ -1,3 +1,16 @@
+export interface ScreenshotRejection {
+  problem: ScreenshotProblem
+}
+
+export interface ScreenshotAccepted {
+  info: ScreenshotInfo
+}
+
+export interface PixelSize {
+  width: number
+  height: number
+}
+
 export enum ScreenshotType {
   ImagePng = 'image/png',
   ImageJpeg = 'image/jpeg',
@@ -233,8 +246,7 @@ export interface ScreenshotProblemProps {
 /** Czy plik nadaje się na zrzut: typ z bajtów, rozmiar i wymiary w limitach. */
 export function screenshotProblem({
   bytes,
-}: ScreenshotProblemProps):
-  { problem: ScreenshotProblem } | { info: ScreenshotInfo } {
+}: ScreenshotProblemProps): ScreenshotRejection | ScreenshotAccepted {
   const isWrongSize =
     bytes.length === 0 || bytes.length > SCREENSHOT_LIMITS.maxBytes
   if (isWrongSize) {
@@ -353,7 +365,7 @@ export function fittedSize({
   width,
   height,
   maxSide = 1600,
-}: FittedSizeProps): { width: number; height: number } {
+}: FittedSizeProps): PixelSize {
   const scale = Math.min(1, maxSide / Math.max(width, height))
 
   const widthValue = Math.max(1, Math.round(width * scale))

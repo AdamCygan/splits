@@ -1,9 +1,23 @@
+export interface UnorderedListBlock {
+  ul: Array<string>
+}
+
+export interface OrderedListBlock {
+  ol: Array<string>
+}
+
+export interface LegalTable {
+  head: Array<string>
+  rows: Array<Array<string>>
+}
+
+export interface TableBlock {
+  table: LegalTable
+}
+
 /** Blok treści dokumentu prawnego. {nazwa} w tekście = wartość z config/legal.ts. */
 export type LegalBlock =
-  | string
-  | { ul: Array<string> }
-  | { ol: Array<string> }
-  | { table: { head: Array<string>; rows: Array<Array<string>> } }
+  string | UnorderedListBlock | OrderedListBlock | TableBlock
 
 export interface LegalSection {
   id: string

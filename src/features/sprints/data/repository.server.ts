@@ -95,10 +95,14 @@ export async function syncCadenceSprints({
   )
 }
 
+interface GoalTypeRef {
+  taskTypeId: string
+}
+
 interface AssertOwnTypesProps {
   transaction: Tx
   scope: Scope
-  goals: ReadonlyArray<{ taskTypeId: string }>
+  goals: ReadonlyArray<GoalTypeRef>
 }
 
 /** Cele czasowe mogą dotyczyć tylko własnych rodzajów pracy. */

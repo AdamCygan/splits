@@ -4,6 +4,15 @@ import type { ErrorReason } from '#/i18n/messages/errors'
 import { ErrorCode, httpStatusOf } from '#/shared/domain/error-code'
 import type { ErrorStatus, ServerErrorCode } from '#/shared/domain/error-code'
 
+interface PostgresErrorFields {
+  code?: string
+  constraint?: string
+}
+
+interface ErrorWithCause {
+  cause?: PostgresErrorFields
+}
+
 /**
  * Błąd domenowy: szczegółowy powód (taki sam jak w słowniku errors.ts), rodzaj błędu
  * (ErrorCode, z którego wynika status HTTP) i opcjonalne pole formularza. Jeden handler
@@ -79,8 +88,7 @@ export function fromDatabaseError({
   error,
 }: FromDatabaseErrorProps): ApiError | null {
   const postgres =
-    (error as { cause?: { code?: string; constraint?: string } }).cause ??
-    (error as { code?: string; constraint?: string })
+    (error as ErrorWithCause).cause ?? (error as PostgresErrorFields)
   const isUniqueViolation = postgres.code === '23505'
   if (isUniqueViolation) {
     const character = postgres.constraint ?? ''

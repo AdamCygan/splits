@@ -27,6 +27,10 @@ import { Plus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 
+interface IndexedScaleIssue {
+  index: number
+}
+
 export function StoryPointSettings() {
   const messages = useMessages({ dictionary: settingsMessages })
 
@@ -67,7 +71,7 @@ function ScaleEditor({ scale }: ScaleEditorProps) {
 
   const issuesAt = ({ index }: IssuesAtProps) =>
     issues.filter(
-      (issue): issue is Extract<ScaleIssue, { index: number }> =>
+      (issue): issue is Extract<ScaleIssue, IndexedScaleIssue> =>
         'index' in issue && issue.index === index,
     )
   const globalIssue = issues.find((issue) => !('index' in issue))

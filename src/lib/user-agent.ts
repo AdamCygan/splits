@@ -1,3 +1,8 @@
+export interface DeviceDescription {
+  browser: string
+  operatingSystem: string
+}
+
 export interface DescribeDeviceProps {
   userAgent: string | null
 }
@@ -5,7 +10,7 @@ export interface DescribeDeviceProps {
 /** Przeglądarka i system z nagłówka User-Agent, do listy zalogowanych urządzeń. */
 export function describeDevice({
   userAgent,
-}: DescribeDeviceProps): { browser: string; operatingSystem: string } | null {
+}: DescribeDeviceProps): DeviceDescription | null {
   if (!userAgent) {
     return null
   }

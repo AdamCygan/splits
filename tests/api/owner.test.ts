@@ -7,9 +7,28 @@ import { client, inSequence, numbered, registered } from './helpers'
 import { Role, isAdmin, withRole } from '../../src/shared/domain/roles'
 import { Locale } from '../../src/i18n/config'
 import { PlanCode } from '../../src/features/auth/data/dto'
+import type { WorkDateBody, CodeBody } from './bodies'
+
+interface TypeRecordBody extends Record<string, unknown> {
+  id: string
+}
+
+interface ListedItem {
+  id: string
+  isOwner: boolean
+}
+
+interface ListedBody {
+  items: Array<ListedItem>
+}
+
+interface SessionUser {
+  id: string
+  roles: number
+}
 
 interface Session {
-  user: { id: string; roles: number }
+  user: SessionUser
 }
 interface Me {
   id: string
@@ -130,10 +149,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
     expect(me.body.plan).toBe('free')
 
     // Pełna historia: wpis sprzed 60 dni jest widoczny.
-    const types =
-      await apiClient.get<Array<Record<string, unknown> & { id: string }>>(
-        '/task-types',
-      )
+    const types = await apiClient.get<Array<TypeRecordBody>>('/task-types')
     const today = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Europe/Warsaw',
     }).format(new Date())
@@ -155,7 +171,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
     })
 
     expect(created.status).toBe(201)
-    const range = await apiClient.get<Array<{ workDate: string }>>(
+    const range = await apiClient.get<Array<WorkDateBody>>(
       `/time-entries?from=2000-01-01&to=${today}`,
     )
 
@@ -174,12 +190,9 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
     ])
 
     // Kupowanie samemu sobie nie ma sensu.
-    const checkout = await apiClient.post<{ code: string }>(
-      '/billing/checkout',
-      {
-        plan: PlanCode.Pro,
-      },
-    )
+    const checkout = await apiClient.post<CodeBody>('/billing/checkout', {
+      plan: PlanCode.Pro,
+    })
 
     expect(checkout.status).toBe(409)
     expect(checkout.body.code).toBe('billing.already_subscribed')
@@ -201,9 +214,9 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
       .where(sql`lower(${users.email}) = ${other.email}`)
     await login({ apiClient: other.apiClient, username: other.username })
 
-    const listed = await other.apiClient.get<{
-      items: Array<{ id: string; isOwner: boolean }>
-    }>(`/admin/users?q=${encodeURIComponent(boss.email)}`)
+    const listed = await other.apiClient.get<ListedBody>(
+      `/admin/users?q=${encodeURIComponent(boss.email)}`,
+    )
 
     expect(listed.body.items.find((item) => item.id === boss.id)?.isOwner).toBe(
       true,
@@ -211,10 +224,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
 
     const refused = await Promise.all(
       [{ roles: Role.Client }, { disabled: true }].map((change) =>
-        other.apiClient.patch<{ code: string }>(
-          `/admin/users/${boss.id}`,
-          change,
-        ),
+        other.apiClient.patch<CodeBody>(`/admin/users/${boss.id}`, change),
       ),
     )
 
@@ -224,7 +234,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
       [400, 'admin.owner'],
       [400, 'admin.owner'],
     ])
-    const deleted = await other.apiClient.del<{ code: string }>(
+    const deleted = await other.apiClient.del<CodeBody>(
       `/admin/users/${boss.id}`,
     )
 

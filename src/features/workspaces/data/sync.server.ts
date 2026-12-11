@@ -15,6 +15,14 @@ import { taskTypeMap } from './copy.server'
 import { applyTargets } from './repository.server'
 import { ApplyPreference } from '#/shared/domain/apply'
 
+interface ErrorWithCode {
+  code?: string
+}
+
+interface RowId {
+  id: string
+}
+
 export interface ApplyOfProps {
   context: Context<AppEnv>
 }
@@ -82,7 +90,7 @@ interface IsRuleErrorProps {
 
 const isRuleError = ({ error }: IsRuleErrorProps) => {
   const isBrokenRule = error instanceof ApiError && !isServerSide(error.code)
-  const postgresCode = (error as { code?: string }).code
+  const postgresCode = (error as ErrorWithCode).code
 
   return isBrokenRule || postgresCode === '23505' || postgresCode === '23514'
 }
@@ -327,7 +335,7 @@ async function counterpart({
   kind,
   target,
   before,
-}: CounterpartProps): Promise<{ id: string } | null> {
+}: CounterpartProps): Promise<RowId | null> {
   const isSprints = kind === 'sprints'
   if (isSprints) {
     const rows = await transaction
@@ -409,7 +417,7 @@ async function mirrorInto({
 interface MirrorWriterProps {
   transaction: Tx
   source: MirrorSource
-  match: { id: string } | null
+  match: RowId | null
   from: Scope
   to: Scope
 }

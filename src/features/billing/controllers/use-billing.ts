@@ -13,9 +13,10 @@ import { billingKeys, billingQuery, checkoutSyncQuery } from '../data/queries'
 import type { BillingInterval } from '../domain/plans'
 import { isAdmin } from '#/shared/domain/roles'
 import { PlanCode } from '#/features/auth/data/dto'
+import type { RedirectUrl } from '#/features/billing/data/dto'
 
 interface StripeRedirectProps<T> {
-  open: (argument: T) => R<{ url: string }>
+  open: (argument: T) => R<RedirectUrl>
 }
 
 /**
