@@ -24,7 +24,7 @@ const isoDate = (props: IsoDateProps) => {
 
 describe('pricing', () => {
   it('Should offer only Free and Pro', () => {
-    expect(plans.map((plan) => plan.id)).toEqual(['free', 'pro'])
+    expect(plans.map((plan) => plan.id)).toEqual([PlanCode.Free, PlanCode.Pro])
   })
 
   it('Should charge $6 a month or $60 a year, two months free', () => {
@@ -44,8 +44,8 @@ describe('pricing', () => {
   })
 
   it.each<[unknown, boolean]>([
-    ['month', true],
-    ['year', true],
+    [BillingInterval.Month, true],
+    [BillingInterval.Year, true],
     ['week', false],
     [undefined, false],
   ])('Should tell whether %s is a billing interval', (value, expected) => {

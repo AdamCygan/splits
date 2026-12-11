@@ -1,7 +1,12 @@
 import { addDays } from '#/shared/domain/dates'
 import type { TaskRow } from '#/features/reports/domain/report'
 import type { DateSpan } from '#/features/sprints/domain/sprints'
-import type { EstimateStatus } from '#/features/sprints/domain/sprint-stats'
+import { EstimateStatus } from '#/features/sprints/domain/sprint-stats'
+
+/** Filtr estymaty bez zawężania (obok EstimateStatus). */
+export enum AnyEstimate {
+  All = 'all',
+}
 
 /** Cokolwiek, co niesie wiersz zadania (element listy, wynik filtra). */
 export interface TaskRowHolder {
@@ -130,10 +135,32 @@ export function groupTaskList<T extends TaskRowHolder>(
 }
 
 /** Okresy listy zadań (dni wstecz) i limit planu Free. */
-export const TASK_PERIODS = { d30: 30, d90: 90, d365: 365 } as const
-export type TaskPeriodId = keyof typeof TASK_PERIODS
+export enum TaskPeriodId {
+  Last30Days = 'd30',
+  Last90Days = 'd90',
+  Last365Days = 'd365',
+}
+
+export const TASK_PERIOD_IDS = Object.values(TaskPeriodId)
+
+export const TASK_PERIODS: Readonly<Record<TaskPeriodId, number>> = {
+  [TaskPeriodId.Last30Days]: 30,
+  [TaskPeriodId.Last90Days]: 90,
+  [TaskPeriodId.Last365Days]: 365,
+}
 /** Okres albo konkretny sprint (`sprint:<id>`). */
 export type TaskPeriodChoice = TaskPeriodId | `sprint:${string}`
+
+export interface SprintChoiceProps {
+  sprintId: string
+}
+
+/** Wybór okresu listy zadań dla jednego sprintu (`sprint:<id>`). */
+export const sprintChoice = (props: SprintChoiceProps): TaskPeriodChoice => {
+  const { sprintId } = props
+
+  return `sprint:${sprintId}`
+}
 
 export interface TaskPeriodRangeOptions {
   choice: TaskPeriodChoice
@@ -173,7 +200,7 @@ export function taskPeriodRange(props: TaskPeriodRangeProps) {
 
   const chosenPeriod = isKnownPeriod
     ? TASK_PERIODS[options.choice as TaskPeriodId]
-    : TASK_PERIODS.d30
+    : TASK_PERIODS[TaskPeriodId.Last30Days]
 
   const days = options.freeDays ?? chosenPeriod
 
@@ -183,17 +210,28 @@ export function taskPeriodRange(props: TaskPeriodRangeProps) {
 }
 
 /** Filtry listy zadań; `query` już małymi literami i bez spacji na brzegach. */
+/** Filtr estymaty: wszystkie zadania albo jeden stan względem estymaty. */
+export type EstimateFilter = AnyEstimate | EstimateStatus
+
+/** Kolejność opcji filtra estymaty w liście zadań. */
+export const ESTIMATE_FILTERS: ReadonlyArray<EstimateFilter> = [
+  AnyEstimate.All,
+  EstimateStatus.Over,
+  EstimateStatus.Within,
+  EstimateStatus.Under,
+]
+
 export interface TaskFilters {
   query: string
   typeId: string
-  estimate: 'all' | EstimateStatus
+  estimate: EstimateFilter
   status: TaskStatusFilter
 }
 
 export const NO_TASK_FILTERS: TaskFilters = {
   query: '',
   typeId: '',
-  estimate: 'all',
+  estimate: AnyEstimate.All,
   status: TaskStatusFilter.All,
 }
 
@@ -229,7 +267,8 @@ export function filterTaskRows<T extends TaskListItem>(
   return rows.filter(({ row, estimate }) => {
     const matchesFilters =
       (!filters.typeId || row.taskTypeId === filters.typeId) &&
-      (filters.estimate === 'all' || estimate?.status === filters.estimate) &&
+      (filters.estimate === AnyEstimate.All ||
+        estimate?.status === filters.estimate) &&
       matchesStatus({
         status: taskStatus({ row, finished }),
         filter: filters.status,
@@ -251,8 +290,8 @@ export const activeFilterCount = (props: ActiveFilterCountProps) => {
 
   return [
     filters.typeId !== '',
-    filters.estimate !== 'all',
+    filters.estimate !== AnyEstimate.All,
     filters.status !== TaskStatusFilter.All,
-    choice !== 'd30',
+    choice !== TaskPeriodId.Last30Days,
   ].filter(Boolean).length
 }

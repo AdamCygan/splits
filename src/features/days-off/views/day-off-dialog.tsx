@@ -4,7 +4,7 @@ import { Palmtree, Stethoscope, PartyPopper, CalendarOff } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { Field } from '#/components/ui/controls'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogSize } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { useSaveDaysOff } from '../controllers/use-days-off'
 import { DAY_OFF_KINDS, DayOffKind } from '#/features/days-off/data/dto'
@@ -88,7 +88,7 @@ export function DayOffDialog(props: DayOffDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        size="md"
+        size={DialogSize.Md}
         title={dialogContentTitle}
         description={messages.dialog.lead}
         closeLabel={app.actions.close}

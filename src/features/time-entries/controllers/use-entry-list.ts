@@ -18,34 +18,44 @@ import {
   FieldRequirement,
 } from '#/features/task-types/domain/work-types'
 
+/** Okno otwierane z listy dnia. */
+export enum EntryDialogKind {
+  Edit = 'edit',
+  Duplicate = 'duplicate',
+  Extend = 'extend',
+  Summary = 'summary',
+  Delete = 'delete',
+  DeleteTask = 'deleteTask',
+}
+
 export interface EditEntryDialog {
-  kind: 'edit'
+  kind: EntryDialogKind.Edit
   entry: TimeEntry
   notes: boolean
 }
 
 export interface DuplicateEntryDialog {
-  kind: 'duplicate'
+  kind: EntryDialogKind.Duplicate
   entry: TimeEntry
 }
 
 export interface ExtendEntryDialog {
-  kind: 'extend'
+  kind: EntryDialogKind.Extend
   entry: TimeEntry
 }
 
 export interface SummaryEntryDialog {
-  kind: 'summary'
+  kind: EntryDialogKind.Summary
   entry: TimeEntry
 }
 
 export interface DeleteEntryDialog {
-  kind: 'delete'
+  kind: EntryDialogKind.Delete
   entry: TimeEntry
 }
 
 export interface DeleteTaskDialog {
-  kind: 'deleteTask'
+  kind: EntryDialogKind.DeleteTask
   group: DayTaskGroup
 }
 

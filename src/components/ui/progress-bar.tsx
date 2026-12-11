@@ -1,14 +1,21 @@
 import { cn } from '#/lib/utils'
 
-const TONES = {
-  ink: 'bg-ink',
-  warn: 'bg-wt-review',
-  pair: 'bg-[var(--wt-pair)]',
-} as const
+/** Kolor paska postępu. */
+export enum ProgressTone {
+  Ink = 'ink',
+  Warn = 'warn',
+  Pair = 'pair',
+}
+
+const TONES: Readonly<Record<ProgressTone, string>> = {
+  [ProgressTone.Ink]: 'bg-ink',
+  [ProgressTone.Warn]: 'bg-wt-review',
+  [ProgressTone.Pair]: 'bg-[var(--wt-pair)]',
+}
 
 export interface ProgressBarProps {
   value: number
-  tone?: keyof typeof TONES
+  tone?: ProgressTone
   className?: string
 }
 
@@ -17,7 +24,7 @@ export interface ProgressBarProps {
  * obok, więc pasek jest ukryty przed czytnikami. Wartość 0–100 (przycinana).
  */
 export function ProgressBar(props: ProgressBarProps) {
-  const { value, tone = 'ink', className } = props
+  const { value, tone = ProgressTone.Ink, className } = props
 
   return (
     <div

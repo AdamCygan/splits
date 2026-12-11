@@ -14,6 +14,12 @@ import { spForType } from '#/features/reports/domain/report'
 import type { ScheduledMeeting } from './schedule'
 import { FieldRequirement } from '#/features/task-types/domain/work-types'
 
+/** Jak zapisać szablon: gotowy wpis albo start timera. */
+export enum TemplatePlanKind {
+  Entry = 'entry',
+  Timer = 'timer',
+}
+
 /** Co użytkownik dopowiada w oknie przed zapisem szablonu. */
 export interface TemplateChoice {
   projectId: string | null
@@ -79,12 +85,12 @@ export const defaultChoice = (props: DefaultChoiceProps): TemplateChoice => {
 }
 
 export interface EntryTemplatePlan {
-  kind: 'entry'
+  kind: TemplatePlanKind.Entry
   input: TimeEntryInput
 }
 
 export interface TimerTemplatePlan {
-  kind: 'timer'
+  kind: TemplatePlanKind.Timer
   input: TimerStartInput
 }
 
@@ -137,7 +143,7 @@ export function templatePlan(props: TemplatePlanProps): TemplatePlan {
   const { at } = options
   if (at) {
     return {
-      kind: 'entry',
+      kind: TemplatePlanKind.Entry,
       input: {
         ...base,
         ...finished,
@@ -151,7 +157,10 @@ export function templatePlan(props: TemplatePlanProps): TemplatePlan {
 
   const hasNoDuration = duration === null
   if (hasNoDuration) {
-    return { kind: 'timer', input: { ...base, startTime: options.now } }
+    return {
+      kind: TemplatePlanKind.Timer,
+      input: { ...base, startTime: options.now },
+    }
   }
 
   const startsAt = toMinutes({ time: options.now }) - duration
@@ -159,7 +168,7 @@ export function templatePlan(props: TemplatePlanProps): TemplatePlan {
   const isJustFinished = options.endsNow === true && fitsToday
   if (isJustFinished) {
     return {
-      kind: 'entry',
+      kind: TemplatePlanKind.Entry,
       input: {
         ...base,
         ...finished,
@@ -171,7 +180,7 @@ export function templatePlan(props: TemplatePlanProps): TemplatePlan {
   }
 
   return {
-    kind: 'entry',
+    kind: TemplatePlanKind.Entry,
     input: {
       ...base,
       ...finished,

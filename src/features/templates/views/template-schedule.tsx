@@ -2,7 +2,7 @@ import type { scheduleErrors, ScheduleDraft } from '../domain/schedule-draft'
 import { CheckboxGroup, Switch } from '#/components/ui/controls'
 import { TimeInput } from '#/components/ui/time-input'
 import { useI18n, useMessages } from '#/i18n/context'
-import { fmt, weekdayNames } from '#/i18n/format'
+import { fmt, weekdayNames, WeekdayStyle } from '#/i18n/format'
 import { settingsMessages } from '#/i18n/messages/settings'
 import { cn } from '#/lib/utils'
 import { useId } from 'react'
@@ -27,8 +27,8 @@ export function ScheduleFields(props: ScheduleFieldsProps) {
     .schedule
   const { locale } = useI18n()
   const id = useId()
-  const short = weekdayNames({ locale, style: 'short' })
-  const long = weekdayNames({ locale, style: 'long' })
+  const short = weekdayNames({ locale, style: WeekdayStyle.Short })
+  const long = weekdayNames({ locale, style: WeekdayStyle.Long })
   const order = Array.from(
     { length: 7 },
     (_unused, index) => (weekStartsOn + index) % 7,

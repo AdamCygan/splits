@@ -6,8 +6,13 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CalendarDays, Pencil, Trash2 } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import { Badge, Field, Select } from '#/components/ui/controls'
-import { ConfirmDialog, Dialog, DialogContent } from '#/components/ui/dialog'
+import { Badge, Field, Select, BadgeTone } from '#/components/ui/controls'
+import {
+  ConfirmDialog,
+  Dialog,
+  DialogContent,
+  DialogSize,
+} from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import type { TaskRef, TimeEntry } from '#/features/time-entries/data/dto'
 import type { TaskType } from '#/features/task-types/data/dto'
@@ -36,6 +41,18 @@ import {
   WorkKind,
   FieldRequirement,
 } from '#/features/task-types/domain/work-types'
+
+/** Błędy pól zadania widoczne po próbie zapisu (null = pole poprawne). */
+interface TaskDialogErrors {
+  title: string | null
+  link: string | null
+  storyPoints: string | null
+  estimate: string | null
+}
+
+interface ShowProps {
+  field: keyof TaskDialogErrors
+}
 
 export interface TaskDialogProps {
   task: TaskRef
@@ -100,7 +117,7 @@ export function TaskDialog(props: TaskDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        size="lg"
+        size={DialogSize.Lg}
         title={messages.task.title}
         description={dialogContentDescription}
         closeLabel={app.actions.close}
@@ -199,7 +216,7 @@ export function TaskDetails(props: TaskDetailsProps) {
     ? messages.issues.estimate.invalid
     : null
 
-  const errors = {
+  const errors: TaskDialogErrors = {
     title,
     link,
     storyPoints: storyPointsError,
@@ -210,10 +227,6 @@ export function TaskDetails(props: TaskDetailsProps) {
   const estimateMinutes = hasEstimate
     ? parseDuration({ raw: draft.estimate })
     : null
-
-  interface ShowProps {
-    field: keyof typeof errors
-  }
 
   const show = (props: ShowProps) => {
     const { field } = props
@@ -399,6 +412,10 @@ export interface SessionsProps {
   entries: Array<TimeEntry>
 }
 
+export interface DayLabelProps {
+  entry: TimeEntry
+}
+
 export function Sessions(props: SessionsProps) {
   const { entries } = props
 
@@ -407,10 +424,6 @@ export function Sessions(props: SessionsProps) {
   const format = useFormat()
   const [editing, setEditing] = useState<TimeEntry | null>(null)
   const [deleting, setDeleting] = useState<TimeEntry | null>(null)
-
-  interface DayLabelProps {
-    entry: TimeEntry
-  }
 
   const dayLabel = (props: DayLabelProps) => {
     const { entry } = props
@@ -461,7 +474,7 @@ export function Sessions(props: SessionsProps) {
                     {format.minutes(entry.durationMinutes)}
                   </span>
                   {hasExtensionMinutes && (
-                    <Badge tone="muted">
+                    <Badge tone={BadgeTone.Muted}>
                       {fmt({
                         template: messages.extension.badge,
                         variables: {
@@ -471,7 +484,7 @@ export function Sessions(props: SessionsProps) {
                     </Badge>
                   )}
                   {hasOvertimeMinutes && (
-                    <Badge tone="muted">
+                    <Badge tone={BadgeTone.Muted}>
                       {fmt({
                         template: messages.form.overtime.badge,
                         variables: {
@@ -533,7 +546,7 @@ export function Sessions(props: SessionsProps) {
       {editing && (
         <Dialog open onOpenChange={(open) => !open && setEditing(null)}>
           <DialogContent
-            size="lg"
+            size={DialogSize.Lg}
             title={fmt({
               template: messages.task.editSession,
               variables: { date: dayLabel({ entry: editing }) },

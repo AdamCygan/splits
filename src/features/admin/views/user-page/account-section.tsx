@@ -1,5 +1,11 @@
 import { Button } from '#/components/ui/button'
-import { Badge, Field, Select, Switch } from '#/components/ui/controls'
+import {
+  Badge,
+  Field,
+  Select,
+  Switch,
+  BadgeTone,
+} from '#/components/ui/controls'
 import { Panel } from '#/components/ui/panel'
 import type { PlanCode } from '#/features/auth/data/dto'
 import { useFormat, useI18n, useMessages } from '#/i18n/context'
@@ -9,9 +15,20 @@ import { PLANS } from '../../domain/filters'
 import type { UserPageViewModel } from '../../controllers/use-user-page'
 import { isAdmin } from '#/shared/domain/roles'
 import { UserDialog } from '#/features/admin/domain/admin'
+import { PLAN_NAMES } from '#/features/billing/domain/plans'
+
+/** Jedna dana konta w siatce: etykieta i wartość. */
+interface AccountFact {
+  label: string
+  value: string
+}
 
 export interface SectionProps {
   viewModel: UserPageViewModel
+}
+
+export interface DayProps {
+  value: string | null
 }
 
 /** Dane konta i liczniki, plan, rola administratora i blokada. */
@@ -25,10 +42,6 @@ export function AccountSection(props: SectionProps) {
   const user = viewModel.user
   if (!user) {
     return null
-  }
-
-  interface DayProps {
-    value: string | null
   }
 
   const day = (props: DayProps) => {
@@ -48,7 +61,7 @@ export function AccountSection(props: SectionProps) {
 
   const selfLabel = isOwnerAndNoSelf ? account.owner : account.self
   const disabledAtView = user.disabledAt ? (
-    <Badge tone="warning">
+    <Badge tone={BadgeTone.Warning}>
       {fmt({
         template: account.blockedSince,
         variables: { date: day({ value: user.disabledAt }) },
@@ -77,18 +90,18 @@ export function AccountSection(props: SectionProps) {
 
   const notIsDemoAndNoLocked = !user.isDemo && !viewModel.locked
 
+  const facts: ReadonlyArray<AccountFact> = [
+    { label: account.joined, value: day({ value: user.createdAt }) },
+    { label: account.lastLogin, value: day({ value: user.lastLoginAt }) },
+    { label: account.lastActive, value: day({ value: user.lastActiveAt }) },
+    { label: account.entries, value: format.number(user.entries, 0) },
+    { label: account.lastEntry, value: lastEntryOnLine },
+  ]
+
   return (
     <Panel title={account.title}>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-[0.9375rem] sm:grid-cols-3">
-        {(
-          [
-            [account.joined, day({ value: user.createdAt })],
-            [account.lastLogin, day({ value: user.lastLoginAt })],
-            [account.lastActive, day({ value: user.lastActiveAt })],
-            [account.entries, format.number(user.entries, 0)],
-            [account.lastEntry, lastEntryOnLine],
-          ] as const
-        ).map(([label, value]) => (
+        {facts.map(({ label, value }) => (
           <div key={label}>
             <dt className="text-sm text-ink-soft">{label}</dt>
             <dd className="font-medium">{value}</dd>
@@ -126,7 +139,7 @@ export function AccountSection(props: SectionProps) {
                     >
                       {PLANS.map((plan) => (
                         <option key={plan} value={plan}>
-                          {messages.plans[plan]}
+                          {PLAN_NAMES[plan]}
                         </option>
                       ))}
                     </Select>

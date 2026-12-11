@@ -1,22 +1,30 @@
 import { authApi } from '../data/api'
 import type { ApiFailure } from '#/lib/api-client'
 import { refreshSession } from '../data/session'
+import type { EmailConfirmationKind } from '#/features/auth/data/dto'
+
+/** Stan potwierdzania adresu poza samym wynikiem (EmailConfirmationKind). */
+export enum ConfirmEmailStatus {
+  Missing = 'missing',
+  Checking = 'checking',
+  Failed = 'failed',
+}
 
 export interface MissingConfirmState {
-  status: 'missing'
+  status: ConfirmEmailStatus.Missing
 }
 
 export interface CheckingConfirmState {
-  status: 'checking'
+  status: ConfirmEmailStatus.Checking
 }
 
 export interface ConfirmedState {
-  status: 'verified' | 'changed'
+  status: EmailConfirmationKind.Verified | EmailConfirmationKind.Changed
   signedIn: boolean
 }
 
 export interface FailedConfirmState {
-  status: 'failed'
+  status: ConfirmEmailStatus.Failed
   error: ApiFailure
   signedIn: boolean
 }
@@ -42,7 +50,7 @@ async function confirm(props: ConfirmProps): Promise<ConfirmState> {
 
   const confirmState: ConfirmState = result.ok
     ? { status: result.value.kind, signedIn }
-    : { status: 'failed', error: result.error, signedIn }
+    : { status: ConfirmEmailStatus.Failed, error: result.error, signedIn }
 
   return confirmState
 }

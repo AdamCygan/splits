@@ -18,16 +18,16 @@ export interface ActionsTableProps {
   caption: string
 }
 
+export interface StampProps {
+  value: string
+}
+
 /** Wpisy dziennika zmian: kiedy, co, którego konta dotyczyło i kto to zrobił. */
 export function ActionsTable(props: ActionsTableProps) {
   const { actions, showTarget = true, caption } = props
 
   const messages = useMessages({ dictionary: adminMessages }).log
   const { tag } = useI18n()
-
-  interface StampProps {
-    value: string
-  }
 
   const stamp = (props: StampProps) => {
     const { value } = props

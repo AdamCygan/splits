@@ -3,11 +3,13 @@ import {
   BILLING_INTERVALS,
   PRO_PRICES,
   BillingInterval,
+  PLAN_NAMES,
 } from '#/features/billing/domain/plans'
 import type { Locale } from '#/i18n/config'
 import { commonMessages } from '#/i18n/messages/common'
 import { marketingMessages } from '#/i18n/messages/marketing'
 import { promoVideoFiles, promoVideoMeta } from './video'
+import { PlanCode } from '#/features/auth/data/dto'
 
 const BILLING_DURATION: Readonly<Record<BillingInterval, string>> = {
   [BillingInterval.Month]: 'P1M',
@@ -42,7 +44,7 @@ function pricingOffers(): Array<Record<string, unknown>> {
   return [
     {
       '@type': 'Offer',
-      name: 'Free',
+      name: PLAN_NAMES[PlanCode.Free],
       price: 0,
       priceCurrency: 'USD',
       url: absoluteUrl({ path: '/register' }),

@@ -1,5 +1,15 @@
 import type { SpScaleStep } from '#/features/story-points/data/dto'
 
+/** Rodzaj błędu w skali story points. */
+export enum ScaleIssueCode {
+  Empty = 'empty',
+  TooMany = 'too_many',
+  PointsRange = 'points_range',
+  MinutesRange = 'minutes_range',
+  DuplicatePoints = 'duplicate_points',
+  NotIncreasing = 'not_increasing',
+}
+
 export type ScaleStepDraft = Omit<SpScaleStep, 'id'>
 
 export const SCALE_LIMITS = {
@@ -9,11 +19,19 @@ export const SCALE_LIMITS = {
   maxSteps: 20,
 } as const
 
-export const scalePresets: Record<
-  'fibonacci' | 'linear' | 'doubling',
-  ReadonlyArray<ScaleStepDraft>
+/** Gotowe skale story points do wyboru w ustawieniach. */
+export enum ScalePreset {
+  Fibonacci = 'fibonacci',
+  Linear = 'linear',
+  Doubling = 'doubling',
+}
+
+export const SCALE_PRESETS = Object.values(ScalePreset)
+
+export const scalePresets: Readonly<
+  Record<ScalePreset, ReadonlyArray<ScaleStepDraft>>
 > = {
-  fibonacci: [
+  [ScalePreset.Fibonacci]: [
     { points: 0.5, maxMinutes: 30 },
     { points: 1, maxMinutes: 60 },
     { points: 2, maxMinutes: 120 },
@@ -22,7 +40,7 @@ export const scalePresets: Record<
     { points: 8, maxMinutes: 960 },
     { points: 13, maxMinutes: 1920 },
   ],
-  linear: [
+  [ScalePreset.Linear]: [
     { points: 1, maxMinutes: 60 },
     { points: 2, maxMinutes: 120 },
     { points: 3, maxMinutes: 180 },
@@ -31,7 +49,7 @@ export const scalePresets: Record<
     { points: 6, maxMinutes: 360 },
     { points: 8, maxMinutes: 480 },
   ],
-  doubling: [
+  [ScalePreset.Doubling]: [
     { points: 1, maxMinutes: 60 },
     { points: 2, maxMinutes: 120 },
     { points: 4, maxMinutes: 240 },
@@ -41,30 +59,30 @@ export const scalePresets: Record<
 }
 
 export interface EmptyScaleIssue {
-  code: 'empty'
+  code: ScaleIssueCode.Empty
 }
 
 export interface TooManyScaleIssue {
-  code: 'too_many'
+  code: ScaleIssueCode.TooMany
 }
 
 export interface PointsRangeScaleIssue {
-  code: 'points_range'
+  code: ScaleIssueCode.PointsRange
   index: number
 }
 
 export interface MinutesRangeScaleIssue {
-  code: 'minutes_range'
+  code: ScaleIssueCode.MinutesRange
   index: number
 }
 
 export interface DuplicatePointsScaleIssue {
-  code: 'duplicate_points'
+  code: ScaleIssueCode.DuplicatePoints
   index: number
 }
 
 export interface NotIncreasingScaleIssue {
-  code: 'not_increasing'
+  code: ScaleIssueCode.NotIncreasing
   index: number
 }
 
@@ -89,12 +107,12 @@ export function validateScale(props: ValidateScaleProps): Array<ScaleIssue> {
 
   const isEmptyScale = steps.length === 0
   if (isEmptyScale) {
-    return [{ code: 'empty' }]
+    return [{ code: ScaleIssueCode.Empty }]
   }
 
   const hasTooManySteps = steps.length > SCALE_LIMITS.maxSteps
   if (hasTooManySteps) {
-    return [{ code: 'too_many' }]
+    return [{ code: ScaleIssueCode.TooMany }]
   }
 
   const issues: Array<ScaleIssue> = []
@@ -106,7 +124,7 @@ export function validateScale(props: ValidateScaleProps): Array<ScaleIssue> {
         scaleStepDraft.points <= SCALE_LIMITS.maxPoints
       ) || Math.round(scaleStepDraft.points * 10) !== scaleStepDraft.points * 10
     if (isInvalidPoints) {
-      issues.push({ code: 'points_range', index })
+      issues.push({ code: ScaleIssueCode.PointsRange, index })
     }
 
     const isInvalidMinutes = !(
@@ -115,7 +133,7 @@ export function validateScale(props: ValidateScaleProps): Array<ScaleIssue> {
       scaleStepDraft.maxMinutes <= SCALE_LIMITS.maxMinutes
     )
     if (isInvalidMinutes) {
-      issues.push({ code: 'minutes_range', index })
+      issues.push({ code: ScaleIssueCode.MinutesRange, index })
     }
 
     const isDuplicatePoints =
@@ -123,7 +141,7 @@ export function validateScale(props: ValidateScaleProps): Array<ScaleIssue> {
         (otherStep) => otherStep.points === scaleStepDraft.points,
       ) !== index
     if (isDuplicatePoints) {
-      issues.push({ code: 'duplicate_points', index })
+      issues.push({ code: ScaleIssueCode.DuplicatePoints, index })
     }
   })
   const sorted = [...steps]
@@ -134,7 +152,10 @@ export function validateScale(props: ValidateScaleProps): Array<ScaleIssue> {
     const isNotIncreasing =
       sorted[index]!.maxMinutes <= sorted[index - 1]!.maxMinutes
     if (isNotIncreasing) {
-      issues.push({ code: 'not_increasing', index: sorted[index]!.index })
+      issues.push({
+        code: ScaleIssueCode.NotIncreasing,
+        index: sorted[index]!.index,
+      })
     }
   }
 

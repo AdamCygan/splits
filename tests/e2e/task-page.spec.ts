@@ -1,9 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { expectNoA11yViolations, signInWithSamples } from './helpers'
+import { SubscriptionStatus } from '../../src/features/billing/domain/stripe-statuses'
 
 test.describe('task page', () => {
   test.beforeEach(async ({ page }) =>
-    signInWithSamples({ page, localeOrOptions: { subscription: 'active' } }),
+    signInWithSamples({
+      page,
+      localeOrOptions: { subscription: SubscriptionStatus.Active },
+    }),
   )
 
   test('Should show everything about one task, opened from the report', async ({

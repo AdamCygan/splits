@@ -34,8 +34,13 @@ export type ApplyPreferences = Partial<Record<ApplyKind, ApplyPreference>>
 export const isApplyKind = (value: unknown): value is ApplyKind =>
   (APPLY_KINDS as ReadonlyArray<unknown>).includes(value)
 
+const APPLY_TARGETS: ReadonlyArray<unknown> = [
+  ApplyPreference.This,
+  ApplyPreference.All,
+]
+
 export const isApplyTarget = (value: unknown): value is ApplyTarget =>
-  value === 'this' || value === 'all'
+  APPLY_TARGETS.includes(value)
 
 export interface ApplyPreferenceProps {
   prefs: ApplyPreferences

@@ -5,9 +5,20 @@ import { useFormat, useI18n, useMessages } from '#/i18n/context'
 import { fmt, formatDate } from '#/i18n/format'
 import { adminMessages } from '#/i18n/messages/admin'
 import { conversionRate } from '#/features/admin/domain/admin'
+import { PaymentFilter } from '#/features/admin/data/dto'
+
+/** Okres przychodu na kafelku statystyk. */
+export enum RevenuePeriod {
+  Last30 = 'last30',
+  Last365 = 'last365',
+}
 
 export interface StatsPanelProps {
   stats: AdminStats | undefined
+}
+
+export interface MoneyProps {
+  key: RevenuePeriod.Last30 | RevenuePeriod.Last365
 }
 
 /** Liczby na górze: konta, aktywni (wg wpisów), płatne plany, przychód i problemy z płatnością. */
@@ -23,10 +34,6 @@ export function StatsPanel(props: StatsPanelProps) {
         className="mb-6 h-48 animate-pulse rounded-2xl bg-muted"
       />
     )
-  }
-
-  interface MoneyProps {
-    key: 'last30' | 'last365'
   }
 
   const money = (props: MoneyProps) => {
@@ -84,10 +91,13 @@ export function StatsPanel(props: StatsPanelProps) {
             variables: { n: stats.activeSubscriptions },
           })}
         />
-        <StatTile label={messages.revenue30} value={money({ key: 'last30' })} />
+        <StatTile
+          label={messages.revenue30}
+          value={money({ key: RevenuePeriod.Last30 })}
+        />
         <StatTile
           label={messages.revenue365}
-          value={money({ key: 'last365' })}
+          value={money({ key: RevenuePeriod.Last365 })}
           hint={statTileHint}
         />
         <StatTile
@@ -98,7 +108,7 @@ export function StatsPanel(props: StatsPanelProps) {
           {hasPaymentProblems && (
             <Link
               to="/app/admin"
-              search={{ payment: 'problem' }}
+              search={{ payment: PaymentFilter.Problem }}
               className="text-sm font-medium underline underline-offset-4"
             >
               {messages.problemsLink}
@@ -144,6 +154,11 @@ interface SignupsProps {
   rows: AdminStats['signups']
 }
 
+interface LabelProps {
+  day: string
+  count: number
+}
+
 /** Rejestracje z 14 dni jako małe słupki; dokładne liczby w podpisach i w title. */
 function Signups(props: SignupsProps) {
   const { rows } = props
@@ -157,11 +172,6 @@ function Signups(props: SignupsProps) {
     (day) => rows.find((row) => row.day === day)?.count ?? 0,
   )
   const peak = Math.max(1, ...counts)
-
-  interface LabelProps {
-    day: string
-    count: number
-  }
 
   const label = (props: LabelProps) => {
     const { day, count } = props

@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogSize } from '#/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -316,6 +316,10 @@ function ChoiceGroup<TValue extends string>(props: ChoiceGroupProps<TValue>) {
   )
 }
 
+interface RunProps {
+  action: () => void
+}
+
 /**
  * Menu konta jako okno: na telefonie wysuwa się od dołu i przewija, więc nic nie ucieka
  * poza ekran (lista rozwijana z motywem, językiem i wylogowaniem była dłuższa niż ekran).
@@ -340,10 +344,6 @@ function AccountSheet(props: AccountMenuProps) {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
 
-  interface RunProps {
-    action: () => void
-  }
-
   const run = (props: RunProps) => {
     const { action } = props
 
@@ -367,7 +367,7 @@ function AccountSheet(props: AccountMenuProps) {
         <Avatar name={user.displayName} />
       </button>
       <DialogContent
-        size="sm"
+        size={DialogSize.Sm}
         title={user.displayName}
         description={user.email}
         closeLabel={messages.actions.close}

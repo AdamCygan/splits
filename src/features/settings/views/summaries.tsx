@@ -40,6 +40,10 @@ interface TemplateEditorProps {
   settings: UserSettings
 }
 
+interface InsertProps {
+  name: SummaryPlaceholder
+}
+
 function TemplateEditor(props: TemplateEditorProps) {
   const { settings } = props
 
@@ -64,10 +68,6 @@ function TemplateEditor(props: TemplateEditorProps) {
     template: value,
     values: sampleValues({ locale }),
   })
-
-  interface InsertProps {
-    name: SummaryPlaceholder
-  }
 
   /** Wstawia {pole} w miejscu kursora i zostawia kursor za nim. */
   const insert = (props: InsertProps) => {

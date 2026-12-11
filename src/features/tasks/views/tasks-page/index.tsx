@@ -183,6 +183,10 @@ interface TaskListProps {
   viewModel: TasksViewModel
 }
 
+interface GroupTitleProps {
+  key: string
+}
+
 /** Lista w grupach (rodzaj, dzień albo jedna), ładowanie, pusty stan i „Pokaż więcej”. */
 function TaskList(props: TaskListProps) {
   const { viewModel } = props
@@ -230,10 +234,6 @@ function TaskList(props: TaskListProps) {
         {filteringView}
       </div>
     )
-  }
-
-  interface GroupTitleProps {
-    key: string
   }
 
   const groupTitle = (props: GroupTitleProps) => {

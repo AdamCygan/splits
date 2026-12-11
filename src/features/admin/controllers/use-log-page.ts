@@ -13,6 +13,10 @@ export interface LogPageOptions {
 
 const TYPE_DELAY = 300
 
+export interface UpdateProps {
+  patch: Partial<AdminActionFilter>
+}
+
 /** ViewModel dziennika zmian: filtry (admin, konto, działanie) w adresie i stronicowanie. */
 export function useLogPageViewModel(props: LogPageOptions) {
   const { filter, onFilter } = props
@@ -20,10 +24,6 @@ export function useLogPageViewModel(props: LogPageOptions) {
   const actions = useQuery(adminActionsQuery({ filter }))
   const [admin, setAdmin] = useState(filter.admin ?? '')
   const [target, setTarget] = useState(filter.target ?? '')
-
-  interface UpdateProps {
-    patch: Partial<AdminActionFilter>
-  }
 
   const update = (props: UpdateProps) => {
     const { patch } = props

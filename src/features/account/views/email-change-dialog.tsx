@@ -1,6 +1,6 @@
 import { Button } from '#/components/ui/button'
 import { Field } from '#/components/ui/controls'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogSize } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { useMessages } from '#/i18n/context'
 import { appMessages } from '#/i18n/messages/app'
@@ -22,7 +22,7 @@ export function EmailChangeDialog(props: EmailChangeDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && viewModel.close()}>
       <DialogContent
-        size="sm"
+        size={DialogSize.Sm}
         title={messages.account.changeEmailTitle}
         description={messages.account.changeEmailLead}
         closeLabel={app.actions.close}

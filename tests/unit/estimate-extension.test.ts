@@ -208,11 +208,11 @@ describe('task estimate', () => {
     expect(
       estimateOf({ row: { ...pay, [TaskSort.Minutes]: 200 }, scale: [] })!
         .status,
-    ).toBe('within')
+    ).toBe(EstimateStatus.Within)
     expect(
       estimateOf({ row: { ...pay, [TaskSort.Minutes]: 100 }, scale: [] })!
         .status,
-    ).toBe('under')
+    ).toBe(EstimateStatus.Under)
 
     expect(totalsOf({ rows })).toMatchObject({
       extensionMinutes: 20,

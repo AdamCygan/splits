@@ -5,7 +5,10 @@ import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { panelMessages } from '#/i18n/messages/panel'
 import { cn } from '#/lib/utils'
-import { EstimateStatus } from '#/features/sprints/domain/sprint-stats'
+import {
+  EstimateStatus,
+  EstimateSource,
+} from '#/features/sprints/domain/sprint-stats'
 
 export interface EstimateCellProps {
   row: TaskRow
@@ -27,7 +30,7 @@ export function EstimateCell(props: EstimateCellProps) {
     )
   }
 
-  const isEstimateSource = estimate.source === 'estimate'
+  const isEstimateSource = estimate.source === EstimateSource.Estimate
 
   const detail = isEstimateSource
     ? fmt({

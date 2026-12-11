@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { expectNoA11yViolations, signInWithSamples } from './helpers'
+import { SubscriptionStatus } from '../../src/features/billing/domain/stripe-statuses'
 
 test.describe('recurring meetings', () => {
   test.beforeEach(async ({ page }) => {
     // Pro: przykładowe konto ma więcej projektów i szablonów, niż pozwala plan Free.
     await signInWithSamples({
       page,
-      localeOrOptions: { subscription: 'active' },
+      localeOrOptions: { subscription: SubscriptionStatus.Active },
     })
   })
 

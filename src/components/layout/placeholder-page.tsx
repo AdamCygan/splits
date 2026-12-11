@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Settings } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '#/components/ui/button'
-import { Badge } from '#/components/ui/controls'
+import { Badge, BadgeTone } from '#/components/ui/controls'
 import { useMessages } from '#/i18n/context'
 import { appMessages } from '#/i18n/messages/app'
 
@@ -21,7 +21,7 @@ export function PlaceholderPage(props: PlaceholderPageProps) {
   return (
     <section className="max-w-3xl space-y-6">
       <div>
-        <Badge tone="info">{messages.soon}</Badge>
+        <Badge tone={BadgeTone.Info}>{messages.soon}</Badge>
         <h1 className="type-display mt-3 text-4xl sm:text-5xl">{title}</h1>
         <p className="mt-3 max-w-prose text-ink-soft">{description}</p>
       </div>

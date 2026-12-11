@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Button } from '#/components/ui/button'
 import { Field, Textarea } from '#/components/ui/controls'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogSize } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import type { TimeEntry } from '#/features/time-entries/data/dto'
 import {
@@ -94,7 +94,7 @@ export function ExtendDialog(props: ExtendDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        size="sm"
+        size={DialogSize.Sm}
         title={fmt({
           template: messages.extension.title,
           variables: { name: entry.title },

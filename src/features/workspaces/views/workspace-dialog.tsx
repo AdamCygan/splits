@@ -6,7 +6,7 @@ import {
   Field,
   Select,
 } from '#/components/ui/controls'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogSize } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { usePalette, withCurrent } from '#/features/settings/domain/palette'
 import { useMessages } from '#/i18n/context'
@@ -59,7 +59,7 @@ export function WorkspaceDialog(props: WorkspaceDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        size="md"
+        size={DialogSize.Md}
         title={dialogContentTitle}
         description={dialogContentDescription}
         closeLabel={app.actions.close}
@@ -169,7 +169,7 @@ export function CopyDialog(props: CopyDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        size="md"
+        size={DialogSize.Md}
         title={messages.settings.copyTitle}
         description={fmt({
           template: messages.settings.copyLead,

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { expectNoA11yViolations, signInWithSamples } from './helpers'
+import { PlanCode } from '../../src/features/auth/data/dto'
+import { BillingInterval } from '../../src/features/billing/domain/plans'
 
 test.describe('pricing and cart: Free, Pro monthly, Pro yearly', () => {
   test('Should show three plans: Free, Pro monthly and Pro yearly', async ({
@@ -10,7 +12,7 @@ test.describe('pricing and cart: Free, Pro monthly, Pro yearly', () => {
       await page
         .locator('[data-plan]')
         .evaluateAll((tiles) => tiles.map((tile) => tile.dataset.plan)),
-    ).toEqual(['free', 'month', 'year'])
+    ).toEqual([PlanCode.Free, BillingInterval.Month, BillingInterval.Year])
     const tiles = page.locator('[data-plan]')
 
     await expect(

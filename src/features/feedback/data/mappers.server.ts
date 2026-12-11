@@ -1,5 +1,4 @@
 import type * as schema from '#/server/db/schema'
-import type { FeedbackKind, FeedbackStatus } from '../domain/feedback'
 import type { AdminFeedback, Feedback, FeedbackScreenshot } from './dto'
 
 type Row = typeof schema.feedback.$inferSelect
@@ -18,10 +17,10 @@ export const toFeedback = (props: ToFeedbackProps): Feedback => {
 
   return {
     id: row.id,
-    kind: row.kind as FeedbackKind,
+    kind: row.kind,
     message: row.message,
     page: row.page,
-    status: row.status as FeedbackStatus,
+    status: row.status,
     reply: row.reply,
     repliedAt,
     createdAt,

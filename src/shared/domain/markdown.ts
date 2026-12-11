@@ -328,6 +328,10 @@ export interface IndentListProps {
   direction: 1 | -1
 }
 
+export interface PreviousProps {
+  upTo: Array<string>
+}
+
 /**
  * Tab / Shift+Tab w liście: pozycja schodzi poziom niżej (pod poprzednią pozycję) albo
  * wraca poziom wyżej. Wcięcie liczy się od znacznika rodzica (`- ` = 2, `1. ` = 3 spacje),
@@ -352,10 +356,6 @@ export function indentList(props: IndentListProps): TextState | null {
   }
 
   // Poprzednie pozycje listy (z już zmienionymi liniami zaznaczenia), najbliższe najpierw.
-  interface PreviousProps {
-    upTo: Array<string>
-  }
-
   const previous = (props: PreviousProps) => {
     const { upTo } = props
 

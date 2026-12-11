@@ -8,6 +8,7 @@ import {
   normalizeDeleteCode,
 } from '../../src/features/account/domain/account-forms'
 import { formatMoney } from '#/i18n/format'
+import { SubscriptionStatus } from '../../src/features/billing/domain/stripe-statuses'
 
 const user = { emailVerified: true, isDemo: false }
 
@@ -21,24 +22,27 @@ describe('account notices', () => {
     ],
     [
       'the payment notice for a past-due subscription',
-      { user, subscriptionStatus: 'past_due' },
+      { user, subscriptionStatus: SubscriptionStatus.PastDue },
       ['pastDue'],
     ],
     [
       'the payment notice first when both apply',
-      { user: { ...user, emailVerified: false }, subscriptionStatus: 'unpaid' },
+      {
+        user: { ...user, emailVerified: false },
+        subscriptionStatus: SubscriptionStatus.Unpaid,
+      },
       ['pastDue', 'unverified'],
     ],
     [
       'nothing for an active subscription',
-      { user, subscriptionStatus: 'active' },
+      { user, subscriptionStatus: SubscriptionStatus.Active },
       [],
     ],
     [
       'nothing for a demo account',
       {
         user: { emailVerified: false, isDemo: true },
-        subscriptionStatus: 'past_due',
+        subscriptionStatus: SubscriptionStatus.PastDue,
       },
       [],
     ],

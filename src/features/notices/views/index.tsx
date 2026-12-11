@@ -8,6 +8,12 @@ import { cn } from '#/lib/utils'
 import { useAccountNoticesViewModel } from '../controllers/use-account-notices'
 import { AccountNotice } from '#/features/notices/domain/notices'
 
+/** Waga komunikatu konta. */
+export enum NoticeTone {
+  Danger = 'danger',
+  Warn = 'warn',
+}
+
 export interface AccountNoticesProps {
   user: User
 }
@@ -36,7 +42,7 @@ export function AccountNotices(props: AccountNoticesProps) {
         const noticeView = isPastDueNotice ? (
           <Notice
             key={notice}
-            tone="danger"
+            tone={NoticeTone.Danger}
             icon={<CreditCard aria-hidden className="size-4 shrink-0" />}
             text={messages.pastDue}
             action={noticeAction}
@@ -46,7 +52,7 @@ export function AccountNotices(props: AccountNoticesProps) {
         ) : (
           <Notice
             key={notice}
-            tone="warn"
+            tone={NoticeTone.Warn}
             icon={<MailWarning aria-hidden className="size-4 shrink-0" />}
             text={fmt({
               template: messages.unverified,
@@ -65,7 +71,7 @@ export function AccountNotices(props: AccountNoticesProps) {
 }
 
 interface NoticeProps {
-  tone: 'danger' | 'warn'
+  tone: NoticeTone.Danger | NoticeTone.Warn
   icon: ReactNode
   text: string
   action: string
@@ -76,7 +82,7 @@ interface NoticeProps {
 function Notice(props: NoticeProps) {
   const { tone, icon, text, action, busy, onAction } = props
 
-  const isDanger = tone === 'danger'
+  const isDanger = tone === NoticeTone.Danger
 
   const dangerClasses = isDanger
     ? 'border-destructive/30 bg-destructive/10'

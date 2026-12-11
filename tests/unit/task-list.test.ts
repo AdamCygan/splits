@@ -12,6 +12,7 @@ import {
   TaskStatusFilter,
   TaskStatus,
   TaskGrouping,
+  TaskPeriodId,
 } from '../../src/features/tasks/domain/task-list'
 import { EstimateStatus } from '../../src/features/sprints/domain/sprint-stats'
 import type { TaskRowHolder } from '../../src/features/tasks/domain/task-list'
@@ -103,11 +104,11 @@ describe('task list', () => {
   it('Should know done, running and in-progress tasks for the status filter', () => {
     const finished = new Set(['A'])
 
-    expect(taskStatus({ row: items[0]!.row, finished })).toBe('done')
+    expect(taskStatus({ row: items[0]!.row, finished })).toBe(TaskStatus.Done)
     expect(taskStatus({ row: { key: 'A', running: true }, finished })).toBe(
-      'running',
+      TaskStatus.Running,
     )
-    expect(taskStatus({ row: items[1]!.row, finished })).toBe('open')
+    expect(taskStatus({ row: items[1]!.row, finished })).toBe(TaskStatus.Open)
     expect(
       matchesStatus({
         status: TaskStatus.Running,
@@ -198,9 +199,12 @@ describe('task list filters and period', () => {
   })
 
   it('Should count filters that differ from the defaults', () => {
-    expect(activeFilterCount({ filters: NO_TASK_FILTERS, choice: 'd30' })).toBe(
-      0,
-    )
+    expect(
+      activeFilterCount({
+        filters: NO_TASK_FILTERS,
+        choice: TaskPeriodId.Last30Days,
+      }),
+    ).toBe(0)
     expect(
       activeFilterCount({
         filters: {
@@ -208,7 +212,7 @@ describe('task list filters and period', () => {
           typeId: 'x',
           status: TaskStatusFilter.Open,
         },
-        choice: 'd90',
+        choice: TaskPeriodId.Last90Days,
       }),
     ).toBe(3)
   })
@@ -219,7 +223,7 @@ describe('task list filters and period', () => {
     expect(
       taskPeriodRange({
         options: {
-          choice: 'd30',
+          choice: TaskPeriodId.Last30Days,
           sprint: undefined,
           today,
           oldest: null,
@@ -230,7 +234,7 @@ describe('task list filters and period', () => {
     expect(
       taskPeriodRange({
         options: {
-          choice: 'd90',
+          choice: TaskPeriodId.Last90Days,
           sprint: undefined,
           today,
           oldest: '2026-10-29',

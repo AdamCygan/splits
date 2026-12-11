@@ -94,6 +94,10 @@ const extendRun = (props: ExtendRunProps): MinuteRange => {
   return extended
 }
 
+export interface SumProps {
+  list: ReadonlyArray<Pick<TimeEntry, 'durationMinutes'>>
+}
+
 /**
  * Podsumowanie jednego dnia: sumy, oś godzin (praca i przerwy), zadania i podział na typy.
  * `entries` i `breaks` są z tego samego dnia; spotkania rozpoznajemy po rodzaju typu pracy.
@@ -108,10 +112,6 @@ export function daySummary(props: DaySummaryProps): DaySummary {
     (left, right) =>
       right.minutes - left.minutes || left.title.localeCompare(right.title),
   )
-
-  interface SumProps {
-    list: ReadonlyArray<Pick<TimeEntry, 'durationMinutes'>>
-  }
 
   const sum = (props: SumProps) => {
     const { list } = props

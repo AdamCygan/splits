@@ -454,15 +454,15 @@ describe('numbers', () => {
   })
 })
 
-describe('day and task timelines', () => {
-  interface SessionProps {
-    id: string
-    start: string | null
-    end: string | null
-    minutes: number
-    extra?: Partial<TimeEntry>
-  }
+interface SessionProps {
+  id: string
+  start: string | null
+  end: string | null
+  minutes: number
+  extra?: Partial<TimeEntry>
+}
 
+describe('day and task timelines', () => {
   const session = (props: SessionProps) => {
     const { id, start, end, minutes, extra = {} } = props
 

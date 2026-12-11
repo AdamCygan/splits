@@ -1,5 +1,5 @@
 import { Button } from '#/components/ui/button'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogSize } from '#/components/ui/dialog'
 import type { TimeEntry } from '#/features/time-entries/data/dto'
 import { useMessages } from '#/i18n/context'
 import { appMessages } from '#/i18n/messages/app'
@@ -37,7 +37,7 @@ export function EditEntryDialog(props: EditEntryDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        size="lg"
+        size={DialogSize.Lg}
         title={dialogContentTitle}
         description={dialogContentDescription}
         closeLabel={app.actions.close}

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { expectNoA11yViolations, signInWithSamples } from './helpers'
+import { SubscriptionStatus } from '../../src/features/billing/domain/stripe-statuses'
 
 interface TaskItemsProps {
   page: Page
@@ -24,7 +25,7 @@ test.describe('reports: story points and time per task', () => {
   test.beforeEach(async ({ page }) => {
     await signInWithSamples({
       page,
-      localeOrOptions: { subscription: 'active' },
+      localeOrOptions: { subscription: SubscriptionStatus.Active },
     })
     await page.goto('/app/analytics')
     await expect(
@@ -177,7 +178,7 @@ test.describe('story points per kind of work', () => {
   test.beforeEach(async ({ page }) => {
     await signInWithSamples({
       page,
-      localeOrOptions: { subscription: 'active' },
+      localeOrOptions: { subscription: SubscriptionStatus.Active },
     })
   })
 
@@ -227,7 +228,10 @@ test.describe('story points per kind of work', () => {
 test('Should show real numbers on the Tasks and Sprints pages with links to reports', async ({
   page,
 }) => {
-  await signInWithSamples({ page, localeOrOptions: { subscription: 'active' } })
+  await signInWithSamples({
+    page,
+    localeOrOptions: { subscription: SubscriptionStatus.Active },
+  })
   await page.getByRole('link', { name: 'Tasks', exact: true }).first().click()
   await expect(
     page.getByRole('heading', { level: 1, name: 'Tasks' }),

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { expectNoA11yViolations, signInWithSamples } from './helpers'
 import type { Page } from '@playwright/test'
+import { SubscriptionStatus } from '../../src/features/billing/domain/stripe-statuses'
 
 interface SwitcherProps {
   page: Page
@@ -22,7 +23,7 @@ test.describe('workspaces', () => {
   }) => {
     await signInWithSamples({
       page,
-      localeOrOptions: { subscription: 'active' },
+      localeOrOptions: { subscription: SubscriptionStatus.Active },
     })
     await expect(switcher({ page })).toHaveAccessibleName(
       'Workspace My workspace (switch)',

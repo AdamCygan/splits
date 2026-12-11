@@ -1,6 +1,11 @@
 import { isAdmin } from '#/shared/domain/roles'
 import { PlanCode } from '#/features/auth/data/dto'
 
+/** Wynik powrotu ze Stripe Checkout w adresie strony planu. */
+export enum CheckoutResult {
+  Success = 'success',
+}
+
 /**
  * Plany: jedno źródło dla landing page, cennika, koszyka i strony planu.
  * Free i Pro. Pro ma dwie płatności o tych samych funkcjach: co miesiąc albo raz w roku
@@ -38,9 +43,16 @@ export interface Plan {
   name: string
 }
 
+/** Nazwy planów: nazwy własne, takie same w każdym języku. */
+export const PLAN_NAMES: Readonly<Record<PlanCode, string>> = {
+  [PlanCode.Free]: 'Free',
+  [PlanCode.Pro]: 'Pro',
+  [PlanCode.Lifetime]: 'Lifetime',
+}
+
 export const plans: ReadonlyArray<Plan> = [
-  { id: PlanCode.Free, name: 'Free' },
-  { id: PlanCode.Pro, name: 'Pro' },
+  { id: PlanCode.Free, name: PLAN_NAMES[PlanCode.Free] },
+  { id: PlanCode.Pro, name: PLAN_NAMES[PlanCode.Pro] },
 ]
 
 export interface PlanByIdProps {

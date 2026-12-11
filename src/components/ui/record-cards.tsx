@@ -88,6 +88,10 @@ export interface SortPickerProps<TColumn extends string> {
   className?: string
 }
 
+export interface FindOptionProps {
+  value: string
+}
+
 /** Sortowanie listy kart na telefonie; w tabeli robią to nagłówki kolumn. */
 export function SortPicker<TColumn extends string>(
   props: SortPickerProps<TColumn>,
@@ -97,10 +101,6 @@ export function SortPicker<TColumn extends string>(
   const messages = useMessages({ dictionary: commonMessages }).sort
   const isAscending = direction === SortDir.Asc
   const Icon = isAscending ? ArrowUp : ArrowDown
-
-  interface FindOptionProps {
-    value: string
-  }
 
   const findOption = (props: FindOptionProps) => {
     const { value } = props

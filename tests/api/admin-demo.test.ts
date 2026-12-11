@@ -366,9 +366,9 @@ describe('admin panel API', () => {
     )
 
     expect(response.status).toBe(200)
-    expect(response.body.plan).toBe('lifetime')
+    expect(response.body.plan).toBe(PlanCode.Lifetime)
     expect((await other.apiClient.get<PlanBody>('/account')).body.plan).toBe(
-      'lifetime',
+      PlanCode.Lifetime,
     )
 
     const log = await boss.apiClient.get<AdminLogBody>(

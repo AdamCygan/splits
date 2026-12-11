@@ -56,13 +56,13 @@ const hasRoom = now >= 70
 /** Spotkanie „później dziś” potrzebuje co najmniej godziny przed północą. */
 const hasTimeLeftToday = now + 60 <= 24 * 60 - 31
 
+interface TypeIdProps {
+  kind: string
+}
+
 async function withTaskTimer() {
   const account = await registered()
   const types = await account.apiClient.get<Array<IdKindBody>>('/task-types')
-
-  interface TypeIdProps {
-    kind: string
-  }
 
   const typeId = (props: TypeIdProps) => {
     const { kind } = props

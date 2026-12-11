@@ -4,6 +4,15 @@ import { Switch as SwitchPrimitive } from 'radix-ui'
 import { Check, ChevronDown } from 'lucide-react'
 import { cn } from '#/lib/utils'
 
+/** Kolor plakietki. */
+export enum BadgeTone {
+  Neutral = 'neutral',
+  Success = 'success',
+  Info = 'info',
+  Warning = 'warning',
+  Muted = 'muted',
+}
+
 interface ControlAttributes {
   id: string
   'aria-describedby'?: string
@@ -290,13 +299,18 @@ export function ColorPicker(props: ColorPickerProps) {
 
 export interface BadgeProps {
   children: ReactNode
-  tone?: 'neutral' | 'success' | 'info' | 'warning' | 'muted'
+  tone?:
+    | BadgeTone.Neutral
+    | BadgeTone.Success
+    | BadgeTone.Info
+    | BadgeTone.Warning
+    | BadgeTone.Muted
   className?: string
 }
 
 /** Plakietka statusu — zawsze z tekstem, kolor jest tylko dodatkiem. */
 export function Badge(props: BadgeProps) {
-  const { children, tone = 'neutral', className } = props
+  const { children, tone = BadgeTone.Neutral, className } = props
 
   const tones = {
     neutral: 'bg-muted text-ink',

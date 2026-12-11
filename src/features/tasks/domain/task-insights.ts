@@ -335,6 +335,12 @@ export enum TaskNoteKind {
   Extension = 'extension',
 }
 
+/** Jedna z trzech notatek sesji (pusta, gdy sesja jej nie ma). */
+interface SessionNote {
+  kind: TaskNoteKind
+  text: string | null
+}
+
 export interface TaskNotesProps {
   sessions: ReadonlyArray<
     Pick<
@@ -355,16 +361,16 @@ export interface TaskNotesProps {
 export function taskNotes(props: TaskNotesProps) {
   const { sessions } = props
 
-  return sessions.flatMap((session) =>
-    (
-      [
-        ['note', session.note],
-        ['overtime', session.overtimeNote],
-        ['extension', session.extensionNote],
-      ] as const
-    )
-      .filter(([, text]) => Boolean(text))
-      .map(([kind, text]) => ({
+  return sessions.flatMap((session) => {
+    const sessionNotes: ReadonlyArray<SessionNote> = [
+      { kind: TaskNoteKind.Note, text: session.note },
+      { kind: TaskNoteKind.Overtime, text: session.overtimeNote },
+      { kind: TaskNoteKind.Extension, text: session.extensionNote },
+    ]
+
+    return sessionNotes
+      .filter(({ text }) => Boolean(text))
+      .map(({ kind, text }) => ({
         id: `${session.id}-${kind}`,
         kind,
         text: text!,
@@ -373,6 +379,6 @@ export function taskNotes(props: TaskNotesProps) {
         start: session.startTime,
         end: session.endTime,
         minutes: session.durationMinutes,
-      })),
-  )
+      }))
+  })
 }

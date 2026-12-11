@@ -1,5 +1,4 @@
 import type { UserSettings } from '#/features/settings/data/dto'
-import type { Locale } from '#/i18n/config'
 import type * as schema from '#/server/db/schema'
 
 export interface ToSettingsProps {
@@ -22,7 +21,7 @@ export const toSettings = (props: ToSettingsProps): UserSettings => {
     timeRoundingMinutes:
       workspaceSettingRow.timeRoundingMinutes as UserSettings['timeRoundingMinutes'],
     timezone: userSettingRow.timezone,
-    locale: userSettingRow.locale as Locale,
+    locale: userSettingRow.locale,
     dailyReminderAt: userSettingRow.dailyReminderAt,
     summaryTemplate: workspaceSettingRow.summaryTemplate,
     breakMinutes: workspaceSettingRow.breakMinutes,

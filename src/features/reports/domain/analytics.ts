@@ -38,14 +38,14 @@ export interface StackOrderProps<
   types: ReadonlyArray<T>
 }
 
+export interface RankProps {
+  key: string
+}
+
 export function stackOrder<T extends Pick<TaskType, 'kind' | 'sortOrder'>>(
   props: StackOrderProps<T>,
 ): Array<T> {
   const { types } = props
-
-  interface RankProps {
-    key: string
-  }
 
   const rank = (props: RankProps) => {
     const { key } = props

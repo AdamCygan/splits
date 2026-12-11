@@ -3,12 +3,15 @@ import {
   conversionRate,
   monthlyRecurring,
   adminUsersCsv,
-  isPaymentProblem,
   nextAdminSort,
   AdminUserSort,
   AdminActionKind,
 } from '../../src/features/admin/domain/admin'
 import type { AdminCsvUser } from '../../src/features/admin/domain/admin'
+import {
+  isPaymentProblem,
+  SubscriptionStatus,
+} from '../../src/features/billing/domain/stripe-statuses'
 import { csvCell, toCsv } from '../../src/shared/domain/csv'
 import {
   activeUserFilters,
@@ -59,10 +62,10 @@ describe('admin sorting', () => {
 
 describe('payment problems', () => {
   it.each([
-    ['past_due', true],
-    ['unpaid', true],
-    ['active', false],
-    ['canceled', false],
+    [SubscriptionStatus.PastDue, true],
+    [SubscriptionStatus.Unpaid, true],
+    [SubscriptionStatus.Active, false],
+    [SubscriptionStatus.Canceled, false],
     [null, false],
   ])(
     'Should treat the subscription status %s as a problem: %s',
@@ -107,7 +110,7 @@ describe('csv', () => {
       disabledAt: '2026-11-01T00:00:00.000Z',
       emailVerified: true,
       twoFactor: false,
-      subscription: { status: 'past_due' },
+      subscription: { status: SubscriptionStatus.PastDue },
       createdAt: '2026-01-01T00:00:00.000Z',
       lastLoginAt: null,
       lastActiveAt: '2026-11-20T10:00:00.000Z',

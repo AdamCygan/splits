@@ -80,21 +80,21 @@ interface RowDates {
   expiresAt: Date
 }
 
-describe('active sessions', () => {
-  interface AtProps {
-    isoDate: string
-  }
+interface AtProps {
+  isoDate: string
+}
 
+interface RowProps {
+  familyId: string
+  created: string
+  over?: Partial<RowDates>
+}
+
+describe('active sessions', () => {
   const at = (props: AtProps) => {
     const { isoDate } = props
 
     return new Date(isoDate)
-  }
-
-  interface RowProps {
-    familyId: string
-    created: string
-    over?: Partial<RowDates>
   }
 
   const row = (props: RowProps) => {

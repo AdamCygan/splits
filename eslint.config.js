@@ -55,6 +55,18 @@ const codeRules = [
       'Use an enum-keyed registry instead of switch: `const handlers: Record<State, Handler | Component | value> = { [State.A]: … }` and look the state up.',
   },
   {
+    selector:
+      ':matches(TSPropertySignature > TSTypeAnnotation, TSPropertySignature > TSTypeAnnotation > TSUnionType, CallExpression > TSTypeParameterInstantiation, CallExpression > TSTypeParameterInstantiation > TSUnionType) > TSLiteralType[literal.raw=/^[\'"][^/]/]',
+    message:
+      'Use an enum member instead of a string literal type (e.g. `status: ConfirmEmailStatus.Failed`, `useState<EditTarget | null>`).',
+  },
+  {
+    selector:
+      ':function :matches(TSInterfaceDeclaration, TSTypeAliasDeclaration)',
+    message:
+      'Declare interfaces and types at the top of the file, not inside a function or component.',
+  },
+  {
     selector: 'TSTypeLiteral',
     message:
       'Name the object type: declare an interface at the top of the file (or in a shared dto/types file when several files use it) instead of an inline `{ … }` type.',
@@ -232,7 +244,9 @@ const descriptiveConditions = {
       if (!checker || !services.esTreeNodeToTSNodeMap) {
         return false
       }
-      const type = checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(node))
+      const type = checker.getTypeAtLocation(
+        services.esTreeNodeToTSNodeMap.get(node),
+      )
       const parts = type.isUnion() ? type.types : [type]
 
       return parts.every((part) => (part.flags & 528) !== 0) // Boolean | BooleanLiteral
@@ -241,7 +255,12 @@ const descriptiveConditions = {
     const isNamedFunction = (fn) =>
       fn.type === 'FunctionDeclaration' ||
       (fn.parent &&
-        ['VariableDeclarator', 'Property', 'MethodDefinition', 'PropertyDefinition'].includes(fn.parent.type))
+        [
+          'VariableDeclarator',
+          'Property',
+          'MethodDefinition',
+          'PropertyDefinition',
+        ].includes(fn.parent.type))
 
     return {
       /** @param {any} node */
@@ -292,13 +311,18 @@ const descriptiveConditions = {
         const isPredicateResult =
           (parent.type === 'ReturnStatement' &&
             isNamedFunction(
-              context.sourceCode.getAncestors(node).findLast((ancestor) => ancestor.type.includes('Function')),
+              context.sourceCode
+                .getAncestors(node)
+                .findLast((ancestor) => ancestor.type.includes('Function')),
             )) ||
-          (parent.type === 'ArrowFunctionExpression' && parent.body === node && isNamedFunction(parent))
+          (parent.type === 'ArrowFunctionExpression' &&
+            parent.body === node &&
+            isNamedFunction(parent))
         const isTest =
           ['IfStatement', 'ConditionalExpression'].includes(parent.type) &&
           parent.test === node
-        const isRender = parent.type === 'JSXExpressionContainer' && node.operator === '&&'
+        const isRender =
+          parent.type === 'JSXExpressionContainer' && node.operator === '&&'
         if (isPart || isNamedValue || isPredicateResult || isTest || isRender) {
           return
         }
@@ -346,7 +370,8 @@ const destructuredParams = {
         'Take one props object: declare `interface {{name}}Props`, name the parameter `props` (`(props: {{name}}Props)`) and destructure it in the first line (`const { a, b } = props`).',
       destructure:
         'Destructure props in the first line (`const { a, b } = props`) instead of reading `props.{{key}}`.',
-      firstLine: 'Destructure props in the first line of the body: `const { a, b } = props`.',
+      firstLine:
+        'Destructure props in the first line of the body: `const { a, b } = props`.',
     },
     schema: [],
   },
@@ -435,8 +460,12 @@ const destructuredParams = {
       'MemberExpression[object.name="props"]'(node) {
         const fn = context.sourceCode
           .getAncestors(node)
-          .findLast((/** @type {any} */ ancestor) => ancestor.type.includes('Function'))
-        const ownsProps = fn?.params.some((/** @type {any} */ param) => isPropsParam(param))
+          .findLast((/** @type {any} */ ancestor) =>
+            ancestor.type.includes('Function'),
+          )
+        const ownsProps = fn?.params.some((/** @type {any} */ param) =>
+          isPropsParam(param),
+        )
         if (ownsProps) {
           context.report({
             node,
@@ -590,6 +619,8 @@ export default [
       // Funkcje w środku komponentu też biorą `props` i od razu je rozpakowują.
       'no-shadow': ['warn', { allow: ['props'] }],
       'local/simple-return-object': 'error',
+      // Enum porównujemy tylko z członkiem enuma, nigdy z gołym napisem.
+      '@typescript-eslint/no-unsafe-enum-comparison': 'error',
     },
   },
   {

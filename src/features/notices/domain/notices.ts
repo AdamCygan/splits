@@ -1,5 +1,6 @@
 import type { User } from '#/features/auth/data/dto'
-import { isPaymentProblem } from '#/features/admin/domain/admin'
+import type { SubscriptionStatus } from '#/features/billing/domain/stripe-statuses'
+import { isPaymentProblem } from '#/features/billing/domain/stripe-statuses'
 
 export enum AccountNotice {
   Unverified = 'unverified',
@@ -9,7 +10,7 @@ export enum AccountNotice {
 export interface AccountNoticesInput {
   user: Pick<User, 'emailVerified' | 'isDemo'>
   /** Status subskrypcji ze Stripe; null = brak subskrypcji. */
-  subscriptionStatus: string | null
+  subscriptionStatus: SubscriptionStatus | null
 }
 
 /**

@@ -235,14 +235,14 @@ interface ConsentProps {
   privacy: string
 }
 
+interface LinkProps {
+  to: '/terms' | '/privacy'
+  label: string
+}
+
 /** Zgoda z linkami do dokumentów (otwierają się w nowej karcie, koszyk zostaje). */
 function Consent(props: ConsentProps) {
   const { text, terms, privacy } = props
-
-  interface LinkProps {
-    to: '/terms' | '/privacy'
-    label: string
-  }
 
   const link = (props: LinkProps) => {
     const { to, label } = props

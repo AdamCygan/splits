@@ -4,6 +4,12 @@ import {
   parseDuration,
 } from '#/features/time-entries/domain/entries'
 
+/** Błąd formularza przerwy: złe godziny albo zły czas trwania. */
+export enum BreakFormError {
+  Times = 'times',
+  Duration = 'duration',
+}
+
 export interface BreakDraft {
   /** Czas trwania („30”, „1:15”), gdy nie podano godzin. */
   duration: string
@@ -16,7 +22,7 @@ export interface BreakDraftResult {
   hasTimes: boolean
   minutes: number | null
   /** Błąd do pokazania: złe godziny albo zły czas trwania. */
-  error: 'times' | 'duration' | null
+  error: BreakFormError.Times | BreakFormError.Duration | null
 }
 
 /** Ręcznie dodawana przerwa: godziny od–do mają pierwszeństwo przed czasem trwania. */
@@ -35,10 +41,10 @@ export function readBreakDraft(props: BreakDraft): BreakDraftResult {
 
   const error = hasTimes
     ? isGapMissing
-      ? 'times'
+      ? BreakFormError.Times
       : null
     : isDurationOutOfRange
-      ? 'duration'
+      ? BreakFormError.Duration
       : null
 
   return { hasTimes, minutes, error }

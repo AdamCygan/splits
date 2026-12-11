@@ -44,6 +44,8 @@ import type { ClockPref } from '#/lib/clock'
 import { Theme } from '#/lib/theme'
 import { TimerMode } from '#/features/time-entries/domain/entry-form'
 import { openFeedback } from '#/features/feedback/controllers/open-feedback'
+import { PLAN_NAMES } from '#/features/billing/domain/plans'
+import { PlanCode } from '#/features/auth/data/dto'
 
 interface CommandIconProps {
   'aria-hidden'?: boolean
@@ -235,17 +237,17 @@ export interface BuildCommandsProps {
   context: PaletteContext
 }
 
+export interface GoProps {
+  to: string
+  search?: Record<string, string>
+}
+
 /** Stałe polecenia palety: teraz trwa, nowy wpis, akcje, dni, strony, ustawienia, preferencje. */
 export function buildCommands(props: BuildCommandsProps): Array<Command> {
   const { context } = props
 
   const { text, actions } = context
   const commands = text.commands
-
-  interface GoProps {
-    to: string
-    search?: Record<string, string>
-  }
 
   const go = (props: GoProps) => {
     const { to, search } = props
@@ -448,7 +450,7 @@ export function buildCommands(props: BuildCommandsProps): Array<Command> {
     )
   }
 
-  const proHint = context.isPro ? undefined : 'Pro'
+  const proHint = context.isPro ? undefined : PLAN_NAMES[PlanCode.Pro]
 
   pages.push({
     id: 'export',
@@ -691,6 +693,11 @@ export interface TypedCommandsProps {
   typed: string
 }
 
+export interface GoParams {
+  to: string
+  search?: Record<string, string>
+}
+
 /** Polecenia z wpisanego tekstu: nowy wpis lub timer z tym tytułem i dzień, gdy to data. */
 export function typedCommands(props: TypedCommandsProps): Array<Command> {
   const { context, typed } = props
@@ -700,11 +707,6 @@ export function typedCommands(props: TypedCommandsProps): Array<Command> {
   }
 
   const commands = context.text.commands
-
-  interface GoParams {
-    to: string
-    search?: Record<string, string>
-  }
 
   const go = (props: GoParams) => {
     const { to, search } = props

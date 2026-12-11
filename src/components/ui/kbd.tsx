@@ -1,8 +1,14 @@
 import { cn } from '#/lib/utils'
 
+/** Skrót w tekście albo pojedynczy klawisz. */
+export enum KbdVariant {
+  Inline = 'inline',
+  Key = 'key',
+}
+
 export interface KbdProps {
   children: string
-  variant?: 'inline' | 'key'
+  variant?: KbdVariant.Inline | KbdVariant.Key
   className?: string
 }
 
@@ -11,9 +17,9 @@ export interface KbdProps {
  * mały znacznik w tekście (podpowiedzi pod paletą poleceń).
  */
 export function Kbd(props: KbdProps) {
-  const { children, variant = 'inline', className } = props
+  const { children, variant = KbdVariant.Inline, className } = props
 
-  const isKey = variant === 'key'
+  const isKey = variant === KbdVariant.Key
 
   const keyClasses = isKey
     ? 'inline-grid min-w-14 place-items-center rounded-md border border-b-[3px] border-line bg-surface px-2 py-0.5 text-xs font-semibold'

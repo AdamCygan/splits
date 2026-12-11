@@ -1,6 +1,12 @@
 import { useId } from 'react'
 import { cn } from '#/lib/utils'
 
+/** Wysokość przełącznika segmentowego. */
+export enum SegmentedSize {
+  Sm = 'sm',
+  Md = 'md',
+}
+
 interface Option<T extends string> {
   value: T
   label: string
@@ -14,7 +20,7 @@ interface SegmentedProps<T extends string> {
   value: T
   onChange: (value: T) => void
   options: ReadonlyArray<Option<T>>
-  size?: 'sm' | 'md'
+  size?: SegmentedSize.Sm | SegmentedSize.Md
   className?: string
   name?: string
 }
@@ -30,7 +36,7 @@ export function Segmented<T extends string>(props: SegmentedProps<T>) {
     value,
     onChange,
     options,
-    size = 'md',
+    size = SegmentedSize.Md,
     className,
     name,
   } = props
@@ -49,7 +55,7 @@ export function Segmented<T extends string>(props: SegmentedProps<T>) {
         {options.map((option) => {
           const optionId = `${id}-${option.value}`
 
-          const isSm = size === 'sm'
+          const isSm = size === SegmentedSize.Sm
 
           const smClasses = isSm
             ? 'px-3 py-1 text-sm'

@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { expectNoA11yViolations, signInWithSamples } from './helpers'
+import { SubscriptionStatus } from '../../src/features/billing/domain/stripe-statuses'
 
 test.describe('notes: formatting', () => {
   test.beforeEach(async ({ page }) => {
     await signInWithSamples({
       page,
-      localeOrOptions: { subscription: 'active' },
+      localeOrOptions: { subscription: SubscriptionStatus.Active },
     })
     await page.goto('/app')
     await expect(

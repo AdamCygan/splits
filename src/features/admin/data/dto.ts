@@ -10,6 +10,17 @@ import { planSchema, PlanCode } from '#/features/auth/data/dto'
 import { z } from '#/lib/zod'
 import { dateSchema, idSchema } from '#/shared/data/dto'
 import type { SortDir } from '#/shared/domain/sort'
+import { SubscriptionStatus } from '#/features/billing/domain/stripe-statuses'
+
+/** Filtr adresu e-mail: tylko niepotwierdzone. */
+export enum EmailFilter {
+  Unverified = 'unverified',
+}
+
+/** Filtr płatności: tylko konta z nieudaną płatnością. */
+export enum PaymentFilter {
+  Problem = 'problem',
+}
 
 /** Kontrakt API (admin): typy DTO i schematy Zod sprawdzające odpowiedzi serwera. */
 
@@ -45,8 +56,8 @@ export interface AdminUserFilter {
   q?: string
   plan?: PlanCode
   status?: AccountStatusFilter
-  payment?: 'problem'
-  email?: 'unverified'
+  payment?: PaymentFilter.Problem
+  email?: EmailFilter.Unverified
   twoFactor?: TwoFactorFilter
   inactiveDays?: number
   sort?: AdminUserSort
@@ -90,7 +101,7 @@ export const adminUserSchema = z.object({
   lastEntryOn: z.string().nullable(),
   subscription: z
     .object({
-      status: z.string(),
+      status: z.enum(SubscriptionStatus),
       plan: planSchema.default(PlanCode.Pro),
       active: z.boolean(),
       currentPeriodEnd: z.string().nullable(),

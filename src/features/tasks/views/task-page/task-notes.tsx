@@ -1,5 +1,5 @@
 import { CheckableNote } from '#/components/note/note-markdown'
-import { Badge } from '#/components/ui/controls'
+import { Badge, BadgeTone } from '#/components/ui/controls'
 import { Panel } from '#/components/ui/panel'
 import { taskNotes, TaskNoteKind } from '#/features/tasks/domain/task-insights'
 import { useFormat, useMessages } from '#/i18n/context'
@@ -48,7 +48,9 @@ export function TaskNotes(props: TaskNotesProps) {
               <span>
                 {format.session(taskNote.start, taskNote.end, taskNote.minutes)}
               </span>
-              {isNotNote && <Badge tone="muted">{messages[kind]}</Badge>}
+              {isNotNote && (
+                <Badge tone={BadgeTone.Muted}>{messages[kind]}</Badge>
+              )}
             </p>
             {noteView}
           </li>

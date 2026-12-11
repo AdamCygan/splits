@@ -50,6 +50,10 @@ function watchViolations(props: WatchViolationsProps) {
   return found
 }
 
+interface NonceOfProps {
+  value: string | undefined
+}
+
 test.describe('security headers', () => {
   test('Should send a nonce-based CSP that changes on every page load', async ({
     page,
@@ -61,9 +65,6 @@ test.describe('security headers', () => {
     expect(policy).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]{16,}'/)
     expect(policy).toContain("frame-ancestors 'none'")
     expect(policy).not.toContain('unsafe-eval')
-    interface NonceOfProps {
-      value: string | undefined
-    }
 
     const nonceOf = (props: NonceOfProps) => {
       const { value } = props

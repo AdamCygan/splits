@@ -20,6 +20,7 @@ import {
 } from '../data/queries'
 import { Role, isAdmin, withRole } from '#/shared/domain/roles'
 import type { UserDialog } from '#/features/admin/domain/admin'
+import { PLAN_NAMES } from '#/features/billing/domain/plans'
 
 /** Okno potwierdzenia na stronie konta (jedno naraz). */
 /** Najmniejsza długość powodu wyłączenia 2FA (jak na serwerze). */
@@ -85,7 +86,7 @@ export function useUserPageViewModel(props: UserPageViewModelProps) {
         const successMessage = change.plan
           ? fmt({
               template: messages.toast.plan,
-              variables: { plan: messages.plans[change.plan] },
+              variables: { plan: PLAN_NAMES[change.plan] },
             })
           : hasRoles
             ? fmt({

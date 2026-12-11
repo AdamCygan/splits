@@ -2,49 +2,67 @@ import { Link, Outlet, createFileRoute } from '@tanstack/react-router'
 import { Logo } from '#/components/brand/logo'
 import { LanguageSwitcher } from '#/components/layout/language-switcher'
 import { useI18n, useMessages } from '#/i18n/context'
-import { weekdayNames } from '#/i18n/format'
+import { weekdayNames, WeekdayStyle } from '#/i18n/format'
 import { authMessages } from '#/i18n/messages/auth'
 import { commonMessages } from '#/i18n/messages/common'
+
+/** Rodzaj bloku na ozdobnym pasku dnia. */
+enum DemoBlockKind {
+  Task = 'task',
+  Review = 'review',
+  Pair = 'pair',
+  Extra = 'extra',
+  Meeting = 'meeting',
+}
 
 /** Layout logowania i rejestracji: formularz po lewej, motyw paska dnia po prawej. */
 export const Route = createFileRoute('/_auth')({
   component: AuthLayout,
 })
 
-type Block = readonly ['task' | 'review' | 'pair' | 'extra' | 'meeting', number]
+type Block = readonly [
+  (
+    | DemoBlockKind.Task
+    | DemoBlockKind.Review
+    | DemoBlockKind.Pair
+    | DemoBlockKind.Extra
+    | DemoBlockKind.Meeting
+  ),
+  number,
+]
 
 const week: ReadonlyArray<ReadonlyArray<Block>> = [
   [
-    ['task', 46],
-    ['review', 10],
-    ['meeting', 8],
-    ['pair', 20],
+    [DemoBlockKind.Task, 46],
+    [DemoBlockKind.Review, 10],
+    [DemoBlockKind.Meeting, 8],
+    [DemoBlockKind.Pair, 20],
   ],
   [
-    ['meeting', 4],
-    ['task', 34],
-    ['review', 7],
-    ['pair', 15],
-    ['extra', 10],
-    ['task', 18],
+    [DemoBlockKind.Meeting, 4],
+    [DemoBlockKind.Task, 34],
+    [DemoBlockKind.Review, 7],
+    [DemoBlockKind.Pair, 15],
+    [DemoBlockKind.Extra, 10],
+    [DemoBlockKind.Task, 18],
   ],
   [
-    ['task', 52],
-    ['meeting', 12],
-    ['review', 14],
-    ['extra', 8],
+    [DemoBlockKind.Task, 52],
+    [DemoBlockKind.Meeting, 12],
+    [DemoBlockKind.Review, 14],
+    [DemoBlockKind.Extra, 8],
   ],
   [
-    ['meeting', 6],
-    ['pair', 32],
-    ['task', 30],
-    ['review', 12],
+    [DemoBlockKind.Meeting, 6],
+    [DemoBlockKind.Pair, 32],
+    [DemoBlockKind.Task, 30],
+    [DemoBlockKind.Review, 12],
   ],
   [
-    ['task', 28],
-    ['review', 18],
-    ['extra', 16],
-    ['meeting', 10],
+    [DemoBlockKind.Task, 28],
+    [DemoBlockKind.Review, 18],
+    [DemoBlockKind.Extra, 16],
+    [DemoBlockKind.Meeting, 10],
   ],
 ]
 
@@ -60,7 +78,7 @@ function AuthLayout() {
   const messages = useMessages({ dictionary: authMessages })
   const common = useMessages({ dictionary: commonMessages })
   const { locale } = useI18n()
-  const days = weekdayNames({ locale, style: 'short' }).slice(1, 6)
+  const days = weekdayNames({ locale, style: WeekdayStyle.Short }).slice(1, 6)
 
   return (
     <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { expectNoA11yViolations, signInWithSamples, testEach } from './helpers'
+import { SubscriptionStatus } from '../../src/features/billing/domain/stripe-statuses'
 
 const sections = [
   { path: '/app/settings', heading: /welcome/i },
@@ -18,7 +19,10 @@ const sections = [
 test.describe('settings panel', () => {
   // Pro: przykładowe konto ma więcej projektów i szablonów, niż pozwala plan Free.
   test.beforeEach(async ({ page }) =>
-    signInWithSamples({ page, localeOrOptions: { subscription: 'active' } }),
+    signInWithSamples({
+      page,
+      localeOrOptions: { subscription: SubscriptionStatus.Active },
+    }),
   )
 
   testEach({ cases: sections })(

@@ -56,15 +56,15 @@ export interface SeedWorkspaceDataProps {
   withSamples?: boolean
 }
 
+export interface OwnProps<T extends object> {
+  rows: Array<T>
+}
+
 /** Konfiguracja startowa przestrzeni: ustawienia dnia, skala SP, rodzaje pracy, statusy, kadencja. */
 export async function seedWorkspaceData(props: SeedWorkspaceDataProps) {
   const { transaction, scope, locale, timezone, withSamples = false } = props
 
   const workspace = seedWorkspace({ locale, withSamples, timezone })
-
-  interface OwnProps<T extends object> {
-    rows: Array<T>
-  }
 
   const own = <T extends object>(props: OwnProps<T>) => {
     const { rows } = props

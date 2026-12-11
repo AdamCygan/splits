@@ -25,6 +25,9 @@ import {
   TaskGrouping,
   TaskStatus,
   TaskStatusFilter,
+  AnyEstimate,
+  TaskPeriodId,
+  sprintChoice,
 } from '#/features/tasks/domain/task-list'
 import type {
   TaskFilters,
@@ -73,8 +76,8 @@ export function useTasksViewModel(props: TasksProps) {
   })
 
   const initialChoice: TaskPeriodChoice = initialSprint
-    ? `sprint:${initialSprint}`
-    : 'd30'
+    ? sprintChoice({ sprintId: initialSprint })
+    : TaskPeriodId.Last30Days
 
   const [choice, setChoice] = useState<TaskPeriodChoice>(initialChoice)
   const [search, setSearch] = useState('')
@@ -98,7 +101,9 @@ export function useTasksViewModel(props: TasksProps) {
   const choiceStartsWithSprint = choice.startsWith('sprint:')
 
   const sprint = choiceStartsWithSprint
-    ? allSprints.find((allSprint) => `sprint:${allSprint.id}` === choice)
+    ? allSprints.find(
+        (allSprint) => sprintChoice({ sprintId: allSprint.id }) === choice,
+      )
     : undefined
   const { from, to } = taskPeriodRange({
     options: {
@@ -160,12 +165,12 @@ export function useTasksViewModel(props: TasksProps) {
 
   const isFreeAndNoSprint = isFree && !sprint
 
-  const choiceValue = isFreeAndNoSprint ? 'd30' : choice
+  const choiceValue = isFreeAndNoSprint ? TaskPeriodId.Last30Days : choice
   const activeFilters = activeFilterCount({ filters: allFilters, choice })
   const filtering = Boolean(
     query ||
     filters.typeId ||
-    filters.estimate !== 'all' ||
+    filters.estimate !== AnyEstimate.All ||
     filters.status !== TaskStatusFilter.All,
   )
   const usedTypes = types.filter((type) =>

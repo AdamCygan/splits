@@ -15,27 +15,33 @@ import {
 } from 'drizzle-orm'
 import type { SQL } from 'drizzle-orm'
 import { z } from 'zod'
-import {
-  PAYMENT_PROBLEM_STATUSES,
-  AdminUserSort,
-} from '#/features/admin/domain/admin'
+import { AdminUserSort } from '#/features/admin/domain/admin'
 import { database } from '#/server/db/client'
 import { subscriptions, timeEntries, users } from '#/server/db/schema'
 import { isoDate } from '#/server/http/json'
 import { isOwner } from '#/features/auth/data/repository.server'
-import { ACTIVE_SUBSCRIPTION, DAY } from './shared.server'
+import { DAY } from './shared.server'
 import type { UserRow } from './shared.server'
 import { PlanCode } from '#/features/auth/data/dto'
-import { TwoFactorFilter, AccountStatusFilter } from '#/features/admin/data/dto'
+import {
+  AccountStatusFilter,
+  EmailFilter,
+  PaymentFilter,
+  TwoFactorFilter,
+} from '#/features/admin/data/dto'
 import { SortDir } from '#/shared/domain/sort'
+import {
+  PAYMENT_PROBLEM_STATUSES,
+  isActiveSubscription,
+} from '#/features/billing/domain/stripe-statuses'
 
 /** Filtry i sortowanie listy kont (te same dla strony listy i eksportu CSV). */
 export const userFilterInput = z.object({
   q: z.string().trim().max(100).optional(),
   plan: z.enum(PlanCode).optional(),
   status: z.enum(AccountStatusFilter).optional(),
-  payment: z.enum(['problem']).optional(),
-  email: z.enum(['unverified']).optional(),
+  payment: z.enum(PaymentFilter).optional(),
+  email: z.enum(EmailFilter).optional(),
   twoFactor: z.enum(TwoFactorFilter).optional(),
   inactiveDays: z.coerce.number().int().min(1).max(3650).optional(),
   sort: z.enum(AdminUserSort).default(AdminUserSort.Created),
@@ -85,7 +91,7 @@ function whereOf(props: WhereOfProps): SQL | undefined {
   const isActive = filter.status === AccountStatusFilter.Active
 
   const activeFilter = isActive ? isNull(users.disabledAt) : undefined
-  const isUnverifiedEmail = filter.email === 'unverified'
+  const isUnverifiedEmail = filter.email === EmailFilter.Unverified
 
   const unverifiedEmailFilter = isUnverifiedEmail
     ? isNull(users.emailVerifiedAt)
@@ -100,7 +106,7 @@ function whereOf(props: WhereOfProps): SQL | undefined {
   const offTwoFactorFilter = isOffTwoFactor
     ? isNull(users.totpEnabledAt)
     : undefined
-  const isProblemPayment = filter.payment === 'problem'
+  const isProblemPayment = filter.payment === PaymentFilter.Problem
 
   const problemPaymentFilter = isProblemPayment
     ? inArray(
@@ -108,7 +114,7 @@ function whereOf(props: WhereOfProps): SQL | undefined {
         database
           .select({ id: subscriptions.userId })
           .from(subscriptions)
-          .where(inArray(subscriptions.status, [...PAYMENT_PROBLEM_STATUSES])),
+          .where(inArray(subscriptions.status, PAYMENT_PROBLEM_STATUSES)),
       )
     : undefined
   const sinceFilter = since
@@ -264,7 +270,7 @@ export async function describe(props: DescribeProps) {
       ? {
           status: subscription.status,
           plan: subscription.plan,
-          active: ACTIVE_SUBSCRIPTION.includes(subscription.status),
+          active: isActiveSubscription({ status: subscription.status }),
           currentPeriodEnd: isoDate({ date: subscription.currentPeriodEnd }),
           cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
         }

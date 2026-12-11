@@ -16,9 +16,9 @@ import type { ApiClient } from './helpers'
 import { Locale } from '../../src/i18n/config'
 import { PlanCode } from '../../src/features/auth/data/dto'
 import { AdminActionKind } from '../../src/features/admin/domain/admin'
-import { AccountStatusFilter } from '../../src/features/admin/data/dto'
 import type { IdBody, IdKindBody, CodeBody } from './bodies'
 import { ErrorReason } from '../../src/shared/domain/error-reason'
+import { SubscriptionStatus } from '../../src/features/billing/domain/stripe-statuses'
 
 interface PendingEmailBody {
   pendingEmail: string | null
@@ -122,7 +122,7 @@ const turnOnTwoFactor = (props: TurnOnTwoFactorProps) => {
 
 interface SubscribeProps {
   userId: string
-  status: string
+  status: SubscriptionStatus
 }
 
 const subscribe = (props: SubscribeProps) => {
@@ -183,6 +183,10 @@ interface FilterCase {
   verifyMatch?: boolean
 }
 
+interface EmailsProps {
+  email: string
+}
+
 describe('admin user list', () => {
   it.each<[string, string, FilterCase]>([
     [
@@ -217,11 +221,11 @@ describe('admin user list', () => {
         prepare: async (match, other) => {
           await subscribe({
             userId: await idOf({ apiClient: match }),
-            status: 'past_due',
+            status: SubscriptionStatus.PastDue,
           })
           await subscribe({
             userId: await idOf({ apiClient: other }),
-            status: AccountStatusFilter.Active,
+            status: SubscriptionStatus.Active,
           })
         },
       },
@@ -246,9 +250,6 @@ describe('admin user list', () => {
     const other = await registered()
 
     await setup.prepare(match.apiClient, other.apiClient)
-    interface EmailsProps {
-      email: string
-    }
 
     const emails = async (props: EmailsProps) => {
       const { email } = props
@@ -529,14 +530,14 @@ describe('admin activity log', () => {
   })
 })
 
+interface PaidProps {
+  days: number
+  amountRefunded: number
+}
+
 describe('admin numbers', () => {
   it('Should count revenue from payments minus refunds, per currency', async () => {
     const boss = await registeredAdmin()
-
-    interface PaidProps {
-      days: number
-      amountRefunded: number
-    }
 
     const paid = (props: PaidProps) => {
       const { days, amountRefunded } = props

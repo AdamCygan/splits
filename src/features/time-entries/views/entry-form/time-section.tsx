@@ -1,7 +1,7 @@
 import { Clock } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
-import { Segmented } from '#/components/ui/segmented'
+import { Segmented, SegmentedSize } from '#/components/ui/segmented'
 import { TimeInput } from '#/components/ui/time-input'
 import { fmt } from '#/i18n/format'
 import { FieldError, chipClass, fieldA11y } from './fields'
@@ -143,7 +143,7 @@ export function TimeSection(props: TimeSectionProps) {
     <div className="sm:col-span-2">
       <Segmented<DraftMode>
         label={messages.form.time}
-        size="sm"
+        size={SegmentedSize.Sm}
         value={draft.mode}
         onChange={viewModel.setMode}
         options={viewModel.timeOptions}

@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, Pencil } from 'lucide-react'
 import { buttonVariants } from '#/components/ui/button'
-import { Badge } from '#/components/ui/controls'
+import { Badge, BadgeTone } from '#/components/ui/controls'
 import { useFormat, useI18n, useMessages } from '#/i18n/context'
 import { fmt, formatDate } from '#/i18n/format'
 import { dayViewMessages } from '#/i18n/messages/day-view'
@@ -112,7 +112,7 @@ export function DayPage(props: DayPageProps) {
                   },
                 })}
               {viewModel.dayOff && (
-                <Badge tone="muted">
+                <Badge tone={BadgeTone.Muted}>
                   {messages.dayOff[viewModel.dayOff.kind]}
                 </Badge>
               )}

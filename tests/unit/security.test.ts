@@ -83,11 +83,11 @@ describe('Content-Security-Policy', () => {
   })
 })
 
-describe('client IP', () => {
-  interface RequestProps {
-    headers: Record<string, string>
-  }
+interface RequestProps {
+  headers: Record<string, string>
+}
 
+describe('client IP', () => {
   const request = (props: RequestProps) => {
     const { headers } = props
 

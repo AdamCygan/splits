@@ -3,10 +3,11 @@ import { PlanSettings } from '#/features/billing/views/plan-settings'
 import { getLocale } from '#/i18n/locale'
 import { settingsMessages } from '#/i18n/messages/settings'
 import { site } from '#/config/site'
+import { CheckoutResult } from '#/features/billing/domain/plans'
 
 /** Powrót ze Stripe Checkout: ?checkout=success&session_id=cs_… */
 interface PlanSearch {
-  checkout?: 'success'
+  checkout?: CheckoutResult.Success
   session_id?: string
 }
 
@@ -20,7 +21,7 @@ export const Route = createFileRoute('/app/settings/plan')({
       /^cs_\w+$/.test(rawSessionId)
 
     const validSearch: PlanSearch = isCheckoutReturn
-      ? { checkout: 'success', session_id: rawSessionId }
+      ? { checkout: CheckoutResult.Success, session_id: rawSessionId }
       : {}
 
     return validSearch

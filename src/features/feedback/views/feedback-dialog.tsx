@@ -3,7 +3,7 @@ import type { ClipboardEvent, FormEvent } from 'react'
 import { Bug, HelpCircle, ImagePlus, Lightbulb, X } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { Field, Switch, Textarea } from '#/components/ui/controls'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogSize } from '#/components/ui/dialog'
 import { useCurrentUser } from '#/features/auth/data/session'
 import { useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
@@ -68,7 +68,7 @@ function FeedbackDialog(props: FeedbackDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        size="md"
+        size={DialogSize.Md}
         title={messages.title}
         description={dialogContentDescription}
         closeLabel={app.actions.close}

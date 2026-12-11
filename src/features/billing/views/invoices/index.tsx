@@ -1,5 +1,5 @@
 import { Download, ExternalLink } from 'lucide-react'
-import { Badge } from '#/components/ui/controls'
+import { Badge, BadgeTone } from '#/components/ui/controls'
 import { RecordCard, RecordList } from '#/components/ui/record-cards'
 import { cn } from '#/lib/utils'
 import type { Invoice } from '#/features/billing/data/dto'
@@ -8,6 +8,7 @@ import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { billingMessages } from '#/i18n/messages/billing'
 import { useInvoicesViewModel } from '../../controllers/use-invoices'
+import { InvoiceStatus } from '#/features/billing/domain/stripe-statuses'
 
 export interface InvoicesCardProps {
   isDemo: boolean
@@ -109,9 +110,9 @@ function InvoiceRow(props: InvoiceRowProps) {
   const format = useFormat()
   const number = invoice.number ?? messages.noNumber
 
-  const isPaid = invoice.status === 'paid'
+  const isPaid = invoice.status === InvoiceStatus.Paid
 
-  const badgeTone = isPaid ? 'success' : 'muted'
+  const badgeTone = isPaid ? BadgeTone.Success : BadgeTone.Muted
 
   return (
     <tr className="border-b border-line last:border-0">
@@ -141,9 +142,9 @@ function InvoiceCard(props: InvoiceRowProps) {
   const messages = useMessages({ dictionary: billingMessages }).plan.invoices
   const format = useFormat()
   const number = invoice.number ?? messages.noNumber
-  const isPaid = invoice.status === 'paid'
+  const isPaid = invoice.status === InvoiceStatus.Paid
 
-  const badgeTone = isPaid ? 'success' : 'muted'
+  const badgeTone = isPaid ? BadgeTone.Success : BadgeTone.Muted
 
   return (
     <RecordCard>

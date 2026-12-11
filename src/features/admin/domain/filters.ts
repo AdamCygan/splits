@@ -11,7 +11,12 @@ import type {
   AdminUserFilter,
 } from '#/features/admin/data/dto'
 import { PlanCode } from '#/features/auth/data/dto'
-import { TwoFactorFilter, AccountStatusFilter } from '#/features/admin/data/dto'
+import {
+  AccountStatusFilter,
+  EmailFilter,
+  PaymentFilter,
+  TwoFactorFilter,
+} from '#/features/admin/data/dto'
 import { SortDir } from '#/shared/domain/sort'
 
 export const PLANS: ReadonlyArray<PlanCode> = [
@@ -93,8 +98,8 @@ export function parseUserSearch(props: ParseUserSearchProps): AdminUserFilter {
       ],
       value: search.status,
     }),
-    payment: oneOf({ values: ['problem'], value: search.payment }),
-    email: oneOf({ values: ['unverified'], value: search.email }),
+    payment: oneOf({ values: [PaymentFilter.Problem], value: search.payment }),
+    email: oneOf({ values: [EmailFilter.Unverified], value: search.email }),
     twoFactor: oneOf({
       values: [TwoFactorFilter.On, TwoFactorFilter.Off],
       value: search.twoFactor,

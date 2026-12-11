@@ -45,7 +45,7 @@ describe('resolveApply', () => {
         kind: ApplyKind.Tags,
         workspaceCount: 1,
       }),
-    ).toBe('this')
+    ).toBe(ApplyPreference.This)
   })
 
   it('Should follow the saved choice and return null when it has to ask', () => {
@@ -55,14 +55,14 @@ describe('resolveApply', () => {
         kind: ApplyKind.Tags,
         workspaceCount: 2,
       }),
-    ).toBe('all')
+    ).toBe(ApplyPreference.All)
     expect(
       resolveApply({
         prefs: { [ApplyKind.Tags]: ApplyPreference.This },
         kind: ApplyKind.Tags,
         workspaceCount: 3,
       }),
-    ).toBe('this')
+    ).toBe(ApplyPreference.This)
     expect(
       resolveApply({ prefs: {}, kind: ApplyKind.Tags, workspaceCount: 2 }),
     ).toBeNull()

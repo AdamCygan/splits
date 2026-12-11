@@ -6,7 +6,7 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import { Badge, ColorDot } from '#/components/ui/controls'
+import { Badge, ColorDot, BadgeTone } from '#/components/ui/controls'
 import { useFormat, useI18n, useMessages } from '#/i18n/context'
 import { fmt, formatDate } from '#/i18n/format'
 import { entriesMessages } from '#/i18n/messages/entries'
@@ -32,7 +32,7 @@ export function TaskHeader(props: TaskHeaderProps) {
   }
 
   const finishedAtView = finishedAt ? (
-    <Badge tone="success">
+    <Badge tone={BadgeTone.Success}>
       {fmt({
         template: tu.finishedOn,
         variables: {
@@ -48,7 +48,7 @@ export function TaskHeader(props: TaskHeaderProps) {
       })}
     </Badge>
   ) : (
-    <Badge tone="muted">{tu.statusOpen}</Badge>
+    <Badge tone={BadgeTone.Muted}>{tu.statusOpen}</Badge>
   )
   const finishIcon = finishedAt ? (
     <RotateCcw aria-hidden />

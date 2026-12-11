@@ -343,7 +343,7 @@ interface CounterpartProps {
 async function counterpart(props: CounterpartProps): Promise<RowId | null> {
   const { transaction, kind, target, before } = props
 
-  const isSprints = kind === 'sprints'
+  const isSprints = kind === MirrorKind.Sprints
   if (isSprints) {
     const rows = await transaction
       .select()
@@ -362,8 +362,8 @@ async function counterpart(props: CounterpartProps): Promise<RowId | null> {
     )
   }
 
-  const isWorkTypes = kind === 'workTypes'
-  const isStatuses = kind === 'statuses'
+  const isWorkTypes = kind === MirrorKind.WorkTypes
+  const isStatuses = kind === MirrorKind.Statuses
 
   const table = isWorkTypes
     ? schema.taskTypes

@@ -9,7 +9,13 @@ import { goalDrafts, goalsFromDrafts } from '../domain/time-goals'
 import { TimeGoalsField } from './sprint-time-goals'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '#/components/ui/button'
-import { Badge, Field, Switch, Textarea } from '#/components/ui/controls'
+import {
+  Badge,
+  Field,
+  Switch,
+  Textarea,
+  BadgeTone,
+} from '#/components/ui/controls'
 import { ConfirmDialog, Dialog, DialogContent } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { Segmented } from '#/components/ui/segmented'
@@ -38,6 +44,7 @@ import { isValidDate, todayIn } from '#/shared/domain/dates'
 import { CalendarPlus, Pencil, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { EditTarget } from '#/shared/domain/edit-target'
 
 export function SprintSettings() {
   const messages = useMessages({ dictionary: settingsMessages })
@@ -58,6 +65,10 @@ export function SprintSettings() {
 
 interface ScheduleCardProps {
   cadence: SprintCadence | null
+}
+
+interface ShowProps {
+  error: string | null
 }
 
 function ScheduleCard(props: ScheduleCardProps) {
@@ -124,10 +135,6 @@ function ScheduleCard(props: ScheduleCardProps) {
         today: todayIn({ timeZone: settings?.timezone }),
       })
     : []
-
-  interface ShowProps {
-    error: string | null
-  }
 
   const show = (props: ShowProps) => {
     const { error } = props
@@ -329,16 +336,16 @@ function ScheduleCard(props: ScheduleCardProps) {
 
 // ---------------------------------------------------------------- lista sprintów
 
+interface TypeNameProps {
+  id: string
+}
+
 function SprintList() {
   const messages = useMessages({ dictionary: settingsMessages }).sprints
   const app = useMessages({ dictionary: appMessages })
   const { locale } = useI18n()
   const format = useFormat()
   const taskTypes = useQuery(taskTypesQuery).data ?? []
-
-  interface TypeNameProps {
-    id: string
-  }
 
   const typeName = (props: TypeNameProps) => {
     const { id } = props
@@ -348,13 +355,13 @@ function SprintList() {
 
   const settings = useQuery(settingsQuery).data
   const [showPast, setShowPast] = useState(false)
-  const [editing, setEditing] = useState<Sprint | 'new' | null>(null)
+  const [editing, setEditing] = useState<Sprint | EditTarget.New | null>(null)
   const [deleting, setDeleting] = useState<Sprint | null>(null)
   const today = todayIn({ timeZone: settings?.timezone })
 
   const remove = useRemoveSprint({ onRemoved: () => setDeleting(null) })
 
-  const isNewEditing = editing === 'new'
+  const isNewEditing = editing === EditTarget.New
 
   const sprintDialogSprint = isNewEditing ? null : editing
 
@@ -363,7 +370,7 @@ function SprintList() {
       title={messages.listTitle}
       lead={messages.listLead}
       actions={
-        <Button onClick={() => setEditing('new')}>
+        <Button onClick={() => setEditing(EditTarget.New)}>
           <CalendarPlus aria-hidden className="size-4" />
           {messages.add}
         </Button>
@@ -403,10 +410,10 @@ function SprintList() {
                   const isUpcoming = phase === SprintPhase.Upcoming
 
                   const badgeTone = isCurrent
-                    ? 'success'
+                    ? BadgeTone.Success
                     : isUpcoming
-                      ? 'info'
-                      : 'muted'
+                      ? BadgeTone.Info
+                      : BadgeTone.Muted
                   const manualLabel = sprint.fromCadence
                     ? messages.fromSchedule
                     : messages.manual
@@ -549,6 +556,10 @@ interface SprintDialogProps {
   onClose: () => void
 }
 
+interface ShowParams {
+  error: string | null
+}
+
 function SprintDialog(props: SprintDialogProps) {
   const { sprint, onClose } = props
 
@@ -613,10 +624,6 @@ function SprintDialog(props: SprintDialogProps) {
     draft.endsOn < draft.startsOn ||
     errors.capacity !== null ||
     timeGoals === null
-
-  interface ShowParams {
-    error: string | null
-  }
 
   const show = (props: ShowParams) => {
     const { error } = props

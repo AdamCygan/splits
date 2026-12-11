@@ -10,7 +10,6 @@ import { payments, users } from '#/server/db/schema'
 import { client, lastDeleteCode, registered } from './helpers'
 import { PlanCode } from '../../src/features/auth/data/dto'
 import { BillingInterval } from '../../src/features/billing/domain/plans'
-import { AccountStatusFilter } from '../../src/features/admin/data/dto'
 import type {
   IdBody,
   IdEmailBody,
@@ -21,6 +20,10 @@ import type {
 } from './bodies'
 import type { RedirectUrl } from '../../src/features/billing/data/dto'
 import { ErrorReason } from '../../src/shared/domain/error-reason'
+import {
+  InvoiceStatus,
+  SubscriptionStatus,
+} from '../../src/features/billing/domain/stripe-statuses'
 
 interface CustomerState {
   id: string
@@ -75,7 +78,7 @@ interface SubscriptionItems {
 interface Sub {
   id: string
   customer: string
-  status: string
+  status: SubscriptionStatus
   metadata: Record<string, string>
   cancel_at_period_end: boolean
   cancel_at: number | null
@@ -127,7 +130,7 @@ const stripeInvoice = (props: StripeInvoiceProps) => {
     created,
     total: 4900,
     currency: 'usd',
-    status: 'paid',
+    status: InvoiceStatus.Paid,
     invoice_pdf,
     hosted_invoice_url,
   }
@@ -234,10 +237,10 @@ const fake = {
       state.canceled.push(id)
       const subscription = state.subscriptions.get(id)
       if (!subscription) {
-        return { id, status: 'canceled' }
+        return { id, status: SubscriptionStatus.Canceled }
       }
 
-      const ended = { ...subscription, status: 'canceled' }
+      const ended = { ...subscription, status: SubscriptionStatus.Canceled }
 
       state.subscriptions.set(id, ended)
 
@@ -312,7 +315,7 @@ function makeSub(props: MakeSubProps): Sub {
   return {
     id: idValue,
     customer,
-    status: AccountStatusFilter.Active,
+    status: SubscriptionStatus.Active,
     metadata: { userId, plan: PlanCode.Pro },
     cancel_at_period_end: false,
     cancel_at: null,
@@ -330,8 +333,8 @@ function makeSub(props: MakeSubProps): Sub {
 }
 
 interface BillingSubscriptionBody {
-  status: string
-  interval: 'month' | 'year' | null
+  status: SubscriptionStatus
+  interval: BillingInterval | null
   active: boolean
   currentPeriodEnd: string | null
   cancelAtPeriodEnd: boolean
@@ -405,6 +408,19 @@ async function buyPro(props: BuyProProps = {}) {
 beforeEach(() => {
   state.checkoutParams.length = 0
 })
+
+interface ChargeProps {
+  refunded: boolean
+}
+
+interface ChargeParams {
+  type: string
+  refunded: number
+}
+
+interface EntryProps {
+  workDate: string
+}
 
 describe('billing (Stripe, Pro monthly or yearly)', () => {
   it('Should open a yearly Pro checkout for a free account', async () => {
@@ -513,11 +529,13 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
   it('Should turn Pro on from a signed webhook and process each event once', async () => {
     const { apiClient, sub: subscription } = await buyPro()
 
-    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe('pro')
+    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe(
+      PlanCode.Pro,
+    )
     const status = await apiClient.get<Billing>('/billing')
 
     expect(status.body.subscription).toMatchObject({
-      status: AccountStatusFilter.Active,
+      status: SubscriptionStatus.Active,
       interval: BillingInterval.Year,
       active: true,
       cancelAtPeriodEnd: false,
@@ -564,7 +582,9 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
   ])('Should turn Pro on for %s', async (_unused, price, interval) => {
     const { apiClient } = await buyPro({ price })
 
-    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe('pro')
+    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe(
+      PlanCode.Pro,
+    )
     expect(
       (await apiClient.get<Billing>('/billing')).body.subscription?.interval,
     ).toBe(interval)
@@ -591,7 +611,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
 
     state.subscriptions.set(subscription.id, {
       ...subscription,
-      status: 'canceled',
+      status: SubscriptionStatus.Canceled,
     })
     await webhook({
       event: {
@@ -600,7 +620,9 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
         data: { object: { id: subscription.id, object: 'subscription' } },
       },
     })
-    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe('free')
+    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe(
+      PlanCode.Free,
+    )
     expect(
       (await apiClient.get<Billing>('/billing')).body.subscription?.active,
     ).toBe(false)
@@ -611,7 +633,7 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
 
     state.subscriptions.set(subscription.id, {
       ...subscription,
-      status: 'past_due',
+      status: SubscriptionStatus.PastDue,
     })
     await webhook({
       event: {
@@ -620,10 +642,12 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
         data: { object: { id: subscription.id, object: 'subscription' } },
       },
     })
-    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe('pro')
+    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe(
+      PlanCode.Pro,
+    )
     expect(
       (await apiClient.get<Billing>('/billing')).body.subscription?.status,
-    ).toBe('past_due')
+    ).toBe(SubscriptionStatus.PastDue)
   })
 
   it('Should sync right after returning from checkout, only for the owner', async () => {
@@ -673,10 +697,6 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
   it('Should end Pro and the subscription after a full refund, not a partial one', async () => {
     const { apiClient, sub: subscription, customer } = await buyPro()
 
-    interface ChargeProps {
-      refunded: boolean
-    }
-
     const charge = (props: ChargeProps) => {
       const { refunded } = props
 
@@ -704,17 +724,21 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
       200,
     )
     expect(state.canceled).not.toContain(subscription.id)
-    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe('pro')
+    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe(
+      PlanCode.Pro,
+    )
 
     expect((await webhook({ event: charge({ refunded: true }) })).status).toBe(
       200,
     )
     expect(state.canceled).toContain(subscription.id)
-    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe('free')
+    expect((await apiClient.get<PlanBody>('/account')).body.plan).toBe(
+      PlanCode.Free,
+    )
     expect(
       (await apiClient.get<Billing>('/billing')).body.subscription,
     ).toMatchObject({
-      status: 'canceled',
+      status: SubscriptionStatus.Canceled,
       active: false,
     })
   })
@@ -723,11 +747,6 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
     const { apiClient, customer } = await buyPro()
     const me = await apiClient.get<IdBody>('/account')
     const chargeId = `ch_revenue_${++count}`
-
-    interface ChargeParams {
-      type: string
-      refunded: number
-    }
 
     const charge = (props: ChargeParams) => {
       const { type, refunded } = props
@@ -781,10 +800,6 @@ describe('billing (Stripe, Pro monthly or yearly)', () => {
     const old = new Date(Date.now() - 60 * 86_400_000)
       .toISOString()
       .slice(0, 10)
-
-    interface EntryProps {
-      workDate: string
-    }
 
     const entry = (props: EntryProps) => {
       const { workDate } = props
@@ -840,7 +855,7 @@ describe('planForPrice', () => {
           metadata: { plan: PlanCode.Pro },
         },
       }),
-    ).toBe('pro')
+    ).toBe(PlanCode.Pro)
     expect(
       planForPrice({ price: { id: 'price_other', lookup_key: null } }),
     ).toBeNull()
@@ -858,7 +873,7 @@ describe('planForPrice', () => {
         date: '2026-11-20T00:00:00.000Z',
         total: 4900,
         currency: 'usd',
-        status: 'paid',
+        status: InvoiceStatus.Paid,
         pdfUrl: `https://pay.stripe.com/invoice/${customer}/pdf`,
         url: `https://invoice.stripe.com/i/${customer}`,
       },

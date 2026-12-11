@@ -24,6 +24,10 @@ const SLOTS = Array.from({ length: 96 }, (_unused, index) => {
   return `${hash}:${match}`
 })
 
+export interface CommitProps {
+  text: string
+}
+
 /**
  * Pole godziny w formacie aplikacji (24h albo 12h wg preferencji), zamiast systemowego
  * <input type="time">, który wygląda różnie w każdej przeglądarce. Wartość zawsze "HH:MM".
@@ -44,10 +48,6 @@ export function TimeInput(props: TimeInputProps) {
 
   const shown = draft ?? displayTime({ value, twelve })
   const parsed = parseTime({ raw: value })
-
-  interface CommitProps {
-    text: string
-  }
 
   const commit = (props: CommitProps) => {
     const { text } = props

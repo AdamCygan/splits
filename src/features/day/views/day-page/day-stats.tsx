@@ -9,6 +9,10 @@ export interface DayStatsProps {
   viewModel: DayViewModel
 }
 
+export interface JoinedProps {
+  parts: Array<string | null>
+}
+
 /** Sumy dnia: praca (wobec celu), skupienie, spotkania i przerwy. */
 export function DayStats(props: DayStatsProps) {
   const { viewModel } = props
@@ -16,10 +20,6 @@ export function DayStats(props: DayStatsProps) {
   const messages = useMessages({ dictionary: dayViewMessages }).stats
   const format = useFormat()
   const { summary, target } = viewModel
-
-  interface JoinedProps {
-    parts: Array<string | null>
-  }
 
   const joined = (props: JoinedProps) => {
     const { parts } = props

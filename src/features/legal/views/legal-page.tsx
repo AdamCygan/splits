@@ -70,12 +70,12 @@ interface BlockProps {
   date: string
 }
 
+interface FillProps {
+  template: string
+}
+
 function Block(props: BlockProps) {
   const { block, date } = props
-
-  interface FillProps {
-    template: string
-  }
 
   const fill = (props: FillProps) => {
     const { template } = props

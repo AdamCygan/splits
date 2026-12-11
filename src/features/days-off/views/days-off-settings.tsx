@@ -23,6 +23,14 @@ interface DayOffDialogState {
   replacing?: DayOffRange
 }
 
+export interface DatesProps {
+  dayOffRange: DayOffRange
+}
+
+export interface ListProps {
+  items: Array<DayOffRange>
+}
+
 /** Ustawienia → Dni wolne: urlopy, L4 i święta z poprzedniego, bieżącego i następnego roku. */
 export function DaysOffSettings() {
   const messages = useMessages({ dictionary: daysOffMessages })
@@ -63,10 +71,6 @@ export function DaysOffSettings() {
     onRemoved: () => setRemoving(null),
   })
 
-  interface DatesProps {
-    dayOffRange: DayOffRange
-  }
-
   const dates = (props: DatesProps) => {
     const { dayOffRange } = props
 
@@ -86,10 +90,6 @@ export function DaysOffSettings() {
       : formatDateRange({ locale, from: dayOffRange.from, to: dayOffRange.to })
 
     return datesText
-  }
-
-  interface ListProps {
-    items: Array<DayOffRange>
   }
 
   const list = (props: ListProps) => {

@@ -17,6 +17,11 @@ export interface TimeGoalsFieldProps {
   showErrors: boolean
 }
 
+export interface UpdateProps {
+  key: string
+  patch: Partial<GoalDraft>
+}
+
 /**
  * Cele czasowe sprintu: ile czasu chcesz poświęcić na dany rodzaj pracy
  * (np. Code Review 6h, spotkania najwyżej 8h). Każdy rodzaj pracy raz.
@@ -32,11 +37,6 @@ export function TimeGoalsField(props: TimeGoalsFieldProps) {
   const free = types.filter(
     (type) => !rows.some((goalDraft) => goalDraft.taskTypeId === type.id),
   )
-
-  interface UpdateProps {
-    key: string
-    patch: Partial<GoalDraft>
-  }
 
   const update = (props: UpdateProps) => {
     const { key, patch } = props

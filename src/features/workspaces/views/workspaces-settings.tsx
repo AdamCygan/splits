@@ -8,7 +8,13 @@ import {
   Trash2,
 } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import { Badge, Field, Select, Switch } from '#/components/ui/controls'
+import {
+  Badge,
+  Field,
+  Select,
+  Switch,
+  BadgeTone,
+} from '#/components/ui/controls'
 import { ConfirmDialog } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { Kbd } from '#/components/ui/kbd'
@@ -91,7 +97,9 @@ function WorkspaceList() {
                 <h3 className="truncate font-semibold">
                   {workspace.name}{' '}
                   {isCurrent && (
-                    <Badge tone="info">{messages.settings.current}</Badge>
+                    <Badge tone={BadgeTone.Info}>
+                      {messages.settings.current}
+                    </Badge>
                   )}
                 </h3>
                 {hasShortcutAndHasManyItems && (

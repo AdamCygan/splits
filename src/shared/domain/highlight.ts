@@ -66,6 +66,11 @@ interface QuotePositionProps {
   position: number
 }
 
+export interface PushProps {
+  text: string
+  kind: CodeKind
+}
+
 /** Tokeny jednej linii kodu (komentarze blokowe nie przechodzą między liniami). */
 
 export function highlightCodeLine(props: HighlightCodeLineProps): Array<Part> {
@@ -84,11 +89,6 @@ export function highlightCodeLine(props: HighlightCodeLineProps): Array<Part> {
     }
 
     plain = ''
-  }
-
-  interface PushProps {
-    text: string
-    kind: CodeKind
   }
 
   const push = (props: PushProps) => {
@@ -222,17 +222,17 @@ interface InlineProps {
   base?: InlineKind
 }
 
+interface AddProps {
+  fragment: string
+  kind?: InlineKind
+}
+
 /** Fragmenty jednej linii tekstu: kod, pogrubienie, kursywa, linki; znaczniki zostają. */
 function inline(props: InlineProps): Array<Part> {
   const { text, base } = props
 
   const parts: Array<Part> = []
   let last = 0
-
-  interface AddProps {
-    fragment: string
-    kind?: InlineKind
-  }
 
   const add = (props: AddProps) => {
     const { fragment, kind } = props

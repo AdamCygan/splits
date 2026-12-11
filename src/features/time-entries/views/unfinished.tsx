@@ -4,7 +4,7 @@ import { unfinishedQuery } from '../data/queries'
 import { TaskProgress } from './task-progress'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '#/components/ui/button'
-import { Badge } from '#/components/ui/controls'
+import { Badge, BadgeTone } from '#/components/ui/controls'
 import { projectsQuery } from '#/features/projects/data/queries'
 import { taskTypesQuery } from '#/features/task-types/data/queries'
 import { TaskLink } from '#/features/tasks/views/task-link'
@@ -126,7 +126,9 @@ function UnfinishedRow(props: UnfinishedRowProps) {
               })}
             </span>
             {project && (
-              <Badge tone="muted">{project.key ?? project.name}</Badge>
+              <Badge tone={BadgeTone.Muted}>
+                {project.key ?? project.name}
+              </Badge>
             )}
           </p>
           <TaskProgress entry={entry} />

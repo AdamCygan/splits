@@ -1,7 +1,7 @@
 import { Copy, NotebookPen, Pencil, TimerReset, Trash2 } from 'lucide-react'
 import { ActionMenu } from '#/components/ui/action-menu'
 import { Button } from '#/components/ui/button'
-import { Badge } from '#/components/ui/controls'
+import { Badge, BadgeTone } from '#/components/ui/controls'
 import type { TimeEntry } from '#/features/time-entries/data/dto'
 import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
@@ -15,6 +15,7 @@ import type {
   DayTask,
   EntryListViewModel,
 } from '../../controllers/use-entry-list'
+import { EntryDialogKind } from '#/features/time-entries/controllers/use-entry-list'
 
 interface RunningClockProps {
   entry: TimeEntry
@@ -108,7 +109,7 @@ export function SessionRow(props: SessionRowProps) {
           {runningView}
         </span>
         {hasOvertimeMinutes && (
-          <Badge tone="warning">
+          <Badge tone={BadgeTone.Warning}>
             {fmt({
               template: messages.form.overtime.badge,
               variables: {
@@ -118,7 +119,7 @@ export function SessionRow(props: SessionRowProps) {
           </Badge>
         )}
         {hasExtensionMinutes && (
-          <Badge tone="muted">
+          <Badge tone={BadgeTone.Muted}>
             {fmt({
               template: messages.extension.badge,
               variables: {
@@ -135,7 +136,11 @@ export function SessionRow(props: SessionRowProps) {
             title={app.actions.edit}
             aria-label={`${app.actions.edit}: ${label}`}
             onClick={() =>
-              viewModel.open({ kind: 'edit', entry, notes: false })
+              viewModel.open({
+                kind: EntryDialogKind.Edit,
+                entry,
+                notes: false,
+              })
             }
           >
             <Pencil aria-hidden className="size-4" />
@@ -149,24 +154,31 @@ export function SessionRow(props: SessionRowProps) {
                   label: messages.list.addNotes,
                   icon: NotebookPen,
                   onSelect: () =>
-                    viewModel.open({ kind: 'edit', entry, notes: true }),
+                    viewModel.open({
+                      kind: EntryDialogKind.Edit,
+                      entry,
+                      notes: true,
+                    }),
                 },
               task.isMeeting &&
                 !entry.running && {
                   label: messages.extension.button,
                   icon: TimerReset,
-                  onSelect: () => viewModel.open({ kind: 'extend', entry }),
+                  onSelect: () =>
+                    viewModel.open({ kind: EntryDialogKind.Extend, entry }),
                 },
               !entry.running && {
                 label: messages.list.duplicate,
                 icon: Copy,
-                onSelect: () => viewModel.open({ kind: 'duplicate', entry }),
+                onSelect: () =>
+                  viewModel.open({ kind: EntryDialogKind.Duplicate, entry }),
               },
               {
                 label: messages.list.deleteSession,
                 icon: Trash2,
                 destructive: true,
-                onSelect: () => viewModel.open({ kind: 'delete', entry }),
+                onSelect: () =>
+                  viewModel.open({ kind: EntryDialogKind.Delete, entry }),
               },
             ]}
           />

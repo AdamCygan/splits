@@ -10,8 +10,6 @@ export type UserRow = typeof users.$inferSelect
 
 export const PAGE_SIZE = 25
 
-export const ACTIVE_SUBSCRIPTION = ['active', 'trialing', 'past_due']
-
 export const DAY = 86_400_000
 
 export interface LogProps {

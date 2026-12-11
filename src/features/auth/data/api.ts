@@ -1,4 +1,4 @@
-import { sessionSchema, loginResultSchema } from './dto'
+import { EmailConfirmationKind, sessionSchema, loginResultSchema } from './dto'
 import type { AuthSession, LoginInput, LoginResult, RegisterInput } from './dto'
 import { apiRequest, emptyResponse, HttpMethod } from '#/lib/api-client'
 import { z } from '#/lib/zod'
@@ -63,7 +63,7 @@ export const authApi: AuthApi = {
   confirmEmail: (token) =>
     auth({
       path: '/email/confirm',
-      schema: z.object({ kind: z.enum(['verified', 'changed']) }),
+      schema: z.object({ kind: z.enum(EmailConfirmationKind) }),
       body: { token },
     }),
   restore: () => auth({ path: '/refresh', schema: sessionSchema }),

@@ -141,7 +141,7 @@ describe('entry form model', () => {
       copyDraft({
         source: entry({ patch: { startTime: null, endTime: null } }),
       }).mode,
-    ).toBe('duration')
+    ).toBe(TimeInputMode.Duration)
   })
 
   it('Should turn a draft into API input and a timer start', () => {
@@ -218,7 +218,7 @@ describe('entry form model', () => {
 
     expect(onReview.title).toBe('Code review')
     // Domyślny tytuł nie blokuje trybu czasu nowego typu.
-    expect(onReview.mode).toBe('range')
+    expect(onReview.mode).toBe(TimeInputMode.Range)
     // Tytuł domyślny poprzedniego typu zmienia się na domyślny nowego, a pusty zostaje pusty.
     expect(
       withType({

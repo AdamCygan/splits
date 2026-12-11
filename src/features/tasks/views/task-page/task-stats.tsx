@@ -8,6 +8,10 @@ export interface TaskStatsProps {
   viewModel: TaskViewModel
 }
 
+export interface DateShortProps {
+  isoDate: string
+}
+
 /** Czas (wobec estymaty albo na SP), sesje, dni i przerwania w pracy nad zadaniem. */
 export function TaskStats(props: TaskStatsProps) {
   const { viewModel } = props
@@ -18,10 +22,6 @@ export function TaskStats(props: TaskStatsProps) {
   const { insights, estimate, sp: storyPoints } = viewModel
   if (!insights) {
     return null
-  }
-
-  interface DateShortProps {
-    isoDate: string
   }
 
   const dateShort = (props: DateShortProps) => {

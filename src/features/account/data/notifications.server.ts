@@ -26,6 +26,7 @@ import { ApiError } from '#/server/http/errors'
 import { ErrorCode } from '#/shared/domain/error-code'
 import type { IdentityInput } from '#/features/account/data/dto'
 import { ErrorReason } from '#/shared/domain/error-reason'
+import { ExternalLoginProvider } from '#/features/auth/domain/external-login'
 
 type UserRow = typeof users.$inferSelect
 
@@ -366,7 +367,7 @@ export async function securityStatus(props: SecurityStatusProps) {
       .where(
         and(
           eq(externalLogins.userId, user.id),
-          eq(externalLogins.provider, 'google'),
+          eq(externalLogins.provider, ExternalLoginProvider.Google),
         ),
       ),
   ])

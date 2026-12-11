@@ -3,16 +3,16 @@ import { PlanCode } from '#/features/auth/data/dto'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Check, ExternalLink } from 'lucide-react'
 import { Button, buttonVariants } from '#/components/ui/button'
-import { Badge } from '#/components/ui/controls'
+import { Badge, BadgeTone } from '#/components/ui/controls'
 import { InvoicesCard } from '#/features/billing/views/invoices'
 import {
   FREE_LIMITS,
   PRO_PRICES,
   formatPrice,
-  planById,
+  PLAN_NAMES,
   BillingInterval,
 } from '#/features/billing/domain/plans'
-import { ProgressBar } from '#/components/ui/progress-bar'
+import { ProgressBar, ProgressTone } from '#/components/ui/progress-bar'
 import { useFreeUsage } from '../controllers/use-free-usage'
 import { billingQuery } from '#/features/billing/data/queries'
 import { useI18n, useMessages } from '#/i18n/context'
@@ -30,6 +30,7 @@ import {
   SettingsCard,
 } from '#/features/settings/views/ui'
 import { isAdmin } from '#/shared/domain/roles'
+import { SubscriptionStatus } from '#/features/billing/domain/stripe-statuses'
 
 export interface PlanSettingsProps {
   checkoutSession: string | null
@@ -51,15 +52,10 @@ export function PlanSettings(props: PlanSettingsProps) {
         {(user) => {
           const isAdminUser = isAdmin({ roles: user.roles })
 
-          const planDetailsPlanId = isAdminUser ? PlanCode.Lifetime : user.plan
-
           return (
             <>
               {user.isDemo && <DemoNotice />}
-              <PlanDetails
-                planId={planDetailsPlanId}
-                admin={isAdmin({ roles: user.roles })}
-              />
+              <PlanDetails planId={user.plan} admin={isAdminUser} />
               <InvoicesCard isDemo={user.isDemo} />
             </>
           )
@@ -109,8 +105,14 @@ function CheckoutReturn(props: CheckoutReturnProps) {
 }
 
 interface PlanDetailsProps {
+  /** Plan zapisany na koncie (administrator może mieć w bazie Free). */
   planId: PlanCode
+  /** Konto administratora: wszystkie funkcje Pro bez płatności, jak Lifetime. */
   admin?: boolean
+}
+
+interface DayProps {
+  isoDate: string
 }
 
 function PlanDetails(props: PlanDetailsProps) {
@@ -122,22 +124,14 @@ function PlanDetails(props: PlanDetailsProps) {
   const { tag, locale } = useI18n()
   const billing = useQuery(billingQuery).data
   const portal = useBillingPortal()
-  const isFree = planId === PlanCode.Free
-  const isLifetimePlanId = planId === PlanCode.Lifetime
+  const isFree = !admin && planId === PlanCode.Free
+  const hasProForGood = admin || planId === PlanCode.Lifetime
 
-  const name = admin
-    ? 'Admin'
-    : isLifetimePlanId
-      ? 'Lifetime'
-      : planById({ id: planId }).name
-  const featureListKey = isFree ? 'free' : 'pro'
+  const planName = admin ? copy.adminPlan : PLAN_NAMES[planId]
+  const featureListPlan = isFree ? PlanCode.Free : PlanCode.Pro
 
-  const featureList = pricing.features[featureListKey]
+  const featureList = pricing.features[featureListPlan]
   const subscription = billing?.subscription
-
-  interface DayProps {
-    isoDate: string
-  }
 
   const day = (props: DayProps) => {
     const { isoDate } = props
@@ -153,13 +147,12 @@ function PlanDetails(props: PlanDetailsProps) {
     })
   }
 
-  const badgeTone = isFree ? 'muted' : 'success'
+  const badgeTone = isFree ? BadgeTone.Muted : BadgeTone.Success
   const interval = subscription?.interval
   const isMonth = interval === BillingInterval.Month
 
   const billedLabel = isMonth ? copy.billedMonthly : copy.billedYearly
-  const status = subscription?.status
-  const isPastDue = status === 'past_due'
+  const isPastDue = subscription?.status === SubscriptionStatus.PastDue
 
   const cancelsAtPeriodEnd = subscription?.cancelAtPeriodEnd
   const periodEndTemplate = cancelsAtPeriodEnd ? copy.endsOn : copy.renewsOn
@@ -174,27 +167,26 @@ function PlanDetails(props: PlanDetailsProps) {
           },
         })
       : null
-  const lifetimeNoteLabel = admin ? copy.adminNote : copy.lifetimeNote
+  const proForGoodNote = admin ? copy.adminNote : copy.lifetimeNote
   const manageLabel = portal.opening ? copy.opening : copy.manage
 
-  const hasSubscriptionAndIsProPlanId = subscription && planId === PlanCode.Pro
-  const hasIntervalAndIsNotPastDue =
-    subscription?.interval && subscription.status !== 'past_due'
+  const showsRenewal = subscription && planId === PlanCode.Pro
+  const showsBillingInterval = subscription?.interval && !isPastDue
 
   return (
     <>
       <SettingsCard
         title={messages.current}
-        actions={<Badge tone={badgeTone}>{name}</Badge>}
+        actions={<Badge tone={badgeTone}>{planName}</Badge>}
       >
-        {hasSubscriptionAndIsProPlanId && (
+        {showsRenewal && (
           <p
             className={cn(
               'mb-4 text-sm font-medium',
-              subscription.status === 'past_due' && 'text-destructive',
+              isPastDue && 'text-destructive',
             )}
           >
-            {hasIntervalAndIsNotPastDue && (
+            {showsBillingInterval && (
               <span className="block text-ink-soft">{billedLabel}</span>
             )}
             {renewalText}
@@ -211,9 +203,9 @@ function PlanDetails(props: PlanDetailsProps) {
             </li>
           ))}
         </ul>
-        {isLifetimePlanId && (
+        {hasProForGood && (
           <p className="mt-6 border-t border-line pt-5 text-ink-soft">
-            {lifetimeNoteLabel}
+            {proForGoodNote}
           </p>
         )}
       </SettingsCard>
@@ -283,10 +275,28 @@ function PlanDetails(props: PlanDetailsProps) {
   )
 }
 
+/** Wiersz bez licznika: ograniczenie Free opisane słowami. */
+interface UsageNote {
+  label: string
+  value: string
+}
+
 /** Ile z limitów Free jest już zajęte; wyczerpane limity wyróżnione. */
 function FreeUsageCard() {
   const messages = useMessages({ dictionary: billingMessages }).usage
   const rows = useFreeUsage()
+
+  const proOnlyRows: ReadonlyArray<UsageNote> = [
+    {
+      label: messages.history,
+      value: fmt({
+        template: messages.historyValue,
+        variables: { days: FREE_LIMITS.historyDays },
+      }),
+    },
+    { label: messages.reminders, value: messages.proOnly },
+    { label: messages.csv, value: messages.proOnly },
+  ]
 
   return (
     <SettingsCard title={messages.title} lead={messages.lead}>
@@ -300,7 +310,9 @@ function FreeUsageCard() {
                 template: messages.count,
                 variables: { used: row.used, limit: row.limit },
               })
-          const progressBarTone = row.full ? 'warn' : 'ink'
+          const progressBarTone = row.full
+            ? ProgressTone.Warn
+            : ProgressTone.Ink
 
           const hasLimit = row.limit > 0
 
@@ -329,17 +341,7 @@ function FreeUsageCard() {
             </div>
           )
         })}
-        {[
-          [
-            messages.history,
-            fmt({
-              template: messages.historyValue,
-              variables: { days: FREE_LIMITS.historyDays },
-            }),
-          ],
-          [messages.reminders, messages.proOnly],
-          [messages.csv, messages.proOnly],
-        ].map(([label, value]) => (
+        {proOnlyRows.map(({ label, value }) => (
           <div
             key={label}
             className="grid grid-cols-[1fr_auto] items-baseline gap-x-3"

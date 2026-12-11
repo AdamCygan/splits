@@ -85,15 +85,15 @@ export interface ScheduleErrorsProps {
   scheduleErrorMessages: ScheduleErrorMessages
 }
 
+export interface OkProps {
+  time: string | undefined
+}
+
 export function scheduleErrors(props: ScheduleErrorsProps) {
   const { draft, scheduleErrorMessages } = props
 
   if (!draft.enabled) {
     return { days: null, time: null, dayTimes: {} }
-  }
-
-  interface OkProps {
-    time: string | undefined
   }
 
   const ok = (props: OkProps) => {

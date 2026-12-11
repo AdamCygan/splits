@@ -147,12 +147,13 @@ interface FilterWhereProps {
 const filterWhere = (props: FilterWhereProps): SQL | undefined => {
   const { filter } = props
 
-  const isOpen = filter.status === FeedbackInboxFilter.Open
+  const status = filter.status
+  const isOpen = status === FeedbackInboxFilter.Open
 
   const openFilter = isOpen
     ? inArray(feedback.status, [FeedbackStatus.New, FeedbackStatus.InProgress])
-    : filter.status
-      ? eq(feedback.status, filter.status)
+    : status
+      ? eq(feedback.status, status)
       : undefined
   const kindFilter = filter.kind ? eq(feedback.kind, filter.kind) : undefined
 

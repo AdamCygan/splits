@@ -19,6 +19,7 @@ import {
 import { Role, withRole } from '#/shared/domain/roles'
 import { PlanCode } from '#/features/auth/data/dto'
 import { Locale } from '#/i18n/config'
+import { SubscriptionStatus } from '#/features/billing/domain/stripe-statuses'
 
 const sampleInput = z.object({
   locale: z.enum(Locale).default(Locale.En),
@@ -26,9 +27,9 @@ const sampleInput = z.object({
   /** Domyślnie potwierdzony adres, jak u większości użytkowników. */
   emailVerified: z.boolean().default(true),
   /** Subskrypcja Pro w danym stanie Stripe (np. past_due = nieudana płatność). */
-  subscription: z.enum(['active', 'past_due']).optional(),
-  /** Konto administratora (panel admina w testach e2e). */
-  role: z.enum(['client', 'admin']).default('client'),
+  subscription: z.enum(SubscriptionStatus).optional(),
+  /** Rola dodana do roli klienta, np. Role.Admin dla panelu admina w testach e2e. */
+  role: z.enum(Role).default(Role.Client),
   /** Włączone logowanie dwuetapowe (bez ekranu włączania). */
   twoFactor: z.boolean().default(false),
 })
@@ -38,18 +39,14 @@ const sampleInput = z.object({
  * konto z przykładowymi danymi i podgląd e-maili, które wysłałby serwer.
  */
 interface RolesForProps {
-  role: 'client' | 'admin'
+  role: Role
 }
 
-/** Rola z danych testu → suma flag ról zapisywana w bazie. */
+/** Rola z danych testu → suma flag ról zapisywana w bazie (każde konto jest też klientem). */
 const rolesFor = (props: RolesForProps) => {
   const { role } = props
 
-  return withRole({
-    roles: Role.Client,
-    role: Role.Admin,
-    enabled: role === 'admin',
-  })
+  return withRole({ roles: Role.Client, role, enabled: true })
 }
 
 export const testRoutes = new Hono<AppEnv>()
@@ -74,7 +71,7 @@ export const testRoutes = new Hono<AppEnv>()
           withSamples: true,
         },
       })
-      const needsTwoFactor = input.role === 'admin' || input.twoFactor
+      const needsTwoFactor = input.role === Role.Admin || input.twoFactor
       if (needsTwoFactor) {
         const optionalTotpSecretFields = input.twoFactor
           ? {

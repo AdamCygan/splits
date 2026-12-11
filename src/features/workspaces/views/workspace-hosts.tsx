@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
 import { Timer } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import { Kbd } from '#/components/ui/kbd'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { Kbd, KbdVariant } from '#/components/ui/kbd'
+import { Dialog, DialogContent, DialogSize } from '#/components/ui/dialog'
 import { useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { appMessages } from '#/i18n/messages/app'
@@ -69,7 +69,7 @@ function DailyPicker() {
   return (
     <Dialog open onOpenChange={(open) => !open && picker.close()}>
       <DialogContent
-        size="md"
+        size={DialogSize.Md}
         title={messages.title}
         description={messages.lead}
         closeLabel={app.actions.close}
@@ -100,7 +100,10 @@ function DailyPicker() {
                     {workspace.name}
                   </span>
                   {shortcut && (
-                    <Kbd variant="key" className="hidden sm:inline-grid">
+                    <Kbd
+                      variant={KbdVariant.Key}
+                      className="hidden sm:inline-grid"
+                    >
                       {shortcut}
                     </Kbd>
                   )}
@@ -157,7 +160,7 @@ function ApplyDialog() {
   return (
     <Dialog open onOpenChange={(open) => !open && dialog.cancel()}>
       <DialogContent
-        size="sm"
+        size={DialogSize.Sm}
         title={messages.apply.title}
         description={fmt({
           template: messages.apply.lead,

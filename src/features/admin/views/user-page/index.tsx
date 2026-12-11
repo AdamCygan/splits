@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import { Badge } from '#/components/ui/controls'
+import { Badge, BadgeTone } from '#/components/ui/controls'
 import { Panel } from '#/components/ui/panel'
 import { useMessages } from '#/i18n/context'
 import { adminMessages } from '#/i18n/messages/admin'
@@ -14,6 +14,7 @@ import { SecuritySection } from './security-section'
 import { useUserPageViewModel } from '../../controllers/use-user-page'
 import { isAdmin } from '#/shared/domain/roles'
 import { UserDialog } from '#/features/admin/domain/admin'
+import { PLAN_NAMES } from '#/features/billing/domain/plans'
 
 export interface AdminUserPageProps {
   id: string
@@ -60,10 +61,10 @@ export function AdminUserPage(props: AdminUserPageProps) {
   }
 
   const ownerView = user.isOwner ? (
-    <Badge tone="success">{messages.badges.owner}</Badge>
+    <Badge tone={BadgeTone.Success}>{messages.badges.owner}</Badge>
   ) : (
     isAdmin({ roles: user.roles }) && (
-      <Badge tone="info">{messages.badges.admin}</Badge>
+      <Badge tone={BadgeTone.Info}>{messages.badges.admin}</Badge>
     )
   )
 
@@ -78,13 +79,17 @@ export function AdminUserPage(props: AdminUserPageProps) {
           <span className="break-all">{user.email}</span>
           <span aria-hidden>·</span>
           <span>@{user.username}</span>
-          <Badge tone={planTone[user.plan]}>{messages.plans[user.plan]}</Badge>
+          <Badge tone={planTone[user.plan]}>{PLAN_NAMES[user.plan]}</Badge>
           {ownerView}
-          {user.isDemo && <Badge tone="muted">{messages.badges.demo}</Badge>}
-          {user.disabledAt && (
-            <Badge tone="warning">{messages.badges.blocked}</Badge>
+          {user.isDemo && (
+            <Badge tone={BadgeTone.Muted}>{messages.badges.demo}</Badge>
           )}
-          {viewModel.self && <Badge tone="muted">{messages.badges.you}</Badge>}
+          {user.disabledAt && (
+            <Badge tone={BadgeTone.Warning}>{messages.badges.blocked}</Badge>
+          )}
+          {viewModel.self && (
+            <Badge tone={BadgeTone.Muted}>{messages.badges.you}</Badge>
+          )}
         </p>
       </header>
 

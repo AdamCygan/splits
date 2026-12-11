@@ -6,6 +6,7 @@ import {
   expectNoA11yViolations,
   signInWithSamples,
 } from './helpers'
+import { Role } from '../../src/shared/domain/roles'
 
 interface UserItemsProps {
   page: Page
@@ -36,7 +37,7 @@ test.describe('admin panel', () => {
     page,
     isMobile,
   }) => {
-    await signInWithSamples({ page, localeOrOptions: { role: 'admin' } })
+    await signInWithSamples({ page, localeOrOptions: { role: Role.Admin } })
     const other = await createSampleAccount({
       options: { emailVerified: false },
     })
@@ -90,7 +91,7 @@ test.describe('admin panel', () => {
     page,
     isMobile,
   }) => {
-    await signInWithSamples({ page, localeOrOptions: { role: 'admin' } })
+    await signInWithSamples({ page, localeOrOptions: { role: Role.Admin } })
     const other = await createSampleAccount({
       options: {
         emailVerified: false,
@@ -189,7 +190,7 @@ test.describe('admin panel', () => {
   test('Should filter the activity log with the filters in the address', async ({
     page,
   }) => {
-    await signInWithSamples({ page, localeOrOptions: { role: 'admin' } })
+    await signInWithSamples({ page, localeOrOptions: { role: Role.Admin } })
     await page.goto('/app/admin')
     await page
       .getByRole('navigation', { name: 'Admin sections' })

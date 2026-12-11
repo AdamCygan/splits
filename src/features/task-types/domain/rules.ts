@@ -27,21 +27,39 @@ export const LIMITS = {
 
 export const ROUNDING_OPTIONS = [0, 1, 5, 10, 15, 30] as const
 
-/** Paleta kolorów do wyboru w panelu — nazwy dla czytników ekranu w słowniku. */
-export const PALETTE = [
-  { value: '#3D3BF3', name: 'indigo' },
-  { value: '#2C8FD6', name: 'blue' },
-  { value: '#0F9F86', name: 'teal' },
-  { value: '#4C9A2A', name: 'green' },
-  { value: '#E8A33D', name: 'amber' },
-  { value: '#E5603B', name: 'orange' },
-  { value: '#DB4A7C', name: 'pink' },
-  { value: '#8B5CF6', name: 'violet' },
-  { value: '#8A8FA8', name: 'slate' },
-  { value: '#14162B', name: 'ink' },
-] as const
+/** Nazwa koloru z palety (etykieta dla czytników ekranu w słowniku). */
+export enum PaletteName {
+  Indigo = 'indigo',
+  Blue = 'blue',
+  Teal = 'teal',
+  Green = 'green',
+  Amber = 'amber',
+  Orange = 'orange',
+  Pink = 'pink',
+  Violet = 'violet',
+  Slate = 'slate',
+  Ink = 'ink',
+}
 
-export type PaletteName = (typeof PALETTE)[number]['name']
+/** Kolor palety: wartość CSS i nazwa. */
+export interface PaletteSwatch {
+  value: string
+  name: PaletteName
+}
+
+/** Paleta kolorów do wyboru w panelu — nazwy dla czytników ekranu w słowniku. */
+export const PALETTE: readonly [PaletteSwatch, ...Array<PaletteSwatch>] = [
+  { value: '#3D3BF3', name: PaletteName.Indigo },
+  { value: '#2C8FD6', name: PaletteName.Blue },
+  { value: '#0F9F86', name: PaletteName.Teal },
+  { value: '#4C9A2A', name: PaletteName.Green },
+  { value: '#E8A33D', name: PaletteName.Amber },
+  { value: '#E5603B', name: PaletteName.Orange },
+  { value: '#DB4A7C', name: PaletteName.Pink },
+  { value: '#8B5CF6', name: PaletteName.Violet },
+  { value: '#8A8FA8', name: PaletteName.Slate },
+  { value: '#14162B', name: PaletteName.Ink },
+]
 
 export interface SameNameProps {
   name: string

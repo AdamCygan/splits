@@ -1,6 +1,7 @@
 import { Bug, HelpCircle, Lightbulb, MessageSquarePlus } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import { Badge } from '#/components/ui/controls'
+import { Badge, BadgeTone } from '#/components/ui/controls'
 import { site } from '#/config/site'
 import { SectionHeader, SettingsCard } from '#/features/settings/views/ui'
 import { useFormat, useMessages } from '#/i18n/context'
@@ -9,17 +10,20 @@ import { feedbackMessages } from '#/i18n/messages/feedback'
 import { openFeedback } from '../controllers/open-feedback'
 import { useMyFeedback } from '../controllers/use-feedback'
 import type { Feedback } from '../data/dto'
-import { FeedbackStatus } from '../domain/feedback'
-import { FeedbackKind } from '#/features/feedback/domain/feedback'
+import { FeedbackKind, FeedbackStatus } from '../domain/feedback'
 
-const KIND_ICONS = { bug: Bug, idea: Lightbulb, question: HelpCircle } as const
+const KIND_ICONS: Readonly<Record<FeedbackKind, LucideIcon>> = {
+  [FeedbackKind.Bug]: Bug,
+  [FeedbackKind.Idea]: Lightbulb,
+  [FeedbackKind.Question]: HelpCircle,
+}
 
-export const STATUS_TONES = {
-  [FeedbackStatus.New]: 'info',
-  [FeedbackStatus.InProgress]: 'warning',
-  [FeedbackStatus.Done]: 'success',
-  [FeedbackStatus.Dismissed]: 'muted',
-} as const satisfies Record<FeedbackStatus, string>
+export const STATUS_TONES: Readonly<Record<FeedbackStatus, BadgeTone>> = {
+  [FeedbackStatus.New]: BadgeTone.Info,
+  [FeedbackStatus.InProgress]: BadgeTone.Warning,
+  [FeedbackStatus.Done]: BadgeTone.Success,
+  [FeedbackStatus.Dismissed]: BadgeTone.Muted,
+}
 
 /** Ustawienia → Pomoc: zgłoszenie problemu albo pomysłu i odpowiedzi na wcześniejsze. */
 export function HelpSettings() {

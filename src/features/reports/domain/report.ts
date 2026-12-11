@@ -290,6 +290,10 @@ export interface ByTypeProps {
   typeOrder: ReadonlyArray<string>
 }
 
+export interface OrderProps {
+  id: string
+}
+
 export function byType(props: ByTypeProps): Array<TypeRow> {
   const { rows, typeOrder } = props
 
@@ -313,10 +317,6 @@ export function byType(props: ByTypeProps): Array<TypeRow> {
     }
 
     map.set(taskRow.taskTypeId, row)
-  }
-
-  interface OrderProps {
-    id: string
   }
 
   const order = (props: OrderProps) => {
@@ -350,16 +350,16 @@ export interface SortRowsProps {
   direction: SortDir
 }
 
+export interface ValueProps {
+  taskRow: TaskRow
+}
+
 export function sortRows(props: SortRowsProps): Array<TaskRow> {
   const { rows, by, direction } = props
 
   const isAscDirection = direction === SortDir.Asc
 
   const sign = isAscDirection ? 1 : -1
-
-  interface ValueProps {
-    taskRow: TaskRow
-  }
 
   const value = (props: ValueProps) => {
     const { taskRow } = props
@@ -558,6 +558,17 @@ export enum CustomPeriod {
 
 /** Okres raportu: sprint, gotowy zakres kalendarza albo własne daty. */
 export type ReportPeriod = `sprint:${string}` | PeriodPreset | CustomPeriod
+
+export interface SprintPeriodProps {
+  sprintId: string
+}
+
+/** Okres raportu dla jednego sprintu (`sprint:<id>`). */
+export const sprintPeriod = (props: SprintPeriodProps): ReportPeriod => {
+  const { sprintId } = props
+
+  return `sprint:${sprintId}`
+}
 
 export interface ReportRangeOptions {
   period: ReportPeriod

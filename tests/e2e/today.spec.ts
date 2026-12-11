@@ -4,13 +4,18 @@ import {
   expectNoA11yViolations,
   signInWithSamples,
 } from './helpers'
+import { SubscriptionStatus } from '../../src/features/billing/domain/stripe-statuses'
+
+interface StartTimerProps {
+  title: string
+}
 
 test.describe('today: log time with notes', () => {
   test.beforeEach(async ({ page }) => {
     // Pro: przykładowe konto ma więcej projektów i szablonów, niż pozwala plan Free.
     await signInWithSamples({
       page,
-      localeOrOptions: { subscription: 'active' },
+      localeOrOptions: { subscription: SubscriptionStatus.Active },
     })
     await page.goto('/app')
     await expect(
@@ -294,10 +299,6 @@ test.describe('today: log time with notes', () => {
     page,
   }) => {
     const form = page.getByRole('region', { name: 'Log time' })
-
-    interface StartTimerProps {
-      title: string
-    }
 
     const startTimer = async (props: StartTimerProps) => {
       const { title } = props

@@ -10,6 +10,7 @@ import { ExtendDialog } from '../extend-dialog'
 import { SummaryDialog } from '../summary-dialog'
 import { TaskCard } from './task-card'
 import { useEntryListViewModel } from '../../controllers/use-entry-list'
+import { EntryDialogKind } from '#/features/time-entries/controllers/use-entry-list'
 
 export interface EntryListProps {
   entries: ReadonlyArray<TimeEntry>
@@ -23,17 +24,17 @@ export function EntryList(props: EntryListProps) {
   const app = useMessages({ dictionary: appMessages })
   const viewModel = useEntryListViewModel({ entries })
   const { dialog } = viewModel
-  const isDelete = dialog?.kind === 'delete'
+  const isDelete = dialog?.kind === EntryDialogKind.Delete
 
   const deleting = isDelete ? dialog.entry : null
-  const isDeleteTask = dialog?.kind === 'deleteTask'
+  const isDeleteTask = dialog?.kind === EntryDialogKind.DeleteTask
 
   const deletingTask = isDeleteTask ? dialog.group : null
 
-  const isEdit = dialog?.kind === 'edit'
-  const isDuplicate = dialog?.kind === 'duplicate'
-  const isExtend = dialog?.kind === 'extend'
-  const isSummary = dialog?.kind === 'summary'
+  const isEdit = dialog?.kind === EntryDialogKind.Edit
+  const isDuplicate = dialog?.kind === EntryDialogKind.Duplicate
+  const isExtend = dialog?.kind === EntryDialogKind.Extend
+  const isSummary = dialog?.kind === EntryDialogKind.Summary
 
   return (
     <>

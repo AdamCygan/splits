@@ -19,6 +19,7 @@ import { homeMessages } from '#/i18n/messages/home'
 import { marketingMessages } from '#/i18n/messages/marketing'
 import { seo } from '#/lib/seo'
 import { cn } from '#/lib/utils'
+import { ImageFormat } from '#/features/marketing/domain/image-format'
 
 export const Route = createFileRoute('/_marketing/')({
   head: () => {
@@ -85,7 +86,7 @@ const productSizes = '(min-width: 1200px) 1152px, calc(100vw - 2rem)'
 
 interface ProductSrcSetProps {
   locale: string
-  format: 'avif' | 'webp'
+  format: ImageFormat.Avif | ImageFormat.Webp
 }
 
 const productSrcSet = (props: ProductSrcSetProps) => {
@@ -135,12 +136,12 @@ function LandingPage() {
         <picture>
           <source
             type="image/avif"
-            srcSet={productSrcSet({ locale, format: 'avif' })}
+            srcSet={productSrcSet({ locale, format: ImageFormat.Avif })}
             sizes={productSizes}
           />
           <img
             src={`/product-timeblame-${locale}-1440.webp`}
-            srcSet={productSrcSet({ locale, format: 'webp' })}
+            srcSet={productSrcSet({ locale, format: ImageFormat.Webp })}
             sizes={productSizes}
             width={1440}
             height={900}

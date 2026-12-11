@@ -1,6 +1,11 @@
 import { Button } from '#/components/ui/button'
 import { Field, Textarea } from '#/components/ui/controls'
-import { ConfirmDialog, Dialog, DialogContent } from '#/components/ui/dialog'
+import {
+  ConfirmDialog,
+  Dialog,
+  DialogContent,
+  DialogSize,
+} from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
@@ -49,7 +54,7 @@ export function UserDialogs(props: SectionProps) {
         onOpenChange={close}
       >
         <DialogContent
-          size="sm"
+          size={DialogSize.Sm}
           title={fmt({
             template: messages.user.security.disable2faTitle,
             variables: { name },
@@ -102,7 +107,7 @@ export function UserDialogs(props: SectionProps) {
         onOpenChange={close}
       >
         <DialogContent
-          size="sm"
+          size={DialogSize.Sm}
           title={fmt({
             template: messages.user.danger.confirmTitle,
             variables: { name },

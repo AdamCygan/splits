@@ -85,7 +85,6 @@ const english = {
     entries: 'Entries',
     sortBy: 'Sort by {column}',
   } as Record<AdminUserSort | 'user' | 'joined' | 'sortBy', string>,
-  plans: { free: 'Free', pro: 'Pro', lifetime: 'Lifetime' },
   badges: {
     admin: 'Admin',
     owner: 'Owner',
@@ -343,7 +342,6 @@ const polish: AdminMessages = {
     entries: 'Wpisy',
     sortBy: 'Sortuj wg: {column}',
   },
-  plans: { free: 'Free', pro: 'Pro', lifetime: 'Lifetime' },
   badges: {
     admin: 'Admin',
     owner: 'Właściciel',

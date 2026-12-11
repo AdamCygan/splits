@@ -8,6 +8,13 @@ import { X } from 'lucide-react'
 import { cn } from '#/lib/utils'
 import { Button } from './button'
 
+/** Szerokość okna dialogowego. */
+export enum DialogSize {
+  Sm = 'sm',
+  Md = 'md',
+  Lg = 'lg',
+}
+
 /**
  * Okna dialogowe na Radix: pułapka fokusu, Esc zamyka, fokus wraca na przycisk,
  * który otworzył okno, a tytuł i opis są podpięte przez aria-labelledby/-describedby.
@@ -60,7 +67,7 @@ interface DialogContentProps extends ComponentProps<
   title: string
   description?: ReactNode
   closeLabel: string
-  size?: 'sm' | 'md' | 'lg'
+  size?: DialogSize.Sm | DialogSize.Md | DialogSize.Lg
   footer?: ReactNode
 }
 
@@ -69,7 +76,7 @@ export function DialogContent(props: DialogContentProps) {
     title,
     description,
     closeLabel,
-    size = 'md',
+    size = DialogSize.Md,
     footer,
     className,
     children,
@@ -79,8 +86,8 @@ export function DialogContent(props: DialogContentProps) {
   const contentAriaDescribedby = description
     ? undefined
     : rest['aria-describedby']
-  const isSm = size === 'sm'
-  const isLg = size === 'lg'
+  const isSm = size === DialogSize.Sm
+  const isLg = size === DialogSize.Lg
 
   const smClasses = isSm ? 'max-w-md' : isLg ? 'max-w-3xl' : 'max-w-xl'
   const descriptionView = description ? (

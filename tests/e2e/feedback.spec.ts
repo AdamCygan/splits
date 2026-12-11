@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { expectNoA11yViolations, mailsTo, signInWithSamples } from './helpers'
+import { Role } from '../../src/shared/domain/roles'
 
 test.describe('report a problem or idea', () => {
   test('Should send a report from the app, get a reply from an admin and see it under Help', async ({
@@ -42,7 +43,10 @@ test.describe('report a problem or idea', () => {
     const adminContext = await browser.newContext()
     const admin = await adminContext.newPage()
 
-    await signInWithSamples({ page: admin, localeOrOptions: { role: 'admin' } })
+    await signInWithSamples({
+      page: admin,
+      localeOrOptions: { role: Role.Admin },
+    })
     await admin.goto('/app/admin/feedback')
     await expect(
       admin.getByRole('link', { name: /^Feedback/ }),
@@ -110,7 +114,10 @@ test.describe('report a problem or idea', () => {
     const adminContext = await browser.newContext()
     const admin = await adminContext.newPage()
 
-    await signInWithSamples({ page: admin, localeOrOptions: { role: 'admin' } })
+    await signInWithSamples({
+      page: admin,
+      localeOrOptions: { role: Role.Admin },
+    })
     await admin.goto('/app/admin/feedback')
     const card = admin.getByRole('listitem').filter({ hasText: message })
     const image = card.getByRole('img', { name: /^Screenshot 1, \d+×\d+$/ })

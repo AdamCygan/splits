@@ -15,7 +15,9 @@ import type { SpScaleStep } from '#/features/story-points/data/dto'
 import {
   SCALE_LIMITS,
   scalePresets,
+  SCALE_PRESETS,
   validateScale,
+  ScaleIssueCode,
 } from '#/features/story-points/domain/sp-scale'
 import type { ScaleIssue } from '#/features/story-points/domain/sp-scale'
 import { useFormat, useMessages } from '#/i18n/context'
@@ -51,6 +53,20 @@ interface ScaleEditorProps {
   scale: Array<SpScaleStep>
 }
 
+interface IssuesAtProps {
+  index: number
+}
+
+interface RangeLabelProps {
+  points: number
+  maxMinutes: number
+}
+
+interface UpdateProps {
+  key: number
+  patch: Partial<Row>
+}
+
 function ScaleEditor(props: ScaleEditorProps) {
   const { scale } = props
 
@@ -66,10 +82,6 @@ function ScaleEditor(props: ScaleEditorProps) {
 
   const parsed = rows.map(parseRow)
   const issues = validateScale({ steps: parsed })
-
-  interface IssuesAtProps {
-    index: number
-  }
 
   const issuesAt = (props: IssuesAtProps) => {
     const { index } = props
@@ -97,11 +109,6 @@ function ScaleEditor(props: ScaleEditorProps) {
     (left, right) => left.points - right.points,
   )
 
-  interface RangeLabelProps {
-    points: number
-    maxMinutes: number
-  }
-
   const rangeLabel = (props: RangeLabelProps) => {
     const { points, maxMinutes } = props
 
@@ -128,11 +135,6 @@ function ScaleEditor(props: ScaleEditorProps) {
         })
 
     return rangeText
-  }
-
-  interface UpdateProps {
-    key: number
-    patch: Partial<Row>
   }
 
   const update = (props: UpdateProps) => {
@@ -165,26 +167,24 @@ function ScaleEditor(props: ScaleEditorProps) {
       {announcer}
       <SettingsCard title={messages.presets}>
         <div className="flex flex-wrap gap-2">
-          {(Object.keys(scalePresets) as Array<keyof typeof scalePresets>).map(
-            (name) => (
-              <Button
-                key={name}
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setRows(toRows({ steps: scalePresets[name] }))
-                  announce(messages.presetApplied)
-                }}
-              >
-                {messages.presetNames[name]}
-                <span className="text-ink-soft">
-                  {scalePresets[name]
-                    .map((scaleStepDraft) => scaleStepDraft.points)
-                    .join(' · ')}
-                </span>
-              </Button>
-            ),
-          )}
+          {SCALE_PRESETS.map((name) => (
+            <Button
+              key={name}
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setRows(toRows({ steps: scalePresets[name] }))
+                announce(messages.presetApplied)
+              }}
+            >
+              {messages.presetNames[name]}
+              <span className="text-ink-soft">
+                {scalePresets[name]
+                  .map((scaleStepDraft) => scaleStepDraft.points)
+                  .join(' · ')}
+              </span>
+            </Button>
+          ))}
         </div>
       </SettingsCard>
 
@@ -210,15 +210,15 @@ function ScaleEditor(props: ScaleEditorProps) {
             const parsedStep = parsed[index]!
             const pointsInvalid = rowIssues.some((rowIssue) => {
               const isPointsRangeOrDuplicatePoints =
-                rowIssue.code === 'points_range' ||
-                rowIssue.code === 'duplicate_points'
+                rowIssue.code === ScaleIssueCode.PointsRange ||
+                rowIssue.code === ScaleIssueCode.DuplicatePoints
 
               return isPointsRangeOrDuplicatePoints
             })
             const timeInvalid = rowIssues.some((rowIssue) => {
               const isMinutesRangeOrNotIncreasing =
-                rowIssue.code === 'minutes_range' ||
-                rowIssue.code === 'not_increasing'
+                rowIssue.code === ScaleIssueCode.MinutesRange ||
+                rowIssue.code === ScaleIssueCode.NotIncreasing
 
               return isMinutesRangeOrNotIncreasing
             })

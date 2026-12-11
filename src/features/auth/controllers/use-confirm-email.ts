@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useErrorText } from '#/lib/use-error-text'
 import { confirmEmailOnce } from './confirm-email'
 import type { ConfirmState } from './confirm-email'
+import { ConfirmEmailStatus } from '#/features/auth/controllers/confirm-email'
 
 export interface ConfirmEmailViewModelProps {
   token: string | undefined
@@ -13,8 +14,8 @@ export function useConfirmEmailViewModel(props: ConfirmEmailViewModelProps) {
 
   const errorText = useErrorText()
   const initialState: ConfirmState = token
-    ? { status: 'checking' }
-    : { status: 'missing' }
+    ? { status: ConfirmEmailStatus.Checking }
+    : { status: ConfirmEmailStatus.Missing }
 
   const [state, setState] = useState<ConfirmState>(initialState)
 
@@ -37,7 +38,7 @@ export function useConfirmEmailViewModel(props: ConfirmEmailViewModelProps) {
   }, [token])
 
   const signedIn = 'signedIn' in state && state.signedIn
-  const isFailed = state.status === 'failed'
+  const isFailed = state.status === ConfirmEmailStatus.Failed
 
   const errorTextValue = isFailed ? errorText(state.error) : null
 

@@ -2,7 +2,13 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Archive, ArchiveRestore, Pencil, Plus, Star } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import { Badge, ColorDot, ColorPicker, Field } from '#/components/ui/controls'
+import {
+  Badge,
+  ColorDot,
+  ColorPicker,
+  Field,
+  BadgeTone,
+} from '#/components/ui/controls'
 import { Dialog, DialogContent } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { splitArchived } from '#/shared/domain/archive'
@@ -30,12 +36,13 @@ import { move } from '#/shared/domain/move'
 import { PlanLimit } from '#/features/billing/views/plan-limit'
 import { billingMessages } from '#/i18n/messages/billing'
 import { useSaveStatus, useStatuses } from '../controllers/use-statuses'
+import { EditTarget } from '#/shared/domain/edit-target'
 
-const categoryTone = {
-  todo: 'muted',
-  in_progress: 'info',
-  done: 'success',
-} as const
+const categoryTone: Readonly<Record<StatusCategory, BadgeTone>> = {
+  [StatusCategory.Todo]: BadgeTone.Muted,
+  [StatusCategory.InProgress]: BadgeTone.Info,
+  [StatusCategory.Done]: BadgeTone.Success,
+}
 
 export function StatusSettings() {
   const messages = useMessages({ dictionary: settingsMessages }).statuses
@@ -59,7 +66,9 @@ function StatusList(props: StatusListProps) {
 
   const messages = useMessages({ dictionary: settingsMessages }).statuses
   const app = useMessages({ dictionary: appMessages })
-  const [editing, setEditing] = useState<TaskStatus | 'new' | null>(null)
+  const [editing, setEditing] = useState<TaskStatus | EditTarget.New | null>(
+    null,
+  )
   const [announcer, announce] = useAnnouncer()
   const { active, archived } = splitArchived({ items: statuses })
   const limits = useMessages({ dictionary: billingMessages }).limits
@@ -88,7 +97,7 @@ function StatusList(props: StatusListProps) {
   }
 
   const buttonAriaDescribedby = atLimit ? 'status-limit' : undefined
-  const isNewEditing = editing === 'new'
+  const isNewEditing = editing === EditTarget.New
 
   const statusDialogStatus = isNewEditing ? null : editing
 
@@ -100,7 +109,7 @@ function StatusList(props: StatusListProps) {
       lead={messages.defaultHint}
       actions={
         <Button
-          onClick={() => setEditing('new')}
+          onClick={() => setEditing(EditTarget.New)}
           disabled={atLimit}
           aria-describedby={buttonAriaDescribedby}
         >
@@ -153,7 +162,7 @@ function StatusList(props: StatusListProps) {
                     {messages.category[status.category]}
                   </Badge>
                   {status.isDefault && (
-                    <Badge tone="warning">
+                    <Badge tone={BadgeTone.Warning}>
                       <Star
                         aria-hidden
                         className="size-3"
@@ -163,7 +172,7 @@ function StatusList(props: StatusListProps) {
                     </Badge>
                   )}
                   {status.isSystem && (
-                    <Badge tone="muted">{messages.builtIn}</Badge>
+                    <Badge tone={BadgeTone.Muted}>{messages.builtIn}</Badge>
                   )}
                 </div>
               </div>

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CheckCircle2, ChevronRight, Circle } from 'lucide-react'
 import { useFormat, useI18n, useMessages } from '#/i18n/context'
-import { fmt, formatDate, weekdayNames } from '#/i18n/format'
+import { fmt, formatDate, weekdayNames, WeekdayStyle } from '#/i18n/format'
 import { settingsMessages } from '#/i18n/messages/settings'
 import { cadenceQuery } from '#/features/sprints/data/queries'
 import { scaleQuery } from '#/features/story-points/data/queries'
@@ -26,6 +26,10 @@ const stepRoutes: Record<SetupStep, string> = {
   [SetupStep.Templates]: '/app/settings/templates',
 }
 
+export interface LengthLabelProps {
+  days: number
+}
+
 /** Przegląd: lista kroków na start z podsumowaniem tego, co już ustawione. */
 export function SettingsOverview() {
   const messages = useMessages({ dictionary: settingsMessages })
@@ -38,11 +42,7 @@ export function SettingsOverview() {
   const types = useQuery(taskTypesQuery).data
   const templates = useQuery(templatesQuery).data
 
-  const dayNames = weekdayNames({ locale, style: 'short' })
-
-  interface LengthLabelProps {
-    days: number
-  }
+  const dayNames = weekdayNames({ locale, style: WeekdayStyle.Short })
 
   const lengthLabel = (props: LengthLabelProps) => {
     const { days } = props

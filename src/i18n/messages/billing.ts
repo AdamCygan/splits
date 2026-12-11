@@ -69,6 +69,7 @@ const english = {
       'We’re confirming your payment. It usually takes a few seconds, refresh the page in a moment.',
     lifetimeNote:
       'You have Lifetime. Every Pro feature is yours, now and in the future.',
+    adminPlan: 'Admin',
     adminNote:
       'Administrator account: every Pro feature is on, with no payment.',
     invoices: {
@@ -194,6 +195,7 @@ const polish: BillingMessages = {
       'Potwierdzamy płatność. Zwykle trwa to kilka sekund, odśwież stronę za chwilę.',
     lifetimeNote:
       'Masz Lifetime. Wszystkie funkcje Pro są Twoje, teraz i w przyszłości.',
+    adminPlan: 'Admin',
     adminNote:
       'Konto administratora: wszystkie funkcje Pro działają bez opłat.',
     invoices: {

@@ -5,6 +5,7 @@ import { database } from '#/server/db/client'
 import { subscriptions } from '#/server/db/schema'
 
 import { stripe } from './stripe.server'
+import { SubscriptionStatus } from '#/features/billing/domain/stripe-statuses'
 
 export interface CancelSubscriptionsForProps {
   userId: string
@@ -22,7 +23,7 @@ export async function cancelSubscriptionsFor(
     .where(eq(subscriptions.userId, userId))
 
   for (const row of rows.filter(
-    (subscription) => subscription.status !== 'canceled',
+    (subscription) => subscription.status !== SubscriptionStatus.Canceled,
   )) {
     await stripe()
       .subscriptions.cancel(row.id)

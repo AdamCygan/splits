@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   dayPoints,
+  ScalePreset,
   scalePresets,
 } from '../../src/features/story-points/domain/sp-scale'
 
-const fibonacci = scalePresets.fibonacci
+const fibonacci = scalePresets[ScalePreset.Fibonacci]
 
 describe('story points done in a day', () => {
   it('Should count the time worked on each task, not the whole task estimate', () => {

@@ -153,7 +153,7 @@ describe('owner superuser (ADMIN_EMAILS)', () => {
     const { apiClient } = await owner()
     const me = await apiClient.get<Me>('/account')
 
-    expect(me.body.plan).toBe('free')
+    expect(me.body.plan).toBe(PlanCode.Free)
 
     // Pełna historia: wpis sprzed 60 dni jest widoczny.
     const types = await apiClient.get<Array<TypeRecordBody>>('/task-types')

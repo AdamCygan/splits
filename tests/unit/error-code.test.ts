@@ -45,15 +45,15 @@ describe('error codes', () => {
   })
 })
 
+interface RespondProps {
+  status: number
+  body: unknown
+}
+
 describe('api client failures', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
   })
-
-  interface RespondProps {
-    status: number
-    body: unknown
-  }
 
   const respond = (props: RespondProps) => {
     const { status, body } = props

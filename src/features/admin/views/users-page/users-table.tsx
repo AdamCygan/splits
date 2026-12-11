@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
-import { Badge } from '#/components/ui/controls'
+import { Badge, BadgeTone } from '#/components/ui/controls'
 import {
   Fact,
   Facts,
@@ -10,7 +10,8 @@ import {
 } from '#/components/ui/record-cards'
 import type { SortOption } from '#/components/ui/record-cards'
 import type { AdminUser } from '#/features/admin/data/dto'
-import { isPaymentProblem, AdminUserSort } from '#/features/admin/domain/admin'
+import { AdminUserSort } from '#/features/admin/domain/admin'
+import { isPaymentProblem } from '#/features/billing/domain/stripe-statuses'
 import { useFormat, useI18n, useMessages } from '#/i18n/context'
 import { fmt, formatDate } from '#/i18n/format'
 import { adminMessages } from '#/i18n/messages/admin'
@@ -19,12 +20,14 @@ import { Pagination } from '../pagination'
 import type { UsersPageViewModel } from '../../controllers/use-users-page'
 import { isAdmin } from '#/shared/domain/roles'
 import { SortDir } from '#/shared/domain/sort'
+import { PLAN_NAMES } from '#/features/billing/domain/plans'
+import { PlanCode } from '#/features/auth/data/dto'
 
-export const planTone = {
-  free: 'muted',
-  pro: 'info',
-  lifetime: 'success',
-} as const
+export const planTone: Readonly<Record<PlanCode, BadgeTone>> = {
+  [PlanCode.Free]: BadgeTone.Muted,
+  [PlanCode.Pro]: BadgeTone.Info,
+  [PlanCode.Lifetime]: BadgeTone.Success,
+}
 
 export interface UsersTableProps {
   viewModel: UsersPageViewModel
@@ -160,16 +163,16 @@ interface UserRowProps {
   me: boolean
 }
 
+interface DayProps {
+  value: string | null
+}
+
 function UserRow(props: UserRowProps) {
   const { user, me } = props
 
   const messages = useMessages({ dictionary: adminMessages })
   const format = useFormat()
   const { locale } = useI18n()
-
-  interface DayProps {
-    value: string | null
-  }
 
   const day = (props: DayProps) => {
     const { value } = props
@@ -190,7 +193,7 @@ function UserRow(props: UserRowProps) {
         <UserHeading user={user} me={me} />
       </th>
       <td className="px-3 py-3">
-        <Badge tone={planTone[user.plan]}>{messages.plans[user.plan]}</Badge>
+        <Badge tone={planTone[user.plan]}>{PLAN_NAMES[user.plan]}</Badge>
       </td>
       <td className="px-3 py-3 whitespace-nowrap">
         {day({ value: user.createdAt })}
@@ -208,6 +211,10 @@ function UserRow(props: UserRowProps) {
   )
 }
 
+interface DayParams {
+  value: string | null
+}
+
 /** Konto na telefonie: nazwa z odznakami, e-mail, plan, daty i liczba wpisów. */
 function UserCard(props: UserRowProps) {
   const { user, me } = props
@@ -216,10 +223,6 @@ function UserCard(props: UserRowProps) {
   const format = useFormat()
   const { locale } = useI18n()
   const columns = messages.columns
-
-  interface DayParams {
-    value: string | null
-  }
 
   const day = (props: DayParams) => {
     const { value } = props
@@ -236,7 +239,7 @@ function UserCard(props: UserRowProps) {
       <UserHeading user={user} me={me} />
       <Facts className="text-sm">
         <Fact label={columns[AdminUserSort.Plan]}>
-          <Badge tone={planTone[user.plan]}>{messages.plans[user.plan]}</Badge>
+          <Badge tone={planTone[user.plan]}>{PLAN_NAMES[user.plan]}</Badge>
         </Fact>
         <Fact label={columns[AdminUserSort.Entries]}>
           {format.number(user.entries, 0)}
@@ -260,10 +263,10 @@ function UserHeading(props: UserRowProps) {
   const messages = useMessages({ dictionary: adminMessages })
 
   const ownerView = user.isOwner ? (
-    <Badge tone="success">{messages.badges.owner}</Badge>
+    <Badge tone={BadgeTone.Success}>{messages.badges.owner}</Badge>
   ) : (
     isAdmin({ roles: user.roles }) && (
-      <Badge tone="info">{messages.badges.admin}</Badge>
+      <Badge tone={BadgeTone.Info}>{messages.badges.admin}</Badge>
     )
   )
 
@@ -282,20 +285,24 @@ function UserHeading(props: UserRowProps) {
         >
           {user.displayName}
         </Link>
-        {me && <Badge tone="muted">{messages.badges.you}</Badge>}
+        {me && <Badge tone={BadgeTone.Muted}>{messages.badges.you}</Badge>}
         {ownerView}
-        {user.isDemo && <Badge tone="muted">{messages.badges.demo}</Badge>}
+        {user.isDemo && (
+          <Badge tone={BadgeTone.Muted}>{messages.badges.demo}</Badge>
+        )}
         {user.disabledAt && (
-          <Badge tone="warning">{messages.badges.blocked}</Badge>
+          <Badge tone={BadgeTone.Warning}>{messages.badges.blocked}</Badge>
         )}
         {hasPaymentProblem && (
-          <Badge tone="warning">{messages.badges.paymentProblem}</Badge>
+          <Badge tone={BadgeTone.Warning}>
+            {messages.badges.paymentProblem}
+          </Badge>
         )}
         {noEmailVerifiedAndNotIsDemo && (
-          <Badge tone="muted">{messages.badges.unverified}</Badge>
+          <Badge tone={BadgeTone.Muted}>{messages.badges.unverified}</Badge>
         )}
         {user.twoFactor && (
-          <Badge tone="muted">{messages.badges.twoFactor}</Badge>
+          <Badge tone={BadgeTone.Muted}>{messages.badges.twoFactor}</Badge>
         )}
       </span>
       <span className="block truncate text-sm text-ink-soft">{user.email}</span>

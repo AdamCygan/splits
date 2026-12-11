@@ -2,6 +2,10 @@ import { planSchema } from '#/features/auth/data/dto'
 import type { PlanCode } from '#/features/auth/data/dto'
 import { BillingInterval } from '#/features/billing/domain/plans'
 import { z } from '#/lib/zod'
+import {
+  InvoiceStatus,
+  SubscriptionStatus,
+} from '#/features/billing/domain/stripe-statuses'
 
 /** Kontrakt API (billing): typy DTO i schematy Zod sprawdzające odpowiedzi serwera. */
 
@@ -12,13 +16,13 @@ export interface Invoice {
   /** W najmniejszej jednostce waluty (centy). */
   total: number
   currency: string
-  status: string
+  status: InvoiceStatus
   pdfUrl: string | null
   url: string | null
 }
 
 export interface BillingSubscription {
-  status: string
+  status: SubscriptionStatus
   plan: PlanCode
   /** Okres rozliczenia; null dla starych subskrypcji sprzed migracji. */
   interval: BillingInterval | null
@@ -41,7 +45,7 @@ export const billingSchema = z.object({
   plan: planSchema,
   subscription: z
     .object({
-      status: z.string(),
+      status: z.enum(SubscriptionStatus),
       plan: planSchema,
       interval: z.enum(BillingInterval).nullable().default(null),
       active: z.boolean(),
@@ -57,7 +61,7 @@ export const invoiceSchema = z.object({
   date: z.string(),
   total: z.number(),
   currency: z.string(),
-  status: z.string(),
+  status: z.enum(InvoiceStatus),
   pdfUrl: z.string().nullable(),
   url: z.string().nullable(),
 })

@@ -125,6 +125,10 @@ const clock = (props: ClockProps) => {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
+export interface AddTemplateProps {
+  template: (typeof templates)[number]
+}
+
 export function DayStripDemo() {
   const messages = useMessages({ dictionary: marketingMessages }).demo
   const workTypes = useMessages({ dictionary: commonMessages }).workTypes
@@ -196,10 +200,6 @@ export function DayStripDemo() {
 
     return { byKind, points, total }
   }, [entries, timerRunning, runningMinutes])
-
-  interface AddTemplateProps {
-    template: (typeof templates)[number]
-  }
 
   const addTemplate = (props: AddTemplateProps) => {
     const { template } = props

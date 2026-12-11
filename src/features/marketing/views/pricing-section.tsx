@@ -69,9 +69,9 @@ export function PricingSection(props: PricingSectionProps) {
             : tile.hint
           const isFree = id === TileId.Free
 
-          const featureListKey = isFree ? 'free' : 'pro'
+          const featureListPlan = isFree ? PlanCode.Free : PlanCode.Pro
 
-          const features = messages.features[featureListKey]
+          const features = messages.features[featureListPlan]
 
           const featuredClasses = featured
             ? 'bg-[var(--ink-fixed)] text-white'

@@ -76,6 +76,14 @@ export function useEntryFormReady() {
   ].every((query) => query.isSuccess)
 }
 
+export interface MessageForProps {
+  issue: EntryIssue
+}
+
+export interface TypeOfProps {
+  currentDraft: Draft
+}
+
 /**
  * ViewModel formularza wpisu (VM w MVVM): dane z serwera, stan szkicu, walidacja,
  * zapis i start timera. Widok dostaje gotowe wartości i akcje, nie liczy niczego sam.
@@ -276,10 +284,6 @@ export function useEntryFormViewModel(props: EntryFormProps) {
   const chosenSp = isEmpty ? null : Number(draft.storyPoints)
   const startsTimer = draft.mode === TimerMode.Timer && !editing
 
-  interface MessageForProps {
-    issue: EntryIssue
-  }
-
   const messageFor = (props: MessageForProps): string => {
     const { issue } = props
 
@@ -318,10 +322,6 @@ export function useEntryFormViewModel(props: EntryFormProps) {
 
   const update = (patch: Partial<Draft>) =>
     setDraft((currentDraft) => ({ ...currentDraft, ...patch }))
-
-  interface TypeOfProps {
-    currentDraft: Draft
-  }
 
   const typeOf = (props: TypeOfProps) => {
     const { currentDraft } = props

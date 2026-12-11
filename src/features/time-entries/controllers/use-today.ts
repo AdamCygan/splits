@@ -32,6 +32,14 @@ export interface TodayProps {
   onRequestDone?: () => void
 }
 
+export interface NextPrefillProps {
+  patch: Omit<EntryPrefill, 'key'>
+}
+
+export interface DateTextProps {
+  options: Intl.DateTimeFormatOptions
+}
+
 /**
  * ViewModel strony Dziś: który dzień (z limitem historii planu Free), nagłówki, liczby
  * dnia, lista wpisów i to, co trafia do formularza (wyszukiwarka, paleta poleceń).
@@ -64,10 +72,6 @@ export function useTodayViewModel(props: TodayProps) {
   // Zadanie z wyszukiwarki albo z palety do wpisania w formularz.
   const [prefill, setPrefill] = useState<EntryPrefill | null>(null)
 
-  interface NextPrefillProps {
-    patch: Omit<EntryPrefill, 'key'>
-  }
-
   const nextPrefill = (props: NextPrefillProps) => {
     const { patch } = props
 
@@ -95,10 +99,6 @@ export function useTodayViewModel(props: TodayProps) {
   // Nagłówki: „Dziś”, „Wczoraj” albo dzień tygodnia; rok tylko, gdy inny niż bieżący.
   const day = new Date(`${workDate}T00:00:00Z`)
   const sameYear = workDate.slice(0, 4) === today.slice(0, 4)
-
-  interface DateTextProps {
-    options: Intl.DateTimeFormatOptions
-  }
 
   const dateText = (props: DateTextProps) => {
     const { options } = props

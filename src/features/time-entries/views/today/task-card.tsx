@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { ActionMenu } from '#/components/ui/action-menu'
 import { Button } from '#/components/ui/button'
-import { Badge } from '#/components/ui/controls'
+import { Badge, BadgeTone } from '#/components/ui/controls'
 import type { TimeEntry } from '#/features/time-entries/data/dto'
 import { TaskLink } from '#/features/tasks/views/task-link'
 import { useFormat, useMessages } from '#/i18n/context'
@@ -22,6 +22,7 @@ import type {
   EntryListViewModel,
 } from '../../controllers/use-entry-list'
 import { safeUrl } from '#/features/time-entries/domain/entries'
+import { EntryDialogKind } from '#/features/time-entries/controllers/use-entry-list'
 
 interface TaskTotalProps {
   done: number
@@ -115,9 +116,11 @@ export function TaskCard(props: TaskCardProps) {
             </h3>
             <p className="flex shrink-0 items-center gap-2 text-sm font-semibold tabular-nums">
               {running && (
-                <Badge tone="success">{messages.timer.running}</Badge>
+                <Badge tone={BadgeTone.Success}>{messages.timer.running}</Badge>
               )}
-              {paused && <Badge tone="warning">{messages.timer.paused}</Badge>}
+              {paused && (
+                <Badge tone={BadgeTone.Warning}>{messages.timer.paused}</Badge>
+              )}
               <TaskTotal done={task.doneMinutes} running={running} />
             </p>
           </div>
@@ -143,7 +146,9 @@ export function TaskCard(props: TaskCardProps) {
               </>
             )}
             {project && (
-              <Badge tone="muted">{project.key ?? project.name}</Badge>
+              <Badge tone={BadgeTone.Muted}>
+                {project.key ?? project.name}
+              </Badge>
             )}
             {latest.link && (
               <a
@@ -191,7 +196,9 @@ export function TaskCard(props: TaskCardProps) {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => viewModel.open({ kind: 'summary', entry: latest })}
+              onClick={() =>
+                viewModel.open({ kind: EntryDialogKind.Summary, entry: latest })
+              }
             >
               <ScrollText aria-hidden className="size-4" />
               {messages.taskSummary.open}
@@ -210,7 +217,10 @@ export function TaskCard(props: TaskCardProps) {
                   icon: Trash2,
                   destructive: true,
                   onSelect: () =>
-                    viewModel.open({ kind: 'deleteTask', group: task }),
+                    viewModel.open({
+                      kind: EntryDialogKind.DeleteTask,
+                      group: task,
+                    }),
                 },
               ]}
             />

@@ -4,7 +4,10 @@ import {
   FieldRequirement,
   WorkKind,
 } from '#/features/task-types/domain/work-types'
-import { scalePresets } from '#/features/story-points/domain/sp-scale'
+import {
+  ScalePreset,
+  scalePresets,
+} from '#/features/story-points/domain/sp-scale'
 import { Locale } from '#/i18n/config'
 import type { Project } from '#/features/projects/data/dto'
 import type { QuickTemplate } from '#/features/templates/data/dto'
@@ -297,6 +300,12 @@ export interface SeedWorkspaceProps {
   timezone?: string
 }
 
+export interface TypeProps {
+  kind: TaskType['kind']
+  sortOrder: number
+  patch: Partial<TaskType>
+}
+
 /**
  * Dane startowe nowego konta: typy pracy, statusy, skala SP, kadencja sprintów i ustawienia.
  * `withSamples` dokłada przykładowe projekty, szablony i wpisy (testy e2e, zrzuty ekranu).
@@ -306,12 +315,6 @@ export function seedWorkspace(props: SeedWorkspaceProps): Workspace {
 
   const localizedNames = names[locale]
   const today = todayIn({ timeZone: timezone })
-
-  interface TypeProps {
-    kind: TaskType['kind']
-    sortOrder: number
-    patch: Partial<TaskType>
-  }
 
   const type = (props: TypeProps): TaskType => {
     const { kind, sortOrder, patch } = props
@@ -511,7 +514,7 @@ export function seedWorkspace(props: SeedWorkspaceProps): Workspace {
       ]
     : []
 
-  const spScale = scalePresets.fibonacci.map((scaleStepDraft) => ({
+  const spScale = scalePresets[ScalePreset.Fibonacci].map((scaleStepDraft) => ({
     id: newId(),
     ...scaleStepDraft,
   }))
@@ -551,6 +554,10 @@ interface SampleEntriesProps {
   types: Array<TaskType>
   projects: Array<Project>
   workDate: string
+}
+
+interface WorkdaysBackProps {
+  count: number
 }
 
 /** Przykładowy dzień w koncie demo: każdy rodzaj pracy, część wpisów z notatkami. */
@@ -665,10 +672,6 @@ function sampleEntries(props: SampleEntriesProps): Array<TimeEntry> {
       }
     })
     .reverse()
-
-  interface WorkdaysBackProps {
-    count: number
-  }
 
   const workdaysBack = (props: WorkdaysBackProps) => {
     const { count } = props

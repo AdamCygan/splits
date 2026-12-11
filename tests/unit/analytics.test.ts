@@ -7,6 +7,7 @@ import {
   timeBuckets,
 } from '../../src/features/reports/domain/analytics'
 import { WorkKind } from '../../src/features/task-types/domain/work-types'
+import { ChartUnit } from '../../src/features/reports/domain/charts'
 
 interface MakeEntryProps {
   workDate: string
@@ -48,7 +49,7 @@ describe('analytics', () => {
       to: '2026-11-18',
     })
 
-    expect(unit).toBe('day')
+    expect(unit).toBe(ChartUnit.Day)
     expect(
       buckets.map((timeBucket) => [
         timeBucket.from,
@@ -85,7 +86,7 @@ describe('analytics', () => {
       to: '2026-11-17',
     })
 
-    expect(unit).toBe('week')
+    expect(unit).toBe(ChartUnit.Week)
     expect(buckets[0]).toMatchObject({ from: '2026-08-31', minutes: 90 })
     expect(buckets.at(-1)).toMatchObject({
       from: '2026-11-16',

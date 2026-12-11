@@ -34,6 +34,16 @@ import { TimeInputMode } from '#/features/settings/data/dto'
 import { PlanCode } from '#/features/auth/data/dto'
 import { BillingInterval } from '#/features/billing/domain/plans'
 import type { ApplyPreference } from '#/shared/domain/apply'
+import { SubscriptionStatus } from '#/features/billing/domain/stripe-statuses'
+import { enumValues } from './enum-values'
+import { ExternalLoginProvider } from '#/features/auth/domain/external-login'
+import { Locale } from '#/i18n/config'
+import { DayOffKind } from '#/features/days-off/data/dto'
+import { AdminActionKind } from '#/features/admin/domain/admin'
+import {
+  FeedbackKind,
+  FeedbackStatus,
+} from '#/features/feedback/domain/feedback'
 
 interface ByteaColumn {
   data: Buffer
@@ -147,7 +157,9 @@ export const users = pgTable(
 export const externalLogins = pgTable(
   'external_logins',
   {
-    provider: text('provider').notNull(),
+    provider: text('provider', {
+      enum: enumValues(ExternalLoginProvider),
+    }).notNull(),
     /** "sub" z Google. */
     providerUserId: text('provider_user_id').notNull(),
     userId: userId(),
@@ -199,7 +211,9 @@ export const userSettings = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     weekStartsOn: smallint('week_starts_on').notNull().default(1),
     timezone: text('timezone').notNull().default('UTC'),
-    locale: text('locale').notNull().default('en'),
+    locale: text('locale', { enum: enumValues(Locale) })
+      .notNull()
+      .default(Locale.En),
     /** 'HH:MM' albo null = przypomnienie wyłączone. */
     dailyReminderAt: text('daily_reminder_at'),
     /** Dzień (lokalny), w którym poszło ostatnie przypomnienie: najwyżej jedno dziennie. */
@@ -480,7 +494,7 @@ export const daysOff = pgTable(
     userId: userId(),
     workspaceId: workspaceId(),
     date: date('date', { mode: 'string' }).notNull(),
-    kind: text('kind').notNull(),
+    kind: text('kind', { enum: enumValues(DayOffKind) }).notNull(),
     note: text('note'),
     createdAt: createdAt(),
   },
@@ -681,8 +695,8 @@ export const subscriptions = pgTable(
     id: text('id').primaryKey(),
     userId: userId(),
     stripeCustomerId: text('stripe_customer_id').notNull(),
-    /** Status ze Stripe: active, past_due, canceled, incomplete, unpaid… */
-    status: text('status').notNull(),
+    /** Status ze Stripe (SubscriptionStatus): active, past_due, canceled, incomplete, unpaid… */
+    status: text('status', { enum: enumValues(SubscriptionStatus) }).notNull(),
     /** Plan wynikający z ceny (lookup key), np. pro. */
     plan: planCode('plan').notNull(),
     priceId: text('price_id').notNull(),
@@ -728,7 +742,7 @@ export const adminActions = pgTable(
     /** Konto, którego dotyczy akcja; null przy akcjach na wielu kontach (np. eksport listy). */
     targetEmail: text('target_email'),
     /** Rodzaj akcji, np. plan.changed, user.blocked, two_factor.disabled (lista w adminActionKinds). */
-    action: text('action').notNull(),
+    action: text('action', { enum: enumValues(AdminActionKind) }).notNull(),
     detail: text('detail'),
     createdAt: createdAt(),
   },
@@ -773,11 +787,13 @@ export const feedback = pgTable(
   {
     id: id(),
     userId: userId(),
-    kind: text('kind').notNull(),
+    kind: text('kind', { enum: enumValues(FeedbackKind) }).notNull(),
     message: text('message').notNull(),
     page: text('page'),
     userAgent: text('user_agent'),
-    status: text('status').notNull().default('new'),
+    status: text('status', { enum: enumValues(FeedbackStatus) })
+      .notNull()
+      .default(FeedbackStatus.New),
     reply: text('reply'),
     note: text('note'),
     repliedAt: timestamp('replied_at', { withTimezone: true }),

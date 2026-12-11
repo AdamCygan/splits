@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Check, ChevronsUpDown, Plus, Settings2 } from 'lucide-react'
-import { Badge } from '#/components/ui/controls'
+import { Badge, BadgeTone } from '#/components/ui/controls'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -76,7 +76,7 @@ export function WorkspaceSwitcher(props: WorkspaceSwitcherProps) {
       <Link to="/app/settings/plan">
         <Plus aria-hidden />
         <span className="flex-1">{messages.switcher.create}</span>
-        <Badge tone="info">{messages.switcher.proOnly}</Badge>
+        <Badge tone={BadgeTone.Info}>{messages.switcher.proOnly}</Badge>
       </Link>
     </DropdownMenuItem>
   )

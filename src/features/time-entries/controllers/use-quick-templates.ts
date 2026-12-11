@@ -9,6 +9,7 @@ import {
   templateNeeds,
   templateNeedsDialog,
   templatePlan,
+  TemplatePlanKind,
 } from '#/features/templates/domain/templates'
 import type { TemplateChoice } from '#/features/templates/domain/templates'
 import { projectsQuery } from '#/features/projects/data/queries'
@@ -73,7 +74,7 @@ export function useQuickTemplatesViewModel(
           endsNow: running?.workDate === workDate,
         },
       })
-      const logsEntry = plan.kind === 'entry'
+      const logsEntry = plan.kind === TemplatePlanKind.Entry
       if (logsEntry) {
         return entriesApi.create(plan.input)
       }

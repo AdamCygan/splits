@@ -2,16 +2,18 @@ import { ChevronDown, Search, SlidersHorizontal } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { Field, Select } from '#/components/ui/controls'
 import { Input } from '#/components/ui/input'
-import { Segmented } from '#/components/ui/segmented'
+import { Segmented, SegmentedSize } from '#/components/ui/segmented'
 import { TaskSort } from '#/features/reports/domain/report'
 import {
-  TASK_PERIODS,
   TaskGrouping,
   TaskStatusFilter,
+  ESTIMATE_FILTERS,
+  TaskPeriodId,
+  TASK_PERIOD_IDS,
 } from '#/features/tasks/domain/task-list'
 import type {
   TaskPeriodChoice,
-  TaskPeriodId,
+  EstimateFilter,
 } from '#/features/tasks/domain/task-list'
 import { useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
@@ -90,11 +92,11 @@ export function TaskFilters(props: TaskFiltersProps) {
                 onChange={(event) =>
                   viewModel.setFilter(
                     'estimate',
-                    event.target.value as typeof viewModel.filters.estimate,
+                    event.target.value as EstimateFilter,
                   )
                 }
               >
-                {(['all', 'over', 'within', 'under'] as const).map((id) => (
+                {ESTIMATE_FILTERS.map((id) => (
                   <option key={id} value={id}>
                     {messages.estimates[id]}
                   </option>
@@ -104,9 +106,9 @@ export function TaskFilters(props: TaskFiltersProps) {
           </Field>
           <Field label={messages.period}>
             {(control) => {
-              const periodIds = viewModel.isFree
-                ? (['d30'] as Array<TaskPeriodId>)
-                : (Object.keys(TASK_PERIODS) as Array<TaskPeriodId>)
+              const periodIds: ReadonlyArray<TaskPeriodId> = viewModel.isFree
+                ? [TaskPeriodId.Last30Days]
+                : TASK_PERIOD_IDS
 
               const hasSprintOptions = viewModel.sprintOptions.length > 0
 
@@ -176,7 +178,7 @@ export function TaskFilters(props: TaskFiltersProps) {
       >
         <Segmented
           label={messages.view.groupBy}
-          size="sm"
+          size={SegmentedSize.Sm}
           value={viewModel.grouping}
           onChange={viewModel.setGrouping}
           options={[TaskGrouping.Kind, TaskGrouping.Day, TaskGrouping.None].map(
@@ -188,7 +190,7 @@ export function TaskFilters(props: TaskFiltersProps) {
         />
         <Segmented
           label={messages.view.status}
-          size="sm"
+          size={SegmentedSize.Sm}
           value={viewModel.filters.status}
           onChange={(status) => viewModel.setFilter('status', status)}
           options={[

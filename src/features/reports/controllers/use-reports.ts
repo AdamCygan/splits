@@ -15,6 +15,7 @@ import {
   reportCsv,
   reportRange,
   sortRows,
+  sprintPeriod,
   totalsOf,
   withElapsed,
   TaskSort,
@@ -78,7 +79,7 @@ export function useReportsViewModel(props: ReportsViewModelOptions) {
 
   const [editing, setEditing] = useState<TaskRef | null>(null)
   const initialChosen: ReportPeriod | null = initialSprintId
-    ? `sprint:${initialSprintId}`
+    ? sprintPeriod({ sprintId: initialSprintId })
     : null
 
   const [chosen, setChosen] = useState<ReportPeriod | null>(initialChosen)
@@ -104,13 +105,15 @@ export function useReportsViewModel(props: ReportsViewModelOptions) {
     : started
   const current = currentSprint({ sprints: recent, today })
   const fallback: ReportPeriod = current
-    ? `sprint:${current.id}`
+    ? sprintPeriod({ sprintId: current.id })
     : PeriodPreset.ThisWeek
   // Nieznany sprint w adresie (usunięty, cudzy) = zwykły domyślny okres.
   const isStaleSprintChoice =
     chosen?.startsWith('sprint:') &&
     sprints.length > 0 &&
-    !sprints.some((listedSprint) => `sprint:${listedSprint.id}` === chosen)
+    !sprints.some(
+      (listedSprint) => sprintPeriod({ sprintId: listedSprint.id }) === chosen,
+    )
 
   const period: ReportPeriod = isStaleSprintChoice
     ? fallback
@@ -118,7 +121,10 @@ export function useReportsViewModel(props: ReportsViewModelOptions) {
   const periodStartsWithSprint = period.startsWith('sprint:')
 
   const sprint = periodStartsWithSprint
-    ? sprints.find((listedSprint) => `sprint:${listedSprint.id}` === period)
+    ? sprints.find(
+        (listedSprint) =>
+          sprintPeriod({ sprintId: listedSprint.id }) === period,
+      )
     : undefined
   const { range, clamped } = reportRange({
     options: {

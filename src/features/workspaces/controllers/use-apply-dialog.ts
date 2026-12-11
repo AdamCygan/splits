@@ -5,6 +5,10 @@ import type { ApplyRequest } from './apply-scope'
 import { useSavePrefs, useWorkspaces } from './use-workspaces'
 import { ApplyPreference } from '#/shared/domain/apply'
 
+export interface FinishProps {
+  target: ApplyTarget | null
+}
+
 /**
  * Okno „Zastosować we wszystkich przestrzeniach?”: wybór, zapamiętanie wyboru dla tego
  * rodzaju zmian i odpowiedź dla mutacji, która czeka na decyzję.
@@ -23,10 +27,6 @@ export function useApplyDialog() {
       setRequest(next)
     }, []),
   })
-
-  interface FinishProps {
-    target: ApplyTarget | null
-  }
 
   const finish = (props: FinishProps) => {
     const { target } = props

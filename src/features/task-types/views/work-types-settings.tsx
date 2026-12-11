@@ -10,10 +10,11 @@ import {
   Field,
   Select,
   Switch,
+  BadgeTone,
 } from '#/components/ui/controls'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogSize } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
-import { Segmented } from '#/components/ui/segmented'
+import { Segmented, SegmentedSize } from '#/components/ui/segmented'
 import { PlanLimit } from '#/features/billing/views/plan-limit'
 import { TimeInputMode } from '#/features/settings/data/dto'
 import { usePalette, withCurrent } from '#/features/settings/domain/palette'
@@ -37,18 +38,19 @@ import { Archive, ArchiveRestore, Check, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { FieldRequirement } from '#/features/task-types/domain/work-types'
+import { EditTarget } from '#/shared/domain/edit-target'
 
 export function WorkTypeSettings() {
   const messages = useMessages({ dictionary: settingsMessages }).workTypes
   const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
   const limits = useMessages({ dictionary: billingMessages }).limits
-  const [editing, setEditing] = useState<TaskType | 'new' | null>(null)
+  const [editing, setEditing] = useState<TaskType | EditTarget.New | null>(null)
 
   const workTypes = useWorkTypes()
   const { archive } = workTypes
 
-  const isNewEditing = editing === 'new'
+  const isNewEditing = editing === EditTarget.New
 
   const workTypeDialogType = isNewEditing ? null : editing
 
@@ -73,7 +75,7 @@ export function WorkTypeSettings() {
                 title={messages.title}
                 actions={
                   <Button
-                    onClick={() => setEditing('new')}
+                    onClick={() => setEditing(EditTarget.New)}
                     disabled={atLimit}
                     aria-describedby={buttonAriaDescribedby}
                   >
@@ -87,7 +89,9 @@ export function WorkTypeSettings() {
                 )}
                 <ul className="divide-y divide-line">
                   {active.map((type) => {
-                    const badgeTone = type.isSystem ? 'muted' : 'info'
+                    const badgeTone = type.isSystem
+                      ? BadgeTone.Muted
+                      : BadgeTone.Info
                     const customLabel = type.isSystem
                       ? messages.builtIn
                       : messages.custom
@@ -123,7 +127,9 @@ export function WorkTypeSettings() {
                             <h3 className="font-semibold">{type.name}</h3>
                             <Badge tone={badgeTone}>{customLabel}</Badge>
                             {!type.countsAsFocusWork && (
-                              <Badge tone="muted">{messages.notFocus}</Badge>
+                              <Badge tone={BadgeTone.Muted}>
+                                {messages.notFocus}
+                              </Badge>
                             )}
                           </div>
                           <p className="text-sm text-ink-soft">
@@ -217,6 +223,10 @@ interface WorkTypeDialogProps {
   onClose: () => void
 }
 
+interface ShowProps {
+  error: string | null
+}
+
 function WorkTypeDialog(props: WorkTypeDialogProps) {
   const { type, onClose } = props
 
@@ -262,10 +272,6 @@ function WorkTypeDialog(props: WorkTypeDialogProps) {
     draft.name.length > LIMITS.taskTypeName ||
     errors.titleLabel !== null ||
     errors.linkLabel !== null
-
-  interface ShowProps {
-    error: string | null
-  }
 
   const show = (props: ShowProps) => {
     const { error } = props
@@ -344,7 +350,7 @@ function WorkTypeDialog(props: WorkTypeDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        size="lg"
+        size={DialogSize.Lg}
         title={dialogContentTitle}
         description={messages.dialog.description}
         closeLabel={app.actions.close}
@@ -434,7 +440,7 @@ function WorkTypeDialog(props: WorkTypeDialogProps) {
                 setDraft({ ...draft, linkRequirement })
               }
               options={requirementOptions}
-              size="sm"
+              size={SegmentedSize.Sm}
             />
             {isNotHiddenLinkRequirement && (
               <Field
@@ -461,7 +467,7 @@ function WorkTypeDialog(props: WorkTypeDialogProps) {
                 setDraft({ ...draft, descriptionRequirement })
               }
               options={requirementOptions}
-              size="sm"
+              size={SegmentedSize.Sm}
             />
             <Segmented<TimeInputMode>
               label={messages.fields.timeInput}
@@ -475,7 +481,7 @@ function WorkTypeDialog(props: WorkTypeDialogProps) {
                   label: messages.timeInput[value],
                 }),
               )}
-              size="sm"
+              size={SegmentedSize.Sm}
             />
             <div>
               <Segmented<FieldRequirement>
@@ -490,7 +496,7 @@ function WorkTypeDialog(props: WorkTypeDialogProps) {
                   value,
                   label: messages.spRequirement[value],
                 }))}
-                size="sm"
+                size={SegmentedSize.Sm}
               />
               <p className="mt-1.5 text-sm text-ink-soft">
                 {messages.spRequirementHint[draft.storyPointsRequirement]}
@@ -560,17 +566,17 @@ interface EntryPreviewProps {
   scale: Array<number>
 }
 
+interface LabelProps {
+  text: string
+  requirement: FieldRequirement
+}
+
 /** Podgląd formularza wpisu na żywo — widać od razu, co zobaczy użytkownik przy logowaniu czasu. */
 function EntryPreview(props: EntryPreviewProps) {
   const { draft, scale } = props
 
   const messages = useMessages({ dictionary: settingsMessages }).workTypes
   const app = useMessages({ dictionary: appMessages })
-
-  interface LabelProps {
-    text: string
-    requirement: FieldRequirement
-  }
 
   const label = (props: LabelProps) => {
     const { text, requirement } = props

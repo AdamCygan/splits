@@ -9,6 +9,9 @@ export enum Role {
   Admin = 4,
 }
 
+/** Najmniejsza poprawna suma ról: sam klient. */
+const LOWEST_ROLES: number = Role.Client
+
 /** Wszystkie znane role naraz: górna granica poprawnej sumy. */
 export const ALL_ROLES = Role.Client | Role.Manager | Role.Admin
 
@@ -30,7 +33,9 @@ export interface HasRoleProps {
 export function hasRole(props: HasRoleProps) {
   const { roles, role } = props
 
-  return (roles & role) === role
+  const flag: number = role
+
+  return (roles & flag) === flag
 }
 
 export interface ChangeRoleProps {
@@ -63,7 +68,7 @@ export function isValidRoles(props: RolesProps) {
 
   const isKnownMask =
     Number.isInteger(roles) &&
-    roles >= Role.Client &&
+    roles >= LOWEST_ROLES &&
     roles <= ALL_ROLES &&
     hasRole({ roles, role: Role.Client })
 

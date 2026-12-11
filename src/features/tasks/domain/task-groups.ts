@@ -140,6 +140,14 @@ export interface DayTaskGroupsProps {
   entries: ReadonlyArray<TimeEntry>
 }
 
+export interface OrderProps {
+  timeEntry: TimeEntry
+}
+
+export interface LastAddedProps {
+  list: ReadonlyArray<TimeEntry>
+}
+
 /**
  * Wpisy dnia pogrupowane w zadania (ten sam link albo typ i tytuł). Sesje w zadaniu idą
  * chronologicznie, a zadania od ostatnio ruszanego (działające na górze).
@@ -147,18 +155,10 @@ export interface DayTaskGroupsProps {
 export function dayTaskGroups(props: DayTaskGroupsProps): Array<DayTaskGroup> {
   const { entries } = props
 
-  interface OrderProps {
-    timeEntry: TimeEntry
-  }
-
   const order = (props: OrderProps) => {
     const { timeEntry } = props
 
     return `${timeEntry.startTime ?? '99:99'}|${timeEntry.createdAt}`
-  }
-
-  interface LastAddedProps {
-    list: ReadonlyArray<TimeEntry>
   }
 
   const lastAdded = (props: LastAddedProps) => {

@@ -176,14 +176,14 @@ interface TermsTextProps {
   privacy: string
 }
 
+interface LinkProps {
+  to: '/terms' | '/privacy'
+  label: string
+}
+
 /** Zdanie zgody z linkami do regulaminu i polityki prywatności (otwierane w nowej karcie, formularz zostaje). */
 function TermsText(props: TermsTextProps) {
   const { template, terms, privacy } = props
-
-  interface LinkProps {
-    to: '/terms' | '/privacy'
-    label: string
-  }
 
   const link = (props: LinkProps) => {
     const { to, label } = props

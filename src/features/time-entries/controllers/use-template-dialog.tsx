@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Button } from '#/components/ui/button'
 import { NoteEditor } from '#/components/note/note-editor'
 import { Field, Select } from '#/components/ui/controls'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogSize } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import type { Project } from '#/features/projects/data/dto'
 import type { QuickTemplate } from '#/features/templates/data/dto'
@@ -292,7 +292,7 @@ export function UseTemplateDialog(props: UseTemplateDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        size="sm"
+        size={DialogSize.Sm}
         title={fmt({
           template: dialogTitleTemplate,
           variables: { name: template.label },

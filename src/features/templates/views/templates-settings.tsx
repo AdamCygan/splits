@@ -11,7 +11,7 @@ import type { QuickTemplate } from '#/features/templates/data/dto'
 import { LIMITS } from '#/features/task-types/domain/rules'
 import { scheduleRuns } from '#/features/templates/domain/schedule'
 import { useFormat, useI18n, useMessages } from '#/i18n/context'
-import { fmt, weekdayNames } from '#/i18n/format'
+import { fmt, weekdayNames, WeekdayStyle } from '#/i18n/format'
 import { appMessages } from '#/i18n/messages/app'
 import { settingsMessages } from '#/i18n/messages/settings'
 import { mutationFieldError } from '#/shared/data/mutations'
@@ -34,14 +34,19 @@ import {
   useAnnouncer,
 } from '#/features/settings/views/ui'
 import { move } from '#/shared/domain/move'
-import { Kbd } from '#/components/ui/kbd'
+import { Kbd, KbdVariant } from '#/components/ui/kbd'
 import { PlanLimit } from '#/features/billing/views/plan-limit'
 import { billingMessages } from '#/i18n/messages/billing'
 import { useSaveTemplate, useTemplates } from '../controllers/use-templates'
 import { FieldRequirement } from '#/features/task-types/domain/work-types'
+import { EditTarget } from '#/shared/domain/edit-target'
 
 /** Wartość pola „Projekt” dla szablonu, w którym projekt wybiera się przy użyciu. */
 const ANY = '__any'
+
+export interface DescribeScheduleProps {
+  schedule: QuickTemplate['schedule']
+}
 
 export function TemplateSettings() {
   const messages = useMessages({ dictionary: settingsMessages }).templates
@@ -50,16 +55,14 @@ export function TemplateSettings() {
   const types = useQuery(taskTypesQuery).data ?? []
   const projects = useQuery(projectsQuery).data ?? []
   const limits = useMessages({ dictionary: billingMessages }).limits
-  const [editing, setEditing] = useState<QuickTemplate | 'new' | null>(null)
+  const [editing, setEditing] = useState<QuickTemplate | EditTarget.New | null>(
+    null,
+  )
   const [deleting, setDeleting] = useState<QuickTemplate | null>(null)
   const [announcer, announce] = useAnnouncer()
   const { locale } = useI18n()
   const weekStartsOn = useQuery(settingsQuery).data?.weekStartsOn ?? 1
-  const shortDays = weekdayNames({ locale, style: 'short' })
-
-  interface DescribeScheduleProps {
-    schedule: QuickTemplate['schedule']
-  }
+  const shortDays = weekdayNames({ locale, style: WeekdayStyle.Short })
 
   /** „pn 10:00, wt–pt 9:30” */
   const describeSchedule = (props: DescribeScheduleProps) => {
@@ -81,7 +84,7 @@ export function TemplateSettings() {
   })
 
   const buttonAriaDescribedby = atLimit ? 'template-limit' : undefined
-  const isNewEditing = editing === 'new'
+  const isNewEditing = editing === EditTarget.New
 
   const templateDialogTemplate = isNewEditing ? null : editing
 
@@ -93,7 +96,7 @@ export function TemplateSettings() {
         title={messages.title}
         actions={
           <Button
-            onClick={() => setEditing('new')}
+            onClick={() => setEditing(EditTarget.New)}
             disabled={atLimit}
             aria-describedby={buttonAriaDescribedby}
           >
@@ -129,7 +132,7 @@ export function TemplateSettings() {
                   const hasSchedule = template.schedule.length > 0
 
                   const hotkeyView = template.hotkey ? (
-                    <Kbd variant="key">
+                    <Kbd variant={KbdVariant.Key}>
                       {fmt({
                         template: messages.shortcut,
                         variables: { n: template.hotkey },
@@ -267,6 +270,10 @@ interface TemplateDialogProps {
   onClose: () => void
 }
 
+interface ShowProps {
+  error: string | null
+}
+
 function TemplateDialog(props: TemplateDialogProps) {
   const { template, onClose } = props
 
@@ -348,10 +355,6 @@ function TemplateDialog(props: TemplateDialogProps) {
   const selectedType = types.find(
     (archivable) => archivable.id === draft.taskTypeId,
   )
-
-  interface ShowProps {
-    error: string | null
-  }
 
   const show = (props: ShowProps) => {
     const { error } = props

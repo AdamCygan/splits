@@ -1,9 +1,9 @@
 import { formatClock } from '../domain/clock'
 import { Button } from '#/components/ui/button'
 import { Field } from '#/components/ui/controls'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogSize } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
-import { ProgressBar } from '#/components/ui/progress-bar'
+import { ProgressBar, ProgressTone } from '#/components/ui/progress-bar'
 import { StatTile } from '#/components/ui/stats'
 import { TimeInput } from '#/components/ui/time-input'
 import {
@@ -12,7 +12,10 @@ import {
   useEndBreak,
   useStartBreak,
 } from '#/features/breaks/controllers/use-breaks'
-import { readBreakDraft } from '#/features/breaks/domain/break-form'
+import {
+  readBreakDraft,
+  BreakFormError,
+} from '#/features/breaks/domain/break-form'
 import type { WorkBreak } from '#/features/breaks/data/dto'
 import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
@@ -158,7 +161,7 @@ export function BreakTile(props: BreakTileProps) {
     : format.minutes(day.used)
   const isOverLimit = left < 0
 
-  const progressBarTone = isOverLimit ? 'warn' : 'pair'
+  const progressBarTone = isOverLimit ? ProgressTone.Warn : ProgressTone.Pair
   const overLimitView = isOverLimit ? (
     <p className="mt-1.5 text-xs font-medium text-ink">
       {fmt({
@@ -238,6 +241,14 @@ interface BreaksDialogProps {
   onClose: () => void
 }
 
+interface StartEditingProps {
+  workBreak: WorkBreak
+}
+
+interface LabelProps {
+  workBreak: WorkBreak
+}
+
 /** Lista przerw z dnia z poprawką, usuwaniem i dopisaniem zapomnianej przerwy. */
 function BreaksDialog(props: BreaksDialogProps) {
   const { date, day, onClose } = props
@@ -254,8 +265,8 @@ function BreaksDialog(props: BreaksDialogProps) {
 
   const draft = readBreakDraft({ duration, from, to })
   const { hasTimes, minutes } = draft
-  const isTimes = draft.error === 'times'
-  const isDuration = draft.error === 'duration'
+  const isTimes = draft.error === BreakFormError.Times
+  const isDuration = draft.error === BreakFormError.Duration
 
   const error = isTimes
     ? messages.timesError
@@ -273,10 +284,6 @@ function BreaksDialog(props: BreaksDialogProps) {
 
   const { add, update, remove } = useBreakListActions({ onAdded: resetForm })
 
-  interface StartEditingProps {
-    workBreak: WorkBreak
-  }
-
   const startEditing = (props: StartEditingProps) => {
     const { workBreak } = props
 
@@ -285,10 +292,6 @@ function BreaksDialog(props: BreaksDialogProps) {
     setFrom(workBreak.startTime ?? '')
     setTo(workBreak.endTime ?? '')
     setDuration(String(workBreak.durationMinutes))
-  }
-
-  interface LabelProps {
-    workBreak: WorkBreak
   }
 
   const label = (props: LabelProps) => {
@@ -420,7 +423,7 @@ function BreaksDialog(props: BreaksDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        size="sm"
+        size={DialogSize.Sm}
         title={messages.dialogTitle}
         description={dialogContentDescription}
         closeLabel={app.actions.close}

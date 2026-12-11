@@ -219,6 +219,10 @@ export interface ExportAccountProps {
   userId: string
 }
 
+export interface OwnProps<T extends OwnedRow> {
+  rows: Array<T>
+}
+
 /**
  * Eksport wszystkich danych konta do pliku JSON (prawo do przenoszenia danych, RODO art. 20).
  * Bez haseł, tokenów i identyfikatorów Stripe.
@@ -227,10 +231,6 @@ export async function exportAccount(props: ExportAccountProps) {
   const { userId } = props
 
   const user = await currentUser({ userId })
-
-  interface OwnProps<T extends OwnedRow> {
-    rows: Array<T>
-  }
 
   const own = <T extends OwnedRow>(props: OwnProps<T>) => {
     const { rows } = props

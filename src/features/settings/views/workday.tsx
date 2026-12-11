@@ -14,7 +14,7 @@ import type {
 } from '#/features/settings/data/dto'
 import { ROUNDING_OPTIONS, TIME_RE } from '#/features/task-types/domain/rules'
 import { useI18n, useMessages } from '#/i18n/context'
-import { fmt, weekdayNames } from '#/i18n/format'
+import { fmt, weekdayNames, WeekdayStyle } from '#/i18n/format'
 import { billingMessages } from '#/i18n/messages/billing'
 import { settingsMessages } from '#/i18n/messages/settings'
 import { hourOptions } from '#/lib/clock'
@@ -40,6 +40,10 @@ export function WorkdaySettings() {
 
 interface WorkdayFormProps {
   settings: UserSettings
+}
+
+interface ShowProps {
+  error: string | null
 }
 
 function WorkdayForm(props: WorkdayFormProps) {
@@ -105,8 +109,8 @@ function WorkdayForm(props: WorkdayFormProps) {
 
   useUnsavedWarning({ dirty })
 
-  const days = weekdayNames({ locale, style: 'long' })
-  const shortDays = weekdayNames({ locale, style: 'short' })
+  const days = weekdayNames({ locale, style: WeekdayStyle.Long })
+  const shortDays = weekdayNames({ locale, style: WeekdayStyle.Short })
   const orderedDays = Array.from(
     { length: 7 },
     (_unused, index) => (draft.weekStartsOn + index) % 7,
@@ -135,10 +139,6 @@ function WorkdayForm(props: WorkdayFormProps) {
     }
 
     save.mutate(next)
-  }
-
-  interface ShowProps {
-    error: string | null
   }
 
   const show = (props: ShowProps) => {

@@ -17,18 +17,28 @@ interface Result {
   running: boolean
 }
 
+interface LogProps {
+  title: string
+  link: string | null
+  daysAgo: number
+}
+
+interface LogParams {
+  title: string
+  note: string | null
+  daysAgo: number
+}
+
+interface Ranked extends Result {
+  snippet: string | null
+}
+
 describe('task search', () => {
   it('Should find tasks by title or link, finished ones too, and only your own', async () => {
     const { apiClient } = await registered({ locale: Locale.En, pro: true })
     const types = await apiClient.get<Array<TaskTypeBody>>('/task-types')
     const task = types.body.find((taskType) => taskType.kind === 'task')!
     const today = todayIn({ timeZone: 'Europe/Warsaw' })
-
-    interface LogProps {
-      title: string
-      link: string | null
-      daysAgo: number
-    }
 
     const log = (props: LogProps) => {
       const { title, link, daysAgo } = props
@@ -106,12 +116,6 @@ describe('task search', () => {
     const task = types.body.find((taskType) => taskType.kind === 'task')!
     const today = todayIn({ timeZone: 'Europe/Warsaw' })
 
-    interface LogParams {
-      title: string
-      note: string | null
-      daysAgo: number
-    }
-
     const log = (props: LogParams) => {
       const { title, note, daysAgo } = props
 
@@ -142,10 +146,6 @@ describe('task search', () => {
     })
     await log({ title: 'Payment gateway', note: null, daysAgo: 1 })
     await log({ title: 'Ledger export', note: 'Nothing about it', daysAgo: 1 })
-
-    interface Ranked extends Result {
-      snippet: string | null
-    }
     const response = await apiClient.get<Array<Ranked>>(
       '/time-entries/search/all?q=webhook retry',
     )

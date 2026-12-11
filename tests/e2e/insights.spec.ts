@@ -4,10 +4,15 @@ import {
   openTaskFilters,
   signInWithSamples,
 } from './helpers'
+import { SubscriptionStatus } from '../../src/features/billing/domain/stripe-statuses'
+import { TaskPeriodId } from '../../src/features/tasks/domain/task-list'
 
 test.describe('progress, quick delete, sprint tasks and charts', () => {
   test.beforeEach(async ({ page }) =>
-    signInWithSamples({ page, localeOrOptions: { subscription: 'active' } }),
+    signInWithSamples({
+      page,
+      localeOrOptions: { subscription: SubscriptionStatus.Active },
+    }),
   )
 
   test('Should show on Today the story points earned by the time worked', async ({
@@ -79,7 +84,9 @@ test.describe('progress, quick delete, sprint tasks and charts', () => {
     ).toBeVisible()
 
     await openTaskFilters({ page })
-    await page.getByLabel('Period or sprint').selectOption('d30')
+    await page
+      .getByLabel('Period or sprint')
+      .selectOption(TaskPeriodId.Last30Days)
     await expect(page).not.toHaveURL(/sprint=/)
   })
 
@@ -148,7 +155,7 @@ test.describe('tasks list', () => {
   test.beforeEach(async ({ page }) => {
     await signInWithSamples({
       page,
-      localeOrOptions: { subscription: 'active' },
+      localeOrOptions: { subscription: SubscriptionStatus.Active },
     })
   })
 

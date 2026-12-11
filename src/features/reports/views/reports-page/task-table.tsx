@@ -5,7 +5,7 @@ import {
   ExternalLink,
   Pencil,
 } from 'lucide-react'
-import { Badge, ColorDot } from '#/components/ui/controls'
+import { Badge, ColorDot, BadgeTone } from '#/components/ui/controls'
 import {
   Fact,
   Facts,
@@ -288,8 +288,12 @@ function TaskHeading(props: TaskHeadingProps) {
             {type?.name}
           </span>
         )}
-        {project && <Badge tone="muted">{project.key ?? project.name}</Badge>}
-        {row.running && <Badge tone="success">{messages.table.running}</Badge>}
+        {project && (
+          <Badge tone={BadgeTone.Muted}>{project.key ?? project.name}</Badge>
+        )}
+        {row.running && (
+          <Badge tone={BadgeTone.Success}>{messages.table.running}</Badge>
+        )}
         {row.link && (
           <a
             href={safeUrl({ value: row.link })}

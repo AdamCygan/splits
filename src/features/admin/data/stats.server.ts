@@ -1,19 +1,29 @@
 import { and, count, countDistinct, eq, gte, inArray, sql } from 'drizzle-orm'
 
-import { PAYMENT_PROBLEM_STATUSES } from '#/features/admin/domain/admin'
+import {
+  ACTIVE_SUBSCRIPTION_STATUSES,
+  PAYING_SUBSCRIPTION_STATUSES,
+  PAYMENT_PROBLEM_STATUSES,
+} from '#/features/billing/domain/stripe-statuses'
 
 import { database } from '#/server/db/client'
 
 import { payments, subscriptions, timeEntries, users } from '#/server/db/schema'
 
-import { ACTIVE_SUBSCRIPTION, DAY } from './shared.server'
+import { DAY } from './shared.server'
 import { monthlyRecurring } from '../domain/admin'
+import { PlanCode } from '#/features/auth/data/dto'
+import { BillingInterval } from '#/features/billing/domain/plans'
+
+export interface SinceProps {
+  days: number
+}
+
+export interface ActiveSinceProps {
+  days: number
+}
 
 export async function getStats() {
-  interface SinceProps {
-    days: number
-  }
-
   const since = (props: SinceProps) => {
     const { days } = props
 
@@ -21,10 +31,6 @@ export async function getStats() {
   }
 
   const real = eq(users.isDemo, false)
-
-  interface ActiveSinceProps {
-    days: number
-  }
 
   const activeSince = (props: ActiveSinceProps) => {
     const { days } = props
@@ -53,9 +59,9 @@ export async function getStats() {
         users: count(),
         new7: sql<number>`count(*) filter (where ${users.createdAt} >= ${since({ days: 7 })})::int`,
         new30: sql<number>`count(*) filter (where ${users.createdAt} >= ${since({ days: 30 })})::int`,
-        free: sql<number>`count(*) filter (where ${users.plan} = 'free')::int`,
-        pro: sql<number>`count(*) filter (where ${users.plan} = 'pro')::int`,
-        lifetime: sql<number>`count(*) filter (where ${users.plan} = 'lifetime')::int`,
+        free: sql<number>`count(*) filter (where ${users.plan} = ${PlanCode.Free})::int`,
+        pro: sql<number>`count(*) filter (where ${users.plan} = ${PlanCode.Pro})::int`,
+        lifetime: sql<number>`count(*) filter (where ${users.plan} = ${PlanCode.Lifetime})::int`,
         blocked: sql<number>`count(*) filter (where ${users.disabledAt} is not null)::int`,
       })
       .from(users)
@@ -66,11 +72,11 @@ export async function getStats() {
     database
       .select({ active: count() })
       .from(subscriptions)
-      .where(inArray(subscriptions.status, ACTIVE_SUBSCRIPTION)),
+      .where(inArray(subscriptions.status, ACTIVE_SUBSCRIPTION_STATUSES)),
     database
       .select({ count: countDistinct(subscriptions.userId) })
       .from(subscriptions)
-      .where(inArray(subscriptions.status, [...PAYMENT_PROBLEM_STATUSES])),
+      .where(inArray(subscriptions.status, PAYMENT_PROBLEM_STATUSES)),
     database
       .select({
         currency: payments.currency,
@@ -93,12 +99,12 @@ export async function getStats() {
     // Pro płacone teraz (aktywne i w okresie próbnym), z podziałem na okres i rezygnacje.
     database
       .select({
-        monthly: sql<number>`count(*) filter (where ${subscriptions.interval} = 'month')::int`,
-        yearly: sql<number>`count(*) filter (where ${subscriptions.interval} is distinct from 'month')::int`,
+        monthly: sql<number>`count(*) filter (where ${subscriptions.interval} = ${BillingInterval.Month})::int`,
+        yearly: sql<number>`count(*) filter (where ${subscriptions.interval} is distinct from ${BillingInterval.Month})::int`,
         cancelling: sql<number>`count(*) filter (where ${subscriptions.cancelAtPeriodEnd})::int`,
       })
       .from(subscriptions)
-      .where(inArray(subscriptions.status, ['active', 'trialing'])),
+      .where(inArray(subscriptions.status, PAYING_SUBSCRIPTION_STATUSES)),
   ])
 
   const active7Value = active7?.count ?? 0

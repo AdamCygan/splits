@@ -7,6 +7,7 @@ import {
   stackOrder,
   timeBuckets,
 } from '#/features/reports/domain/analytics'
+import type { TimeBucket } from '#/features/reports/domain/analytics'
 import type { TaskRow } from '#/features/reports/domain/report'
 import type { TaskType } from '#/features/task-types/data/dto'
 import type { TimeEntry } from '#/features/time-entries/data/dto'
@@ -17,6 +18,22 @@ import { cn } from '#/lib/utils'
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ChartUnit } from '#/features/reports/domain/charts'
+
+interface LabelProps {
+  timeBucket: TimeBucket
+}
+
+interface ShortProps {
+  timeBucket: TimeBucket
+}
+
+interface BreakdownProps {
+  timeBucket: TimeBucket
+}
+
+interface DescribeProps {
+  timeBucket: TimeBucket
+}
 
 export interface ChartCardProps {
   title: string
@@ -172,10 +189,6 @@ export function TimeChart(props: TimeChartProps) {
   const ticks = hourTicks({ maxMinutes: max })
   const top = ticks.at(-1)!
 
-  interface LabelProps {
-    timeBucket: (typeof buckets)[number]
-  }
-
   const label = (props: LabelProps) => {
     const { timeBucket } = props
 
@@ -208,10 +221,6 @@ export function TimeChart(props: TimeChartProps) {
     return bucketLabel
   }
 
-  interface ShortProps {
-    timeBucket: (typeof buckets)[number]
-  }
-
   const short = (props: ShortProps) => {
     const { timeBucket } = props
 
@@ -239,10 +248,6 @@ export function TimeChart(props: TimeChartProps) {
     return lastWithMinutes
   }, 0)
 
-  interface BreakdownProps {
-    timeBucket: (typeof buckets)[number]
-  }
-
   const breakdown = (props: BreakdownProps) => {
     const { timeBucket } = props
 
@@ -255,10 +260,6 @@ export function TimeChart(props: TimeChartProps) {
         value: format.minutes(timeBucket.byType[taskType.id]!),
       }))
       .reverse()
-  }
-
-  interface DescribeProps {
-    timeBucket: (typeof buckets)[number]
   }
 
   const describe = (props: DescribeProps) => {
@@ -524,6 +525,14 @@ export interface HourHeatmapProps {
   className?: string
 }
 
+export interface LevelProps {
+  minutes: number
+}
+
+export interface FillProps {
+  intensity: number
+}
+
 /**
  * Kiedy pracujesz: siatka dzień tygodnia × godzina, jeden odcień od jasnego do ciemnego.
  * Tylko wpisy z godzinami od–do.
@@ -548,10 +557,6 @@ export function HourHeatmap(props: HourHeatmapProps) {
     }),
   )
 
-  interface LevelProps {
-    minutes: number
-  }
-
   const level = (props: LevelProps) => {
     const { minutes } = props
 
@@ -565,10 +570,6 @@ export function HourHeatmap(props: HourHeatmapProps) {
   }
 
   const SHADES = ['var(--muted)', '18%', '40%', '68%', '100%']
-
-  interface FillProps {
-    intensity: number
-  }
 
   const fill = (props: FillProps) => {
     const { intensity } = props

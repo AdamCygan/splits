@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { Copy, Settings2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, buttonVariants } from '#/components/ui/button'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogSize } from '#/components/ui/dialog'
 import type { TaskType } from '#/features/task-types/data/dto'
 import type { TimeEntry } from '#/features/time-entries/data/dto'
 import { renderSummary, taskStats } from '#/features/tasks/domain/summary'
@@ -86,7 +86,7 @@ export function SummaryDialog(props: SummaryDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        size="lg"
+        size={DialogSize.Lg}
         title={fmt({
           template: messages.title,
           variables: { name: entry.title },

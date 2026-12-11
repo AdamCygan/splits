@@ -38,18 +38,39 @@ import { Locale } from '#/i18n/config'
 import { BillingInterval } from '#/features/billing/domain/plans'
 import { PlanCode } from '#/features/auth/data/dto'
 import { ErrorReason } from '#/shared/domain/error-reason'
+import {
+  ACTIVE_SUBSCRIPTION_STATUSES,
+  InvoiceStatus,
+  SubscriptionStatus,
+  isActiveSubscription,
+  isInvoiceStatus,
+  isSubscriptionStatus,
+} from '#/features/billing/domain/stripe-statuses'
 
-/** Statusy, przy których plan działa (past_due: Stripe ponawia płatność, dajemy czas). */
-export const ACTIVE = ['active', 'trialing', 'past_due'] as const
-
-export interface IsActiveProps {
-  status: string
+export interface StripeStatusProps {
+  status: string | null
 }
 
-export const isActive = (props: IsActiveProps) => {
+/** Status subskrypcji ze Stripe → nasz enum; nieznany (nowy w API Stripe) nie daje planu. */
+const subscriptionStatusOf = (props: StripeStatusProps) => {
   const { status } = props
 
-  return (ACTIVE as ReadonlyArray<string>).includes(status)
+  const isKnown = status !== null && isSubscriptionStatus(status)
+
+  const knownStatus = isKnown ? status : SubscriptionStatus.Incomplete
+
+  return knownStatus
+}
+
+/** Status faktury ze Stripe → nasz enum; faktura bez statusu to szkic. */
+const invoiceStatusOf = (props: StripeStatusProps) => {
+  const { status } = props
+
+  const isKnown = status !== null && isInvoiceStatus(status)
+
+  const knownStatus = isKnown ? status : InvoiceStatus.Draft
+
+  return knownStatus
 }
 
 export interface SyncSubscriptionProps {
@@ -107,7 +128,7 @@ export async function syncSubscription(props: SyncSubscriptionProps) {
   const values = {
     userId,
     stripeCustomerId: customerId,
-    status: subscription.status,
+    status: subscriptionStatusOf({ status: subscription.status }),
     plan,
     priceId: item.price.id,
     interval: intervalOfPrice({ price: item.price }),
@@ -153,7 +174,7 @@ export async function recomputePlan(props: RecomputePlanProps) {
     .where(
       and(
         eq(subscriptions.userId, userId),
-        inArray(subscriptions.status, [...ACTIVE]),
+        inArray(subscriptions.status, ACTIVE_SUBSCRIPTION_STATUSES),
       ),
     )
   const hasAnyActive = active.some(
@@ -249,7 +270,7 @@ async function existingCustomer(props: ExistingCustomerProps) {
 }
 
 export const checkoutInput = z.object({
-  plan: z.enum(['pro']),
+  plan: z.literal(PlanCode.Pro),
   /** Co miesiąc albo raz w roku; te same funkcje, inna płatność. Starsze klienty: rok. */
   interval: z.enum(BillingInterval).default(BillingInterval.Year),
 })
@@ -276,16 +297,24 @@ export async function listInvoices(props: ListInvoicesProps) {
       throw new ApiError(ErrorReason.BillingFailed, ErrorCode.UpstreamFailed)
     })
 
-  return list.data.map((invoice) => ({
-    id: invoice.id,
-    number: invoice.number ?? null,
-    date: new Date(invoice.created * 1000).toISOString(),
-    total: invoice.total,
-    currency: invoice.currency,
-    status: invoice.status ?? 'draft',
-    pdfUrl: invoice.invoice_pdf ?? null,
-    url: invoice.hosted_invoice_url ?? null,
-  }))
+  return list.data.map((invoice) => {
+    const status = invoiceStatusOf({ status: invoice.status })
+    const number = invoice.number ?? null
+    const date = new Date(invoice.created * 1000).toISOString()
+    const pdfUrl = invoice.invoice_pdf ?? null
+    const url = invoice.hosted_invoice_url ?? null
+
+    return {
+      id: invoice.id,
+      number,
+      date,
+      total: invoice.total,
+      currency: invoice.currency,
+      status,
+      pdfUrl,
+      url,
+    }
+  })
 }
 
 export interface StripeCustomerUrlProps {
@@ -399,13 +428,15 @@ export async function endAfterRefund(props: EndAfterRefundProps) {
     .where(
       and(
         eq(subscriptions.stripeCustomerId, customerId),
-        inArray(subscriptions.status, [...ACTIVE]),
+        inArray(subscriptions.status, ACTIVE_SUBSCRIPTION_STATUSES),
       ),
     )
 
   for (const { id } of rows) {
     const current = await stripe().subscriptions.retrieve(id)
-    const isCanceled = current.status === 'canceled'
+    const isCanceled =
+      subscriptionStatusOf({ status: current.status }) ===
+      SubscriptionStatus.Canceled
 
     const ended = isCanceled
       ? current
@@ -435,7 +466,7 @@ export async function getBillingStatus(props: GetBillingStatusProps) {
         status: subscription.status,
         plan: subscription.plan,
         interval: subscription.interval,
-        active: isActive({ status: subscription.status }),
+        active: isActiveSubscription({ status: subscription.status }),
         currentPeriodEnd: subscription.currentPeriodEnd?.toISOString() ?? null,
         cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
       }
@@ -487,7 +518,7 @@ export async function openCheckout(props: OpenCheckoutProps) {
   const subscription = await latestSubscription({ userId: user.id })
   const isAlreadySubscribed =
     subscription &&
-    isActive({ status: subscription.status }) &&
+    isActiveSubscription({ status: subscription.status }) &&
     subscription.plan === plan
   if (isAlreadySubscribed) {
     throw new ApiError(ErrorReason.BillingAlreadySubscribed, ErrorCode.Conflict)

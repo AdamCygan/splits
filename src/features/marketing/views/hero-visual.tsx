@@ -5,12 +5,18 @@ import { commonMessages } from '#/i18n/messages/common'
 import { marketingMessages } from '#/i18n/messages/marketing'
 import { WorkKind } from '#/features/task-types/domain/work-types'
 
-const chips = [
-  ['task', 'var(--wt-task)'],
-  ['code_review', 'var(--wt-review)'],
-  ['pair_programming', 'var(--wt-pair)'],
-  ['additional_work', 'var(--wt-extra)'],
-] as const
+/** Typ pracy na ilustracji i jego kolor. */
+interface WorkChip {
+  kind: WorkKind
+  color: string
+}
+
+const chips: ReadonlyArray<WorkChip> = [
+  { kind: WorkKind.Task, color: 'var(--wt-task)' },
+  { kind: WorkKind.CodeReview, color: 'var(--wt-review)' },
+  { kind: WorkKind.PairProgramming, color: 'var(--wt-pair)' },
+  { kind: WorkKind.AdditionalWork, color: 'var(--wt-extra)' },
+]
 
 /**
  * Ilustracja w hero: działający timer, menu „prawy przycisk → czas” i skopiowane podsumowanie.
@@ -48,7 +54,7 @@ export function HeroVisual() {
       {/* Typy pracy + menu kontekstowe */}
       <div className="relative mt-4 rounded-2xl border border-line bg-surface p-4 pb-20 shadow-[0_24px_60px_-28px_rgba(20,22,43,0.35)]">
         <div className="flex flex-wrap gap-2">
-          {chips.map(([kind, color]) => {
+          {chips.map(({ kind, color }) => {
             const isCodeReview = kind === WorkKind.CodeReview
 
             const labelClassName = isCodeReview

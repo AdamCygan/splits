@@ -179,7 +179,7 @@ describe('estimateOf', () => {
         row: { [TaskSort.StoryPoints]: 3, [TaskSort.Minutes]: 480 },
         scale,
       })?.status,
-    ).toBe('within')
+    ).toBe(EstimateStatus.Within)
     expect(
       estimateOf({
         row: { [TaskSort.StoryPoints]: 3, [TaskSort.Minutes]: 600 },
@@ -194,13 +194,13 @@ describe('estimateOf', () => {
         row: { [TaskSort.StoryPoints]: 3, [TaskSort.Minutes]: 120 },
         scale,
       })?.status,
-    ).toBe('under')
+    ).toBe(EstimateStatus.Under)
     expect(
       estimateOf({
         row: { [TaskSort.StoryPoints]: 1, [TaskSort.Minutes]: 30 },
         scale,
       })?.status,
-    ).toBe('within')
+    ).toBe(EstimateStatus.Within)
   })
   it('Should have no verdict without story points or outside the scale', () => {
     expect(
@@ -277,6 +277,6 @@ describe('sprint time goals', () => {
         day: 5,
         total: 10,
       })[0]!.status,
-    ).toBe('onTrack')
+    ).toBe(GoalPace.OnTrack)
   })
 })

@@ -58,6 +58,10 @@ async function sendWithScreenshots(props: FeedbackSubmission) {
   return success({ value: { feedback: sent.value, failed } })
 }
 
+export interface AddScreenshotsProps {
+  files: ReadonlyArray<Blob>
+}
+
 /**
  * Okno zgłoszenia: rodzaj, treść, zrzuty ekranu (wybór pliku albo wklejenie), zgoda na
  * dołączenie strony i przeglądarki, wysyłka.
@@ -89,10 +93,6 @@ export function useFeedbackForm(props: FeedbackFormOptions) {
     },
     [],
   )
-
-  interface AddScreenshotsProps {
-    files: ReadonlyArray<Blob>
-  }
 
   const addScreenshots = async (props: AddScreenshotsProps) => {
     const { files } = props

@@ -1,6 +1,6 @@
 import type { TimeEntry } from '#/features/time-entries/data/dto'
 import { CheckableNote } from '#/components/note/note-markdown'
-import { Badge, ColorDot } from '#/components/ui/controls'
+import { Badge, ColorDot, BadgeTone } from '#/components/ui/controls'
 import { Panel } from '#/components/ui/panel'
 import { TaskLink } from '#/features/tasks/views/task-link'
 import { useFormat, useMessages } from '#/i18n/context'
@@ -11,16 +11,16 @@ export interface DayTasksProps {
   viewModel: DayViewModel
 }
 
+export interface WhenProps {
+  timeEntry: Pick<TimeEntry, 'startTime' | 'endTime'>
+}
+
 /** Zadania dnia od najdłuższego: czas, sesje z godzinami, SP i notatki z tego dnia. */
 export function DayTasks(props: DayTasksProps) {
   const { viewModel } = props
 
   const messages = useMessages({ dictionary: dayViewMessages }).tasks
   const format = useFormat()
-
-  interface WhenProps {
-    timeEntry: Pick<TimeEntry, 'startTime' | 'endTime'>
-  }
 
   const when = (props: WhenProps) => {
     const { timeEntry } = props
@@ -82,7 +82,9 @@ export function DayTasks(props: DayTasksProps) {
                         .join(', ')}
                     </span>
                     {project && (
-                      <Badge tone="muted">{project.key ?? project.name}</Badge>
+                      <Badge tone={BadgeTone.Muted}>
+                        {project.key ?? project.name}
+                      </Badge>
                     )}
                   </p>
                   {sessions.map((timeEntry) => (

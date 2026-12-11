@@ -1,5 +1,6 @@
 import type { Dictionary } from '../context'
 import type { Plural } from '../format'
+import { PlanCode } from '#/features/auth/data/dto'
 
 const english = {
   hero: {
@@ -166,7 +167,7 @@ const english = {
     },
     note: 'Prices in USD, including VAT where it applies. Paid by card through Stripe. Switch between monthly and yearly anytime. Full refund within 14 days, cancel renewal anytime in settings.',
     features: {
-      free: [
+      [PlanCode.Free]: [
         'Timer, entries and notes',
         'Sprints and your own story point scale',
         'History and reports for the last 3 days',
@@ -174,7 +175,7 @@ const english = {
         'One project and two quick templates',
         'Built-in work types and statuses',
       ],
-      pro: [
+      [PlanCode.Pro]: [
         'Everything in Free, with no limits',
         'Full history: every sprint, month and task',
         'Sprint analytics: SP vs hours per kind of work',
@@ -491,7 +492,7 @@ const polish: MarketingMessages = {
     },
     note: 'Ceny w USD, z VAT, jeśli dotyczy. Płatność kartą przez Stripe. Między wariantem miesięcznym i rocznym przełączysz się w każdej chwili. Pełny zwrot w ciągu 14 dni, odnowienie wyłączysz w ustawieniach.',
     features: {
-      free: [
+      [PlanCode.Free]: [
         'Timer, wpisy i notatki',
         'Sprinty i własna skala story pointów',
         'Historia i raporty z ostatnich 3 dni',
@@ -499,7 +500,7 @@ const polish: MarketingMessages = {
         'Jeden projekt i dwa szybkie szablony',
         'Wbudowane rodzaje pracy i statusy',
       ],
-      pro: [
+      [PlanCode.Pro]: [
         'Wszystko z Free, bez limitów',
         'Pełna historia: każdy sprint, miesiąc i zadanie',
         'Analityka sprintu: SP a godziny per rodzaj pracy',

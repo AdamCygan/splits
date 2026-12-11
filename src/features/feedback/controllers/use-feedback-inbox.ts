@@ -17,15 +17,15 @@ export interface FeedbackInboxOptions {
   onFilter: (next: AdminFeedbackFilter) => void
 }
 
+export interface UpdateProps {
+  patch: Partial<AdminFeedbackFilter>
+}
+
 /** ViewModel skrzynki zgłoszeń: filtry w adresie, stronicowanie, liczniki otwartych. */
 export function useFeedbackInbox(props: FeedbackInboxOptions) {
   const { filter, onFilter } = props
 
   const inbox = useQuery(adminFeedbackQuery({ filter }))
-
-  interface UpdateProps {
-    patch: Partial<AdminFeedbackFilter>
-  }
 
   const update = (props: UpdateProps) => {
     const { patch } = props

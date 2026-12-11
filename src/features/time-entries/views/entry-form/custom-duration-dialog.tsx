@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { Button } from '#/components/ui/button'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogSize } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import type { TaskType } from '#/features/task-types/data/dto'
 import {
@@ -45,7 +45,7 @@ export function CustomDurationDialog(props: CustomDurationDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        size="sm"
+        size={DialogSize.Sm}
         title={`${messages.form.custom.title}: ${type.name}`}
         description={messages.form.custom.description}
         closeLabel={app.actions.close}

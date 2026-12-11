@@ -1,6 +1,6 @@
 import { Check, LogOut } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import { Badge } from '#/components/ui/controls'
+import { Badge, BadgeTone } from '#/components/ui/controls'
 import { Panel } from '#/components/ui/panel'
 import { useI18n, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
@@ -24,12 +24,12 @@ export function SecuritySection(props: SectionProps) {
   const { security } = user
 
   const emailVerifiedView = security.emailVerified ? (
-    <Badge tone="success">
+    <Badge tone={BadgeTone.Success}>
       <Check aria-hidden className="size-3.5" />
       {messages.verified}
     </Badge>
   ) : (
-    <Badge tone="warning">{messages.unverified}</Badge>
+    <Badge tone={BadgeTone.Warning}>{messages.unverified}</Badge>
   )
   const twoFactorText = security.twoFactor
     ? fmt({
@@ -115,16 +115,16 @@ export function SecuritySection(props: SectionProps) {
   )
 }
 
+interface StampProps {
+  value: string
+}
+
 /** Zalogowane urządzenia z wylogowaniem pojedynczo albo wszystkich naraz. */
 function Devices(props: SectionProps) {
   const { viewModel } = props
 
   const messages = useMessages({ dictionary: adminMessages }).user.security
   const { tag } = useI18n()
-
-  interface StampProps {
-    value: string
-  }
 
   const stamp = (props: StampProps) => {
     const { value } = props

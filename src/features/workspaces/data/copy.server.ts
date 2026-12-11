@@ -14,6 +14,10 @@ export interface CopyIntoProps {
   kinds: ReadonlyArray<CopyKind>
 }
 
+export interface HasProps {
+  copyKind: CopyKind
+}
+
 /**
  * Kopiowanie między przestrzeniami konta. Kopia łączy się z tym, co już jest w docelowej:
  * ten sam element (ten sam sync_id albo, dla elementów z nazwą, ta sama nazwa) dostaje dane
@@ -22,10 +26,6 @@ export interface CopyIntoProps {
  */
 export async function copyInto(props: CopyIntoProps) {
   const { transaction, from, to, kinds } = props
-
-  interface HasProps {
-    copyKind: CopyKind
-  }
 
   const has = (props: HasProps) => {
     const { copyKind } = props

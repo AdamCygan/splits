@@ -29,6 +29,7 @@ import {
   sprintName,
   sprintPhase,
   sprintWorkingDays,
+  SprintPhase,
 } from '../../src/features/sprints/domain/sprints'
 
 describe('dates', () => {
@@ -128,9 +129,13 @@ describe('sprints', () => {
   it('Should tell the sprint phase and working days', () => {
     const sprint = { startsOn: '2026-11-02', endsOn: '2026-11-15' }
 
-    expect(sprintPhase({ sprint, today: '2026-11-01' })).toBe('upcoming')
-    expect(sprintPhase({ sprint, today: '2026-11-15' })).toBe('current')
-    expect(sprintPhase({ sprint, today: '2026-11-16' })).toBe('past')
+    expect(sprintPhase({ sprint, today: '2026-11-01' })).toBe(
+      SprintPhase.Upcoming,
+    )
+    expect(sprintPhase({ sprint, today: '2026-11-15' })).toBe(
+      SprintPhase.Current,
+    )
+    expect(sprintPhase({ sprint, today: '2026-11-16' })).toBe(SprintPhase.Past)
     expect(sprintWorkingDays({ sprint, workingDays: [1, 2, 3, 4, 5] })).toBe(10)
   })
 })

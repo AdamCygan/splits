@@ -8,9 +8,15 @@ import { useFormat, useMessages } from '#/i18n/context'
 import { adminMessages } from '#/i18n/messages/admin'
 import { PLANS } from '../../domain/filters'
 import type { UsersPageViewModel } from '../../controllers/use-users-page'
+import { PLAN_NAMES } from '#/features/billing/domain/plans'
 
 export interface UserFiltersProps {
   viewModel: UsersPageViewModel
+}
+
+export interface SelectProps<TKey extends keyof AdminUserFilter> {
+  key: TKey
+  value: string
 }
 
 /** Wyszukiwanie i filtry listy kont (wszystkie w adresie strony) oraz eksport CSV. */
@@ -18,14 +24,8 @@ export function UserFilters(props: UserFiltersProps) {
   const { viewModel } = props
 
   const messages = useMessages({ dictionary: adminMessages }).filters
-  const plans = useMessages({ dictionary: adminMessages }).plans
   const format = useFormat()
   const { filter } = viewModel
-
-  interface SelectProps<TKey extends keyof AdminUserFilter> {
-    key: TKey
-    value: string
-  }
 
   const select = <TKey extends keyof AdminUserFilter>(
     props: SelectProps<TKey>,
@@ -78,7 +78,7 @@ export function UserFilters(props: UserFiltersProps) {
               <option value="">{messages.allPlans}</option>
               {PLANS.map((plan) => (
                 <option key={plan} value={plan}>
-                  {plans[plan]}
+                  {PLAN_NAMES[plan]}
                 </option>
               ))}
             </Select>

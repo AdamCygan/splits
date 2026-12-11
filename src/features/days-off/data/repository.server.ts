@@ -4,11 +4,11 @@ import { and, asc, between, eq } from 'drizzle-orm'
 import { database } from '#/server/db/client'
 import * as schema from '#/server/db/schema'
 import { addDays, weekday } from '#/shared/domain/dates'
-import type { DayOff, DayOffInput, DayOffKind } from './dto'
+import type { DayOff, DayOffInput } from './dto'
 
 const toDayOff = (row: typeof schema.daysOff.$inferSelect): DayOff => ({
   date: row.date,
-  kind: row.kind as DayOffKind,
+  kind: row.kind,
   note: row.note,
 })
 

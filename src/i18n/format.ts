@@ -1,5 +1,11 @@
 import { localeTags, Locale } from './config'
 
+/** Długość nazw dni tygodnia (jak opcja weekday w Intl). */
+export enum WeekdayStyle {
+  Long = 'long',
+  Short = 'short',
+}
+
 /** Formy liczby mnogiej. Polski potrzebuje few/many ("2 wpisy", "5 wpisów"). */
 export interface Plural {
   one: string
@@ -169,12 +175,12 @@ export function formatDateRange(props: FormatDateRangeProps) {
 
 export interface WeekdayNamesProps {
   locale: Locale
-  style?: 'long' | 'short'
+  style?: WeekdayStyle.Long | WeekdayStyle.Short
 }
 
 /** Nazwy dni tygodnia w kolejności .NET DayOfWeek (0 = niedziela). */
 export function weekdayNames(props: WeekdayNamesProps) {
-  const { locale, style = 'long' } = props
+  const { locale, style = WeekdayStyle.Long } = props
 
   const formatter = new Intl.DateTimeFormat(localeTags[locale], {
     weekday: style,

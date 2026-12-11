@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '#/components/ui/button'
-import { Badge, Field } from '#/components/ui/controls'
+import { Badge, Field, BadgeTone } from '#/components/ui/controls'
 import { ConfirmDialog, Dialog, DialogContent } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { site } from '#/config/site'
@@ -36,6 +36,12 @@ import {
   SectionHeader,
   SettingsCard,
 } from '#/features/settings/views/ui'
+
+/** Otwarte potwierdzenie: wyłączenie 2FA albo nowe kody zapasowe. */
+export enum SecurityConfirm {
+  Disable = 'disable',
+  Codes = 'codes',
+}
 
 /**
  * Ustawienia → Bezpieczeństwo (jeszcze bez trasy): hasło,
@@ -88,7 +94,9 @@ function TwoFactorCard(props: TwoFactorCardProps) {
   const format = useFormat()
   const [setup, setSetup] = useState(false)
   const [codes, setCodes] = useState<Array<string> | null>(null)
-  const [confirm, setConfirm] = useState<'disable' | 'codes' | null>(null)
+  const [confirm, setConfirm] = useState<
+    SecurityConfirm.Disable | SecurityConfirm.Codes | null
+  >(null)
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
 
@@ -102,13 +110,13 @@ function TwoFactorCard(props: TwoFactorCardProps) {
     onDone: reset,
     onNewCodes: setCodes,
   })
-  const isDisableConfirm = confirm === 'disable'
+  const isDisableConfirm = confirm === SecurityConfirm.Disable
 
   const pending = isDisableConfirm ? disable : regenerate
 
   const twoFactorView = security.twoFactor ? (
     <div className="flex flex-wrap items-center gap-3">
-      <Badge tone="success">
+      <Badge tone={BadgeTone.Success}>
         <ShieldCheck aria-hidden className="size-3.5" />
         {messages.on}
       </Badge>
@@ -116,18 +124,26 @@ function TwoFactorCard(props: TwoFactorCardProps) {
         {format.plural(messages.codesLeft, security.recoveryCodesLeft)}
       </span>
       <span className="flex flex-wrap gap-2 sm:ml-auto">
-        <Button variant="outline" size="sm" onClick={() => setConfirm('codes')}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setConfirm(SecurityConfirm.Codes)}
+        >
           <KeyRound aria-hidden className="size-4" />
           {messages.newCodes}
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => setConfirm('disable')}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setConfirm(SecurityConfirm.Disable)}
+        >
           {messages.turnOff}
         </Button>
       </span>
     </div>
   ) : (
     <div className="flex flex-wrap items-center gap-3">
-      <Badge tone="muted">{messages.off}</Badge>
+      <Badge tone={BadgeTone.Muted}>{messages.off}</Badge>
       <Button onClick={() => setSetup(true)}>
         <ShieldCheck aria-hidden className="size-4" />
         {messages.turnOn}
@@ -146,7 +162,7 @@ function TwoFactorCard(props: TwoFactorCardProps) {
 
   const isConfirmBlocked = pending.isPending || code.trim().length < 6
   const isDisableConfirmAndHasPassword =
-    confirm === 'disable' && security.hasPassword
+    confirm === SecurityConfirm.Disable && security.hasPassword
 
   return (
     <SettingsCard title={messages.twoFactorTitle} lead={messages.twoFactorLead}>
@@ -170,7 +186,7 @@ function TwoFactorCard(props: TwoFactorCardProps) {
         description={confirmDialogDescription}
         confirmLabel={confirmDialogConfirmLabel}
         cancelLabel={app.actions.cancel}
-        destructive={confirm === 'disable'}
+        destructive={confirm === SecurityConfirm.Disable}
         busy={isConfirmBlocked}
         onConfirm={() => pending.mutate({ password, code })}
       >
@@ -363,14 +379,14 @@ function CodesDialog(props: CodesDialogProps) {
   )
 }
 
+interface WhenProps {
+  isoDate: string
+}
+
 function DevicesCard() {
   const messages = useMessages({ dictionary: settingsMessages }).security
   const { locale } = useI18n()
   const { sessions, revoke, others } = useDevices()
-
-  interface WhenProps {
-    isoDate: string
-  }
 
   const when = (props: WhenProps) => {
     const { isoDate } = props
@@ -408,7 +424,7 @@ function DevicesCard() {
                 <span className="flex flex-wrap items-center gap-2 font-medium">
                   {name}
                   {session.current && (
-                    <Badge tone="info">{messages.thisDevice}</Badge>
+                    <Badge tone={BadgeTone.Info}>{messages.thisDevice}</Badge>
                   )}
                 </span>
                 <span className="block text-sm text-ink-soft">

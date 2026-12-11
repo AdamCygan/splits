@@ -2,6 +2,12 @@ import type { Locale } from '#/i18n/config'
 import { z } from '#/lib/zod'
 import { idSchema } from '#/shared/data/dto'
 
+/** Wynik linku z e-maila: potwierdzony adres albo zmieniony e-mail. */
+export enum EmailConfirmationKind {
+  Verified = 'verified',
+  Changed = 'changed',
+}
+
 /** Kontrakt API (auth): typy DTO i schematy Zod sprawdzające odpowiedzi serwera. */
 
 export enum PlanCode {
@@ -90,7 +96,7 @@ export const sessionSchema = z.object({
 
 /** Wynik linku z e-maila: potwierdzony adres albo zmieniony e-mail. */
 export interface EmailConfirmation {
-  kind: 'verified' | 'changed'
+  kind: EmailConfirmationKind.Verified | EmailConfirmationKind.Changed
 }
 
 /** Czy logowanie przez Google jest włączone. */

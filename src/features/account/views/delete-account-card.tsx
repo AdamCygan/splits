@@ -1,14 +1,14 @@
 import { Trash2 } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { Field } from '#/components/ui/controls'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogSize } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import type { User } from '#/features/auth/data/dto'
 import { useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { appMessages } from '#/i18n/messages/app'
 import { settingsMessages } from '#/i18n/messages/settings'
-import { SettingsCard } from '#/features/settings/views/ui'
+import { SettingsCard, SettingsCardTone } from '#/features/settings/views/ui'
 import { DELETE_CODE_LENGTH } from '../domain/account-forms'
 import { useDeleteAccountViewModel } from '../controllers/use-delete-account'
 import type { DeleteAccountViewModel } from '../controllers/use-delete-account'
@@ -28,7 +28,7 @@ export function DeleteAccountCard(props: DeleteAccountCardProps) {
     <SettingsCard
       title={messages.dangerTitle}
       lead={messages.dangerLead}
-      tone="danger"
+      tone={SettingsCardTone.Danger}
     >
       <Button variant="destructive" onClick={viewModel.openDialog}>
         <Trash2 aria-hidden className="size-4" />
@@ -76,7 +76,7 @@ function DeleteAccountDialog(props: DeleteAccountDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && viewModel.close()}>
       <DialogContent
-        size="sm"
+        size={DialogSize.Sm}
         title={messages.deleteTitle}
         description={fmt({
           template: leadTemplate,

@@ -7,7 +7,10 @@ import {
   signInWithSamples,
 } from './helpers'
 import { PlanCode } from '../../src/features/auth/data/dto'
-import { AccountStatusFilter } from '../../src/features/admin/data/dto'
+import {
+  InvoiceStatus,
+  SubscriptionStatus,
+} from '../../src/features/billing/domain/stripe-statuses'
 
 interface NoticesProps {
   page: Page
@@ -81,7 +84,7 @@ test.describe('failed payment', () => {
   }) => {
     await signInWithSamples({
       page,
-      localeOrOptions: { subscription: 'past_due' },
+      localeOrOptions: { subscription: SubscriptionStatus.PastDue },
     })
     await expect(notices({ page })).toContainText(
       'Your last payment didn’t go through.',
@@ -97,7 +100,7 @@ test.describe('failed payment', () => {
   }) => {
     await signInWithSamples({
       page,
-      localeOrOptions: { subscription: 'active' },
+      localeOrOptions: { subscription: SubscriptionStatus.Active },
     })
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(notices({ page })).toHaveCount(0)
@@ -192,6 +195,11 @@ test.describe('deleting the account', () => {
   })
 })
 
+interface WithBillingProps {
+  page: Page
+  list: Array<unknown>
+}
+
 test.describe('invoices', () => {
   const invoices = [
     {
@@ -200,7 +208,7 @@ test.describe('invoices', () => {
       date: '2026-11-20T10:00:00.000Z',
       total: 4900,
       currency: 'usd',
-      status: 'paid',
+      status: InvoiceStatus.Paid,
       pdfUrl: 'https://pay.stripe.com/invoice/in_2/pdf',
       url: 'https://invoice.stripe.com/i/in_2',
     },
@@ -210,17 +218,13 @@ test.describe('invoices', () => {
       date: '2025-11-20T10:00:00.000Z',
       total: 4900,
       currency: 'usd',
-      status: 'open',
+      status: InvoiceStatus.Open,
       pdfUrl: null,
       url: 'https://invoice.stripe.com/i/in_1',
     },
   ]
 
   // Płatności (Stripe) są w e2e wyłączone: odpowiedzi API podstawiamy w przeglądarce.
-  interface WithBillingProps {
-    page: Page
-    list: Array<unknown>
-  }
 
   async function withBilling(props: WithBillingProps) {
     const { page, list } = props
@@ -231,7 +235,7 @@ test.describe('invoices', () => {
           enabled: true,
           plan: PlanCode.Pro,
           subscription: {
-            status: AccountStatusFilter.Active,
+            status: SubscriptionStatus.Active,
             plan: PlanCode.Pro,
             active: true,
             currentPeriodEnd: '2027-11-20T10:00:00.000Z',
@@ -251,7 +255,7 @@ test.describe('invoices', () => {
   }) => {
     await signInWithSamples({
       page,
-      localeOrOptions: { subscription: 'active' },
+      localeOrOptions: { subscription: SubscriptionStatus.Active },
     })
     await withBilling({ page, list: invoices })
     await page.goto('/app/settings/plan')
@@ -282,7 +286,7 @@ test.describe('invoices', () => {
   test('Should explain when there are no invoices yet', async ({ page }) => {
     await signInWithSamples({
       page,
-      localeOrOptions: { subscription: 'active' },
+      localeOrOptions: { subscription: SubscriptionStatus.Active },
     })
     await withBilling({ page, list: [] })
     await page.goto('/app/settings/plan')

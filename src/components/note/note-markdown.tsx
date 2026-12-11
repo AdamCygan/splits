@@ -85,6 +85,10 @@ export interface NoteMarkdownProps {
   className?: string
 }
 
+export interface HeadingProps {
+  depth: number
+}
+
 /**
  * Notatka w Markdown: nagłówki, pogrubienie, kursywa, listy, checkboxy, kod, linki.
  * `headingLevel` to poziom, od którego zaczynają się nagłówki notatki (żeby nie łamać
@@ -92,10 +96,6 @@ export interface NoteMarkdownProps {
  */
 export function NoteMarkdown(props: NoteMarkdownProps) {
   const { text, headingLevel = 4, onChange, className } = props
-
-  interface HeadingProps {
-    depth: number
-  }
 
   const heading = (props: HeadingProps) => {
     const { depth } = props

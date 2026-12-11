@@ -1,13 +1,17 @@
 import { ExternalLink } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import { Badge } from '#/components/ui/controls'
+import { Badge, BadgeTone } from '#/components/ui/controls'
 import { Panel } from '#/components/ui/panel'
-import { isPaymentProblem } from '#/features/admin/domain/admin'
+import { isPaymentProblem } from '#/features/billing/domain/stripe-statuses'
 import { InvoicesTable } from '#/features/billing/views/invoices'
 import { useI18n, useMessages } from '#/i18n/context'
 import { fmt, formatDate } from '#/i18n/format'
 import { adminMessages } from '#/i18n/messages/admin'
 import type { SectionProps } from './account-section'
+
+export interface DayProps {
+  value: string
+}
 
 /** Subskrypcja, link do klienta w Stripe i faktury (ładowane na żądanie, z wpisem w dzienniku). */
 export function BillingSection(props: SectionProps) {
@@ -23,10 +27,6 @@ export function BillingSection(props: SectionProps) {
 
   const subscription = user.subscription
 
-  interface DayProps {
-    value: string
-  }
-
   const day = (props: DayProps) => {
     const { value } = props
 
@@ -39,10 +39,10 @@ export function BillingSection(props: SectionProps) {
 
   const isActiveSubscription = subscription?.active
   const statusTone = hasPaymentProblem
-    ? 'warning'
+    ? BadgeTone.Warning
     : isActiveSubscription
-      ? 'success'
-      : 'muted'
+      ? BadgeTone.Success
+      : BadgeTone.Muted
   const cancelsAtPeriodEnd = subscription?.cancelAtPeriodEnd
   const periodTemplate = cancelsAtPeriodEnd ? messages.ends : messages.renews
 

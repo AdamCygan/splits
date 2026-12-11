@@ -7,12 +7,18 @@ import { byType, groupTasks, totalsOf } from '#/features/reports/domain/report'
 import type { TaskRow, TypeRow } from '#/features/reports/domain/report'
 import { rangeFor } from '#/features/story-points/domain/sp-scale'
 
+/** Skąd pochodzi limit czasu zadania: własna estymata albo skala story points. */
+export enum EstimateSource {
+  Estimate = 'estimate',
+  Scale = 'scale',
+}
+
 export interface TaskEstimate {
   status: EstimateStatus
   min: number
   max: number
   overBy: number
-  source: 'estimate' | 'scale'
+  source: EstimateSource.Estimate | EstimateSource.Scale
 }
 
 export interface SprintStats {
@@ -151,7 +157,7 @@ export function estimateOf(props: EstimateOfProps): TaskEstimate | null {
       min,
       max: own,
       overBy,
-      source: 'estimate',
+      source: EstimateSource.Estimate,
     }
   }
 
@@ -181,7 +187,7 @@ export function estimateOf(props: EstimateOfProps): TaskEstimate | null {
     status,
     ...range,
     overBy,
-    source: 'scale',
+    source: EstimateSource.Scale,
   }
 }
 

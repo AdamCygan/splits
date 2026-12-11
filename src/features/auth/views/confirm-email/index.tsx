@@ -7,6 +7,8 @@ import { authMessages } from '#/i18n/messages/auth'
 import { cn } from '#/lib/utils'
 import { useConfirmEmailViewModel } from '../../controllers/use-confirm-email'
 import type { ConfirmEmailViewModel } from '../../controllers/use-confirm-email'
+import { EmailConfirmationKind } from '#/features/auth/data/dto'
+import { ConfirmEmailStatus } from '#/features/auth/controllers/confirm-email'
 
 export interface ConfirmEmailPageProps {
   token: string | undefined
@@ -23,7 +25,7 @@ export function ConfirmEmailPage(props: ConfirmEmailPageProps) {
   const viewModel = useConfirmEmailViewModel({ token })
   const { state } = viewModel
 
-  const isChecking = state.status === 'checking'
+  const isChecking = state.status === ConfirmEmailStatus.Checking
   if (isChecking) {
     return (
       <div role="status" aria-live="polite">
@@ -32,9 +34,11 @@ export function ConfirmEmailPage(props: ConfirmEmailPageProps) {
     )
   }
 
-  const isConfirmed = state.status === 'verified' || state.status === 'changed'
+  const isConfirmed =
+    state.status === EmailConfirmationKind.Verified ||
+    state.status === EmailConfirmationKind.Changed
   if (isConfirmed) {
-    const isVerified = state.status === 'verified'
+    const isVerified = state.status === EmailConfirmationKind.Verified
 
     const shownChangedTitle = isVerified
       ? messages.verifiedTitle

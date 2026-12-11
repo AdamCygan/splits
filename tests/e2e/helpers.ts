@@ -2,6 +2,8 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, request, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { Locale } from '../../src/i18n/config'
+import type { SubscriptionStatus } from '../../src/features/billing/domain/stripe-statuses'
+import { Role } from '../../src/shared/domain/roles'
 
 interface StoredSession {
   user: SampleAccount
@@ -12,9 +14,9 @@ export interface SampleAccountOptions {
   /** Domyślnie potwierdzony adres e-mail. */
   emailVerified?: boolean
   /** Subskrypcja Pro w danym stanie Stripe. */
-  subscription?: 'active' | 'past_due'
-  /** Konto administratora. */
-  role?: 'client' | 'admin'
+  subscription?: SubscriptionStatus
+  /** Rola dodana do roli klienta, np. Role.Admin. */
+  role?: Role
   /** Włączone logowanie dwuetapowe. */
   twoFactor?: boolean
 }
@@ -50,7 +52,7 @@ export async function signInWithSamples(
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
       emailVerified: options.emailVerified ?? true,
       subscription: options.subscription,
-      role: options.role ?? 'client',
+      role: options.role ?? Role.Client,
       twoFactor: options.twoFactor ?? false,
     },
   })
@@ -86,7 +88,7 @@ export async function createSampleAccount(
       timezone: 'UTC',
       emailVerified: options.emailVerified ?? true,
       subscription: options.subscription,
-      role: options.role ?? 'client',
+      role: options.role ?? Role.Client,
       twoFactor: options.twoFactor ?? false,
     },
   })

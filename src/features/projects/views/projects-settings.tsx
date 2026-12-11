@@ -2,8 +2,19 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Archive, ArchiveRestore, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import { Badge, ColorDot, ColorPicker, Field } from '#/components/ui/controls'
-import { ConfirmDialog, Dialog, DialogContent } from '#/components/ui/dialog'
+import {
+  Badge,
+  ColorDot,
+  ColorPicker,
+  Field,
+  BadgeTone,
+} from '#/components/ui/controls'
+import {
+  ConfirmDialog,
+  Dialog,
+  DialogContent,
+  DialogSize,
+} from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { splitArchived } from '#/shared/domain/archive'
 import type { Project } from '#/features/projects/data/dto'
@@ -26,6 +37,7 @@ import { PlanLimit } from '#/features/billing/views/plan-limit'
 import { billingMessages } from '#/i18n/messages/billing'
 import { useProjects, useSaveProject } from '../controllers/use-projects'
 import { useSaveTag, useTagActions } from '#/features/tags/controllers/use-tags'
+import { EditTarget } from '#/shared/domain/edit-target'
 
 export function ProjectSettings() {
   const messages = useMessages({ dictionary: settingsMessages })
@@ -46,11 +58,11 @@ function Projects() {
   const messages = useMessages({ dictionary: settingsMessages }).projects
   const app = useMessages({ dictionary: appMessages })
   const limits = useMessages({ dictionary: billingMessages }).limits
-  const [editing, setEditing] = useState<Project | 'new' | null>(null)
+  const [editing, setEditing] = useState<Project | EditTarget.New | null>(null)
   const { archive, atLimit } = useProjects()
 
   const buttonAriaDescribedby = atLimit ? 'project-limit' : undefined
-  const isNewEditing = editing === 'new'
+  const isNewEditing = editing === EditTarget.New
 
   const projectDialogProject = isNewEditing ? null : editing
 
@@ -59,7 +71,7 @@ function Projects() {
       title={messages.title}
       actions={
         <Button
-          onClick={() => setEditing('new')}
+          onClick={() => setEditing(EditTarget.New)}
           disabled={atLimit}
           aria-describedby={buttonAriaDescribedby}
         >
@@ -87,7 +99,9 @@ function Projects() {
                   <ColorDot color={project.color} className="size-4" />
                   <h3 className="min-w-0 flex-1 font-semibold">
                     {project.name}{' '}
-                    {project.key && <Badge tone="muted">{project.key}</Badge>}
+                    {project.key && (
+                      <Badge tone={BadgeTone.Muted}>{project.key}</Badge>
+                    )}
                   </h3>
                   <div className="flex gap-1">
                     <Button
@@ -463,7 +477,7 @@ function TagDialog(props: TagDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        size="sm"
+        size={DialogSize.Sm}
         title={fmt({
           template: messages.editTag,
           variables: { name: tag.name },

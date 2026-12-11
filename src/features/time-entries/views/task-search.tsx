@@ -4,7 +4,7 @@ import { useDeferredValue, useId, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Button, buttonVariants } from '#/components/ui/button'
-import { Badge } from '#/components/ui/controls'
+import { Badge, BadgeTone } from '#/components/ui/controls'
 import { Input } from '#/components/ui/input'
 import { TaskLink } from '#/features/tasks/views/task-link'
 import type {
@@ -22,6 +22,18 @@ import { taskSearchQuery } from '../data/queries'
 export interface TaskSearchProps {
   isToday: boolean
   onUse: (entry: TimeEntry) => void
+}
+
+export interface TypeOfProps {
+  taskSearchResult: TaskSearchResult
+}
+
+export interface MetaProps {
+  taskSearchResult: TaskSearchResult
+}
+
+export interface ChooseProps {
+  taskSearchResult: TaskSearchResult | undefined
 }
 
 /**
@@ -48,18 +60,10 @@ export function TaskSearch(props: TaskSearchProps) {
   const resume = useResumeTask()
   const expanded = open && deferredQuery.length >= 2
 
-  interface TypeOfProps {
-    taskSearchResult: TaskSearchResult
-  }
-
   const typeOf = (props: TypeOfProps) => {
     const { taskSearchResult } = props
 
     return types.find((type) => type.id === taskSearchResult.entry.taskTypeId)
-  }
-
-  interface MetaProps {
-    taskSearchResult: TaskSearchResult
   }
 
   const meta = (props: MetaProps) => {
@@ -84,10 +88,6 @@ export function TaskSearch(props: TaskSearchProps) {
     ]
       .filter(Boolean)
       .join(', ')
-  }
-
-  interface ChooseProps {
-    taskSearchResult: TaskSearchResult | undefined
   }
 
   const choose = (props: ChooseProps) => {
@@ -150,9 +150,11 @@ export function TaskSearch(props: TaskSearchProps) {
   ) : (
     results.map((result, index) => {
       const runningView = result.running ? (
-        <Badge tone="muted">{messages.running}</Badge>
+        <Badge tone={BadgeTone.Muted}>{messages.running}</Badge>
       ) : (
-        result.finished && <Badge tone="success">{messages.done}</Badge>
+        result.finished && (
+          <Badge tone={BadgeTone.Success}>{messages.done}</Badge>
+        )
       )
 
       return (

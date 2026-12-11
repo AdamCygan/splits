@@ -63,6 +63,14 @@ interface TextIndexProps {
   index: number
 }
 
+export interface ApplyProps {
+  next: TextState
+}
+
+export interface RunProps {
+  action: Action
+}
+
 /**
  * Pole notatki z paskiem formatowania (Markdown): nagłówek, pogrubienie, kursywa, listy,
  * checkboxy, kod. Zmiany idą przez `insertText`, więc Ctrl+Z cofa je jak zwykłe pisanie.
@@ -98,10 +106,6 @@ export function NoteEditor(props: NoteEditorProps) {
     pending.current = null
     element.setSelectionRange(selection.start, selection.end)
   }, [value])
-
-  interface ApplyProps {
-    next: TextState
-  }
 
   function apply(props: ApplyProps) {
     const { next } = props
@@ -167,10 +171,6 @@ export function NoteEditor(props: NoteEditorProps) {
       pending.current = { start: next.start, end: next.end }
       onValueChange(next.value)
     }
-  }
-
-  interface RunProps {
-    action: Action
   }
 
   function run(props: RunProps) {

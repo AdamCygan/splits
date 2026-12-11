@@ -1,6 +1,6 @@
 import { Check, MailWarning } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import { Badge, Field } from '#/components/ui/controls'
+import { Badge, Field, BadgeTone } from '#/components/ui/controls'
 import { Input } from '#/components/ui/input'
 import { useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
@@ -33,12 +33,12 @@ export function EmailField(props: EmailFieldProps) {
       <Field label={messages.account.email} hint={fieldHint}>
         {(fieldProps) => {
           const verifiedView = viewModel.verified ? (
-            <Badge tone="success">
+            <Badge tone={BadgeTone.Success}>
               <Check aria-hidden className="size-3.5" />
               {security.verified}
             </Badge>
           ) : (
-            <Badge tone="warning">{security.unverified}</Badge>
+            <Badge tone={BadgeTone.Warning}>{security.unverified}</Badge>
           )
 
           return (

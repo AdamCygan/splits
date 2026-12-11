@@ -80,6 +80,7 @@ import { ErrorCode } from '#/shared/domain/error-code'
 import { Role, isAdmin, withRole } from '#/shared/domain/roles'
 import { PlanCode } from '#/features/auth/data/dto'
 import { ErrorReason } from '#/shared/domain/error-reason'
+import { ExternalLoginProvider } from '#/features/auth/domain/external-login'
 
 export const MAX_FAILED_LOGINS = 10
 
@@ -382,7 +383,7 @@ export async function signInWithGoogle(props: SignInWithGoogleProps) {
       .from(externalLogins)
       .where(
         and(
-          eq(externalLogins.provider, 'google'),
+          eq(externalLogins.provider, ExternalLoginProvider.Google),
           eq(externalLogins.providerUserId, claims.sub),
         ),
       )
@@ -439,7 +440,7 @@ export async function signInWithGoogle(props: SignInWithGoogleProps) {
       await transaction
         .insert(externalLogins)
         .values({
-          provider: 'google',
+          provider: ExternalLoginProvider.Google,
           providerUserId: claims.sub,
           userId: user.id,
         })

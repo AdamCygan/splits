@@ -10,13 +10,18 @@ import { AlertCircle, ArrowDown, ArrowUp } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 
+/** Wyróżnienie karty ustawień (strefa niebezpiecznych akcji). */
+export enum SettingsCardTone {
+  Danger = 'danger',
+}
+
 export interface SettingsCardProps {
   title: string
   lead?: ReactNode
   actions?: ReactNode
   children: ReactNode
   className?: string
-  tone?: 'danger'
+  tone?: SettingsCardTone.Danger
 }
 
 /** Karta sekcji ustawień: nagłówek h2, opis, opcjonalne akcje. */
@@ -25,7 +30,7 @@ export function SettingsCard(props: SettingsCardProps) {
 
   const id = useId()
 
-  const isDanger = tone === 'danger'
+  const isDanger = tone === SettingsCardTone.Danger
 
   const dangerClasses = isDanger ? 'border-destructive/40' : 'border-line'
 

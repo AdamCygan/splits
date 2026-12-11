@@ -57,21 +57,6 @@ export const conversionRate = (props: ConversionRateProps) => {
   return ratePercent
 }
 
-/** Statusy Stripe z nieudaną płatnością, przy których subskrypcja jeszcze trwa. */
-export const PAYMENT_PROBLEM_STATUSES = ['past_due', 'unpaid'] as const
-
-export interface IsPaymentProblemProps {
-  status: string | null | undefined
-}
-
-export const isPaymentProblem = (props: IsPaymentProblemProps) => {
-  const { status } = props
-
-  return (PAYMENT_PROBLEM_STATUSES as ReadonlyArray<string>).includes(
-    status ?? '',
-  )
-}
-
 /** Kolumny, po których da się sortować listę kont. */
 export enum AdminUserSort {
   Created = 'created',
