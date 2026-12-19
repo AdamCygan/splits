@@ -100,6 +100,37 @@ const lastWorkday = () => {
   return date
 }
 
+test.describe('unlogged gap as a break', () => {
+  test('Should save a gap as a break in one click', async ({ page }) => {
+    await signInWithSamples({ page })
+    await turnOnWorkTime({ page })
+    const card = page.getByRole('region', { name: 'Work time' })
+
+    await card.getByRole('button', { name: 'Work hours' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Work hours' })
+
+    await dialog.getByLabel('From').fill('09:00')
+    await dialog.getByLabel('To').fill('14:00')
+    await dialog.getByRole('button', { name: 'Add hours' }).click()
+    await expect(page.getByText('Work hours added')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(card.getByRole('button', { name: /^Log / })).toHaveCount(3)
+
+    // Pierwsza luka (9:00–9:15) to była przerwa: znika z listy, nieprzypisane maleje o 15 minut.
+    await card
+      .getByRole('button', { name: /^Break / })
+      .first()
+      .click()
+    await expect(page.getByText(/^Break added/)).toBeVisible()
+    await expect(card.getByRole('button', { name: /^Log / })).toHaveCount(2)
+    await expect(
+      card
+        .locator('div', { has: page.getByText('Unlogged', { exact: true }) })
+        .locator('dd'),
+    ).toHaveText('30m')
+  })
+})
+
 test.describe('fixed work hours and overtime', () => {
   test('Should count fixed hours on their own and add overtime in one click', async ({
     page,

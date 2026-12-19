@@ -25,6 +25,8 @@ const english = {
   gapsHint: 'Gaps of {min} minutes or more between your entries and breaks.',
   noGaps: 'All of your work time landed on a task or a break.',
   fillGap: 'Log it',
+  gapBreak: 'Break',
+  breakAdded: 'Break added: {range}',
   untimed:
     '{time} from entries without times counts toward the total, but has no place on the bar.',
   sessions: 'Work hours',
@@ -97,6 +99,8 @@ const polish: WorkTimeMessages = {
   gapsHint: 'Luki od {min} minut między wpisami i przerwami.',
   noGaps: 'Cały czas pracy trafił do zadań albo przerw.',
   fillGap: 'Dopisz wpis',
+  gapBreak: 'Przerwa',
+  breakAdded: 'Przerwa dopisana: {range}',
   untimed:
     '{time} z wpisów bez godzin liczy się do sumy, ale nie ma miejsca na pasku.',
   sessions: 'Godziny pracy',

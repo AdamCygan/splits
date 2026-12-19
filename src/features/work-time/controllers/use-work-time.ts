@@ -3,12 +3,15 @@ import { useQuery } from '@tanstack/react-query'
 import { breaksQuery } from '#/features/breaks/data/client/queries'
 import { settingsQuery } from '#/features/settings/data/client/queries'
 import { entriesQuery } from '#/features/time-entries/data/client/queries'
-import { useMessages } from '#/i18n/context'
+import { useFormat, useMessages } from '#/i18n/context'
+import { fmt } from '#/i18n/format'
+import { breaksApi } from '#/features/breaks/data/client/api'
+import { breakKeys } from '#/features/breaks/data/client/query-keys'
 import { workTimeMessages } from '#/i18n/messages/work-time'
 import { useDataMutation } from '#/shared/data/mutations'
 import { nowTimeIn, todayIn, weekday } from '#/shared/domain/dates'
 import { daysOffQuery } from '#/features/days-off/data/client/queries'
-import { toMinutes } from '#/shared/domain/minutes'
+import { fromMinutes, toMinutes } from '#/shared/domain/minutes'
 import { workSessionsApi } from '../data/client/api'
 import {
   runningWorkSessionQuery,
@@ -17,7 +20,11 @@ import {
 import { workSessionKeys } from '../data/client/query-keys'
 import type { WorkSessionInput } from '../data/dto'
 import { extendOvertime, plannedDay, workDay } from '../domain/work-day'
-import type { OvertimeChange, SavedWorkSession } from '../domain/work-day'
+import type {
+  MinuteSpan,
+  OvertimeChange,
+  SavedWorkSession,
+} from '../domain/work-day'
 import { WorkSessionKind } from '../data/dto'
 
 /** Co ile odświeżać „teraz” (trwająca praca i timer rosną na oczach). */
@@ -226,4 +233,38 @@ export function useOvertime(props: OvertimeProps) {
   const untilNow = (now: number) => extendUntil({ until: now })
 
   return { addMinutes, untilNow, isPending: change.isPending }
+}
+
+export interface GapAsBreakProps {
+  date: string
+}
+
+/** Luka w czasie pracy była przerwą: zapisuje ją jako przerwę od–do jednym kliknięciem. */
+export function useGapAsBreak(props: GapAsBreakProps) {
+  const { date } = props
+
+  const messages = useMessages({ dictionary: workTimeMessages })
+  const format = useFormat()
+
+  const save = useDataMutation({
+    callback: (gap: MinuteSpan) =>
+      breaksApi.add({
+        workDate: date,
+        startTime: fromMinutes({ minutes: gap.start }),
+        endTime: fromMinutes({ minutes: gap.end }),
+        durationMinutes: gap.end - gap.start,
+      }),
+    options: {
+      invalidate: [breakKeys.all],
+      success: (added) =>
+        fmt({
+          template: messages.breakAdded,
+          variables: {
+            range: format.timeRange(added.startTime ?? '', added.endTime ?? ''),
+          },
+        }),
+    },
+  })
+
+  return save
 }

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Clock, Pencil, Play, Plus, Square } from 'lucide-react'
+import { Clock, Coffee, Pencil, Play, Plus, Square } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
@@ -8,6 +8,7 @@ import { cn } from '#/lib/utils'
 import { fromMinutes } from '#/shared/domain/minutes'
 import type { PrefillRange } from '#/features/time-entries/domain/entry-form'
 import {
+  useGapAsBreak,
   useOvertime,
   useWorkClock,
   useWorkTime,
@@ -332,7 +333,12 @@ function WorkTimeSection(props: WorkTimeSectionProps) {
             {hasGaps && (
               <ul className="mt-3 flex flex-wrap gap-2">
                 {day.gaps.map((gap) => (
-                  <GapItem key={gap.start} gap={gap} onFill={onFillGap} />
+                  <GapItem
+                    key={gap.start}
+                    date={date}
+                    gap={gap}
+                    onFill={onFillGap}
+                  />
                 ))}
               </ul>
             )}
@@ -367,38 +373,57 @@ function WorkTimeSection(props: WorkTimeSectionProps) {
 }
 
 interface GapItemProps {
+  date: string
   gap: MinuteSpan
   onFill: (range: PrefillRange) => void
 }
 
 function GapItem(props: GapItemProps) {
-  const { gap, onFill } = props
+  const { date, gap, onFill } = props
 
   const messages = useMessages({ dictionary: workTimeMessages })
   const format = useFormat()
+  const asBreak = useGapAsBreak({ date })
+  const gapRange = format.timeRange(gap.start, gap.end)
   const range: PrefillRange = {
     start: fromMinutes({ minutes: gap.start }),
     end: fromMinutes({ minutes: gap.end }),
   }
 
   return (
-    <li className="flex items-center gap-2 rounded-full border border-line py-1 pr-1 pl-3 text-sm">
-      <span className="tabular-nums">
-        {format.timeRange(gap.start, gap.end)}
+    <li className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-3xl border border-line py-1 pr-1 pl-3 text-sm sm:w-auto">
+      <span className="flex items-center gap-2">
+        <span className="tabular-nums">
+          {format.timeRange(gap.start, gap.end)}
+        </span>
+        <span className="font-semibold tabular-nums">
+          {format.minutes(gap.end - gap.start)}
+        </span>
       </span>
-      <span className="font-semibold tabular-nums">
-        {format.minutes(gap.end - gap.start)}
+      <span className="flex gap-1">
+        <Button
+          size="sm"
+          variant="outline"
+          className="rounded-full"
+          onClick={() => onFill(range)}
+        >
+          {messages.fillGap}
+          {/* Widoczna nazwa na początku (WCAG 2.5.3), godziny luki dla czytników ekranu. */}
+          <span className="sr-only"> {gapRange}</span>
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          className="rounded-full"
+          disabled={asBreak.isPending}
+          aria-busy={asBreak.isPending}
+          onClick={() => asBreak.mutate(gap)}
+        >
+          <Coffee aria-hidden className="size-4" />
+          {messages.gapBreak}
+          <span className="sr-only"> {gapRange}</span>
+        </Button>
       </span>
-      <Button
-        size="sm"
-        variant="outline"
-        className="rounded-full"
-        onClick={() => onFill(range)}
-      >
-        {messages.fillGap}
-        {/* Widoczna nazwa na początku (WCAG 2.5.3), godziny luki dla czytników ekranu. */}
-        <span className="sr-only"> {format.timeRange(gap.start, gap.end)}</span>
-      </Button>
     </li>
   )
 }
