@@ -2,17 +2,28 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { SubscriptionStatus } from '../../src/features/billing/domain/stripe-statuses'
 import { expectNoA11yViolations, signInWithSamples } from './helpers'
+import { addDays, todayIn, weekday } from '../../src/shared/domain/dates'
 
 interface PageProps {
   page: Page
+  /** Stałe godziny pracy od–do; brak = start i koniec przyciskiem. */
+  hours?: [string, string]
 }
 
 /** Włącza „Mierz czas pracy” w ustawieniach dnia pracy i wraca na ekran Dziś. */
 async function turnOnWorkTime(props: PageProps) {
-  const { page } = props
+  const { page, hours } = props
 
   await page.goto('/app/settings/workday')
   await page.getByRole('switch', { name: 'Track work time' }).click()
+
+  if (hours) {
+    const fieldset = page.getByRole('group', { name: 'Fixed work hours' })
+
+    await fieldset.getByLabel('From').fill(hours[0])
+    await fieldset.getByLabel('To').fill(hours[1])
+  }
+
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText('Changes saved')).toBeVisible()
   await page.goto('/app')
@@ -71,6 +82,52 @@ test.describe('work time', () => {
     await expect(form.getByLabel('Title')).toBeFocused()
     await expect(form.getByLabel('Start', { exact: true })).toHaveValue(/11:25/)
     await expect(form.getByLabel('End', { exact: true })).toHaveValue(/12:30/)
+  })
+})
+
+/** Ostatni dzień roboczy (pon.–pt.) przed dzisiaj w strefie przykładowego konta. */
+const lastWorkday = () => {
+  let date = addDays({
+    value: todayIn({ timeZone: 'Europe/Warsaw' }),
+    days: -1,
+  })
+  const isWeekend = () => [0, 6].includes(weekday({ value: date }))
+
+  while (isWeekend()) {
+    date = addDays({ value: date, days: -1 })
+  }
+
+  return date
+}
+
+test.describe('fixed work hours and overtime', () => {
+  test('Should count fixed hours on their own and add overtime in one click', async ({
+    page,
+  }) => {
+    await signInWithSamples({ page })
+    await turnOnWorkTime({ page, hours: ['09:00', '17:00'] })
+    await page.goto(`/app?date=${lastWorkday()}`)
+    const card = page.getByRole('region', { name: 'Work time' })
+
+    await expect(card).toContainText('Fixed hours')
+    await expect(card.getByText('8h', { exact: true })).toBeVisible()
+
+    const overtime = card.getByRole('group', { name: 'Overtime' })
+
+    await overtime.getByRole('button', { name: '+30 min' }).click()
+    await expect(page.getByText('Overtime added')).toBeVisible()
+    await expect(card.getByText('8h 30m', { exact: true })).toBeVisible()
+    await overtime.getByRole('button', { name: '+1 h' }).click()
+    await expect(card.getByText('9h 30m', { exact: true })).toBeVisible()
+    await expect(card.getByText('1h 30m', { exact: true })).toBeVisible()
+    await expectNoA11yViolations({ page })
+
+    // Kolejne „+1 h” przedłużyło te same nadgodziny zamiast dodać drugi kawałek.
+    await card.getByRole('button', { name: 'Different hours' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Work hours' })
+
+    await expect(dialog.getByRole('listitem')).toHaveCount(1)
+    await expect(dialog.getByRole('listitem')).toContainText('overtime')
   })
 })
 

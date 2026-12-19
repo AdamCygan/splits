@@ -26,5 +26,7 @@ export const toSettings = (props: ToSettingsProps): UserSettings => {
     summaryTemplate: workspaceSettingRow.summaryTemplate,
     breakMinutes: workspaceSettingRow.breakMinutes,
     trackWorkTime: workspaceSettingRow.trackWorkTime,
+    workStart: workspaceSettingRow.workStart,
+    workEnd: workspaceSettingRow.workEnd,
   }
 }

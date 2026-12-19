@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, todayIn } from '../../src/shared/domain/dates'
 import { ErrorReason } from '../../src/shared/domain/error-reason'
+import { WorkSessionKind } from '../../src/features/work-time/data/dto'
 import type { WorkSession } from '../../src/features/work-time/data/dto'
 import type { UserSettings } from '../../src/features/settings/data/dto'
 import { registered } from './helpers'
@@ -117,5 +118,65 @@ describe('work sessions', () => {
     expect(
       (await apiClient.get<UserSettings>('/settings')).body.trackWorkTime,
     ).toBe(true)
+  })
+
+  it('Should keep fixed work hours only as a start with a later end', async () => {
+    const { apiClient } = await registered()
+    const before = (await apiClient.get<UserSettings>('/settings')).body
+
+    expect(before.workStart).toBeNull()
+
+    const saved = await apiClient.put<UserSettings>('/settings', {
+      ...before,
+      workStart: '09:00',
+      workEnd: '17:00',
+    })
+
+    expect(saved.body.workEnd).toBe('17:00')
+
+    const onlyStart = await apiClient.put('/settings', {
+      ...before,
+      workStart: '09:00',
+      workEnd: null,
+    })
+    const backwards = await apiClient.put('/settings', {
+      ...before,
+      workStart: '17:00',
+      workEnd: '09:00',
+    })
+
+    expect(onlyStart.status).toBe(400)
+    expect(backwards.status).toBe(400)
+  })
+
+  it('Should store overtime separately from regular hours', async () => {
+    const { apiClient } = await registered()
+    const yesterday = addDays({ value: todayIn({ timeZone: ZONE }), days: -1 })
+    const overtime = await apiClient.post<WorkSession>('/work-sessions', {
+      kind: WorkSessionKind.Overtime,
+      workDate: yesterday,
+      startTime: '17:00',
+      endTime: '18:30',
+    })
+    const regular = await apiClient.post<WorkSession>('/work-sessions', {
+      workDate: yesterday,
+      startTime: '09:00',
+      endTime: '17:00',
+    })
+
+    expect(overtime.body.kind).toBe(WorkSessionKind.Overtime)
+    expect(regular.body.kind).toBe(WorkSessionKind.Regular)
+
+    const longer = await apiClient.patch<WorkSession>(
+      `/work-sessions/${overtime.body.id}`,
+      {
+        kind: WorkSessionKind.Overtime,
+        workDate: yesterday,
+        startTime: '17:00',
+        endTime: '19:00',
+      },
+    )
+
+    expect(longer.body.endTime).toBe('19:00')
   })
 })

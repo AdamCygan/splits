@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
+  extendOvertime,
   GAP_MINIMUM_MINUTES,
   merge,
+  plannedDay,
   subtract,
   workDay,
 } from '../../src/features/work-time/domain/work-day'
 import type {
   CoverSource,
+  SavedWorkSession,
   WorkSpanSource,
 } from '../../src/features/work-time/domain/work-day'
+import { WorkSessionKind } from '../../src/features/work-time/data/dto'
 
 interface SessionProps {
   start: string
@@ -138,5 +142,127 @@ describe('workDay', () => {
     expect(day.outsideMinutes).toBe(30)
     expect(day.unloggedMinutes).toBe(0)
     expect(day.gaps).toEqual([])
+  })
+})
+
+interface SavedProps {
+  id: string
+  start: string
+  end: string
+  kind?: WorkSessionKind
+}
+
+const saved = (props: SavedProps): SavedWorkSession => {
+  const { id, start, end, kind = WorkSessionKind.Regular } = props
+
+  return { id, kind, startTime: start, endTime: end, running: false }
+}
+
+const SCHEDULE = { start: '09:00', end: '17:00' }
+
+describe('plannedDay', () => {
+  it('Should count fixed hours on a working day without any click', () => {
+    const plan = plannedDay({
+      saved: [],
+      schedule: SCHEDULE,
+      isWorkingDay: true,
+      now: null,
+    })
+    const day = workDay({ sessions: plan.sessions, covers: [], now: null })
+
+    expect(plan.usesSchedule).toBe(true)
+    expect(day.workMinutes).toBe(480)
+    expect(plan.overtimeFrom).toBe(17 * 60)
+  })
+
+  it('Should run fixed hours until now today and wait before they start', () => {
+    const during = plannedDay({
+      saved: [],
+      schedule: SCHEDULE,
+      isWorkingDay: true,
+      now: 11 * 60,
+    })
+
+    expect(
+      workDay({ sessions: during.sessions, covers: [], now: 11 * 60 })
+        .workMinutes,
+    ).toBe(120)
+    // Nadgodziny i tak liczą się od końca stałych godzin, nie od „teraz”.
+    expect(during.overtimeFrom).toBe(17 * 60)
+
+    const before = plannedDay({
+      saved: [],
+      schedule: SCHEDULE,
+      isWorkingDay: true,
+      now: 8 * 60,
+    })
+
+    expect(before.beforeSchedule).toBe(true)
+    expect(before.sessions).toEqual([])
+  })
+
+  it('Should let saved hours replace the schedule and keep overtime on top', () => {
+    const plan = plannedDay({
+      saved: [
+        saved({ id: 'a', start: '08:00', end: '16:00' }),
+        saved({
+          id: 'b',
+          start: '16:00',
+          end: '17:30',
+          kind: WorkSessionKind.Overtime,
+        }),
+      ],
+      schedule: SCHEDULE,
+      isWorkingDay: true,
+      now: null,
+    })
+    const day = workDay({ sessions: plan.sessions, covers: [], now: null })
+
+    expect(plan.usesSchedule).toBe(false)
+    expect(day.workMinutes).toBe(570)
+    expect(day.overtimeMinutes).toBe(90)
+    expect(plan.overtimeFrom).toBe(17 * 60 + 30)
+  })
+
+  it('Should skip fixed hours on a day off or weekend', () => {
+    const plan = plannedDay({
+      saved: [],
+      schedule: SCHEDULE,
+      isWorkingDay: false,
+      now: null,
+    })
+
+    expect(plan.sessions).toEqual([])
+    expect(plan.overtimeFrom).toBeNull()
+  })
+})
+
+describe('extendOvertime', () => {
+  it('Should add overtime after the workday and then extend the same entry', () => {
+    expect(
+      extendOvertime({ saved: [], from: 17 * 60, until: 17 * 60 + 30 }),
+    ).toEqual({ id: null, startTime: '17:00', endTime: '17:30' })
+
+    const existing = saved({
+      id: 'o',
+      start: '17:00',
+      end: '17:30',
+      kind: WorkSessionKind.Overtime,
+    })
+
+    expect(
+      extendOvertime({
+        saved: [existing],
+        from: 17 * 60 + 30,
+        until: 18 * 60 + 30,
+      }),
+    ).toEqual({ id: 'o', startTime: '17:00', endTime: '18:30' })
+  })
+
+  it('Should stop at the end of the day and ignore empty ranges', () => {
+    expect(
+      extendOvertime({ saved: [], from: 23 * 60 + 30, until: 24 * 60 + 30 }),
+    ).toEqual({ id: null, startTime: '23:30', endTime: '23:59' })
+    expect(extendOvertime({ saved: [], from: 600, until: 600 })).toBeNull()
   })
 })

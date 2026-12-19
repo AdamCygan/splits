@@ -6,7 +6,8 @@ import { entriesQuery } from '#/features/time-entries/data/client/queries'
 import { useMessages } from '#/i18n/context'
 import { workTimeMessages } from '#/i18n/messages/work-time'
 import { useDataMutation } from '#/shared/data/mutations'
-import { nowTimeIn, todayIn } from '#/shared/domain/dates'
+import { nowTimeIn, todayIn, weekday } from '#/shared/domain/dates'
+import { daysOffQuery } from '#/features/days-off/data/client/queries'
 import { toMinutes } from '#/shared/domain/minutes'
 import { workSessionsApi } from '../data/client/api'
 import {
@@ -15,7 +16,9 @@ import {
 } from '../data/client/queries'
 import { workSessionKeys } from '../data/client/query-keys'
 import type { WorkSessionInput } from '../data/dto'
-import { workDay } from '../domain/work-day'
+import { extendOvertime, plannedDay, workDay } from '../domain/work-day'
+import type { OvertimeChange, SavedWorkSession } from '../domain/work-day'
+import { WorkSessionKind } from '../data/dto'
 
 /** Co ile odświeżać „teraz” (trwająca praca i timer rosną na oczach). */
 const TICK_MS = 30_000
@@ -62,17 +65,45 @@ export function useWorkTime(props: WorkTimeProps) {
   const timeZone = settings?.timezone
   const today = todayIn({ timeZone })
   const isToday = date === today
+  const isFuture = date > today
   const sessions =
     useQuery({ ...workSessionsQuery({ date }), enabled }).data ?? []
+  const daysOff =
+    useQuery({ ...daysOffQuery({ from: date, to: date }), enabled }).data ?? []
+  const dayOff = daysOff.find((listedDay) => listedDay.date === date) ?? null
   const running = useQuery({ ...runningWorkSessionQuery, enabled }).data ?? null
   const entries =
     useQuery({ ...entriesQuery({ workDate: date }), enabled }).data ?? []
   const breaks = useQuery({ ...breaksQuery({ date }), enabled }).data ?? []
   const nowMinute = useNowMinute({ timeZone, active: enabled && isToday })
   const now = isToday ? nowMinute : null
-  const day = workDay({ sessions, covers: [...entries, ...breaks], now })
+  const workStart = settings?.workStart ?? null
+  const workEnd = settings?.workEnd ?? null
+  const hasSchedule = workStart !== null && workEnd !== null
+  const schedule = hasSchedule ? { start: workStart, end: workEnd } : null
+  const workingDays = settings?.workingDays ?? []
+  const isScheduledDay = workingDays.includes(weekday({ value: date }))
+  const isWorkingDay = isScheduledDay && dayOff === null
+  const plan = plannedDay({ saved: sessions, schedule, isWorkingDay, now })
+  const day = workDay({
+    sessions: plan.sessions,
+    covers: [...entries, ...breaks],
+    now,
+  })
 
-  return { enabled, isToday, sessions, running, day }
+  return {
+    enabled,
+    isToday,
+    isFuture,
+    now,
+    sessions,
+    running,
+    schedule,
+    isWorkingDay,
+    dayOff,
+    plan,
+    day,
+  }
 }
 
 export type WorkTimeViewModel = ReturnType<typeof useWorkTime>
@@ -135,4 +166,64 @@ export function useWorkSessionActions(props: WorkSessionActionsProps) {
   })
 
   return { add, update, remove }
+}
+
+interface UntilProps {
+  until: number
+}
+
+export interface OvertimeProps {
+  date: string
+  saved: ReadonlyArray<SavedWorkSession>
+  /** Od tej minuty doliczają się nadgodziny (koniec dnia pracy). */
+  from: number | null
+}
+
+/** Szybkie nadgodziny: +30 min, +1 h, do teraz (przedłużają nadgodziny zamiast je mnożyć). */
+export function useOvertime(props: OvertimeProps) {
+  const { date, saved, from } = props
+
+  const messages = useMessages({ dictionary: workTimeMessages })
+
+  const change = useDataMutation({
+    callback: (planned: OvertimeChange) => {
+      const input = {
+        kind: WorkSessionKind.Overtime,
+        workDate: date,
+        startTime: planned.startTime,
+        endTime: planned.endTime,
+      }
+      const id = planned.id
+      const request = id
+        ? workSessionsApi.update(id, input)
+        : workSessionsApi.add(input)
+
+      return request
+    },
+    options: {
+      invalidate: [workSessionKeys.all],
+      success: messages.overtimeAdded,
+    },
+  })
+
+  const extendUntil = (untilProps: UntilProps) => {
+    const { until } = untilProps
+
+    const hasStart = from !== null
+    const planned = hasStart ? extendOvertime({ saved, from, until }) : null
+    if (planned) {
+      change.mutate(planned)
+    }
+  }
+
+  const addMinutes = (minutes: number) => {
+    const hasStart = from !== null
+    if (hasStart) {
+      extendUntil({ until: from + minutes })
+    }
+  }
+
+  const untilNow = (now: number) => extendUntil({ until: now })
+
+  return { addMinutes, untilNow, isPending: change.isPending }
 }

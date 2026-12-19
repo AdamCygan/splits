@@ -155,6 +155,13 @@
       "when": 1797660717463,
       "tag": "0021_work_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797674515835,
+      "tag": "0022_work_hours_overtime",
+      "breakpoints": true
     }
   ]
 }

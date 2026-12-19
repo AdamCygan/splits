@@ -114,6 +114,8 @@ export async function updateSettings(props: UpdateSettingsProps) {
       timeRoundingMinutes: input.timeRoundingMinutes,
       breakMinutes: input.breakMinutes,
       trackWorkTime: input.trackWorkTime,
+      workStart: input.workStart,
+      workEnd: input.workEnd,
       summaryTemplate,
     }
 

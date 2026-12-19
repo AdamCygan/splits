@@ -11,23 +11,34 @@ import { fmt } from '#/i18n/format'
 import { appMessages } from '#/i18n/messages/app'
 import { workTimeMessages } from '#/i18n/messages/work-time'
 import { useWorkSessionActions } from '../controllers/use-work-time'
+import { WorkSessionKind } from '../data/dto'
 import type { WorkSession } from '../data/dto'
+import { Segmented } from '#/components/ui/segmented'
+
+/** Co wpisać w formularz po otwarciu (np. stałe godziny dla „Inaczej dziś”). */
+export interface WorkHoursPreset {
+  kind: WorkSessionKind
+  from: string
+  to: string
+}
 
 export interface WorkHoursDialogProps {
   date: string
   sessions: ReadonlyArray<WorkSession>
   onClose: () => void
+  preset?: WorkHoursPreset
 }
 
 /** Godziny pracy z dnia: lista, poprawka i dopisanie zapomnianych (od–do). */
 export function WorkHoursDialog(props: WorkHoursDialogProps) {
-  const { date, sessions, onClose } = props
+  const { date, sessions, onClose, preset } = props
 
   const messages = useMessages({ dictionary: workTimeMessages })
   const app = useMessages({ dictionary: appMessages })
   const format = useFormat()
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
+  const [from, setFrom] = useState(preset?.from ?? '')
+  const [to, setTo] = useState(preset?.to ?? '')
+  const [kind, setKind] = useState(preset?.kind ?? WorkSessionKind.Regular)
   const [submitted, setSubmitted] = useState(false)
   /** Godziny poprawiane w formularzu; null = formularz dopisuje nowe. */
   const [editing, setEditing] = useState<WorkSession | null>(null)
@@ -35,6 +46,7 @@ export function WorkHoursDialog(props: WorkHoursDialogProps) {
   const resetForm = () => {
     setFrom('')
     setTo('')
+    setKind(WorkSessionKind.Regular)
     setSubmitted(false)
     setEditing(null)
   }
@@ -57,6 +69,7 @@ export function WorkHoursDialog(props: WorkHoursDialogProps) {
 
   const startEditing = (session: WorkSession) => {
     setEditing(session)
+    setKind(session.kind)
     setSubmitted(false)
     setFrom(session.startTime)
     setTo(session.endTime ?? '')
@@ -71,7 +84,7 @@ export function WorkHoursDialog(props: WorkHoursDialogProps) {
       return
     }
 
-    const input = { workDate: date, startTime: from, endTime: to }
+    const input = { kind, workDate: date, startTime: from, endTime: to }
     if (editing) {
       update.mutate({ id: editing.id, input })
     } else {
@@ -92,6 +105,7 @@ export function WorkHoursDialog(props: WorkHoursDialogProps) {
       {sessions.map((session) => {
         const sessionLabel = labelOf(session)
         const isEditing = editing?.id === session.id
+        const isOvertime = session.kind === WorkSessionKind.Overtime
         const editLabel = fmt({
           template: messages.editLabel,
           variables: { time: sessionLabel },
@@ -103,7 +117,14 @@ export function WorkHoursDialog(props: WorkHoursDialogProps) {
 
         return (
           <li key={session.id} className="flex items-center gap-3 px-3.5 py-2">
-            <span className="flex-1 text-sm tabular-nums">{sessionLabel}</span>
+            <span className="flex-1 text-sm tabular-nums">
+              {sessionLabel}
+              {isOvertime && (
+                <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-ink-soft">
+                  {messages.overtimeTag}
+                </span>
+              )}
+            </span>
             {!session.running && (
               <Button
                 variant="ghost"
@@ -150,6 +171,15 @@ export function WorkHoursDialog(props: WorkHoursDialogProps) {
             <h3 className="font-semibold">{formTitle}</h3>
             <p className="text-sm text-ink-soft">{formLead}</p>
           </div>
+          <Segmented
+            label={messages.kindLabel}
+            value={kind}
+            onChange={setKind}
+            options={[
+              { value: WorkSessionKind.Regular, label: messages.kindRegular },
+              { value: WorkSessionKind.Overtime, label: messages.kindOvertime },
+            ]}
+          />
           <div className="grid grid-cols-2 gap-3">
             <Field label={messages.from}>
               {(fieldProps) => (

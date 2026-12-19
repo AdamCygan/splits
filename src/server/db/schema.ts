@@ -44,6 +44,7 @@ import {
   FeedbackKind,
   FeedbackStatus,
 } from '#/features/feedback/domain/feedback'
+import { WorkSessionKind } from '#/features/work-time/data/dto'
 
 interface ByteaColumn {
   data: Buffer
@@ -289,6 +290,12 @@ export const workspaceSettings = pgTable(
      * czas, który nie trafił do żadnego zadania. Domyślnie wyłączone.
      */
     trackWorkTime: boolean('track_work_time').notNull().default(false),
+    /**
+     * Stałe godziny pracy 'HH:MM' (oba albo żadne): w dni robocze liczą się jako czas pracy
+     * bez klikania, dopóki w danym dniu nie ma zapisanych zwykłych godzin.
+     */
+    workStart: text('work_start'),
+    workEnd: text('work_end'),
     updatedAt: updatedAt(),
   },
   (messages) => [
@@ -500,6 +507,10 @@ export const workSessions = pgTable(
     userId: userId(),
     workspaceId: workspaceId(),
     workDate: date('work_date', { mode: 'string' }).notNull(),
+    /** Zwykłe godziny (zastępują stałe godziny z ustawień w tym dniu) albo nadgodziny. */
+    kind: text('kind', { enum: enumValues(WorkSessionKind) })
+      .notNull()
+      .default(WorkSessionKind.Regular),
     /** 'HH:MM' w strefie użytkownika. */
     startTime: text('start_time').notNull(),
     /** 'HH:MM'; null, dopóki sesja trwa. */

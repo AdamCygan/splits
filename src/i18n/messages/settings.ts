@@ -84,6 +84,12 @@ const english = {
     breakHint:
       'How much break time you have each day. Today shows how much is left.',
     trackWorkTime: 'Track work time',
+    workHours: 'Fixed work hours',
+    workHoursHint:
+      'On working days they count as work time on their own, so you only add overtime. Leave both empty to start and end work with a button.',
+    workHoursFrom: 'From',
+    workHoursTo: 'To',
+    workHoursError: 'Enter a start and a later end, or leave both empty.',
     trackWorkTimeHint:
       'Start and end your workday on Today, next to your tasks. You will see when time slipped by without landing on any task.',
     breakOff: 'No limit',
@@ -708,6 +714,13 @@ const polish: SettingsMessages = {
     breakHint:
       'Ile przerwy masz każdego dnia. Ekran Dziś pokazuje, ile zostało.',
     trackWorkTime: 'Mierz czas pracy',
+    workHours: 'Stałe godziny pracy',
+    workHoursHint:
+      'W dni robocze liczą się same, więc dopisujesz tylko nadgodziny. Zostaw oba pola puste, żeby zaczynać i kończyć pracę przyciskiem.',
+    workHoursFrom: 'Od',
+    workHoursTo: 'Do',
+    workHoursError:
+      'Podaj początek i późniejszy koniec albo zostaw oba pola puste.',
     trackWorkTimeHint:
       'Zaczynasz i kończysz pracę na ekranie Dziś, obok zadań. Zobaczysz, kiedy czas uciekł i nie trafił do żadnego zadania.',
     breakOff: 'Bez limitu',

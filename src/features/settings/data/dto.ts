@@ -26,6 +26,9 @@ export interface UserSettings {
   breakMinutes: number
   /** Mierzenie czasu pracy (start i koniec pracy) obok wpisów, żeby widzieć czas nieprzypisany. */
   trackWorkTime: boolean
+  /** Stałe godziny pracy 'HH:MM' (oba albo null): w dni robocze liczą się same. */
+  workStart: string | null
+  workEnd: string | null
 }
 
 export const settingsSchema = z.object({
@@ -44,6 +47,8 @@ export const settingsSchema = z.object({
   summaryTemplate: z.string().nullable().default(null),
   breakMinutes: z.number().int().default(30),
   trackWorkTime: z.boolean().default(false),
+  workStart: z.string().nullable().default(null),
+  workEnd: z.string().nullable().default(null),
   locale: z.enum(Locale),
   dailyReminderAt: z.string().nullable(),
 })

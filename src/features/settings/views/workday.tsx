@@ -77,13 +77,24 @@ function WorkdayForm(props: WorkdayFormProps) {
     !draft.reminderOn || TIME_RE.test(draft.reminderTime)
 
   const reminder = noReminderOnOrMatchesTIMERE ? null : messages.reminderError
+  const workStart = draft.workStart ?? ''
+  const workEnd = draft.workEnd ?? ''
+  const hasNoWorkHours = workStart === '' && workEnd === ''
+  const hasOrderedWorkHours =
+    TIME_RE.test(workStart) && TIME_RE.test(workEnd) && workEnd > workStart
+  const workHoursValid = hasNoWorkHours || hasOrderedWorkHours
+  const workHours = workHoursValid ? null : messages.workHoursError
 
   const errors = {
     target,
     days: workingDaysError,
     reminder,
+    workHours,
   }
-  const valid = !errors.target && !errors.days && !errors.reminder
+  const valid =
+    !errors.target && !errors.days && !errors.reminder && !errors.workHours
+  const savedWorkStart = hasNoWorkHours ? null : workStart
+  const savedWorkEnd = hasNoWorkHours ? null : workEnd
 
   const dailyReminderAt = draft.reminderOn ? draft.reminderTime : null
 
@@ -98,6 +109,8 @@ function WorkdayForm(props: WorkdayFormProps) {
     summaryTemplate: settings.summaryTemplate,
     breakMinutes: draft.breakMinutes,
     trackWorkTime: draft.trackWorkTime,
+    workStart: savedWorkStart,
+    workEnd: savedWorkEnd,
   }
   // Porównanie pole po polu: kolejność kluczy w obiekcie z serwera nie może udawać zmian.
   const saved: UserSettings = {
@@ -256,6 +269,39 @@ function WorkdayForm(props: WorkdayFormProps) {
               setDraft({ ...draft, trackWorkTime: isChecked })
             }
           />
+          {draft.trackWorkTime && (
+            <fieldset className="mt-5">
+              <legend className="font-medium">{messages.workHours}</legend>
+              <p className="text-sm text-ink-soft">{messages.workHoursHint}</p>
+              <div className="mt-3 grid max-w-sm grid-cols-2 gap-3">
+                <Field label={messages.workHoursFrom}>
+                  {(fieldProps) => (
+                    <TimeInput
+                      {...fieldProps}
+                      value={workStart}
+                      onChange={(value) =>
+                        setDraft({ ...draft, workStart: value || null })
+                      }
+                    />
+                  )}
+                </Field>
+                <Field
+                  label={messages.workHoursTo}
+                  error={show({ error: errors.workHours })}
+                >
+                  {(fieldProps) => (
+                    <TimeInput
+                      {...fieldProps}
+                      value={workEnd}
+                      onChange={(value) =>
+                        setDraft({ ...draft, workEnd: value || null })
+                      }
+                    />
+                  )}
+                </Field>
+              </div>
+            </fieldset>
+          )}
         </div>
       </SettingsCard>
 

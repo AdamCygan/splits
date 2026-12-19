@@ -26,6 +26,7 @@ export const toWorkSession = (row: WorkSessionRow): WorkSession => {
 
   return {
     id: row.id,
+    kind: row.kind,
     workDate: row.workDate,
     startTime: row.startTime,
     endTime: row.endTime,
@@ -219,6 +220,7 @@ export async function addWorkSession(props: AddWorkSessionProps) {
       .insert(schema.workSessions)
       .values({
         ...owner({ scope }),
+        kind: input.kind,
         workDate: input.workDate,
         startTime: input.startTime,
         endTime: input.endTime,
@@ -251,6 +253,7 @@ export async function updateWorkSession(props: UpdateWorkSessionProps) {
     const [updated] = await transaction
       .update(schema.workSessions)
       .set({
+        kind: input.kind,
         workDate: input.workDate,
         startTime: input.startTime,
         endTime: input.endTime,

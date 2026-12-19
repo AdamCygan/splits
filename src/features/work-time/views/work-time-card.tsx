@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Clock, Play, Square } from 'lucide-react'
+import { Clock, Pencil, Play, Plus, Square } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { useFormat, useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
@@ -7,11 +7,17 @@ import { workTimeMessages } from '#/i18n/messages/work-time'
 import { cn } from '#/lib/utils'
 import { fromMinutes } from '#/shared/domain/minutes'
 import type { PrefillRange } from '#/features/time-entries/domain/entry-form'
-import { useWorkClock, useWorkTime } from '../controllers/use-work-time'
+import {
+  useOvertime,
+  useWorkClock,
+  useWorkTime,
+} from '../controllers/use-work-time'
+import { WorkSessionKind } from '../data/dto'
 import type { WorkTimeViewModel } from '../controllers/use-work-time'
 import { GAP_MINIMUM_MINUTES } from '../domain/work-day'
 import type { MinuteSpan } from '../domain/work-day'
 import { WorkHoursDialog } from './work-hours-dialog'
+import type { WorkHoursPreset } from './work-hours-dialog'
 
 /** Luka w paski, żeby różniła się od pracy nie tylko kolorem (WCAG 1.4.1). */
 const GAP_FILL =
@@ -59,12 +65,19 @@ function WorkTimeSection(props: WorkTimeSectionProps) {
   const messages = useMessages({ dictionary: workTimeMessages })
   const format = useFormat()
   const headingId = useId()
-  const [dialogOpen, setDialogOpen] = useState(false)
+  /** Otwarte okno godzin pracy i co wpisać w formularz; null = zamknięte. */
+  const [dialog, setDialog] = useState<WorkHoursPreset | null>(null)
   const clock = useWorkClock()
-  const { isToday, running, sessions, day } = viewModel
+  const { isToday, running, sessions, day, schedule, plan, dayOff } = viewModel
+  const overtime = useOvertime({
+    date,
+    saved: sessions,
+    from: plan.overtimeFrom,
+  })
 
   const hasWork = day.workMinutes > 0
-  const showsStart = isToday && !running
+  const hasSchedule = schedule !== null
+  const showsStart = isToday && !running && !hasSchedule
   const showsEnd = isToday && running !== null
   const isRunningToday = running?.workDate === date
   const runningLabel = running
@@ -73,9 +86,79 @@ function WorkTimeSection(props: WorkTimeSectionProps) {
         variables: { time: format.time(running.startTime) },
       })
     : null
+  const regularSessions = sessions.filter(
+    (session) => session.kind === WorkSessionKind.Regular,
+  )
+  const scheduleRange = schedule
+    ? format.timeRange(schedule.start, schedule.end)
+    : ''
+  const scheduleLabel = plan.beforeSchedule
+    ? fmt({
+        template: messages.scheduleBefore,
+        variables: {
+          range: scheduleRange,
+          time: format.time(schedule?.start ?? ''),
+        },
+      })
+    : fmt({
+        template: messages.scheduleLabel,
+        variables: { range: scheduleRange },
+      })
+  const firstRegular = regularSessions[0]
+  const lastRegular = regularSessions.at(-1)
+  const lastRegularEnd = lastRegular?.endTime ?? null
+  const hasChangedRange = firstRegular !== undefined && lastRegularEnd !== null
+  const changedRange = hasChangedRange
+    ? format.timeRange(firstRegular.startTime, lastRegularEnd)
+    : null
+  const changedLabel = changedRange
+    ? fmt({
+        template: messages.changedLabel,
+        variables: { range: changedRange },
+      })
+    : null
+  const isChangedDay = hasSchedule && changedLabel !== null
+  const offLabel = dayOff ? messages.dayOff : messages.nonWorkingDay
+  const showsOffLabel = hasSchedule && !viewModel.isWorkingDay && !hasWork
   const emptyLabel = isToday ? messages.notStarted : messages.pastEmpty
   const idleLabel = hasWork ? messages.lead : emptyLabel
-  const statusLabel = runningLabel ?? idleLabel
+  const scheduleStatus = plan.usesSchedule ? scheduleLabel : null
+  const changedStatus = isChangedDay ? changedLabel : null
+  const offStatus = showsOffLabel ? offLabel : null
+  const baseLabel =
+    runningLabel ?? scheduleStatus ?? changedStatus ?? offStatus ?? idleLabel
+  const hasOvertime = day.overtimeMinutes > 0
+  const statusLabel = hasOvertime
+    ? fmt({
+        template: messages.overtimeSuffix,
+        variables: {
+          label: baseLabel,
+          time: format.minutes(day.overtimeMinutes),
+        },
+      })
+    : baseLabel
+  const canAddOvertime = !viewModel.isFuture
+  const statsColumns = hasOvertime ? 'sm:grid-cols-4' : 'sm:grid-cols-3'
+  const showsQuickOvertime = canAddOvertime && plan.overtimeFrom !== null
+  const showsAddOvertime = canAddOvertime && !showsQuickOvertime
+  const now = viewModel.now
+  const canFillUntilNow =
+    now !== null && plan.overtimeFrom !== null && now > plan.overtimeFrom
+  const overtimeStart = fromMinutes({ minutes: plan.overtimeFrom ?? 17 * 60 })
+  const differentDayLabel = isToday
+    ? messages.differentToday
+    : messages.differentDay
+  const differentLabel = viewModel.isWorkingDay
+    ? differentDayLabel
+    : messages.sessions
+  const openDifferent = () =>
+    setDialog({
+      kind: WorkSessionKind.Regular,
+      from: firstRegular?.startTime ?? schedule?.start ?? '',
+      to: lastRegular?.endTime ?? schedule?.end ?? '',
+    })
+  const openOvertime = () =>
+    setDialog({ kind: WorkSessionKind.Overtime, from: overtimeStart, to: '' })
   const hasUnlogged = day.unloggedMinutes > 0
   const unloggedClasses = hasUnlogged ? 'text-warn' : undefined
   const hasOutside = day.outsideMinutes > 0
@@ -125,16 +208,78 @@ function WorkTimeSection(props: WorkTimeSectionProps) {
               {messages.end}
             </Button>
           )}
-          <Button variant="outline" onClick={() => setDialogOpen(true)}>
-            <Clock aria-hidden className="size-4" />
-            {messages.sessions}
-          </Button>
+          {hasSchedule && (
+            <Button variant="outline" onClick={openDifferent}>
+              <Pencil aria-hidden className="size-4" />
+              {differentLabel}
+            </Button>
+          )}
+          {!hasSchedule && (
+            <Button
+              variant="outline"
+              onClick={() =>
+                setDialog({ kind: WorkSessionKind.Regular, from: '', to: '' })
+              }
+            >
+              <Clock aria-hidden className="size-4" />
+              {messages.sessions}
+            </Button>
+          )}
         </div>
       </div>
 
+      {showsQuickOvertime && (
+        <div
+          role="group"
+          aria-label={messages.overtime}
+          className="mt-4 flex flex-wrap items-center gap-2"
+        >
+          <span aria-hidden className="mr-1 text-sm font-medium">
+            {messages.overtime}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={overtime.isPending}
+            onClick={() => overtime.addMinutes(30)}
+          >
+            {messages.addHalfHour}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={overtime.isPending}
+            onClick={() => overtime.addMinutes(60)}
+          >
+            {messages.addHour}
+          </Button>
+          {canFillUntilNow && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={overtime.isPending}
+              onClick={() => overtime.untilNow(now)}
+            >
+              {messages.untilNow}
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" onClick={openOvertime}>
+            {messages.customOvertime}
+          </Button>
+        </div>
+      )}
+      {showsAddOvertime && (
+        <div className="mt-4">
+          <Button size="sm" variant="outline" onClick={openOvertime}>
+            <Plus aria-hidden className="size-4" />
+            {messages.addOvertime}
+          </Button>
+        </div>
+      )}
+
       {hasWork && (
         <>
-          <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <dl className={cn('mt-5 grid grid-cols-2 gap-4', statsColumns)}>
             <div>
               <dt className="text-sm text-ink-soft">{messages.stats.work}</dt>
               <dd className="text-xl font-semibold tabular-nums">
@@ -162,6 +307,16 @@ function WorkTimeSection(props: WorkTimeSectionProps) {
                 {format.minutes(day.unloggedMinutes)}
               </dd>
             </div>
+            {hasOvertime && (
+              <div>
+                <dt className="text-sm text-ink-soft">
+                  {messages.overtimeStat}
+                </dt>
+                <dd className="text-xl font-semibold tabular-nums">
+                  {format.minutes(day.overtimeMinutes)}
+                </dd>
+              </div>
+            )}
           </dl>
 
           <WorkBar viewModel={viewModel} />
@@ -199,11 +354,12 @@ function WorkTimeSection(props: WorkTimeSectionProps) {
         </>
       )}
 
-      {dialogOpen && (
+      {dialog && (
         <WorkHoursDialog
           date={date}
           sessions={sessions}
-          onClose={() => setDialogOpen(false)}
+          preset={dialog}
+          onClose={() => setDialog(null)}
         />
       )}
     </section>
@@ -257,7 +413,8 @@ function WorkBar(props: WorkBarProps) {
 
   const messages = useMessages({ dictionary: workTimeMessages })
   const format = useFormat()
-  const { work, gaps, unloggedMinutes } = viewModel.day
+  const { work, gaps, overtime, unloggedMinutes } = viewModel.day
+  const hasOvertime = overtime.length > 0
   const from = work[0]!.start
   const to = work.at(-1)!.end
   const width = Math.max(1, to - from)
@@ -300,6 +457,21 @@ function WorkBar(props: WorkBarProps) {
           />
         ))}
       </div>
+      {hasOvertime && (
+        <div aria-hidden className="relative mt-1 h-1.5">
+          {/* Nadgodziny jako pasek pod osią: widać je także tam, gdzie są luką bez wpisu. */}
+          {overtime.map((span) => (
+            <span
+              key={`overtime-${span.start}`}
+              className="absolute inset-y-0 rounded-full bg-wt-extra"
+              style={{
+                left: `${offset(span.start)}%`,
+                width: `${offset(span.end) - offset(span.start)}%`,
+              }}
+            />
+          ))}
+        </div>
+      )}
       <div
         aria-hidden
         className="mt-1.5 flex justify-between text-xs text-ink-soft tabular-nums"
@@ -320,6 +492,12 @@ function WorkBar(props: WorkBarProps) {
           />
           {messages.legendGap}
         </li>
+        {hasOvertime && (
+          <li className="flex items-center gap-1.5">
+            <span aria-hidden className="h-1.5 w-3 rounded-full bg-wt-extra" />
+            {messages.legendOvertime}
+          </li>
+        )}
       </ul>
     </div>
   )

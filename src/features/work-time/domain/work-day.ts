@@ -1,4 +1,5 @@
-import { toMinutes } from '#/shared/domain/minutes'
+import { fromMinutes, toMinutes } from '#/shared/domain/minutes'
+import { WorkSessionKind } from '../data/dto'
 
 /** Przedział w minutach od północy (koniec bez tej minuty). */
 export interface MinuteSpan {
@@ -16,6 +17,8 @@ export interface WorkSpanSource {
   startTime: string
   endTime: string | null
   running: boolean
+  /** Brak = zwykłe godziny. */
+  kind?: WorkSessionKind
 }
 
 /** Wpis albo przerwa: z godzinami da się je położyć na osi, bez godzin liczy się tylko czas. */
@@ -41,6 +44,9 @@ export interface WorkDay {
   work: Array<MinuteSpan>
   /** Nieprzypisane odcinki czasu pracy, od najwcześniejszego (od GAP_MINIMUM_MINUTES). */
   gaps: Array<MinuteSpan>
+  /** Nadgodziny poza zwykłymi godzinami (połączone). */
+  overtime: Array<MinuteSpan>
+  overtimeMinutes: number
 }
 
 export interface WorkDayProps {
@@ -197,6 +203,16 @@ export function workDay(props: WorkDayProps): WorkDay {
   const work = merge({
     spans: sessions.map((session) => workSpanOf({ session, now })),
   })
+  const regular = sessions.filter(
+    (session) => session.kind !== WorkSessionKind.Overtime,
+  )
+  const overtimeSessions = sessions.filter(
+    (session) => session.kind === WorkSessionKind.Overtime,
+  )
+  const overtime = subtract({
+    from: overtimeSessions.map((session) => workSpanOf({ session, now })),
+    remove: regular.map((session) => workSpanOf({ session, now })),
+  })
   const timed: Array<MinuteSpan> = []
   let untimedMinutes = 0
 
@@ -218,6 +234,7 @@ export function workDay(props: WorkDayProps): WorkDay {
     spans: subtract({ from: covered, remove: work }),
   })
   const unloggedMinutes = Math.max(0, uncoveredMinutes - untimedMinutes)
+  const overtimeMinutes = length({ spans: overtime })
   const gaps = uncovered.filter(
     (span) => span.end - span.start >= GAP_MINIMUM_MINUTES,
   )
@@ -230,5 +247,152 @@ export function workDay(props: WorkDayProps): WorkDay {
     outsideMinutes,
     work,
     gaps,
+    overtime,
+    overtimeMinutes,
   }
+}
+
+/** Stałe godziny pracy z ustawień ('HH:MM'). */
+export interface WorkSchedule {
+  start: string
+  end: string
+}
+
+/** Zapisana sesja czasu pracy (DTO) w kształcie potrzebnym do planu dnia. */
+export interface SavedWorkSession extends WorkSpanSource {
+  id: string
+  kind: WorkSessionKind
+}
+
+export interface PlannedDayProps {
+  saved: ReadonlyArray<SavedWorkSession>
+  schedule: WorkSchedule | null
+  /** Dzień roboczy z ustawień, który nie jest dniem wolnym (urlop, święto). */
+  isWorkingDay: boolean
+  /** Bieżąca minuta dla dzisiaj; null dla dni minionych. */
+  now: number | null
+}
+
+export interface PlannedDay {
+  /** Sesje do policzenia dnia: zapisane albo stałe godziny, plus nadgodziny. */
+  sessions: Array<WorkSpanSource>
+  /** Stałe godziny liczą się w tym dniu (nie zastąpiły ich zapisane zwykłe godziny). */
+  usesSchedule: boolean
+  /** Dziś przed początkiem stałych godzin: dzień jeszcze się nie zaczął. */
+  beforeSchedule: boolean
+  /** Koniec dnia pracy razem z nadgodzinami: od tej minuty doliczają się kolejne nadgodziny. */
+  overtimeFrom: number | null
+}
+
+interface EndOfProps {
+  session: WorkSpanSource
+}
+
+const endOf = (props: EndOfProps) => {
+  const { session } = props
+
+  const endTime = session.endTime
+  const end = endTime ? toMinutes({ time: endTime }) : null
+
+  return end
+}
+
+/**
+ * Plan dnia: w dzień roboczy stałe godziny liczą się same, dopóki nie zapiszesz innych
+ * zwykłych godzin („Inaczej dziś”). Nadgodziny dochodzą zawsze. Dziś stałe godziny trwają do teraz.
+ */
+export function plannedDay(props: PlannedDayProps): PlannedDay {
+  const { saved, schedule, isWorkingDay, now } = props
+
+  const regular = saved.filter(
+    (session) => session.kind === WorkSessionKind.Regular,
+  )
+  const overtime = saved.filter(
+    (session) => session.kind === WorkSessionKind.Overtime,
+  )
+  const hasSavedRegular = regular.length > 0
+  const usesSchedule = schedule !== null && isWorkingDay && !hasSavedRegular
+  const planned: Array<WorkSpanSource> = []
+  let beforeSchedule = false
+  let scheduleEnd: number | null = null
+
+  if (usesSchedule) {
+    const start = toMinutes({ time: schedule.start })
+    const end = toMinutes({ time: schedule.end })
+    const isOver = now === null || now >= end
+
+    beforeSchedule = now !== null && now <= start
+    scheduleEnd = end
+
+    if (isOver) {
+      planned.push({
+        startTime: schedule.start,
+        endTime: schedule.end,
+        running: false,
+      })
+    } else if (!beforeSchedule) {
+      planned.push({ startTime: schedule.start, endTime: null, running: true })
+    }
+  }
+
+  const ends = [...regular, ...overtime]
+    .map((session) => endOf({ session }))
+    .filter((end) => end !== null)
+  const hasScheduleEnd = scheduleEnd !== null
+  const allEnds = hasScheduleEnd ? [...ends, scheduleEnd!] : ends
+  const hasEnds = allEnds.length > 0
+  const overtimeFrom = hasEnds ? Math.max(...allEnds) : null
+
+  return {
+    sessions: [...regular, ...planned, ...overtime],
+    usesSchedule,
+    beforeSchedule,
+    overtimeFrom,
+  }
+}
+
+/** Ostatnia minuta dnia, do której można dopisać nadgodziny. */
+const LAST_MINUTE = DAY_END - 1
+
+export interface OvertimeChange {
+  /** Sesja nadgodzin do przedłużenia; null = nowa. */
+  id: string | null
+  startTime: string
+  endTime: string
+}
+
+export interface ExtendOvertimeProps {
+  saved: ReadonlyArray<SavedWorkSession>
+  from: number
+  /** Do której minuty (np. from + 30 albo teraz). */
+  until: number
+}
+
+/**
+ * Szybkie nadgodziny: przedłuża nadgodziny kończące się na `from` albo dodaje nowe od `from`.
+ * Kolejne „+30 min” wydłużają tę samą sesję zamiast mnożyć krótkie kawałki.
+ */
+export function extendOvertime(
+  props: ExtendOvertimeProps,
+): OvertimeChange | null {
+  const { saved, from, until } = props
+
+  const end = Math.min(until, LAST_MINUTE)
+  const isEmpty = end <= from
+  if (isEmpty) {
+    return null
+  }
+
+  const endTime = fromMinutes({ minutes: end })
+  const touching = saved.find(
+    (session) =>
+      session.kind === WorkSessionKind.Overtime && endOf({ session }) === from,
+  )
+  if (touching) {
+    return { id: touching.id, startTime: touching.startTime, endTime }
+  }
+
+  const startTime = fromMinutes({ minutes: from })
+
+  return { id: null, startTime, endTime }
 }
