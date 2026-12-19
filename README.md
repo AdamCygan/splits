@@ -47,7 +47,7 @@ time-tracker/
 
 ## Uruchomienie
 
-Wymagany **Node 24**, **pnpm 12** (wersja w `package.json` → `packageManager`) i Postgres 16+.
+Wymagany **Node 26** (co najmniej 26.15.1), **pnpm 12** (wersja w `package.json` → `packageManager`) i Postgres 16+.
 pnpm zainstalujesz przez `npm install -g pnpm@12.16.1` albo `corepack enable` (Corepack sam weźmie wersję z `package.json`).
 
 ### Wariant A: wszystko w Dockerze

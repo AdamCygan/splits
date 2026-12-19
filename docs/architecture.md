@@ -154,7 +154,7 @@ Pilnuje ich ESLint (`no-restricted-syntax` i `consistent-type-definitions` w `es
 
 ## 7. Wdrożenie
 
-- Obraz multi-stage na `node:24-alpine`, uruchamiany jako użytkownik `node`, z `HEALTHCHECK` na `/api/v1/health`.
+- Obraz multi-stage na `node:26.15.1-alpine` (Node 26 LTS), uruchamiany jako użytkownik `node`, z `HEALTHCHECK` na `/api/v1/health`.
 - Konfiguracja wyłącznie przez zmienne środowiskowe (`.env.example`); ten sam obraz działa na Railway,
   w `docker compose` i później w Kubernetesie (ConfigMap/Secret).
 - Railway wdraża `main` po zielonym CI („Wait for CI”). Jedna replika: limity prób są w pamięci,
