@@ -1,5 +1,10 @@
 # Ustawienia pnpm (jeden projekt, bez podpakietów).
 
+# Nowa wersja paczki musi mieć co najmniej 3 dni (w minutach), zanim pnpm ją zainstaluje.
+# Złośliwe wydania (przejęte konta, robaki typu Shai-Hulud) zwykle znikają z npm w ciągu godzin.
+# Pilną łatkę bezpieczeństwa można przepuścić wcześniej przez minimumReleaseAgeExclude.
+minimumReleaseAge: 4320
+
 # Skrypty instalacyjne uruchamiamy tylko dla zaufanych paczek, które ich potrzebują.
 allowBuilds:
   esbuild: true
