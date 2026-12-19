@@ -418,8 +418,10 @@ test.describe('today: log time with notes', () => {
       name: 'Code review: a few details',
     })
 
-    await expect(dialog.getByLabel('Project')).toBeFocused()
-    await dialog.getByLabel('Project').selectOption({ label: 'Payments' })
+    await expect(dialog.getByLabel('Project', { exact: true })).toBeFocused()
+    await dialog
+      .getByLabel('Project', { exact: true })
+      .selectOption({ label: 'Payments' })
     await dialog.getByRole('button', { name: 'Save entry' }).click()
     await expect(
       dialog.getByText('Paste the link. This kind of work needs one.'),
@@ -451,7 +453,7 @@ test.describe('today: log time with notes', () => {
     await form.getByLabel('Entry title').fill('Team sync')
     await form.getByLabel('Duration in minutes').fill('20')
     await form
-      .getByLabel('Project')
+      .getByLabel('Project', { exact: true })
       .selectOption({ label: 'Any project, pick when using' })
     await expect(
       form.getByText('One template for all your projects'),

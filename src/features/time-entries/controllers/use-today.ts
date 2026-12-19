@@ -15,13 +15,20 @@ import { taskTypesQuery } from '#/features/task-types/data/client/queries'
 import { useI18n, useMessages } from '#/i18n/context'
 import { entriesMessages } from '#/i18n/messages/entries'
 import { entriesQuery } from '../data/client/queries'
-import type { DraftMode, EntryPrefill } from '../domain/entry-form'
+import type {
+  DraftMode,
+  EntryPrefill,
+  PrefillRange,
+} from '../domain/entry-form'
 
 /** Polecenie z palety (adres ?log=…&mode=… albo ?template=…), wykonywane raz po wejściu. */
 export interface TodayRequest {
   log?: string
   mode?: DraftMode
   template?: string
+  /** Godziny od–do do wpisania w formularz (luka w czasie pracy z podsumowania dnia). */
+  from?: string
+  to?: string
 }
 
 export interface TodayProps {
@@ -83,18 +90,25 @@ export function useTodayViewModel(props: TodayProps) {
 
   const requestedLog = request?.log
   const requestedMode = request?.mode
+  const requestedFrom = request?.from
+  const requestedTo = request?.to
 
   useEffect(() => {
+    const hasRange = requestedFrom !== undefined && requestedTo !== undefined
     const hasNoRequest =
-      requestedLog === undefined && requestedMode === undefined
+      requestedLog === undefined && requestedMode === undefined && !hasRange
     if (hasNoRequest) {
       return
     }
 
-    nextPrefill({ patch: { title: requestedLog, mode: requestedMode } })
+    const range = hasRange
+      ? { start: requestedFrom, end: requestedTo }
+      : undefined
+
+    nextPrefill({ patch: { title: requestedLog, mode: requestedMode, range } })
     onRequestDone?.()
     // Tylko przy nowym poleceniu z adresu.
-  }, [requestedLog, requestedMode])
+  }, [requestedLog, requestedMode, requestedFrom, requestedTo])
 
   // Nagłówki: „Dziś”, „Wczoraj” albo dzień tygodnia; rok tylko, gdy inny niż bieżący.
   const day = new Date(`${workDate}T00:00:00Z`)
@@ -135,10 +149,13 @@ export function useTodayViewModel(props: TodayProps) {
     scale,
   })
   const useTask = (entry: TimeEntry) => nextPrefill({ patch: { entry } })
+  /** Luka w czasie pracy → godziny od–do w formularzu wpisu. */
+  const fillRange = (range: PrefillRange) => nextPrefill({ patch: { range } })
   const changeDate = (next: string) => onDateChange?.(next, today)
 
   return {
     t: messages,
+    fillRange,
     today,
     workDate,
     isToday,

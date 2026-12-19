@@ -14,6 +14,7 @@ import {
   WorkKind,
   FieldRequirement,
 } from '#/features/task-types/domain/work-types'
+import { QuickAddProject } from '#/features/projects/views/quick-add-project'
 
 export interface DetailFieldsProps {
   viewModel: EntryFormViewModel
@@ -65,6 +66,7 @@ export function DetailFields(props: DetailFieldsProps) {
     : 'text-ink-soft'
 
   const hasProjects = viewModel.projects.length > 0
+  const noProjects = !hasProjects
   const isNotMeeting = type.kind !== WorkKind.Meeting
   const isNotHiddenDescriptionRequirement =
     type.descriptionRequirement !== FieldRequirement.Hidden
@@ -76,27 +78,48 @@ export function DetailFields(props: DetailFieldsProps) {
           <FieldLabel htmlFor={viewModel.fieldId('project')}>
             {messages.form.project}
           </FieldLabel>
-          <Select
-            id={viewModel.fieldId('project')}
-            className="mt-2"
-            value={draft.projectId}
-            onChange={(event) =>
-              viewModel.update({ projectId: event.target.value })
-            }
-          >
-            <option value="">{messages.form.noProject}</option>
-            {viewModel.projects.map((archivable) => {
-              const keyText = archivable.key
-                ? `${archivable.name} (${archivable.key})`
-                : archivable.name
+          <div className="mt-2 flex gap-2">
+            <div className="min-w-0 flex-1">
+              <Select
+                id={viewModel.fieldId('project')}
+                value={draft.projectId}
+                onChange={(event) =>
+                  viewModel.update({ projectId: event.target.value })
+                }
+              >
+                <option value="">{messages.form.noProject}</option>
+                {viewModel.projects.map((archivable) => {
+                  const keyText = archivable.key
+                    ? `${archivable.name} (${archivable.key})`
+                    : archivable.name
 
-              return (
-                <option key={archivable.id} value={archivable.id}>
-                  {keyText}
-                </option>
-              )
-            })}
-          </Select>
+                  return (
+                    <option key={archivable.id} value={archivable.id}>
+                      {keyText}
+                    </option>
+                  )
+                })}
+              </Select>
+            </div>
+            <QuickAddProject
+              onCreated={(created) =>
+                viewModel.update({ projectId: created.id })
+              }
+            />
+          </div>
+        </div>
+      )}
+      {noProjects && (
+        <div>
+          <p className="text-sm font-medium">{messages.form.project}</p>
+          <div className="mt-2">
+            <QuickAddProject
+              withLabel
+              onCreated={(created) =>
+                viewModel.update({ projectId: created.id })
+              }
+            />
+          </div>
         </div>
       )}
 

@@ -41,6 +41,7 @@ import {
   WorkKind,
   FieldRequirement,
 } from '#/features/task-types/domain/work-types'
+import { QuickAddProject } from '#/features/projects/views/quick-add-project'
 
 /** Błędy pól zadania widoczne po próbie zapisu (null = pole poprawne). */
 interface TaskDialogErrors {
@@ -330,20 +331,32 @@ export function TaskDetails(props: TaskDetailsProps) {
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label={messages.form.project}>
             {(fieldProps) => (
-              <Select
-                {...fieldProps}
-                value={draft.projectId}
-                onChange={(event) =>
-                  setDraft({ ...draft, projectId: event.target.value })
-                }
-              >
-                <option value="">{messages.form.noProject}</option>
-                {projects.map((archivable) => (
-                  <option key={archivable.id} value={archivable.id}>
-                    {archivable.name}
-                  </option>
-                ))}
-              </Select>
+              <div className="flex gap-2">
+                <div className="min-w-0 flex-1">
+                  <Select
+                    {...fieldProps}
+                    value={draft.projectId}
+                    onChange={(event) =>
+                      setDraft({ ...draft, projectId: event.target.value })
+                    }
+                  >
+                    <option value="">{messages.form.noProject}</option>
+                    {projects.map((archivable) => (
+                      <option key={archivable.id} value={archivable.id}>
+                        {archivable.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <QuickAddProject
+                  onCreated={(created) =>
+                    setDraft((current) => ({
+                      ...current,
+                      projectId: created.id,
+                    }))
+                  }
+                />
+              </div>
             )}
           </Field>
           {isNotHiddenSpMode && (

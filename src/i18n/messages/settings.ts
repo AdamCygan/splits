@@ -83,6 +83,9 @@ const english = {
     breakLabel: 'Breaks per day',
     breakHint:
       'How much break time you have each day. Today shows how much is left.',
+    trackWorkTime: 'Track work time',
+    trackWorkTimeHint:
+      'Start and end your workday on Today, next to your tasks. You will see when time slipped by without landing on any task.',
     breakOff: 'No limit',
     timezone: 'Time zone',
     timezoneHint: 'Current time there: {time}',
@@ -333,6 +336,7 @@ const english = {
     title: 'Projects',
     lead: 'Group tasks by product or client. A project key lets Timeblame recognize ticket links like PAY-142.',
     add: 'Add project',
+    quickAdd: 'New project',
     empty: 'No projects yet.',
     archivedTitle: 'Archived projects ({count})',
     dialog: { addTitle: 'Add project', editTitle: 'Edit “{name}”' },
@@ -703,6 +707,9 @@ const polish: SettingsMessages = {
     breakLabel: 'Przerwy dziennie',
     breakHint:
       'Ile przerwy masz każdego dnia. Ekran Dziś pokazuje, ile zostało.',
+    trackWorkTime: 'Mierz czas pracy',
+    trackWorkTimeHint:
+      'Zaczynasz i kończysz pracę na ekranie Dziś, obok zadań. Zobaczysz, kiedy czas uciekł i nie trafił do żadnego zadania.',
     breakOff: 'Bez limitu',
     timezone: 'Strefa czasowa',
     timezoneHint: 'Teraz w tej strefie: {time}',
@@ -961,6 +968,7 @@ const polish: SettingsMessages = {
     title: 'Projekty',
     lead: 'Grupuj zadania według produktu lub klienta. Klucz projektu pozwala rozpoznać linki do ticketów, np. PAY-142.',
     add: 'Dodaj projekt',
+    quickAdd: 'Nowy projekt',
     empty: 'Nie masz jeszcze projektów.',
     archivedTitle: 'Zarchiwizowane projekty ({count})',
     dialog: { addTitle: 'Dodaj projekt', editTitle: 'Edytuj „{name}”' },

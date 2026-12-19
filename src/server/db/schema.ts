@@ -284,6 +284,11 @@ export const workspaceSettings = pgTable(
     summaryTemplate: text('summary_template'),
     /** Ile minut przerwy dziennie przysługuje (0 = bez limitu na przerwy). */
     breakMinutes: smallint('break_minutes').notNull().default(30),
+    /**
+     * Mierzenie czasu pracy (start i koniec pracy obok wpisów na zadania), żeby widzieć
+     * czas, który nie trafił do żadnego zadania. Domyślnie wyłączone.
+     */
+    trackWorkTime: boolean('track_work_time').notNull().default(false),
     updatedAt: updatedAt(),
   },
   (messages) => [
@@ -479,6 +484,42 @@ export const breaks = pgTable(
       'breaks_duration',
       sql`${messages.durationMinutes} between 0 and 1440
         and (${messages.running} or ${messages.durationMinutes} >= 1)`,
+    ),
+  ],
+)
+
+/**
+ * Czas pracy (opcjonalny, włączany w ustawieniach): od kiedy do kiedy użytkownik był w pracy.
+ * Wpisy na zadania i przerwy pokrywają część tego czasu, a reszta to czas nieprzypisany.
+ * Najwyżej jedna trwająca sesja na konto; trwająca nie ma godziny końca.
+ */
+export const workSessions = pgTable(
+  'work_sessions',
+  {
+    id: id(),
+    userId: userId(),
+    workspaceId: workspaceId(),
+    workDate: date('work_date', { mode: 'string' }).notNull(),
+    /** 'HH:MM' w strefie użytkownika. */
+    startTime: text('start_time').notNull(),
+    /** 'HH:MM'; null, dopóki sesja trwa. */
+    endTime: text('end_time'),
+    running: boolean('running').notNull().default(false),
+    /** Dokładny start sesji z przycisku „Zacznij pracę” (null = dopisana ręcznie). */
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (messages) => [
+    index('work_sessions_workspace_date').on(
+      messages.workspaceId,
+      messages.workDate,
+    ),
+    uniqueIndex('work_sessions_one_running')
+      .on(messages.userId)
+      .where(sql`${messages.running}`),
+    check(
+      'work_sessions_end',
+      sql`${messages.running} = (${messages.endTime} is null)`,
     ),
   ],
 )

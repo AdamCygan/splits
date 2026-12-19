@@ -24,6 +24,8 @@ export interface UserSettings {
   summaryTemplate: string | null
   /** Ile minut przerwy dziennie przysługuje; 0 = bez limitu. */
   breakMinutes: number
+  /** Mierzenie czasu pracy (start i koniec pracy) obok wpisów, żeby widzieć czas nieprzypisany. */
+  trackWorkTime: boolean
 }
 
 export const settingsSchema = z.object({
@@ -41,6 +43,7 @@ export const settingsSchema = z.object({
   timezone: z.string(),
   summaryTemplate: z.string().nullable().default(null),
   breakMinutes: z.number().int().default(30),
+  trackWorkTime: z.boolean().default(false),
   locale: z.enum(Locale),
   dailyReminderAt: z.string().nullable(),
 })

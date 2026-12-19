@@ -97,6 +97,7 @@ function WorkdayForm(props: WorkdayFormProps) {
     dailyReminderAt,
     summaryTemplate: settings.summaryTemplate,
     breakMinutes: draft.breakMinutes,
+    trackWorkTime: draft.trackWorkTime,
   }
   // Porównanie pole po polu: kolejność kluczy w obiekcie z serwera nie może udawać zmian.
   const saved: UserSettings = {
@@ -245,6 +246,16 @@ function WorkdayForm(props: WorkdayFormProps) {
               </Select>
             )}
           </Field>
+        </div>
+        <div className="mt-6 border-t border-line pt-5">
+          <Switch
+            label={messages.trackWorkTime}
+            description={messages.trackWorkTimeHint}
+            checked={draft.trackWorkTime}
+            onCheckedChange={(isChecked) =>
+              setDraft({ ...draft, trackWorkTime: isChecked })
+            }
+          />
         </div>
       </SettingsCard>
 

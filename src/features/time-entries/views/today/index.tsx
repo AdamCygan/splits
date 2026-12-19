@@ -9,6 +9,7 @@ import { EntryForm } from '../entry-form'
 import { TaskSearch } from '../task-search'
 import { UnfinishedTasks } from '../unfinished'
 import { DayStats } from './day-stats'
+import { WorkTimeCard } from '#/features/work-time/views/work-time-card'
 import { EntryList } from './entry-list'
 import { QuickTemplates } from './quick-templates'
 import { useTodayViewModel } from '../../controllers/use-today'
@@ -84,6 +85,11 @@ export function TodayPage(props: TodayProps) {
 
       <DayOffBanner date={workDate} />
       <DayStats viewModel={viewModel} />
+      <WorkTimeCard
+        date={workDate}
+        onFillGap={viewModel.fillRange}
+        className="mb-6"
+      />
 
       <QuickTemplates
         workDate={workDate}

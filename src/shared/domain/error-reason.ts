@@ -42,6 +42,7 @@ export enum ErrorReason {
   PlanLimitStatuses = 'plan.limit_statuses',
   PlanProFeature = 'plan.pro_feature',
   BreakRunning = 'break.running',
+  WorkSessionRunning = 'work_session.running',
   StatusDefaultArchive = 'status.default_archive',
   StatusSystemArchive = 'status.system_archive',
   StatusLastInCategory = 'status.last_in_category',

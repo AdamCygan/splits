@@ -74,6 +74,8 @@ const english: ErrorMessages = {
     'The Free plan uses the four default statuses. Upgrade to Pro to add your own.',
   [ErrorReason.PlanProFeature]: 'This is a Pro feature. Upgrade to turn it on.',
   [ErrorReason.BreakRunning]: 'A break is already running. End it first.',
+  [ErrorReason.WorkSessionRunning]:
+    'Your workday is already running. End it before you start or change it.',
   [ErrorReason.StatusDefaultArchive]:
     'The default status can’t be archived. Make another status the default first.',
   [ErrorReason.StatusSystemArchive]:
@@ -175,6 +177,8 @@ const polish: ErrorMessages = {
   [ErrorReason.PlanProFeature]:
     'To funkcja Pro. Przejdź na Pro, żeby ją włączyć.',
   [ErrorReason.BreakRunning]: 'Przerwa już trwa. Najpierw ją zakończ.',
+  [ErrorReason.WorkSessionRunning]:
+    'Czas pracy już trwa. Najpierw go zakończ, zanim zaczniesz nowy albo go zmienisz.',
   [ErrorReason.StatusDefaultArchive]:
     'Nie można zarchiwizować statusu domyślnego. Najpierw ustaw inny jako domyślny.',
   [ErrorReason.StatusSystemArchive]:

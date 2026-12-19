@@ -1,4 +1,6 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
+import type { PrefillRange } from '#/features/time-entries/domain/entry-form'
+import { WorkTimeCard } from '#/features/work-time/views/work-time-card'
 import { ChevronLeft, ChevronRight, Pencil } from 'lucide-react'
 import { buttonVariants } from '#/components/ui/button'
 import { Badge, BadgeTone } from '#/components/ui/controls'
@@ -28,23 +30,36 @@ export function DayPage(props: DayPageProps) {
   const { locale } = useI18n()
   const viewModel = useDayViewModel({ date })
   const { span } = viewModel.summary
+  const navigate = useNavigate()
+
+  /** Luka w czasie pracy → ekran Dziś tego dnia z godzinami od–do w formularzu wpisu. */
+  const fillGap = (range: PrefillRange) =>
+    void navigate({
+      to: '/app',
+      search: { date, from: range.start, to: range.end },
+    })
+  const workTime = <WorkTimeCard date={date} onFillGap={fillGap} />
 
   const pendingView = viewModel.pending ? (
     <div aria-hidden className="h-64 animate-pulse rounded-2xl bg-muted" />
   ) : viewModel.empty ? (
-    <div className="rounded-2xl border border-line bg-surface px-5 py-10 text-center">
-      <p className="text-ink-soft">{messages.empty}</p>
-      <Link
-        to="/app"
-        search={{ date }}
-        className={cn(buttonVariants({ variant: 'outline' }), 'mt-4')}
-      >
-        {messages.emptyCta}
-      </Link>
-    </div>
+    <>
+      <div className="rounded-2xl border border-line bg-surface px-5 py-10 text-center">
+        <p className="text-ink-soft">{messages.empty}</p>
+        <Link
+          to="/app"
+          search={{ date }}
+          className={cn(buttonVariants({ variant: 'outline' }), 'mt-4')}
+        >
+          {messages.emptyCta}
+        </Link>
+      </div>
+      <div className="mt-6">{workTime}</div>
+    </>
   ) : (
     <>
       <DayStats viewModel={viewModel} />
+      <div className="mt-6">{workTime}</div>
       <DayTimeline viewModel={viewModel} />
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <DayTasks viewModel={viewModel} />

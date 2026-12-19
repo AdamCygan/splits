@@ -148,6 +148,13 @@
       "when": 1796855203941,
       "tag": "0020_user_roles_bit_flags",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797660717463,
+      "tag": "0021_work_sessions",
+      "breakpoints": true
     }
   ]
 }

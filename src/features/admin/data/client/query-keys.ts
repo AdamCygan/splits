@@ -1,4 +1,7 @@
-import type { AdminUserFilter, AdminActionFilter } from '#/features/admin/data/dto'
+import type {
+  AdminUserFilter,
+  AdminActionFilter,
+} from '#/features/admin/data/dto'
 
 /** Klucze TanStack Query tej funkcji: jedno źródło dla zapytań i unieważniania po mutacjach. */
 export const adminKeys = {

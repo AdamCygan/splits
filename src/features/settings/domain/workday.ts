@@ -95,6 +95,7 @@ export const WORKSPACE_DAY_FIELDS = [
   'workingDays',
   'timeRoundingMinutes',
   'breakMinutes',
+  'trackWorkTime',
   'summaryTemplate',
 ] as const satisfies ReadonlyArray<keyof UserSettings>
 

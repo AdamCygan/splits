@@ -1,0 +1,326 @@
+import { useId, useState } from 'react'
+import { Clock, Play, Square } from 'lucide-react'
+import { Button } from '#/components/ui/button'
+import { useFormat, useMessages } from '#/i18n/context'
+import { fmt } from '#/i18n/format'
+import { workTimeMessages } from '#/i18n/messages/work-time'
+import { cn } from '#/lib/utils'
+import { fromMinutes } from '#/shared/domain/minutes'
+import type { PrefillRange } from '#/features/time-entries/domain/entry-form'
+import { useWorkClock, useWorkTime } from '../controllers/use-work-time'
+import type { WorkTimeViewModel } from '../controllers/use-work-time'
+import { GAP_MINIMUM_MINUTES } from '../domain/work-day'
+import type { MinuteSpan } from '../domain/work-day'
+import { WorkHoursDialog } from './work-hours-dialog'
+
+/** Luka w paski, żeby różniła się od pracy nie tylko kolorem (WCAG 1.4.1). */
+const GAP_FILL =
+  'repeating-linear-gradient(135deg, var(--wt-review) 0 4px, transparent 4px 7px)'
+
+export interface WorkTimeCardProps {
+  date: string
+  /** Luka → godziny od–do w formularzu wpisu. */
+  onFillGap: (range: PrefillRange) => void
+  className?: string
+}
+
+/**
+ * Czas pracy na ekranie Dziś (gdy włączony w ustawieniach): „Zacznij pracę” i „Zakończ pracę”,
+ * ile czasu trafiło do zadań i przerw, a gdzie i kiedy czas uciekł bez wpisu.
+ */
+export function WorkTimeCard(props: WorkTimeCardProps) {
+  const { date, onFillGap, className } = props
+
+  const viewModel = useWorkTime({ date })
+  if (!viewModel.enabled) {
+    return null
+  }
+
+  return (
+    <WorkTimeSection
+      viewModel={viewModel}
+      onFillGap={onFillGap}
+      date={date}
+      className={className}
+    />
+  )
+}
+
+interface WorkTimeSectionProps {
+  date: string
+  className?: string
+  viewModel: WorkTimeViewModel
+  onFillGap: (range: PrefillRange) => void
+}
+
+function WorkTimeSection(props: WorkTimeSectionProps) {
+  const { date, viewModel, onFillGap, className } = props
+
+  const messages = useMessages({ dictionary: workTimeMessages })
+  const format = useFormat()
+  const headingId = useId()
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const clock = useWorkClock()
+  const { isToday, running, sessions, day } = viewModel
+
+  const hasWork = day.workMinutes > 0
+  const showsStart = isToday && !running
+  const showsEnd = isToday && running !== null
+  const isRunningToday = running?.workDate === date
+  const runningLabel = running
+    ? fmt({
+        template: messages.runningSince,
+        variables: { time: format.time(running.startTime) },
+      })
+    : null
+  const emptyLabel = isToday ? messages.notStarted : messages.pastEmpty
+  const idleLabel = hasWork ? messages.lead : emptyLabel
+  const statusLabel = runningLabel ?? idleLabel
+  const hasUnlogged = day.unloggedMinutes > 0
+  const unloggedClasses = hasUnlogged ? 'text-warn' : undefined
+  const hasOutside = day.outsideMinutes > 0
+  const hasUntimed = day.untimedMinutes > 0
+  const hasGaps = day.gaps.length > 0
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      className={cn(
+        'rounded-2xl border border-line bg-surface p-5 sm:p-6',
+        className,
+      )}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h2 id={headingId} className="type-heading text-2xl">
+            {messages.title}
+          </h2>
+          <p
+            className={cn(
+              'mt-1 text-sm text-ink-soft',
+              isRunningToday && 'font-medium text-ink',
+            )}
+          >
+            {statusLabel}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {showsStart && (
+            <Button
+              onClick={() => clock.start.mutate()}
+              disabled={clock.start.isPending}
+              aria-busy={clock.start.isPending}
+            >
+              <Play aria-hidden className="size-4" />
+              {messages.start}
+            </Button>
+          )}
+          {showsEnd && (
+            <Button
+              onClick={() => clock.end.mutate(running.id)}
+              disabled={clock.end.isPending}
+              aria-busy={clock.end.isPending}
+            >
+              <Square aria-hidden className="size-4" />
+              {messages.end}
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => setDialogOpen(true)}>
+            <Clock aria-hidden className="size-4" />
+            {messages.sessions}
+          </Button>
+        </div>
+      </div>
+
+      {hasWork && (
+        <>
+          <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <div>
+              <dt className="text-sm text-ink-soft">{messages.stats.work}</dt>
+              <dd className="text-xl font-semibold tabular-nums">
+                {format.minutes(day.workMinutes)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm text-ink-soft">
+                {messages.stats.covered}
+              </dt>
+              <dd className="text-xl font-semibold tabular-nums">
+                {format.minutes(day.workMinutes - day.unloggedMinutes)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm text-ink-soft">
+                {messages.stats.unlogged}
+              </dt>
+              <dd
+                className={cn(
+                  'text-xl font-semibold tabular-nums',
+                  unloggedClasses,
+                )}
+              >
+                {format.minutes(day.unloggedMinutes)}
+              </dd>
+            </div>
+          </dl>
+
+          <WorkBar viewModel={viewModel} />
+
+          <div className="mt-5">
+            <h3 className="font-semibold">{messages.gapsTitle}</h3>
+            <p className="text-sm text-ink-soft">
+              {fmt({
+                template: messages.gapsHint,
+                variables: { min: GAP_MINIMUM_MINUTES },
+              })}
+            </p>
+            {hasGaps && (
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {day.gaps.map((gap) => (
+                  <GapItem key={gap.start} gap={gap} onFill={onFillGap} />
+                ))}
+              </ul>
+            )}
+            {!hasGaps && <p className="mt-2 text-sm">{messages.noGaps}</p>}
+            {hasUntimed && (
+              <p className="mt-3 text-sm text-ink-soft">
+                {fmt({
+                  template: messages.untimed,
+                  variables: { time: format.minutes(day.untimedMinutes) },
+                })}
+              </p>
+            )}
+            {hasOutside && (
+              <p className="mt-1 text-sm text-ink-soft">
+                {messages.stats.outside}: {format.minutes(day.outsideMinutes)}
+              </p>
+            )}
+          </div>
+        </>
+      )}
+
+      {dialogOpen && (
+        <WorkHoursDialog
+          date={date}
+          sessions={sessions}
+          onClose={() => setDialogOpen(false)}
+        />
+      )}
+    </section>
+  )
+}
+
+interface GapItemProps {
+  gap: MinuteSpan
+  onFill: (range: PrefillRange) => void
+}
+
+function GapItem(props: GapItemProps) {
+  const { gap, onFill } = props
+
+  const messages = useMessages({ dictionary: workTimeMessages })
+  const format = useFormat()
+  const range: PrefillRange = {
+    start: fromMinutes({ minutes: gap.start }),
+    end: fromMinutes({ minutes: gap.end }),
+  }
+
+  return (
+    <li className="flex items-center gap-2 rounded-full border border-line py-1 pr-1 pl-3 text-sm">
+      <span className="tabular-nums">
+        {format.timeRange(gap.start, gap.end)}
+      </span>
+      <span className="font-semibold tabular-nums">
+        {format.minutes(gap.end - gap.start)}
+      </span>
+      <Button
+        size="sm"
+        variant="outline"
+        className="rounded-full"
+        onClick={() => onFill(range)}
+      >
+        {messages.fillGap}
+        {/* Widoczna nazwa na początku (WCAG 2.5.3), godziny luki dla czytników ekranu. */}
+        <span className="sr-only"> {format.timeRange(gap.start, gap.end)}</span>
+      </Button>
+    </li>
+  )
+}
+
+interface WorkBarProps {
+  viewModel: WorkTimeViewModel
+}
+
+/** Pasek dnia pracy: odcinki pracy, a na nich luki bez wpisu (w paski). */
+function WorkBar(props: WorkBarProps) {
+  const { viewModel } = props
+
+  const messages = useMessages({ dictionary: workTimeMessages })
+  const format = useFormat()
+  const { work, gaps, unloggedMinutes } = viewModel.day
+  const from = work[0]!.start
+  const to = work.at(-1)!.end
+  const width = Math.max(1, to - from)
+  const offset = (minute: number) => ((minute - from) / width) * 100
+  const barLabel = fmt({
+    template: messages.bar,
+    variables: {
+      from: format.time(from),
+      to: format.time(to),
+      unlogged: format.minutes(unloggedMinutes),
+    },
+  })
+
+  return (
+    <div className="mt-5">
+      <div
+        role="img"
+        aria-label={barLabel}
+        className="relative h-6 overflow-hidden rounded-md bg-muted"
+      >
+        {work.map((span) => (
+          <span
+            key={`work-${span.start}`}
+            className="absolute inset-y-0 bg-ink/80"
+            style={{
+              left: `${offset(span.start)}%`,
+              width: `${offset(span.end) - offset(span.start)}%`,
+            }}
+          />
+        ))}
+        {gaps.map((gap) => (
+          <span
+            key={`gap-${gap.start}`}
+            className="absolute inset-y-0 border-x border-surface bg-surface"
+            style={{
+              left: `${offset(gap.start)}%`,
+              width: `max(3px, ${offset(gap.end) - offset(gap.start)}%)`,
+              backgroundImage: GAP_FILL,
+            }}
+          />
+        ))}
+      </div>
+      <div
+        aria-hidden
+        className="mt-1.5 flex justify-between text-xs text-ink-soft tabular-nums"
+      >
+        <span>{format.time(from)}</span>
+        <span>{format.time(to)}</span>
+      </div>
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden className="size-2.5 rounded-full bg-ink/80" />
+          {messages.legendLogged}
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className="size-2.5 rounded-full border border-wt-review"
+            style={{ backgroundImage: GAP_FILL }}
+          />
+          {messages.legendGap}
+        </li>
+      </ul>
+    </div>
+  )
+}

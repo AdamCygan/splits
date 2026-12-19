@@ -31,6 +31,7 @@ import { taskTypeRoutes } from '#/features/task-types/controllers/routes.server'
 import { templateRoutes } from '#/features/templates/controllers/routes.server'
 import { entryRoutes } from '#/features/time-entries/controllers/routes.server'
 import { breakRoutes } from '#/features/breaks/controllers/routes.server'
+import { workSessionRoutes } from '#/features/work-time/controllers/routes.server'
 import { dayOffRoutes } from '#/features/days-off/controllers/routes.server'
 import { sprintRoutes } from '#/features/sprints/controllers/routes.server'
 import type { AppEnv } from './http/context'
@@ -196,6 +197,7 @@ const protectedRoutes = {
   '/sprints': sprintRoutes,
   '/days-off': dayOffRoutes,
   '/breaks': breakRoutes,
+  '/work-sessions': workSessionRoutes,
   '/projects': projectRoutes,
   '/tags': tagRoutes,
   '/time-entries': entryRoutes,

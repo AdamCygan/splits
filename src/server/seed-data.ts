@@ -431,6 +431,7 @@ export function seedWorkspace(props: SeedWorkspaceProps): Workspace {
     dailyReminderAt: null,
     summaryTemplate: null,
     breakMinutes: 30,
+    trackWorkTime: false,
   }
 
   const projects: Array<Project> = withSamples

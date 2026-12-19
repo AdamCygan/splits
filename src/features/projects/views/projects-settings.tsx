@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
 import { Archive, ArchiveRestore, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import {
@@ -19,7 +18,7 @@ import { Input } from '#/components/ui/input'
 import { splitArchived } from '#/shared/domain/archive'
 import type { Project } from '#/features/projects/data/dto'
 import type { Tag, TagInput } from '#/features/tags/data/dto'
-import { LIMITS, PROJECT_KEY_RE } from '#/features/task-types/domain/rules'
+import { LIMITS } from '#/features/task-types/domain/rules'
 import { useMessages } from '#/i18n/context'
 import { fmt } from '#/i18n/format'
 import { appMessages } from '#/i18n/messages/app'
@@ -35,7 +34,8 @@ import {
 } from '#/features/settings/views/ui'
 import { PlanLimit } from '#/features/billing/views/plan-limit'
 import { billingMessages } from '#/i18n/messages/billing'
-import { useProjects, useSaveProject } from '../controllers/use-projects'
+import { useProjects } from '../controllers/use-projects'
+import { ProjectDialog } from './project-dialog'
 import { useSaveTag, useTagActions } from '#/features/tags/controllers/use-tags'
 import { EditTarget } from '#/shared/domain/edit-target'
 
@@ -174,139 +174,6 @@ function Projects() {
         />
       )}
     </SettingsCard>
-  )
-}
-
-interface ProjectDialogProps {
-  project: Project | null
-  onClose: () => void
-}
-
-function ProjectDialog(props: ProjectDialogProps) {
-  const { project, onClose } = props
-
-  const messages = useMessages({ dictionary: settingsMessages }).projects
-  const app = useMessages({ dictionary: appMessages })
-  const palette = usePalette()
-  const [draft, setDraft] = useState({
-    name: project?.name ?? '',
-    key: project?.key ?? '',
-    color: project?.color ?? '#2C8FD6',
-  })
-  const [submitted, setSubmitted] = useState(false)
-  const save = useSaveProject({ project, onSaved: onClose })
-  const nameOk =
-    draft.name.trim().length > 0 && draft.name.length <= LIMITS.projectName
-  const keyOk = draft.key === '' || PROJECT_KEY_RE.test(draft.key)
-
-  const onSubmit = (formEvent: FormEvent) => {
-    formEvent.preventDefault()
-    setSubmitted(true)
-    const isValid = nameOk && keyOk
-    if (isValid) {
-      save.mutate({
-        name: draft.name.trim(),
-        key: draft.key || null,
-        color: draft.color,
-      })
-    }
-  }
-
-  const dialogContentTitle = project
-    ? fmt({
-        template: messages.dialog.editTitle,
-        variables: { name: project.name },
-      })
-    : messages.dialog.addTitle
-  const pendingText = save.isPending
-    ? app.actions.saving
-    : project
-      ? app.actions.save
-      : messages.add
-  const fieldError = submitted
-    ? nameOk
-      ? mutationFieldError({ error: save.error, field: 'name' })
-      : messages.nameError
-    : null
-  const keyFieldError = submitted
-    ? keyOk
-      ? mutationFieldError({ error: save.error, field: 'key' })
-      : messages.keyError
-    : null
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
-        title={dialogContentTitle}
-        closeLabel={app.actions.close}
-        footer={
-          <>
-            <Button variant="outline" onClick={onClose}>
-              {app.actions.cancel}
-            </Button>
-            <Button
-              type="submit"
-              form="project-form"
-              disabled={save.isPending}
-              aria-busy={save.isPending}
-            >
-              {pendingText}
-            </Button>
-          </>
-        }
-      >
-        <form
-          id="project-form"
-          noValidate
-          onSubmit={onSubmit}
-          className="space-y-6"
-        >
-          <Field label={messages.fields.name} error={fieldError}>
-            {(fieldProps) => (
-              <Input
-                {...fieldProps}
-                autoFocus
-                maxLength={LIMITS.projectName}
-                value={draft.name}
-                onChange={(event) =>
-                  setDraft({ ...draft, name: event.target.value })
-                }
-              />
-            )}
-          </Field>
-          <Field
-            label={messages.fields.key}
-            hint={messages.fields.keyHint}
-            error={keyFieldError}
-          >
-            {(fieldProps) => (
-              <Input
-                {...fieldProps}
-                maxLength={10}
-                autoCapitalize="characters"
-                spellCheck={false}
-                className="max-w-40 uppercase"
-                value={draft.key}
-                onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    key: event.target.value
-                      .toUpperCase()
-                      .replace(/[^A-Z0-9]/g, ''),
-                  })
-                }
-              />
-            )}
-          </Field>
-          <ColorPicker
-            legend={messages.fields.color}
-            value={draft.color}
-            onChange={(color) => setDraft({ ...draft, color })}
-            swatches={withCurrent({ swatches: palette, current: draft.color })}
-          />
-        </form>
-      </DialogContent>
-    </Dialog>
   )
 }
 

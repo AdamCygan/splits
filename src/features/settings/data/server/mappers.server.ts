@@ -25,5 +25,6 @@ export const toSettings = (props: ToSettingsProps): UserSettings => {
     dailyReminderAt: userSettingRow.dailyReminderAt,
     summaryTemplate: workspaceSettingRow.summaryTemplate,
     breakMinutes: workspaceSettingRow.breakMinutes,
+    trackWorkTime: workspaceSettingRow.trackWorkTime,
   }
 }

@@ -252,6 +252,7 @@ export async function exportAccount(props: ExportAccountProps) {
     subscriptions,
     daysOff,
     breaks,
+    workSessions,
     workspaces,
     workspaceSettings,
   ] = await Promise.all([
@@ -319,6 +320,14 @@ export async function exportAccount(props: ExportAccountProps) {
       .orderBy(asc(schema.breaks.workDate), asc(schema.breaks.createdAt)),
     database
       .select()
+      .from(schema.workSessions)
+      .where(eq(schema.workSessions.userId, userId))
+      .orderBy(
+        asc(schema.workSessions.workDate),
+        asc(schema.workSessions.startTime),
+      ),
+    database
+      .select()
       .from(schema.workspaces)
       .where(eq(schema.workspaces.userId, userId))
       .orderBy(
@@ -346,6 +355,7 @@ export async function exportAccount(props: ExportAccountProps) {
   const timeEntries = own({ rows: entries })
   const daysOffValue = own({ rows: daysOff })
   const breaksValue = own({ rows: breaks })
+  const workSessionsValue = own({ rows: workSessions })
 
   return {
     format: 'splits-export',
@@ -374,6 +384,7 @@ export async function exportAccount(props: ExportAccountProps) {
     timeEntries,
     daysOff: daysOffValue,
     breaks: breaksValue,
+    workSessions: workSessionsValue,
     subscriptions,
   }
 }

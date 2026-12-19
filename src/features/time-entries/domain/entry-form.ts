@@ -33,6 +33,14 @@ export interface EntryPrefill {
   entry?: TimeEntry
   title?: string
   mode?: DraftMode
+  /** Godziny od–do, np. luka w czasie pracy do dopisania jako wpis. */
+  range?: PrefillRange
+}
+
+/** Godziny 'HH:MM' od–do wpisywane w formularz (tryb godzin). */
+export interface PrefillRange {
+  start: string
+  end: string
 }
 
 export interface Draft {
@@ -491,12 +499,17 @@ export function withPrefill(props: WithPrefillProps): Draft {
     const isTimer = mode === TimerMode.Timer
 
     const optionalStart = isTimer ? { start: options.now } : {}
+    const range = prefill.range
+    const optionalRange = range
+      ? { mode: TimeInputMode.Range, start: range.start, end: range.end }
+      : {}
 
     return {
       ...draft,
       ...optionalTitle,
       ...optionalMode,
       ...optionalStart,
+      ...optionalRange,
     }
   }
 

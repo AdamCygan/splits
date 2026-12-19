@@ -40,6 +40,7 @@ import { billingMessages } from '#/i18n/messages/billing'
 import { useSaveTemplate, useTemplates } from '../controllers/use-templates'
 import { FieldRequirement } from '#/features/task-types/domain/work-types'
 import { EditTarget } from '#/shared/domain/edit-target'
+import { QuickAddProject } from '#/features/projects/views/quick-add-project'
 
 /** Wartość pola „Projekt” dla szablonu, w którym projekt wybiera się przy użyciu. */
 const ANY = '__any'
@@ -562,23 +563,37 @@ function TemplateDialog(props: TemplateDialogProps) {
                   projects.length > 1 || draft.projectId === ANY
 
                 return (
-                  <Select
-                    {...fieldProps}
-                    value={draft.projectId}
-                    onChange={(event) =>
-                      setDraft({ ...draft, projectId: event.target.value })
-                    }
-                  >
-                    <option value="">{messages.fields.noProject}</option>
-                    {showsProjectChoice && (
-                      <option value={ANY}>{messages.fields.anyProject}</option>
-                    )}
-                    {projects.map((archivable) => (
-                      <option key={archivable.id} value={archivable.id}>
-                        {archivable.name}
-                      </option>
-                    ))}
-                  </Select>
+                  <div className="flex gap-2">
+                    <div className="min-w-0 flex-1">
+                      <Select
+                        {...fieldProps}
+                        value={draft.projectId}
+                        onChange={(event) =>
+                          setDraft({ ...draft, projectId: event.target.value })
+                        }
+                      >
+                        <option value="">{messages.fields.noProject}</option>
+                        {showsProjectChoice && (
+                          <option value={ANY}>
+                            {messages.fields.anyProject}
+                          </option>
+                        )}
+                        {projects.map((archivable) => (
+                          <option key={archivable.id} value={archivable.id}>
+                            {archivable.name}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                    <QuickAddProject
+                      onCreated={(created) =>
+                        setDraft((current) => ({
+                          ...current,
+                          projectId: created.id,
+                        }))
+                      }
+                    />
+                  </div>
                 )
               }}
             </Field>

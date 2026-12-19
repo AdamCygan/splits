@@ -8,6 +8,7 @@ import { site } from '#/config/site'
 import { TimerMode } from '#/features/time-entries/domain/entry-form'
 import type { DraftMode } from '#/features/time-entries/domain/entry-form'
 import { TimeInputMode } from '#/features/settings/data/dto'
+import { TIME_RE } from '#/features/task-types/domain/rules'
 
 interface TodaySearch extends TodayRequest {
   date?: string
@@ -30,6 +31,8 @@ export const Route = createFileRoute('/app/')({
       log: rawLog,
       mode: rawMode,
       template: rawTemplate,
+      from: rawFrom,
+      to: rawTo,
     } = search
 
     const isValidDateParam =
@@ -50,12 +53,18 @@ export const Route = createFileRoute('/app/')({
     const isTemplateString = typeof rawTemplate === 'string'
 
     const optionalTemplate = isTemplateString ? { template: rawTemplate } : {}
+    const isFromTime = typeof rawFrom === 'string' && TIME_RE.test(rawFrom)
+    const isToTime = typeof rawTo === 'string' && TIME_RE.test(rawTo)
+    const isRange = isFromTime && isToTime
+
+    const optionalRange = isRange ? { from: rawFrom, to: rawTo } : {}
 
     return {
       ...optionalDate,
       ...optionalLog,
       ...optionalMode,
       ...optionalTemplate,
+      ...optionalRange,
     }
   },
   head: () => ({
@@ -67,13 +76,13 @@ export const Route = createFileRoute('/app/')({
 })
 
 function TodayRoute() {
-  const { date, log, mode, template } = Route.useSearch()
+  const { date, log, mode, template, from, to } = Route.useSearch()
   const navigate = Route.useNavigate()
 
   return (
     <TodayPage
       date={date}
-      request={{ log, mode, template }}
+      request={{ log, mode, template, from, to }}
       onRequestDone={() => {
         const search = date ? { date } : {}
 

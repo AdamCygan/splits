@@ -1,0 +1,114 @@
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { SubscriptionStatus } from '../../src/features/billing/domain/stripe-statuses'
+import { expectNoA11yViolations, signInWithSamples } from './helpers'
+
+interface PageProps {
+  page: Page
+}
+
+/** Włącza „Mierz czas pracy” w ustawieniach dnia pracy i wraca na ekran Dziś. */
+async function turnOnWorkTime(props: PageProps) {
+  const { page } = props
+
+  await page.goto('/app/settings/workday')
+  await page.getByRole('switch', { name: 'Track work time' }).click()
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText('Changes saved')).toBeVisible()
+  await page.goto('/app')
+}
+
+test.describe('work time', () => {
+  test('Should stay hidden until it is turned on', async ({ page }) => {
+    await signInWithSamples({ page })
+
+    await expect(page.getByRole('region', { name: 'Work time' })).toHaveCount(0)
+  })
+
+  test('Should start and end the workday from Today', async ({ page }) => {
+    await signInWithSamples({ page })
+    await turnOnWorkTime({ page })
+    const card = page.getByRole('region', { name: 'Work time' })
+
+    await expect(card).toContainText('Not started yet')
+    await card.getByRole('button', { name: 'Start work' }).click()
+    await expect(page.getByText('Workday started')).toBeVisible()
+    await expect(card).toContainText('At work since')
+    await expectNoA11yViolations({ page })
+
+    await card.getByRole('button', { name: 'End work' }).click()
+    await expect(page.getByText('Workday ended')).toBeVisible()
+    await expect(card.getByRole('button', { name: 'Start work' })).toBeVisible()
+  })
+
+  test('Should show when time slipped by and log a gap as an entry', async ({
+    page,
+  }) => {
+    await signInWithSamples({ page })
+    await turnOnWorkTime({ page })
+    const card = page.getByRole('region', { name: 'Work time' })
+
+    await card.getByRole('button', { name: 'Work hours' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Work hours' })
+
+    await dialog.getByLabel('From').fill('09:00')
+    await dialog.getByLabel('To').fill('14:00')
+    await dialog.getByRole('button', { name: 'Add hours' }).click()
+    await expect(page.getByText('Work hours added')).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    // Przykładowy dzień: wpisy 9:15–11:25 i 12:30–13:30 oraz 65 minut wpisów bez godzin.
+    await expect(card.getByText('5h', { exact: true })).toBeVisible()
+    await expect(card.getByText('45m', { exact: true })).toBeVisible()
+    const fill = card.getByRole('button', { name: /^Log / })
+
+    await expect(fill).toHaveCount(3)
+    await expectNoA11yViolations({ page })
+
+    await fill.nth(1).click()
+    const form = page.getByRole('region', { name: 'Log time' })
+
+    await expect(form.getByLabel('Title')).toBeFocused()
+    await expect(form.getByLabel('Start', { exact: true })).toHaveValue(/11:25/)
+    await expect(form.getByLabel('End', { exact: true })).toHaveValue(/12:30/)
+  })
+})
+
+test.describe('quick add project', () => {
+  test('Should add a project from the entry form and pick it', async ({
+    page,
+  }) => {
+    await signInWithSamples({
+      page,
+      localeOrOptions: { subscription: SubscriptionStatus.Active },
+    })
+    const form = page.getByRole('region', { name: 'Log time' })
+
+    await form.getByRole('button', { name: 'New project' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add project' })
+
+    await dialog.getByLabel('Name').fill('Website')
+    await dialog.getByRole('button', { name: 'Add project' }).click()
+    await expect(page.getByText('Project added')).toBeVisible()
+    await expect(dialog).toHaveCount(0)
+    await expect(
+      form.getByLabel('Project', { exact: true }).locator('option:checked'),
+    ).toHaveText('Website')
+    // Zapis projektu nie wysłał formularza wpisu pod spodem.
+    await expect(form.getByLabel('Title')).toHaveValue('')
+  })
+
+  test('Should explain the Free plan limit instead of opening the dialog', async ({
+    page,
+  }) => {
+    await signInWithSamples({ page })
+    const button = page
+      .getByRole('region', { name: 'Log time' })
+      .getByRole('button', { name: 'New project' })
+
+    await expect(button).toBeDisabled()
+    await expect(button).toHaveAccessibleDescription(
+      'The Free plan includes one project.',
+    )
+  })
+})

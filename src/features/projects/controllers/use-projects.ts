@@ -35,7 +35,7 @@ export function useProjects() {
 export interface SaveProjectOptions {
   /** Edytowany projekt albo null dla nowego. */
   project: Project | null
-  onSaved: () => void
+  onSaved: (saved: Project) => void
 }
 
 /** Zapis projektu: nowy albo zmiana istniejącego. */

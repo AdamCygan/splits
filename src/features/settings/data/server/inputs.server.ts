@@ -20,4 +20,6 @@ export const settingsInput = z.object({
   summaryTemplate: z.string().max(SUMMARY_TEMPLATE_MAX).nullable(),
   // Starsze klienty nie wysyłają limitu przerw: zostaje domyślne 30 minut.
   breakMinutes: z.number().int().min(0).max(240).default(30),
+  // Starsze klienty nie znają czasu pracy: zostaje wyłączony.
+  trackWorkTime: z.boolean().default(false),
 })
